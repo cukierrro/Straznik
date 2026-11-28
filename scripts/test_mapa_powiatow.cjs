@@ -195,8 +195,29 @@ console.log('\n5a. Wiersz „mój region”: który powiat (zgłoszenie usera 21
   ok(/b class="pow-nazwa">\$\{\s*esc\(wielkaPierwsza\(nazwaPowiatuMapy/.test(app), 'nazwa: „Powiat biłgorajski” (wielka tylko pierwsza litera)');
   ok(/#my-banner b\.pow-nazwa \{ text-transform: none; \}/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'style.css'), 'utf8')),
     'styl wiersza nie robi „Powiat Biłgorajski”');
-  ok(/<span class="muted">\$\{pktTxt\(pkt\)\} \$\{UI\.t\("pkt", "pts", "бал\."\)\}\$\{n > 1 \? ` · \$\{i \+ 1\}\/\$\{n\}` : ""\}/.test(app),
+  // 28.11.2026: między punktami a „pkt” może stać próg powiatu („2,0/2,5 pkt”) — niżej osobno
+  ok(/<span class="muted">\$\{pktTxt\(pkt\)\}(?:\$\{[^\n]*?\})? \$\{UI\.t\("pkt", "pts", "бал\."\)\}\$\{n > 1 \? ` · \$\{i \+ 1\}\/\$\{n\}` : ""\}/.test(app),
     'punkty zawsze (także 0 i poniżej progu, jak przy województwie), potem pozycja „2/8” (od 1.8.11)');
+  { // user 28.11.2026: hrubieszowski 2,0 pkt „poniżej progu” obok żółtego województwa z 2,0 pkt
+    // wyglądał na błąd — powiat ma żółty od 2,5. Pigułka, karta i panel podają ten próg.
+    const cfg = fs.readFileSync(path.join(ROOT, 'backend', 'app', 'config.py'), 'utf8');
+    const panel = fs.readFileSync(path.join(ROOT, 'frontend', 'panel-powiaty.js'), 'utf8');
+    const zBackendu = +(cfg.match(/^POWIATY_PROG_ZOLTY = ([\d.]+)/m) || [])[1];
+    const zApp = +(app.match(/^const POW_PROG_ZOLTY = ([\d.]+);/m) || [])[1];
+    const zPanelu = +(panel.match(/const PROG = \{ elevated: ([\d.]+),/) || [])[1];
+    ok(zBackendu > 0 && zApp === zBackendu && zPanelu === zBackendu,
+      `próg żółtego powiatu ten sam w serwerze, app.js i panelu (${zBackendu} / ${zApp} / ${zPanelu})`);
+    // pigułka: próg tylko przy punktach poniżej progu (przy 0 i przy poziomie — bez niego)
+    const fn = new Function('lvl', 'pkt', 'pktTxt', 'POW_PROG_ZOLTY',
+      'return `' + (app.match(/<span class="muted">\$\{pktTxt\(pkt\)\}(\$\{[^\n]*?\}) \$\{UI\.t/) || [, ''])[1] + '`;');
+    const pt = x => x.toFixed(1).replace('.', ',');
+    ok(fn('none', 2, pt, 2.5) === '/2,5' && fn('none', 0, pt, 2.5) === '' && fn('elevated', 2.6, pt, 2.5) === '',
+      'pigułka: „2,0/2,5 pkt” poniżej progu; bez progu przy 0 pkt i przy alarmie');
+    ok(/const etykieta = lvl === "none"\s*\?\s*\(pkt > 0 \? UI\.t\(`poniżej progu powiatu \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`, `below the county threshold \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`,\s*`нижче порога повіту \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`\)/.test(app),
+      'karta powiatu: „poniżej progu powiatu (2,5)” w trzech językach');
+    ok(/const poziomTxt = p => p\.level === "none"[\s\S]{0,300}?t3\(`poniżej progu \(\$\{pktTxt\(PROG\.elevated\)\}\)`, `below threshold \(\$\{pktTxt\(PROG\.elevated\)\}\)`,\s*`нижче порога \(\$\{pktTxt\(PROG\.elevated\)\}\)`\)/.test(panel),
+      'panel „Twoje powiaty”: „poniżej progu (2,5)” w trzech językach');
+  }
 }
 
 console.log('\n5d. Pigułka przewijana między powiatami miejsc (user 22.11.2026, do 1.8.11)');

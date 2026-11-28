@@ -156,7 +156,10 @@
   }
   const nazwa = t => { const n = nazwaPowiatuMapy(t); return n ? n.charAt(0).toUpperCase() + n.slice(1) : t; };
   const poziomTxt = p => p.level === "none"
-    ? ((p.score || 0) > 0 ? t3("poniżej progu", "below threshold", "нижче порога") : t3("brak alarmu", "no alert", "немає тривоги"))
+    // próg powiatu przy punktach poniżej niego (user 28.11.2026: 2,0 pkt powiatu obok żółtego
+    // województwa z 2,0 pkt wyglądało na błąd — województwa mają żółty od 2,0)
+    ? ((p.score || 0) > 0 ? t3(`poniżej progu (${pktTxt(PROG.elevated)})`, `below threshold (${pktTxt(PROG.elevated)})`,
+        `нижче порога (${pktTxt(PROG.elevated)})`) : t3("brak alarmu", "no alert", "немає тривоги"))
     : LEVEL_LABEL[p.level];
   const kolejnosc = (a, b) => KOL.indexOf(b.level) - KOL.indexOf(a.level) || b.score - a.score;
 
