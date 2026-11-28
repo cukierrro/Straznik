@@ -12,7 +12,8 @@ vm.createContext(context);
 vm.runInContext(code.slice(code.indexOf('const TYPE_META ='), code.indexOf('const threatLabelPL')) + '\nglobalThis.photos = THREAT_PHOTOS;', context);
 // wiek meldunku w karcie obiektu korzysta z ageAgoText/ageLabel
 vm.runInContext(code.slice(code.indexOf('function ageAgoText('), code.indexOf('/* Identyfikatory')), context);
-vm.runInContext(code.slice(code.indexOf('function openThreatPopup('), code.indexOf('/* Karta samolotu')), context);
+// od 28.11.2026 karta zaczyna się od „W skrócie” (skrotKartyHTML stoi tuż przed openThreatPopup)
+vm.runInContext(code.slice(code.indexOf('function skrotMiejscaProps('), code.indexOf('/* Karta samolotu')), context);
 for (const type of ['uav', 'recon', 'shahed', 'missile', 'cruise', 'kab', 'ballistic', 'fpv', 'mig31k']) {
   const photo = context.photos[type];
   // od 1.7.82 ilustracje jadą w WebP — 12,4 MB PNG na instalację było
@@ -38,5 +39,10 @@ assert.ok(context.html.includes('kurs nieznany'), 'nieznany kurs ma być nazwany
 context.openThreatPopup(null, { type: 'uav', toward_pl: true, course_off: 12 });
 assert.ok(context.html.includes('kurs na Polskę'), 'obiekt kursem na PL ma to napisane');
 assert.ok(!context.html.includes('0 pkt'), 'obiekt kursem na PL nie może się ogłaszać jako zerowy');
+// „W skrócie” na górze karty mówi to samo co werdykt kursu niżej
+context.openThreatPopup(null, { type: 'uav', toward_pl: true, course_off: 12, distance_text: '54 km' });
+assert.ok(context.html.indexOf('W skrócie') >= 0 && context.html.indexOf('W skrócie') < context.html.indexOf('Ilustracja poglądowa'),
+  'zdanie „W skrócie” stoi nad zdjęciem');
+assert.ok(context.html.includes('leci w stronę Polski') && context.html.includes('kurs na Polskę'), 'zdanie i werdykt zgodne');
 
 console.log('OK: 9 typów/aliasów, WebP AI, jawne oznaczenie ilustracji, werdykt kursu w karcie');
