@@ -232,6 +232,15 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 #ac-card.big #ac-card-zoom .ic-max { display: none; }
 #ac-card.big #ac-card-zoom .ic-min { display: inline; }
 #ac-card img { width: 100%; border-radius: 6px; display: block; }
+/* „W skrócie” na górze karty obiektu (28.11.2026) — jedno zdanie zwykłym językiem */
+#ac-card .karta-skrot { margin: 4px 0 6px; padding: 6px 8px; border-left: 3px solid var(--accent, #5b8cff);
+  background: rgba(91, 140, 255, .10); border-radius: 6px; line-height: 1.35; }
+/* Zdanie stoi na samej górze karty, pod przyciskami zwiń/zamknij (prawy górny róg).
+   Pusty element opływany z prawej odsuwa tylko pierwsze wiersze — jak .zone-head,
+   ale bez zwężania całego bloku w małej karcie. */
+#ac-card .karta-skrot:first-child { margin-top: 0; }
+#ac-card .karta-skrot:first-child::before { content: ""; float: right; width: 72px; height: 32px; }
+#ac-card:not(.big) .karta-skrot:first-child::before { width: 52px; height: 24px; }
 .thr-photo img { max-height: 190px; object-fit: contain; background: #0e1626; }
 .thr-photo-note { margin-top: 3px; color: var(--muted); font-size: 0.6667rem; line-height: 1.25; }
 .thr-photo-note a { color: var(--cyan); text-decoration: underline; }

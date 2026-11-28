@@ -2718,6 +2718,79 @@ document.addEventListener("error", (e) => {
   if (ramka) ramka.hidden = true;
 }, true);
 
+/* Podsumowanie jednym zdaniem na górze karty obiektu (pomysł użytkownika 28.11.2026:
+   „Obiekt jest 70 km od Chełma, nie leci w Pana stronę” — „namiar, wiarygodność, ±7 km”
+   trudno szybko zrozumieć). Zdanie składamy WYŁĄCZNIE z tych samych wyliczeń co reszta
+   karty — nie może powiedzieć niczego, czego karta niżej nie mówi:
+   - miejsce: najbliższe zapisane z pozycją GPS, ta sama ocena co „Do zapisanych
+     dokładnych lokalizacji” (Places.exactPoint, ta sama prędkość i zapas 2,5 min);
+   - bez takiego miejsca: odległość od granicy i werdykt kursu jak courseVerdictHTML;
+   - kurs nieznany albo domniemany (na cel) i pozycja przybliżona — mówimy to wprost,
+     zamiast „nie leci w Twoją stronę”. Fałszywe uspokojenie jest gorsze niż jego brak. */
+function skrotMiejscaProps(t) {
+  if (histMode || t.historicalOnly || isApproxPosition(t) || !Places?.exactPoint) return {};
+  if (t.lat == null || t.lon == null) return {};
+  const kursNieznany = t.pl_assessment?.heading_known === false || kursDomniemany(t);
+  const speed = kursNieznany ? null : alarmSpeedKmh(t);
+  let naj = null;
+  for (const place of savedPlaces) {
+    if (place.precision !== "gps" || !place.gps) continue;
+    const info = Places.exactPoint(place, t, speed, ETA_SOURCE_BUFFER_MIN);
+    if (info && (!naj || info.distanceKm < naj.info.distanceKm)) naj = { place, info };
+  }
+  if (!naj) return {};
+  const { place, info } = naj;
+  return { sm_nazwa: place.name || "", sm_km: info.distanceKm,
+    sm_eta: info.etaMin ?? null, sm_powod: kursNieznany ? "nieznany" : (info.reason || "") };
+}
+function skrotKartyHTML(p, typ) {
+  const tak = (k) => p[k] === true || p[k] === "true";
+  const n = (k) => p[k] == null || p[k] === "" ? null : Number(p[k]);
+  const smKm = n("sm_km");
+  const kmTxt = (km) => (km < 10 ? liczba1(km, true) : String(Math.round(km)));
+  let gdzie;
+  if (smKm != null && p.sm_nazwa)
+    gdzie = UI.t(`${typ} jest ok. ${kmTxt(smKm)} km od miejsca „${esc2(p.sm_nazwa)}”`,
+      `${typ} is about ${kmTxt(smKm)} km from “${esc2(p.sm_nazwa)}”`,
+      `${typ} приблизно за ${kmTxt(smKm)} км від місця «${esc2(p.sm_nazwa)}»`);
+  else {
+    const dist = p.distance_text ?? (p.dist_km != null ? p.dist_km + " km" : null);
+    if (dist == null) return "";
+    gdzie = dist === UI.t("nad Polską", "over Poland", "над Польщею")
+      ? `${typ} ${UI.t("jest nad Polską", "is over Poland", "над Польщею")}`
+      : UI.t(`${typ} jest ${dist} od granicy Polski`, `${typ} is ${dist} from the Polish border`,
+          `${typ} за ${dist} від кордону Польщі`);
+  }
+  let kurs = "";
+  if (p.kurs_znany === false || p.kurs_znany === "false") kurs = "";
+  else if (tak("apx")) kurs = UI.t("pozycja przybliżona, kierunek lotu niepewny", "approximate position, direction uncertain", "позиція приблизна, напрямок польоту непевний");
+  // kurs domniemany (z celu): karta niżej pisze „Kierunek: nieznany” — zdanie mówi to samo
+  else if (maKursDomniemany(p)) kurs = UI.t("kierunek lotu nieznany (zgłoszenie podaje tylko cel)", "direction unknown (the report gives only a target)", "напрямок польоту невідомий (повідомлення подає лише ціль)");
+  else if (tak("hdg_unknown") || p.sm_powod === "nieznany") kurs = UI.t("kierunek lotu nieznany", "direction unknown", "напрямок польоту невідомий");
+  else if (smKm != null && p.sm_nazwa) {
+    const eta = n("sm_eta");
+    // „na Polskę, ale nie na to miejsce” — samo „nie prowadzi w stronę miejsca” przy kursie
+    // na Polskę brzmiało jak „spokój”, a obiekt może lecieć na sąsiedni powiat
+    const naPL = tak("toward_pl") && !kursZRuchuNiepotwierdzony(p);
+    kurs = p.sm_powod === "course"
+      ? (naPL
+          ? UI.t("leci w stronę Polski, ale obecny kurs nie prowadzi w stronę tego miejsca", "heading towards Poland, but its current heading does not lead towards this place", "летить у бік Польщі, але поточний курс не веде в бік цього місця")
+          : UI.t("obecny kurs nie prowadzi w stronę tego miejsca", "its current heading does not lead towards this place", "поточний курс не веде в бік цього місця"))
+      : eta != null
+        ? UI.t(`leci w jego stronę — przy tym kursie ok. ${eta < 1 ? "<1" : eta} min`, `heading towards it — about ${eta < 1 ? "<1" : eta} min at this heading`, `летить у його бік — за цього курсу близько ${eta < 1 ? "<1" : eta} хв`)
+        : UI.t("leci w jego stronę", "heading towards it", "летить у його бік");
+  } else if (tak("toward_pl")) {
+    kurs = kursZRuchuNiepotwierdzony(p)
+      ? UI.t("kurs niepewny — nie zbliża się do granicy", "uncertain heading — not approaching the border", "курс непевний — не наближається до кордону")
+      : UI.t("leci w stronę Polski", "heading towards Poland", "летить у бік Польщі");
+  } else kurs = UI.t("nie leci w stronę Polski", "not heading towards Poland", "не летить у бік Польщі");
+  const wiek = n("age_min");
+  const stary = wiek != null && wiek >= 15
+    ? UI.t(` (meldunek sprzed ${ageLabel(Math.round(wiek))})`, ` (report from ${ageLabel(Math.round(wiek))} ago)`, ` (повідомлення ${ageLabel(Math.round(wiek))} тому)`)
+    : "";
+  return `<div class="karta-skrot"><b>${UI.t("W skrócie", "In short", "Коротко")}:</b> ${gdzie}${kurs ? ", " + kurs : ""}${stary}.</div>`;
+}
+
 /* dymki — wspólne dla kliknięcia w mapę i w pozycję listy */
 function openThreatPopup(lngLat, p) {
   if (!p) return;
@@ -2735,7 +2808,8 @@ function openThreatPopup(lngLat, p) {
         alt="Grafika poglądowa typu ${esc2(meta.label)}">
         <div class="thr-photo-note">${UI.t("grafika poglądowa typu — nie tego obiektu", "type reference — not this object", "оглядове зображення типу — не цього об'єкта")}</div></div>`)
     : "";
-  showCard(`${img}
+  // „W skrócie” nad zdjęciem: w małej karcie (domyślnej) zdjęcie zajmuje cały widok
+  showCard(`${skrotKartyHTML(p, meta.label)}${img}
       <b style="color:${meta.color}">◆ ${meta.label}</b><br>
       ${p.opis ? esc2(p.opis) + "<br>" : ""}
       ${p.pkt !== undefined ? kartaPozycjaHTML(p) : ""}
@@ -4007,6 +4081,7 @@ function animate(ts) {
         course_off: courseOffsetDeg(t),
         na_cel: naKursieDoCelu(t), cel: naKursieDoCelu(t) && t.locality ? placeName(t.locality) : "",
         ...zbProps,
+        ...skrotMiejscaProps(t),
         eta: etaHtml(t) } });
     const uncKm = shownUncertaintyKm(t, now);
     if (uncKm)
