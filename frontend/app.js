@@ -840,6 +840,9 @@ const POW_MAX_PKT = 5;
 const POW_PROG_ZOLTY = 2.5;
 let powStanyMapy = new Map();   // TERYT → ustawiony feature-state („pkt|poziom”) — do czyszczenia i pomijania bez zmian
 let powHistoria = null;         // `powiaty` migawki wybranej suwakiem (null = migawka bez zapisu)
+// `powiaty_pkt` tej migawki — punkty poniżej progu, zapisywane od 28.11.2026 (user: w historii karta
+// powiatu mówiła „brak alarmu” bez liczby). null = migawka sprzed zapisu punktów.
+let powHistoriaPkt = null;
 let histWoj = null;             // {woj: {score, level}} z wybranej chwili — karta powiatu w historii
 function mapaPowiatow() { return podzialMapy() === "pow" && !!powGeo && !standalone; }
 function powCecha(terc) { return powGeo?.features?.find(f => f.properties.t === terc) || null; }
@@ -913,7 +916,7 @@ function dodajWarstwePowiatow() {
       });
       powGeo = gj;
       powStanyMapy = new Map();
-      if (histMode) updatePowStates(powHistoria || {});
+      if (histMode) updatePowStates(powHistoria || {}, powHistoriaPkt);
       else updatePowStates(state?.fusion?.powiaty, state?.fusion?.powiaty_pkt);
       applyPodzialMapy();
     } catch (e) {
@@ -927,8 +930,8 @@ function dodajWarstwePowiatow() {
    czerwone po końcu alarmu).
    `pkt` — punkty poniżej progu {TERYT: pkt} (fusion.powiaty_pkt, serwer od 1.8.11): bryła
    rośnie jak u województw także bez poziomu. Zgłoszenie usera 23.11.2026: powiat włodawski
-   z 1,2 pkt leżał płasko, bo mapa brała tylko powiaty z poziomem. Migawki historii punktów
-   poniżej progu nie zapisują, więc tam zostaje sam słownik poziomów.
+   z 1,2 pkt leżał płasko, bo mapa brała tylko powiaty z poziomem. Migawki historii zapisują
+   punkty poniżej progu od 28.11.2026 (`powiaty_pkt`); w starszych zostaje sam słownik poziomów.
    Ustawiamy tylko zmienione wartości: słownik punktów ma do 380 powiatów i przychodzi
    z każdym stanem. */
 function updatePowStates(pw, pkt) {
@@ -3535,7 +3538,7 @@ function openPowCard(terc) {
   if (!f) return;
   const woj = f.properties.w;
   const zrodlo = histMode ? powHistoria : (state?.fusion?.powiaty || {});
-  const pktPonizej = histMode ? null : state?.fusion?.powiaty_pkt?.[terc];
+  const pktPonizej = histMode ? (powHistoriaPkt?.[terc] ?? null) : state?.fusion?.powiaty_pkt?.[terc];
   const p = zrodlo?.[terc] || (pktPonizej != null ? { level: "none", score: pktPonizej } : null);
   const lvl = p?.level || "none";
   const pkt = Number(p?.score) || 0;
@@ -6473,8 +6476,9 @@ function srvRecord(s) {
   const snap = { ts: new Date(now).toISOString(), t: now, threats, aircraft,
     // obiekty bez współrzędnych — historia nie może uznać ich za zgubione z feedu
     bezPozycji: (s?.neptun?.threats || []).filter(t => t.lat == null).map(t => t.id),
-    // powiaty z poziomem (jak migawka serwera od 1.8.10); stan liczony offline ich nie zna
-    ...(standalone ? {} : { powiaty: s?.fusion?.powiaty || {} }) };
+    // powiaty z poziomem (jak migawka serwera od 1.8.10) i punkty poniżej progu (od 28.11.2026);
+    // stan liczony offline ich nie zna
+    ...(standalone ? {} : { powiaty: s?.fusion?.powiaty || {}, powiaty_pkt: s?.fusion?.powiaty_pkt || {} }) };
   // strefy z tej chwili, jak w migawce serwera — tylko gdy znamy bieżące
   if (zonesData) snap.zones = zonesData.features
     .filter(f => f.properties?.key)
@@ -7048,7 +7052,8 @@ function showHistoryAt(idx) {
     // powiaty z tamtej chwili — migawki zapisują je od 1.8.10 (21.11.2026); starsze ich
     // nie mają (powHistoria = null) i karta powiatu mówi wtedy, że zapisu nie ma
     powHistoria = snap && Object.prototype.hasOwnProperty.call(snap, "powiaty") ? (snap.powiaty || {}) : null;
-    updatePowStates(powHistoria || {});
+    powHistoriaPkt = snap?.powiaty_pkt && typeof snap.powiaty_pkt === "object" ? snap.powiaty_pkt : null;
+    updatePowStates(powHistoria || {}, powHistoriaPkt);
   }
 
   renderHistoryPanel(sigs, perVoiv, when, ageMin, poziomHist, h?.podtrzymanie || {});

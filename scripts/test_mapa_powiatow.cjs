@@ -107,8 +107,8 @@ ok(s.stany.get('0619').score === 0 && s.stany.get('0663').level === 'none' && s.
   'włodawski zgasł — wraca na 0; Lublin po końcu alarmu zostaje z punktami poniżej progu');
 ok(/updatePowStates\(state\?\.fusion\?\.powiaty, state\?\.fusion\?\.powiaty_pkt\);\s*\n\s*applyPodzialMapy\(\);/.test(app),
   'stan na żywo podaje mapie punkty poniżej progu');
-ok(/if \(histMode\) updatePowStates\(powHistoria \|\| \{\}\);\s*\n\s*else updatePowStates\(state\?\.fusion\?\.powiaty, state\?\.fusion\?\.powiaty_pkt\);/.test(app),
-  'po wczytaniu warstwy: historia z migawki, na żywo z punktami poniżej progu');
+ok(/if \(histMode\) updatePowStates\(powHistoria \|\| \{\}, powHistoriaPkt\);\s*\n\s*else updatePowStates\(state\?\.fusion\?\.powiaty, state\?\.fusion\?\.powiaty_pkt\);/.test(app),
+  'po wczytaniu warstwy: historia z migawki (z jej punktami poniżej progu), na żywo ze stanu');
 
 // Wygląd brył (user 23.11.2026: „dopiero mocne przybliżenie pozwala zauważyć różnicę”):
 // 8 km na punkt i odcień jaśniejący z punktami. Korony na szczycie nie ma (rozjaśniała dachy).
@@ -168,9 +168,22 @@ s.UI.lang = 'uk';
 ok(s.api.nazwaPowiatuMapy('0610') === 'повіт łęczyński', 'UK: „повіт łęczyński” (nazwa własna po polsku, jak na mapie)');
 
 console.log('\n5. Historia');
-ok(/powHistoria = snap && Object\.prototype\.hasOwnProperty\.call\(snap, "powiaty"\) \? \(snap\.powiaty \|\| \{\}\) : null;\s*updatePowStates\(powHistoria \|\| \{\}\);/.test(app),
+ok(/powHistoria = snap && Object\.prototype\.hasOwnProperty\.call\(snap, "powiaty"\) \? \(snap\.powiaty \|\| \{\}\) : null;/.test(app),
   'migawka bez pola `powiaty` → null (karta: brak zapisu), z polem → kolory z tamtej chwili');
-ok(/powiaty: s\?\.fusion\?\.powiaty \|\| \{\}/.test(app), 'migawki nagrywane w aplikacji też niosą powiaty (pole zawsze)');
+// 28.11.2026 (user): w historii karta powiatu mówiła „brak alarmu” bez liczby — migawka
+// niesie teraz `powiaty_pkt`; starsza (bez pola) → null, bez liczby jak dotąd
+ok(/powHistoriaPkt = snap\?\.powiaty_pkt && typeof snap\.powiaty_pkt === "object" \? snap\.powiaty_pkt : null;\s*updatePowStates\(powHistoria \|\| \{\}, powHistoriaPkt\);/.test(app),
+  'historia: bryły i kolory z poziomów ORAZ punktów poniżej progu z tamtej chwili');
+{
+  const s2 = srodowisko();
+  s2.api.updatePowStates({ '0663': { level: 'elevated', score: 2.6 } }, { '0618': 2.0 });
+  ok(s2.stany.get('0618').score === 2 && s2.stany.get('0618').level === 'none',
+    'punkty z migawki (hrubieszowski 2,0 poniżej progu) podnoszą bryłę bez koloru alarmu');
+}
+ok(/const pktPonizej = histMode \? \(powHistoriaPkt\?\.\[terc\] \?\? null\) : state\?\.fusion\?\.powiaty_pkt\?\.\[terc\];/.test(app),
+  'karta powiatu w historii podaje punkty poniżej progu z migawki');
+ok(/powiaty: s\?\.fusion\?\.powiaty \|\| \{\}, powiaty_pkt: s\?\.fusion\?\.powiaty_pkt \|\| \{\}/.test(app),
+  'migawki nagrywane w aplikacji też niosą powiaty i ich punkty (pola zawsze)');
 ok(/histMode \? powHistoria : \(state\?\.fusion\?\.powiaty \|\| \{\}\)/.test(app), 'karta powiatu w historii czyta migawkę, nie stan na żywo');
 
 console.log('\n5a. Wiersz „mój region”: który powiat (zgłoszenie usera 21.11.2026)');
@@ -251,7 +264,7 @@ console.log('\n5d. Pigułka przewijana między powiatami miejsc (user 22.11.2026
   ok(/if \(Date\.now\(\) - banerPrzesuniety < 500\) return;/.test(app), 'gest nie otwiera przy okazji karty powiatu');
   ok(/const pkt = state\?\.fusion\?\.powiaty_pkt \|\| \{\};/.test(app) && /score: \+pkt\[t\] \|\| 0/.test(app),
     'powiaty bez poziomu biorą punkty z `powiaty_pkt` (serwer od 1.8.11)');
-  ok(/const pktPonizej = histMode \? null : state\?\.fusion\?\.powiaty_pkt\?\.\[terc\];/.test(app), 'karta powiatu na żywo też pokazuje punkty poniżej progu');
+  ok(/const pktPonizej = histMode \? [^\n]*? : state\?\.fusion\?\.powiaty_pkt\?\.\[terc\];/.test(app), 'karta powiatu na żywo też pokazuje punkty poniżej progu');
   const css = fs.readFileSync(path.join(ROOT, 'frontend', 'style.css'), 'utf8');
   {
     // pole dotyku = przycisk + ::after z ujemnym inset (Apple HIG 44 pt; uwaga sesji iOS 22.11.2026)

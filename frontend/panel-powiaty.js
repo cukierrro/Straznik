@@ -147,12 +147,13 @@
   /* ── dane ── */
   function stanPowiatu(t) {
     const zrodlo = histMode ? (powHistoria || {}) : (state?.fusion?.powiaty || {});
-    const pkt = histMode ? {} : (state?.fusion?.powiaty_pkt || {});
+    // historia: punkty poniżej progu z migawki (zapisywane od 28.11.2026), na żywo ze stanu
+    const pkt = histMode ? powHistoriaPkt : (state?.fusion?.powiaty_pkt || {});
     const p = zrodlo[t];
     return p ? { terc: t, level: p.level || "none", score: +p.score || 0, woj: p.woj || powCecha(t)?.properties?.w }
-      // historia zapisuje tylko powiaty z poziomem — punktów poniżej progu z tamtej chwili
-      // nie znamy, więc bez liczby (nie „0,0 pkt”, które mogłoby być nieprawdą)
-      : { terc: t, level: "none", score: histMode ? null : (+pkt[t] || 0), woj: powCecha(t)?.properties?.w };
+      // migawka sprzed 28.11.2026 nie ma punktów poniżej progu — wtedy bez liczby
+      // (nie „0,0 pkt”, które mogłoby być nieprawdą)
+      : { terc: t, level: "none", score: pkt ? (+pkt[t] || 0) : null, woj: powCecha(t)?.properties?.w };
   }
   const nazwa = t => { const n = nazwaPowiatuMapy(t); return n ? n.charAt(0).toUpperCase() + n.slice(1) : t; };
   const poziomTxt = p => p.level === "none"
