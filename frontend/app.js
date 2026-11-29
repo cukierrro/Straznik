@@ -5024,7 +5024,13 @@ function openCard(name) {
        więc liczymy ją przy każdym otwarciu. */
     const glowa = document.getElementById("panel-head");
     el.style.scrollMarginTop = ((glowa?.getBoundingClientRect().height || 0) + 8) + "px";
-    el.scrollIntoView({ behavior: "smooth" });
+    /* Karta leży na stronie „Województwa” panelu (panel-powiaty.js). Gdy otwarta była
+       „Powiaty”, przewijanie trafiało w ukrytą stronę i karta zostawała ucięta,
+       bez możliwości dotknięcia (zgłoszenie 29.11.2026) — najpierw przełączamy stronę
+       i czekamy na przejazd toru (.22 s), jak przycisk „Sygnały województwa”. */
+    const przelaczono = window.pokazStroneWojewodztw?.() === true;
+    const przewin = () => el.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+    if (przelaczono) setTimeout(przewin, 260); else przewin();
   }
 }
 

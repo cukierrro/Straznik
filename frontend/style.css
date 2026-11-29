@@ -2362,7 +2362,10 @@ html.tekst-duzy #licznik-okno .lk-opis { grid-column: 1 / -1; }
 .pp-kropki i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .4; transition: opacity .15s, width .15s; }
 .pp-kropki i.on { opacity: 1; width: 16px; border-radius: 3px; background: var(--accent); }
 
-.pp-strony { overflow: hidden; touch-action: pan-y; transition: height .18s ease; }
+/* clip, nie samo hidden: kontener „hidden” da się przewinąć programowo — scrollIntoView karty
+   z ukrytej strony przesuwał go w bok i karta zostawała ucięta (zgłoszenie 29.11.2026).
+   Starsze WebView bez clip zostają przy hidden, tam scrollLeft zeruje panel-powiaty.js. */
+.pp-strony { overflow: hidden; overflow: clip; touch-action: pan-y; transition: height .18s ease; }
 .pp-tor { display: flex; align-items: flex-start; width: 200%; transition: transform .22s ease; }
 .pp-strona { flex: 0 0 50%; width: 50%; min-width: 0; }
 .pp-strona > .pp-sekcja { margin-bottom: 8px; }

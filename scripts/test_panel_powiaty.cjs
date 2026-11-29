@@ -97,6 +97,22 @@ ok(/body\.panel-open:has\(#panel\.pp-szeroki\) #map-actions \{ right: calc\(720p
   ok(g.wywolane.length === 1 && g.wywolane[0][0] === 0, 'kontrola: przewijanie w pionie zostawia stronę');
 }
 
+// Zgłoszenie 29.11.2026: dotknięcie województwa (mapa, pigułka „mój region”, „Sygnały
+// województwa” w karcie powiatu) przy otwartej stronie „Powiaty” przewijało ukryty kontener
+// stron w bok — karta województwa ucięta wysokością listy powiatów i nieklikalna (inert).
+{
+  const oc = app.slice(app.indexOf('function openCard('), app.indexOf('const SOURCE_INFO'));
+  const iPrzel = oc.indexOf('pokazStroneWojewodztw'), iPrzew = oc.indexOf('scrollIntoView');
+  ok(iPrzel > 0 && iPrzew > iPrzel, 'openCard najpierw przełącza panel na „Województwa”, potem przewija do karty');
+  ok(/setTimeout\(\s*przewin\s*,\s*\d+\s*\)/.test(oc), 'po przełączeniu przewijanie czeka na przejazd toru');
+  ok(/window\.pokazStroneWojewodztw = \(\) => \{/.test(mod) && /ustawStrone\(1\);\s*\n\s*return true;/.test(mod),
+    'moduł wystawia przełączenie na „Województwa” (bez zapisu wyboru)');
+  ok(/\.pp-strony \{[^}]*overflow: hidden;[^}]*overflow: clip;/.test(css), 'kontener stron: overflow clip (z hidden dla starszych WebView)');
+  ok(/strony\.addEventListener\("scroll"[^\n]*strony\.scrollLeft = 0/.test(mod), 'przewinięcie kontenera w bok cofane od razu');
+  const us = mod.slice(mod.indexOf('function ustawStrone('), mod.indexOf('function dopasujWysokosc('));
+  ok(/strony\.scrollLeft = 0;/.test(us), 'ustawStrone zeruje przesunięcie kontenera');
+}
+
 console.log('\n4. Teksty');
 const t3 = [...mod.matchAll(/t3\(((?:"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)\s*,\s*(?:"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)\s*,\s*(?:"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`))\)/g)].length;
 const wszystkie = [...mod.matchAll(/\bt3\(/g)].length;   // definicja „const t3 = (” do wzorca nie pasuje

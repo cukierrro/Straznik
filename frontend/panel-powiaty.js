@@ -71,6 +71,7 @@
   }
   function ustawStrone(s, { zapisz = false } = {}) {
     strona = Math.max(0, Math.min(1, s));
+    strony.scrollLeft = 0;   // strony przesuwa tylko transform toru, nigdy przewinięcie
     if (zapisz) try { localStorage.setItem(KLUCZ_STRONY, String(strona)); } catch {}
     zakl.forEach((z, i) => { z.classList.toggle("on", i === strona); z.setAttribute("aria-selected", String(i === strona)); z.tabIndex = i === strona ? 0 : -1; });
     pp.querySelectorAll(".pp-kropki i").forEach((k, i) => k.classList.toggle("on", i === strona));
@@ -143,6 +144,20 @@
   window.addEventListener("resize", () => { panel.classList.toggle("pp-szeroki", szeroki()); ustawStrone(strona); });
   new ResizeObserver(dopasujWysokosc).observe(sPow);
   new ResizeObserver(dopasujWysokosc).observe(sWoj);
+
+  /* Zgłoszenie 29.11.2026: dotknięcie województwa przy otwartej stronie „Powiaty” wołało
+     scrollIntoView karty z ukrytej strony. Kontener z overflow: hidden przewijał się wtedy
+     w bok — zakładka dalej „Powiaty”, wysokość z listy powiatów, strona województw inert:
+     karta ucięta i nieklikalna. Przesunięcie w bok cofamy od razu (WebView bez overflow: clip). */
+  strony.addEventListener("scroll", () => { if (strony.scrollLeft) strony.scrollLeft = 0; }, { passive: true });
+  /* Dla openCard w app.js: przełącza na „Województwa”; zwraca true, gdy strona się zmieniła
+     (wtedy przewijanie do karty czeka na koniec przejazdu toru). Wyboru nie zapisuje —
+     to skutek dotknięcia województwa, nie wybór strony. */
+  window.pokazStroneWojewodztw = () => {
+    if (szeroki() || strona === 1) return false;
+    ustawStrone(1);
+    return true;
+  };
 
   /* ── dane ── */
   function stanPowiatu(t) {
