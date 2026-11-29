@@ -6841,6 +6841,17 @@ window.addEventListener("resize", () => {
   clearTimeout(_w12Resize);
   _w12Resize = setTimeout(() => { if (histMode && !document.getElementById("w12-cialo")?.hidden) wykres12RysujDuzy(); }, 200);
 });
+/* Zgłoszenie 29.11.2026: wykres zostawiony rozwinięty był po ponownym wejściu
+   w historię pusty, dopóki się go nie zwinęło i rozwinęło. wykres12Odswiez rysuje
+   go w paintTimeline, ZANIM pasek historii przestanie być ukryty — szerokość 0,
+   więc rysunek przepadał. Rysujemy, gdy wykres dostanie szerokość (lub ją zmieni). */
+if (window.ResizeObserver) {
+  const w12svg = document.getElementById("w12-svg");
+  if (w12svg) new ResizeObserver(() => {
+    const W = Math.round(w12svg.getBoundingClientRect().width);
+    if (w12 && W && W !== w12.W) wykres12RysujDuzy();
+  }).observe(w12svg);
+}
 function wykres12Ustaw(rozwiniety) {
   document.getElementById("w12-cialo").hidden = !rozwiniety;
   if (rozwiniety) wykres12RysujDuzy();
@@ -6961,6 +6972,7 @@ async function toggleHistory() {
   // strefy PAŻP: schować raz przy wejściu, nie przy każdym ruchu suwaka
   applyZones(); syncZonesButton();
   bar.classList.remove("hidden");
+  wykres12RysujDuzy();   // paintTimeline rysował przy ukrytym pasku (szerokość 0) — zgłoszenie 29.11
   const slider = document.getElementById("tb-slider");
   slider.max = String(histTimes.length - 1);
   slider.value = String(histTimes.length - 1);
