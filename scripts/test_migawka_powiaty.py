@@ -33,6 +33,18 @@ print("1. Pole zawsze obecne")
 powiaty._publiczne = {}
 m = main.dopisz_powiaty({"threats": [], "aircraft": []})
 ok(m.get("powiaty") == {}, "spokój — pusty słownik, nie brak pola")
+powiaty._ponizej = {}
+m = main.dopisz_powiaty({"threats": [], "aircraft": []})
+ok(m.get("powiaty_pkt") == {}, "punkty poniżej progu: też pole zawsze (puste = żaden powiat nie miał punktów)")
+
+print("\n1a. Punkty poniżej progu (user 28.11.2026: w historii „brak alarmu” bez liczby)")
+powiaty._ponizej = {"0618": 2.0, "0619": 1.2}
+m = main.dopisz_powiaty({"threats": [], "aircraft": []})
+ok(m["powiaty_pkt"] == {"0618": 2.0, "0619": 1.2}, "hrubieszowski 2,0 i włodawski 1,2 w migawce")
+powiaty._ponizej["0603"] = 0.7
+ok("0603" not in m["powiaty_pkt"], "kopia — późniejsza zmiana stanu jej nie przepisuje")
+ok(json.loads(json.dumps(m))["powiaty_pkt"]["0618"] == 2.0, "da się zapisać jako JSON")
+powiaty._ponizej = {}
 
 print("\n2. Powiaty z poziomem trafiają do migawki")
 powiaty._publiczne = {"0663": {"level": "high", "score": 5.2, "name": "powiat Lublin", "woj": "lubelskie"}}
@@ -46,7 +58,8 @@ print("\n3. Liczenie powiatów wyłączone")
 stare = config.POWIATY_LICZENIE
 config.POWIATY_LICZENIE = False
 try:
-    ok(main.dopisz_powiaty({})["powiaty"] == {}, "STRAZNIK_POWIATY=0 — pusty słownik")
+    m = main.dopisz_powiaty({})
+    ok(m["powiaty"] == {} and m["powiaty_pkt"] == {}, "STRAZNIK_POWIATY=0 — puste słowniki")
 finally:
     config.POWIATY_LICZENIE = stare
 

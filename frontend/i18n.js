@@ -61,6 +61,7 @@
     "Obwód UA z alarmem powietrznym": "Ukrainian oblast with an air-raid alert",
     "takim, który daje punkty": "one that adds points",
     "Wysokość bryły 3D rośnie z liczbą punktów. Dotknij obiektu lub województwa po szczegóły.": "The height of the 3D block grows with the number of points. Tap an object or a province for details.",
+    "Powiaty mają wyższy próg żółtego: od 2,5 pkt. Czerwony jak u województw — od 4 pkt z potwierdzeniem.": "Counties have a higher yellow threshold: from 2.5 pts. Red as for provinces — from 4 pts with confirmation.",
     "Alarmy u sąsiadów": "Alerts in neighbouring countries",
     "kolor na mapie poza Polską": "colour on the map outside Poland",
     "Rejon Ukrainy — poziom czerwony": "Ukrainian district — red level",
@@ -311,6 +312,17 @@
   function trailSection(en) {
     const head = document.getElementById("trail-head");
     if (head) head.textContent = en ? "Object tracks" : "Trasy obiektów";
+    // Lekki tryb (28.11.2026) — tylko strona w przeglądarce
+    const lekkiHead = document.getElementById("lekki-head");
+    if (lekkiHead) lekkiHead.textContent = en ? "Light mode" : "Lekki tryb";
+    const lekkiLabel = document.getElementById("lekki-label");
+    if (lekkiLabel?.firstChild) lekkiLabel.firstChild.nodeValue = (en ? "For weaker devices, e.g. a TV" : "Dla słabszych urządzeń, np. telewizora") + " ";
+    const lekkiOpts = document.getElementById("set-lekki")?.options;
+    if (lekkiOpts) (en ? ["Automatic", "On", "Off"] : ["Automatycznie", "Włączony", "Wyłączony"]).forEach((v, i) => { if (lekkiOpts[i]) lekkiOpts[i].textContent = v; });
+    const lekkiNote = document.getElementById("lekki-note");
+    if (lekkiNote) lekkiNote.textContent = en
+      ? "Flat map, province colours, icons jump from report to report instead of gliding, no pulsing — the map redraws less often and the page responds faster. “Automatic” turns it on only in TV browsers. Changing it reloads the page."
+      : "Płaska mapa, kolory województw, ikony przeskakują od meldunku do meldunku zamiast płynnie jechać, bez pulsowania — mapa rysuje się rzadziej i strona szybciej reaguje. „Automatycznie” włącza go tylko w przeglądarkach telewizorów. Zmiana przeładowuje stronę.";
     // Podział mapy (1.8.10) — na górze tej samej sekcji
     const podzialHead = document.getElementById("podzial-head");
     if (podzialHead) podzialHead.textContent = en ? "Map division" : "Podział mapy";
@@ -584,6 +596,7 @@
     "colour from neighbours only, no alert": "колір лише від сусідів, без тривоги",
     "Ukrainian oblast with an air-raid alert": "Область України з повітряною тривогою",
     "one that adds points": "такою, що дає бали",
+    "Counties have a higher yellow threshold: from 2.5 pts. Red as for provinces — from 4 pts with confirmation.": "Повіти мають вищий поріг жовтого: від 2,5 бала. Червоний як у воєводств — від 4 балів із підтвердженням.",
     "The height of the 3D block grows with the number of points. Tap an object or a province for details.": "Висота 3D-блока зростає з кількістю балів. Торкніться об’єкта або воєводства, щоб побачити деталі.",
     "Alerts in neighbouring countries": "Тривоги в сусідніх країнах",
     "colour on the map outside Poland": "колір на мапі поза Польщею",
@@ -1437,6 +1450,17 @@
       + "Польщі — там воно показує, чи може об’єкт уже бути над Польщею. Радіус кожного об’єкта є також у його картці.";
     const okregiL = document.getElementById("okregi-label");
     if (okregiL?.firstChild) okregiL.firstChild.nodeValue = "Кола невизначеності (NEPTUN) ";
+    // Lekki tryb (28.11.2026)
+    const lekkiHeadUk = document.getElementById("lekki-head");
+    if (lekkiHeadUk) lekkiHeadUk.textContent = "Легкий режим";
+    const lekkiLUk = document.getElementById("lekki-label");
+    if (lekkiLUk?.firstChild) lekkiLUk.firstChild.nodeValue = "Для слабших пристроїв, напр. телевізора ";
+    const lekkiOUk = document.getElementById("set-lekki")?.options;
+    if (lekkiOUk) ["Автоматично", "Увімкнено", "Вимкнено"].forEach((v, i) => { if (lekkiOUk[i]) lekkiOUk[i].textContent = v; });
+    const lekkiNUk = document.getElementById("lekki-note");
+    if (lekkiNUk) lekkiNUk.textContent = "Пласка мапа, кольори воєводств, значки перескакують від повідомлення до "
+      + "повідомлення замість плавного руху, без пульсування — мапа перемальовується рідше, і сторінка швидше "
+      + "реагує. «Автоматично» вмикає його лише в браузерах телевізорів. Зміна перезавантажує сторінку.";
     // Podział mapy (1.8.10)
     const podzialHeadUk = document.getElementById("podzial-head");
     if (podzialHeadUk) podzialHeadUk.textContent = "Поділ мапи";

@@ -50,27 +50,35 @@ const doK = app.indexOf('let granicePowiatow = null');
 ok(od > 0 && doK > od, 'blok mapy powiatów stoi przed granicePowiatow');
 const blok = app.slice(od, doK);
 
-function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = false, moje = [] } = {}) {
-  const stany = new Map(), widocznosc = {}, filtry = {};
+function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = false, moje = [], lekki = false } = {}) {
+  // Początkowa widoczność jak w app.js: warstwy powiatów dodawane z visibility "none",
+  // województw bez ustawienia (= widoczne). Od 28.11.2026 applyPodzialMapy ustawia tylko
+  // zmiany, więc atrapa musi umieć oddać bieżącą wartość (getLayoutProperty, getFilter).
+  const stany = new Map(), filtry = {};
+  const surowa = { 'pow-extrude': 'none', 'pow-line': 'none', 'my-pow': 'none', 'my-pow-glow': 'none' };
+  const widocznosc = new Proxy(surowa, { get: (o, k) => o[k] ?? 'visible' });
+  const wywolania = { layout: 0, filtr: 0 };
   const warstwy = new Set(['voiv-extrude', 'pow-extrude', 'pow-line', 'my-pow', 'my-pow-glow', 'my-voiv', 'my-voiv-glow']);
   const map = {
     getSource: id => (id === 'pow' ? {} : null),
     getLayer: id => (warstwy.has(id) ? {} : null),
     setFeatureState: (k, v) => stany.set(k.id, v),
-    setLayoutProperty: (id, p, v) => { widocznosc[id] = v; },
-    setFilter: (id, f) => { filtry[id] = f; },
+    setLayoutProperty: (id, p, v) => { surowa[id] = v; wywolania.layout++; },
+    getLayoutProperty: (id, p) => surowa[id],
+    setFilter: (id, f) => { filtry[id] = f; wywolania.filtr++; },
+    getFilter: id => filtry[id],
   };
   const ls = new Map(podzial ? [['straznik_mapa_podzial', podzial]] : []);
   const localStorage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v) };
   const UI = { lang: 'pl', t(pl, en, uk) { return this.lang === 'en' ? en : this.lang === 'uk' ? uk : pl; } };
   const powGeoDane = geo ? mapa : null;
-  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart',
+  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI',
     `${blok}
      powGeo = powGeoStart;
      return { updatePowStates, applyPodzialMapy, podzialMapy, mapaPowiatow, nazwaPowiatuMapy,
               get powStanyMapy() { return powStanyMapy; } };`);
-  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane);
-  return { api, stany, widocznosc, filtry, UI };
+  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki);
+  return { api, stany, widocznosc, filtry, UI, wywolania };
 }
 
 console.log('\n2. Stan brył powiatów');
@@ -99,8 +107,8 @@ ok(s.stany.get('0619').score === 0 && s.stany.get('0663').level === 'none' && s.
   'włodawski zgasł — wraca na 0; Lublin po końcu alarmu zostaje z punktami poniżej progu');
 ok(/updatePowStates\(state\?\.fusion\?\.powiaty, state\?\.fusion\?\.powiaty_pkt\);\s*\n\s*applyPodzialMapy\(\);/.test(app),
   'stan na żywo podaje mapie punkty poniżej progu');
-ok(/if \(histMode\) updatePowStates\(powHistoria \|\| \{\}\);\s*\n\s*else updatePowStates\(state\?\.fusion\?\.powiaty, state\?\.fusion\?\.powiaty_pkt\);/.test(app),
-  'po wczytaniu warstwy: historia z migawki, na żywo z punktami poniżej progu');
+ok(/if \(histMode\) updatePowStates\(powHistoria \|\| \{\}, powHistoriaPkt\);\s*\n\s*else updatePowStates\(state\?\.fusion\?\.powiaty, state\?\.fusion\?\.powiaty_pkt\);/.test(app),
+  'po wczytaniu warstwy: historia z migawki (z jej punktami poniżej progu), na żywo ze stanu');
 
 // Wygląd brył (user 23.11.2026: „dopiero mocne przybliżenie pozwala zauważyć różnicę”):
 // 8 km na punkt i odcień jaśniejący z punktami. Korony na szczycie nie ma (rozjaśniała dachy).
@@ -116,6 +124,19 @@ ok(/\["interpolate", \["linear"\], \["coalesce", \["feature-state", "score"\], 0
 console.log('\n3. Przełącznik podziału');
 s = srodowisko({ podzial: null });
 s.api.applyPodzialMapy();
+{ // 28.11.2026: drugie wywołanie bez zmian niczego nie ustawia (każde ustawienie przerysowywało mapę)
+  const s2 = srodowisko();
+  s2.api.applyPodzialMapy();
+  const po1 = { ...s2.wywolania };
+  s2.api.applyPodzialMapy(); s2.api.applyPodzialMapy();
+  ok(s2.wywolania.layout === po1.layout && s2.wywolania.filtr === po1.filtr && po1.layout > 0,
+     `bez zmian: 0 ponownych ustawień widoczności i filtra (pierwsze: ${po1.layout} + ${po1.filtr})`);
+}
+{ // lekki tryb bez własnego wyboru: województwa; zapisany wybór „pow” wygrywa
+  ok(srodowisko({ podzial: null, lekki: true }).api.podzialMapy() === 'woj', 'lekki tryb bez wyboru — województwa');
+  ok(srodowisko({ podzial: 'pow', lekki: true }).api.podzialMapy() === 'pow', 'lekki tryb, wybór „Powiaty” — zostaje');
+  ok(srodowisko({ podzial: null }).api.podzialMapy() === 'pow', 'zwykła przeglądarka bez wyboru — powiaty jak dotąd');
+}
 ok(s.api.podzialMapy() === 'pow' && s.widocznosc['pow-extrude'] === 'visible' && s.widocznosc['voiv-extrude'] === 'none',
   'domyślnie powiaty: bryły powiatów widoczne, województw ukryte');
 s = srodowisko({ podzial: 'woj' });
@@ -147,9 +168,22 @@ s.UI.lang = 'uk';
 ok(s.api.nazwaPowiatuMapy('0610') === 'повіт łęczyński', 'UK: „повіт łęczyński” (nazwa własna po polsku, jak na mapie)');
 
 console.log('\n5. Historia');
-ok(/powHistoria = snap && Object\.prototype\.hasOwnProperty\.call\(snap, "powiaty"\) \? \(snap\.powiaty \|\| \{\}\) : null;\s*updatePowStates\(powHistoria \|\| \{\}\);/.test(app),
+ok(/powHistoria = snap && Object\.prototype\.hasOwnProperty\.call\(snap, "powiaty"\) \? \(snap\.powiaty \|\| \{\}\) : null;/.test(app),
   'migawka bez pola `powiaty` → null (karta: brak zapisu), z polem → kolory z tamtej chwili');
-ok(/powiaty: s\?\.fusion\?\.powiaty \|\| \{\}/.test(app), 'migawki nagrywane w aplikacji też niosą powiaty (pole zawsze)');
+// 28.11.2026 (user): w historii karta powiatu mówiła „brak alarmu” bez liczby — migawka
+// niesie teraz `powiaty_pkt`; starsza (bez pola) → null, bez liczby jak dotąd
+ok(/powHistoriaPkt = snap\?\.powiaty_pkt && typeof snap\.powiaty_pkt === "object" \? snap\.powiaty_pkt : null;\s*updatePowStates\(powHistoria \|\| \{\}, powHistoriaPkt\);/.test(app),
+  'historia: bryły i kolory z poziomów ORAZ punktów poniżej progu z tamtej chwili');
+{
+  const s2 = srodowisko();
+  s2.api.updatePowStates({ '0663': { level: 'elevated', score: 2.6 } }, { '0618': 2.0 });
+  ok(s2.stany.get('0618').score === 2 && s2.stany.get('0618').level === 'none',
+    'punkty z migawki (hrubieszowski 2,0 poniżej progu) podnoszą bryłę bez koloru alarmu');
+}
+ok(/const pktPonizej = histMode \? \(powHistoriaPkt\?\.\[terc\] \?\? null\) : state\?\.fusion\?\.powiaty_pkt\?\.\[terc\];/.test(app),
+  'karta powiatu w historii podaje punkty poniżej progu z migawki');
+ok(/powiaty: s\?\.fusion\?\.powiaty \|\| \{\}, powiaty_pkt: s\?\.fusion\?\.powiaty_pkt \|\| \{\}/.test(app),
+  'migawki nagrywane w aplikacji też niosą powiaty i ich punkty (pola zawsze)');
 ok(/histMode \? powHistoria : \(state\?\.fusion\?\.powiaty \|\| \{\}\)/.test(app), 'karta powiatu w historii czyta migawkę, nie stan na żywo');
 
 console.log('\n5a. Wiersz „mój region”: który powiat (zgłoszenie usera 21.11.2026)');
@@ -174,8 +208,29 @@ console.log('\n5a. Wiersz „mój region”: który powiat (zgłoszenie usera 21
   ok(/b class="pow-nazwa">\$\{\s*esc\(wielkaPierwsza\(nazwaPowiatuMapy/.test(app), 'nazwa: „Powiat biłgorajski” (wielka tylko pierwsza litera)');
   ok(/#my-banner b\.pow-nazwa \{ text-transform: none; \}/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'style.css'), 'utf8')),
     'styl wiersza nie robi „Powiat Biłgorajski”');
-  ok(/<span class="muted">\$\{pktTxt\(pkt\)\} \$\{UI\.t\("pkt", "pts", "бал\."\)\}\$\{n > 1 \? ` · \$\{i \+ 1\}\/\$\{n\}` : ""\}/.test(app),
+  // 28.11.2026: między punktami a „pkt” może stać próg powiatu („2,0/2,5 pkt”) — niżej osobno
+  ok(/<span class="muted">\$\{pktTxt\(pkt\)\}(?:\$\{[^\n]*?\})? \$\{UI\.t\("pkt", "pts", "бал\."\)\}\$\{n > 1 \? ` · \$\{i \+ 1\}\/\$\{n\}` : ""\}/.test(app),
     'punkty zawsze (także 0 i poniżej progu, jak przy województwie), potem pozycja „2/8” (od 1.8.11)');
+  { // user 28.11.2026: hrubieszowski 2,0 pkt „poniżej progu” obok żółtego województwa z 2,0 pkt
+    // wyglądał na błąd — powiat ma żółty od 2,5. Pigułka, karta i panel podają ten próg.
+    const cfg = fs.readFileSync(path.join(ROOT, 'backend', 'app', 'config.py'), 'utf8');
+    const panel = fs.readFileSync(path.join(ROOT, 'frontend', 'panel-powiaty.js'), 'utf8');
+    const zBackendu = +(cfg.match(/^POWIATY_PROG_ZOLTY = ([\d.]+)/m) || [])[1];
+    const zApp = +(app.match(/^const POW_PROG_ZOLTY = ([\d.]+);/m) || [])[1];
+    const zPanelu = +(panel.match(/const PROG = \{ elevated: ([\d.]+),/) || [])[1];
+    ok(zBackendu > 0 && zApp === zBackendu && zPanelu === zBackendu,
+      `próg żółtego powiatu ten sam w serwerze, app.js i panelu (${zBackendu} / ${zApp} / ${zPanelu})`);
+    // pigułka: próg tylko przy punktach poniżej progu (przy 0 i przy poziomie — bez niego)
+    const fn = new Function('lvl', 'pkt', 'pktTxt', 'POW_PROG_ZOLTY',
+      'return `' + (app.match(/<span class="muted">\$\{pktTxt\(pkt\)\}(\$\{[^\n]*?\}) \$\{UI\.t/) || [, ''])[1] + '`;');
+    const pt = x => x.toFixed(1).replace('.', ',');
+    ok(fn('none', 2, pt, 2.5) === '/2,5' && fn('none', 0, pt, 2.5) === '' && fn('elevated', 2.6, pt, 2.5) === '',
+      'pigułka: „2,0/2,5 pkt” poniżej progu; bez progu przy 0 pkt i przy alarmie');
+    ok(/const etykieta = lvl === "none"\s*\?\s*\(pkt > 0 \? UI\.t\(`poniżej progu powiatu \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`, `below the county threshold \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`,\s*`нижче порога повіту \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`\)/.test(app),
+      'karta powiatu: „poniżej progu powiatu (2,5)” w trzech językach');
+    ok(/const poziomTxt = p => p\.level === "none"[\s\S]{0,300}?t3\(`poniżej progu \(\$\{pktTxt\(PROG\.elevated\)\}\)`, `below threshold \(\$\{pktTxt\(PROG\.elevated\)\}\)`,\s*`нижче порога \(\$\{pktTxt\(PROG\.elevated\)\}\)`\)/.test(panel),
+      'panel „Twoje powiaty”: „poniżej progu (2,5)” w trzech językach');
+  }
 }
 
 console.log('\n5d. Pigułka przewijana między powiatami miejsc (user 22.11.2026, do 1.8.11)');
@@ -209,7 +264,7 @@ console.log('\n5d. Pigułka przewijana między powiatami miejsc (user 22.11.2026
   ok(/if \(Date\.now\(\) - banerPrzesuniety < 500\) return;/.test(app), 'gest nie otwiera przy okazji karty powiatu');
   ok(/const pkt = state\?\.fusion\?\.powiaty_pkt \|\| \{\};/.test(app) && /score: \+pkt\[t\] \|\| 0/.test(app),
     'powiaty bez poziomu biorą punkty z `powiaty_pkt` (serwer od 1.8.11)');
-  ok(/const pktPonizej = histMode \? null : state\?\.fusion\?\.powiaty_pkt\?\.\[terc\];/.test(app), 'karta powiatu na żywo też pokazuje punkty poniżej progu');
+  ok(/const pktPonizej = histMode \? [^\n]*? : state\?\.fusion\?\.powiaty_pkt\?\.\[terc\];/.test(app), 'karta powiatu na żywo też pokazuje punkty poniżej progu');
   const css = fs.readFileSync(path.join(ROOT, 'frontend', 'style.css'), 'utf8');
   {
     // pole dotyku = przycisk + ::after z ujemnym inset (Apple HIG 44 pt; uwaga sesji iOS 22.11.2026)

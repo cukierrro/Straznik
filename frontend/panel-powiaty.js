@@ -147,16 +147,20 @@
   /* ── dane ── */
   function stanPowiatu(t) {
     const zrodlo = histMode ? (powHistoria || {}) : (state?.fusion?.powiaty || {});
-    const pkt = histMode ? {} : (state?.fusion?.powiaty_pkt || {});
+    // historia: punkty poniżej progu z migawki (zapisywane od 28.11.2026), na żywo ze stanu
+    const pkt = histMode ? powHistoriaPkt : (state?.fusion?.powiaty_pkt || {});
     const p = zrodlo[t];
     return p ? { terc: t, level: p.level || "none", score: +p.score || 0, woj: p.woj || powCecha(t)?.properties?.w }
-      // historia zapisuje tylko powiaty z poziomem — punktów poniżej progu z tamtej chwili
-      // nie znamy, więc bez liczby (nie „0,0 pkt”, które mogłoby być nieprawdą)
-      : { terc: t, level: "none", score: histMode ? null : (+pkt[t] || 0), woj: powCecha(t)?.properties?.w };
+      // migawka sprzed 28.11.2026 nie ma punktów poniżej progu — wtedy bez liczby
+      // (nie „0,0 pkt”, które mogłoby być nieprawdą)
+      : { terc: t, level: "none", score: pkt ? (+pkt[t] || 0) : null, woj: powCecha(t)?.properties?.w };
   }
   const nazwa = t => { const n = nazwaPowiatuMapy(t); return n ? n.charAt(0).toUpperCase() + n.slice(1) : t; };
   const poziomTxt = p => p.level === "none"
-    ? ((p.score || 0) > 0 ? t3("poniżej progu", "below threshold", "нижче порога") : t3("brak alarmu", "no alert", "немає тривоги"))
+    // próg powiatu przy punktach poniżej niego (user 28.11.2026: 2,0 pkt powiatu obok żółtego
+    // województwa z 2,0 pkt wyglądało na błąd — województwa mają żółty od 2,0)
+    ? ((p.score || 0) > 0 ? t3(`poniżej progu (${pktTxt(PROG.elevated)})`, `below threshold (${pktTxt(PROG.elevated)})`,
+        `нижче порога (${pktTxt(PROG.elevated)})`) : t3("brak alarmu", "no alert", "немає тривоги"))
     : LEVEL_LABEL[p.level];
   const kolejnosc = (a, b) => KOL.indexOf(b.level) - KOL.indexOf(a.level) || b.score - a.score;
 
@@ -206,7 +210,7 @@
 
   function wierszPowiatu(p) {
     const otw = otwarte.has(p.terc);
-    return `<div class="pp-pow level-${p.level}${otw ? " open" : ""}" data-t="${p.terc}">
+    return `<div class="pp-pow level-${esc(p.level)}${otw ? " open" : ""}" data-t="${esc(p.terc)}">
       <button type="button" class="pp-pow-head" aria-expanded="${otw}">
         <span class="pp-znak" aria-hidden="true">${p.level === "high" ? "!" : ""}</span>
         <span class="pp-pow-nazwa">${esc(nazwa(p.terc))}

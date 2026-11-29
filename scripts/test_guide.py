@@ -28,6 +28,9 @@ OTHER_IMAGES = {"mikrus-logo.svg": (86, 14)}
 #         progu) — bez zmiany liczby; pliki 1811 zostają w repo
 # 1.8.14: set-mapa PL/EN/UK zastąpione kadrami z docs/screens/1814 (wskazówka dla słabszego
 #         telefonu) — bez zmiany liczby; pliki 1810 zostają w repo
+# 1.8.15: licznik, legend2, object-presumed→object-card, map-uncertain, history-panel,
+#         karta-powiatu, mapa-powiaty, panel-powiaty PL/EN/UK zastąpione kadrami z docs/screens/1815
+#         — bez zmiany liczby; stare pliki zostają w repo
 EXPECTED_SHOTS = 109
 
 

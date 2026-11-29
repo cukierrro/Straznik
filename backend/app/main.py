@@ -854,8 +854,18 @@ def dopisz_powiaty(migawka: dict) -> dict:
 
     Pole jest ZAWSZE, także puste: klient odróżnia wtedy „żaden powiat nie miał
     alarmu” od migawki sprzed tej zmiany (bez pola — karta mówi, że zapisu nie ma).
-    Słownik zwykle pusty, przy nalocie kilkadziesiąt wpisów po ~70 bajtów."""
-    migawka["powiaty"] = dict(powiaty.publiczne()) if config.POWIATY_LICZENIE else {}
+    Słownik zwykle pusty, przy nalocie kilkadziesiąt wpisów po ~70 bajtów.
+
+    `powiaty_pkt` (28.11.2026, user: w historii karta powiatu mówiła „brak alarmu”
+    bez liczby, choć na żywo miał 2,0 pkt) — punkty powiatów poniżej progu, jak pole
+    w /api/state. Przy nalocie 28.11 189 powiatów, ~2 KB surowo; paczka historii
+    12 h rośnie wtedy z ~330 do ~390–580 KB po kompresji, w spokojne dni niewiele."""
+    if config.POWIATY_LICZENIE:
+        migawka["powiaty"] = dict(powiaty.publiczne())
+        migawka["powiaty_pkt"] = dict(powiaty.punkty_ponizej())
+    else:
+        migawka["powiaty"] = {}
+        migawka["powiaty_pkt"] = {}
     return migawka
 
 

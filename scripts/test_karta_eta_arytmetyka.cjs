@@ -241,6 +241,7 @@ test('kurs podany przez źródło (nie z ruchu) — werdykt jak dotąd, nawet pr
 test('animate() liczy ocenę tylko dla kursu z ruchu „na Polskę” i przekazuje ją znacznikowi', () => {
   assert.match(APP, /const zb = mh != null && t\.pl_assessment\?\.toward_pl === true\s*\?\s*zblizanieDoGranicy\(t\)/);
   assert.match(APP, /zb\?\.nieZbliza \?/);
-  assert.match(APP, /\.\.\.zbProps,\s*eta: etaHtml\(t\)/);
+  // od 28.11.2026 między zbProps a eta może stać więcej rozwinięć (np. ...skrotMiejscaProps(t))
+  assert.match(APP, /\.\.\.zbProps,(?:\s*\.\.\.\w+\(t\),)*\s*eta: etaHtml\(t\)/);
   assert.match(funkcja('openThreatPopup'), /kursZRuchuNotkaHTML\(p\)/);
 });

@@ -37,8 +37,10 @@ ok(/if \(histMode\) return `<p class="fineprint">/.test(syg), 'w historii bez ro
 ok(/const dostepne = \(\) => !\(typeof standalone !== "undefined" && standalone\);/.test(mod)
   && /if \(!dost\) \{ strona = 1; ustawStrone\(1\); return; \}/.test(mod), 'bez serwera (tryb wbudowany) panel zostaje przy województwach');
 ok(/histMode \? \(powHistoria \|\| \{\}\) : \(state\?\.fusion\?\.powiaty \|\| \{\}\)/.test(mod), 'historia bierze powiaty z migawki, na żywo ze stanu');
-ok(/score: histMode \? null : \(\+pkt\[t\] \|\| 0\)/.test(mod) && /p\.score == null \? "" :/.test(mod),
-  'w historii powiat bez poziomu bez liczby punktów (migawka ich nie zapisuje — nie „0,0 pkt”)');
+// 28.11.2026: migawki niosą punkty poniżej progu (`powiaty_pkt`); bez liczby tylko starsze migawki
+ok(/const pkt = histMode \? powHistoriaPkt : \(state\?\.fusion\?\.powiaty_pkt \|\| \{\}\);/.test(mod)
+  && /score: pkt \? \(\+pkt\[t\] \|\| 0\) : null/.test(mod) && /p\.score == null \? "" :/.test(mod),
+  'w historii punkty poniżej progu z migawki; migawka bez nich — bez liczby (nie „0,0 pkt”)');
 
 console.log('\n3. Strony, gest, dostępność');
 ok(/podzialMapy\(\) === "woj" \? 1 : 0/.test(mod), 'strona startowa idzie za podziałem mapy');

@@ -232,6 +232,15 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(-
 #ac-card.big #ac-card-zoom .ic-max { display: none; }
 #ac-card.big #ac-card-zoom .ic-min { display: inline; }
 #ac-card img { width: 100%; border-radius: 6px; display: block; }
+/* „W skrócie” na górze karty obiektu (28.11.2026) — jedno zdanie zwykłym językiem */
+#ac-card .karta-skrot { margin: 4px 0 6px; padding: 6px 8px; border-left: 3px solid var(--accent, #5b8cff);
+  background: rgba(91, 140, 255, .10); border-radius: 6px; line-height: 1.35; }
+/* Zdanie stoi na samej górze karty, pod przyciskami zwiń/zamknij (prawy górny róg).
+   Pusty element opływany z prawej odsuwa tylko pierwsze wiersze — jak .zone-head,
+   ale bez zwężania całego bloku w małej karcie. */
+#ac-card .karta-skrot:first-child { margin-top: 0; }
+#ac-card .karta-skrot:first-child::before { content: ""; float: right; width: 72px; height: 32px; }
+#ac-card:not(.big) .karta-skrot:first-child::before { width: 52px; height: 24px; }
 .thr-photo img { max-height: 190px; object-fit: contain; background: #0e1626; }
 .thr-photo-note { margin-top: 3px; color: var(--muted); font-size: 0.6667rem; line-height: 1.25; }
 .thr-photo-note a { color: var(--cyan); text-decoration: underline; }
@@ -2226,6 +2235,13 @@ body.dane-stare #licznik { opacity: 0.55; }
 #licznik-okno .lk-liczba { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 1.6em; text-align: right; }
 #licznik-okno .lk-opis { display: grid; gap: 2px; font-size: 0.8667rem; color: var(--muted); line-height: 1.35; }
 #licznik-okno .lk-opis b { color: var(--text); font-size: 0.9333rem; }
+/* Podział licznika (29.11.2026): nazwa po lewej, liczba wyrównana do prawej */
+#licznik-okno .lk-podzial { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+#licznik-okno .lk-podzial li { display: flex; justify-content: space-between; gap: 10px; color: #c9d3e6; }
+#licznik-okno .lk-podzial li.lk-pod { padding-left: 12px; color: var(--muted); }
+#licznik-okno .lk-podzial li.zero { opacity: 0.5; }
+#licznik-okno .lk-pod-n { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+#licznik-okno .lk-przyp { margin-top: 4px; font-size: 0.8rem; }
 #licznik-okno .lk-uwaga { margin: 12px 0 0; padding: 12px 14px; border-radius: 14px;
   background: rgba(143, 180, 255, 0.08); border: 1px solid rgba(143, 180, 255, 0.28); }
 #licznik-okno .lk-uwaga b { color: var(--akcent-jasny); font-size: 0.9333rem; }
