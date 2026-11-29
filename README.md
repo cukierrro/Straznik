@@ -6,6 +6,10 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.15: karta obiektu zaczyna się od zdania „W skrócie” zwykłym językiem; okno licznika rozbija drony
+i rakiety na typy; powiat pokazuje swój próg żółtego (2,5 pkt), a historia — punkty powiatów poniżej progu.
+Szczegóły: `docs/RELEASE_1.8.15.md`.
+
 Wersja 1.8.14: po wyciszeniu czerwonego alarmu głośność „Alarmy” wraca do tej sprzed alarmu (Android);
 dron w środku miejscowości z katalogu źródła (np. Kowel) dalej niż 50 km nie zapala czerwonego;
 „O aplikacji” wyjaśnia, dlaczego nie widać dronów nad Polską. Szczegóły: `docs/RELEASE_1.8.14.md`.
