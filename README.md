@@ -6,6 +6,9 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.16: poprawka — dotknięcie województwa przy panelu Sygnały na stronie „Powiaty” pokazywało
+kartę województwa uciętą i nieklikalną; teraz panel sam przechodzi na „Województwa”. Szczegóły: `docs/RELEASE_1.8.16.md`.
+
 Wersja 1.8.15: karta obiektu zaczyna się od zdania „W skrócie” zwykłym językiem; okno licznika rozbija drony
 i rakiety na typy; powiat pokazuje swój próg żółtego (2,5 pkt), a historia — punkty powiatów poniżej progu.
 Szczegóły: `docs/RELEASE_1.8.15.md`.
