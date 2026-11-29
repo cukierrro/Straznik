@@ -49,6 +49,16 @@ const l = f.licznikZObiektow(obiekty);
 sprawdz(l.drony === 4, `drony = uav + shahed + recon (4), jest ${l.drony}`);
 sprawdz(l.rakiety === 4, `rakiety = missile + cruise + ballistic + kab (4), jest ${l.rakiety}`);
 sprawdz(l.kab === 1, "KAB policzony osobno do opisu");
+// 29.11.2026: podział w oknie — te same obiekty co główna liczba
+sprawdz(l.bsp === 3 && l.recon === 1 && l.bsp + l.recon === l.drony, `drony: BpSP i Shahedy 3 + rozpoznawcze 1 = ${l.drony}`);
+sprawdz(l.manewr === 2 && l.balist === 1 && l.kab === 1 && l.manewr + l.balist + l.kab === l.rakiety,
+  "rakiety: manewrujące 2 (missile + cruise) + balistyczne 1 + KAB 1 = główna liczba");
+sprawdz(l.fpv === 1 && l.poza === 2, "poza liczbą: FPV 1, MiG-31K i nieznany 2 (alarm ogólnokrajowy i obiekt bez pozycji pominięte)");
+{
+  const j = f.licznikZObiektow([{ type: "uav", lat: 1, lon: 1, straznik_jet: true }, { type: "uav", lat: 1, lon: 1 },
+    { type: "recon", lat: 1, lon: 1, straznik_jet: true }]);
+  sprawdz(j.jet === 1 && j.bsp === 2, "w tym odrzutowe: tylko BpSP z flagą serwera (rozpoznawczy się nie liczy)");
+}
 sprawdz(f.licznikZObiektow([]).drony === 0 && f.licznikZObiektow(undefined).rakiety === 0, "brak danych = zera, bez błędu");
 
 console.log("2. Tylko to, co mapa — bez doliczania zgubionych");
@@ -80,7 +90,15 @@ sprawdz(!/aria-live/.test(przycisk), "licznik bez aria-live (nie gada co kilka s
 sprawdz(/<dialog id="licznik-okno"[^>]*aria-labelledby="lk-h"/.test(html), "okno wyjaśnienia ma nazwę dla czytnika");
 sprawdz(/function wypelnijOknoLicznika/.test(app) && /Dlaczego liczba skacze\?/.test(app),
   "okno wyjaśnia, dlaczego liczba skacze");
-sprawdz(/Nie liczymy: dronów FPV/.test(app), "okno mówi, czego NIE liczymy");
+// 29.11.2026: zamiast „Nie liczymy” okno podaje, ile jest na mapie poza liczbami u góry
+sprawdz(/Na mapie, ale poza liczbami u góry: drony FPV przy linii frontu — \$\{l\.fpv\}, samoloty \(np\. MiG-31K\) i obiekty bez określonego rodzaju — \$\{l\.poza\}/.test(app),
+  "okno mówi, co jest na mapie poza licznikiem, z liczbami");
+sprawdz(/\.\.\.\(licznikChwila \? \[\] : \[\[UI\.t\("w tym odrzutowe"/.test(app),
+  "„w tym odrzutowe” tylko na żywo (migawki historii nie zapisują flagi)");
+sprawdz(/<ul class="lk-podzial" id="lk-o-drony-p"><\/ul>/.test(html) && /<ul class="lk-podzial" id="lk-o-rakiety-p"><\/ul>/.test(html),
+  "okno ma listy podziału dronów i rakiet");
+sprawdz(/function podzialLicznika[\s\S]{0,600}textContent/.test(app) && !/function podzialLicznika[\s\S]{0,600}innerHTML/.test(app),
+  "podział budowany przez textContent, bez wstawiania HTML");
 sprawdz(/opisSytuacji\(voivs, watched\.length[\s\S]{0,120}licznikZdanie\(/.test(app),
   "liczby trafiają do „sytuacji jednym zdaniem” dla czytnika");
 

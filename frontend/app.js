@@ -4295,13 +4295,28 @@ const LICZNIK_DRONY = new Set(["uav", "shahed", "recon"]);
 const LICZNIK_RAKIETY = new Set(["missile", "cruise", "ballistic", "kab"]);
 /* Obiekty z pozycją (te rysuje mapa), bez alarmów ogólnokrajowych. Ta sama funkcja
    dla stanu na żywo i dla migawki historii. */
+/* Podział w oknie licznika (user 29.11.2026, pomysł użytkownika z komentarza): te same
+   obiekty co główna liczba, rozbite po typie. `bsp` = uav + shahed — źródło podaje zwykłe
+   Shahedy jako „БпЛА” (30 dni do 28.11: 47 260 × uav, 0 × shahed), więc ich nie dzielimy.
+   `jet` (w tym odrzutowe) to flaga serwera `straznik_jet` z opisu źródła — migawki historii
+   jej nie zapisują, dlatego okno pokazuje ten wiersz tylko na żywo. `fpv` i `poza` (MiG-31K,
+   obiekty bez rodzaju) są na mapie, ale nie w głównej liczbie. */
 function licznikZObiektow(threats) {
-  const l = { drony: 0, rakiety: 0, kab: 0 };
+  const l = { drony: 0, rakiety: 0, kab: 0, bsp: 0, jet: 0, recon: 0, manewr: 0, balist: 0, fpv: 0, poza: 0 };
   for (const t of threats || []) {
     if (t.lat == null || isNationalThreat(t)) continue;
     const typ = String(t.type || "").toLowerCase();
-    if (LICZNIK_DRONY.has(typ)) l.drony++;
-    else if (LICZNIK_RAKIETY.has(typ)) { l.rakiety++; if (typ === "kab") l.kab++; }
+    if (LICZNIK_DRONY.has(typ)) {
+      l.drony++;
+      if (typ === "recon") l.recon++;
+      else { l.bsp++; if (t.straznik_jet) l.jet++; }
+    } else if (LICZNIK_RAKIETY.has(typ)) {
+      l.rakiety++;
+      if (typ === "kab") l.kab++;
+      else if (typ === "ballistic") l.balist++;
+      else l.manewr++;
+    } else if (typ === "fpv") l.fpv++;
+    else l.poza++;
   }
   return l;
 }
@@ -4346,6 +4361,21 @@ function odswiezLicznik(l = licznikZObiektow(state?.neptun?.threats), chwila = n
     "Дрони й ракети на мапі — торкніться, щоб побачити, що враховано");
   if (document.getElementById("licznik-okno")?.open) wypelnijOknoLicznika();
 }
+/* Lista „nazwa — liczba” pod wierszem okna licznika. Budowana z elementów (textContent),
+   bez wstawiania HTML; zero przygaszone, wiersz podrzędny („w tym…”) wcięty. */
+function podzialLicznika(id, wiersze) {
+  const ul = document.getElementById(id);
+  if (!ul) return;
+  ul.replaceChildren(...wiersze.map(([nazwa, n, podrzedny]) => {
+    const li = document.createElement("li");
+    if (podrzedny) li.className = "lk-pod";
+    if (!n) li.classList.add("zero");
+    const a = document.createElement("span"), b = document.createElement("span");
+    a.textContent = nazwa; b.textContent = String(n || 0); b.className = "lk-pod-n";
+    li.append(a, b);
+    return li;
+  }));
+}
 /* Okno po dotknięciu: co jest liczone, czego nie liczymy i dlaczego liczba bywa
    większa niż ikon na mapie (uwaga usera: „ma być jasno wyjaśnione ludziom”). */
 function wypelnijOknoLicznika() {
@@ -4359,23 +4389,34 @@ function wypelnijOknoLicznika() {
     : UI.t("Na żywo — dane z ", "Live — data from ", "Наживо — дані з ") + licznikGodzina(new Date(threatsReceivedAt || Date.now())));
   ustaw("lk-o-drony", l.drony);
   ustaw("lk-o-drony-t", UI.t("Drony", "Drones", "Дрони"));
-  ustaw("lk-o-drony-d", UI.t("Shahed i inne drony bojowe oraz drony rozpoznawcze.",
-    "Shahed and other attack drones, plus reconnaissance drones.",
-    "Shahed та інші ударні дрони, а також розвідувальні дрони."));
+  /* Podział (29.11.2026) — liczby z tych samych obiektów co główna liczba. Wiersz
+     „w tym odrzutowe” tylko na żywo: migawki historii nie zapisują tej flagi, a zero
+     w historii byłoby nieprawdą. */
+  podzialLicznika("lk-o-drony-p", [
+    [UI.t("BpSP, w tym Shahedy", "UAVs, incl. Shaheds", "БпЛА, зокрема «шахеди»"), l.bsp],
+    ...(licznikChwila ? [] : [[UI.t("w tym odrzutowe", "of which jet-powered", "з них реактивні"), l.jet, true]]),
+    [UI.t("rozpoznawcze", "reconnaissance", "розвідувальні"), l.recon],
+  ]);
+  ustaw("lk-o-drony-d", UI.t(
+    "Źródło podaje zwykłe Shahedy razem z innymi dronami jako BpSP. Odrzutowe wyróżniamy, gdy źródło tak je opisze.",
+    "The source reports ordinary Shaheds together with other drones as UAVs. Jet-powered ones are marked when the source describes them so.",
+    "Джерело подає звичайні «шахеди» разом з іншими дронами як БпЛА. Реактивні виокремлюємо, коли джерело їх так описує."));
   ustaw("lk-o-rakiety", l.rakiety);
   ustaw("lk-o-rakiety-t", UI.t("Rakiety i bomby KAB", "Missiles and KAB bombs", "Ракети й бомби KAB"));
-  ustaw("lk-o-rakiety-d", UI.t("Rakiety manewrujące i balistyczne oraz bomby szybujące KAB",
-    "Cruise and ballistic missiles plus KAB glide bombs",
-    "Крилаті й балістичні ракети та керовані авіабомби KAB")
-    + (l.kab ? ` (${UI.t("teraz KAB", "KAB now", "зараз KAB")}: ${l.kab})` : "") + ".");
+  podzialLicznika("lk-o-rakiety-p", [
+    [UI.t("manewrujące", "cruise missiles", "крилаті ракети"), l.manewr],
+    [UI.t("balistyczne", "ballistic missiles", "балістичні ракети"), l.balist],
+    [UI.t("bomby szybujące KAB", "KAB glide bombs", "керовані авіабомби KAB"), l.kab],
+  ]);
   ustaw("lk-uwaga-h", UI.t("Dlaczego liczba skacze?", "Why does the number jump?", "Чому число стрибає?"));
   ustaw("lk-uwaga-p", UI.t(
     "Licznik pokazuje dokładnie to, co mapa. Źródło danych (NEPTUN) usuwa obiekty kilka minut po ostatnim potwierdzeniu, często całymi grupami, a nowe meldunki też przychodzą paczkami. Dlatego liczba potrafi w kilka minut spaść i znów wzrosnąć — spadek nie musi oznaczać końca ataku.",
     "The counter shows exactly what the map shows. The data source (NEPTUN) removes objects a few minutes after their last confirmation, often in whole groups, and new reports also arrive in batches. So the number can drop and rise again within minutes — a drop does not necessarily mean the attack is over.",
     "Лічильник показує саме те, що й мапа. Джерело даних (NEPTUN) прибирає об'єкти через кілька хвилин після останнього підтвердження, часто цілими групами, а нові повідомлення теж надходять пачками. Тому число може за кілька хвилин упасти й знову зрости — спад не обов'язково означає кінець атаки."));
-  ustaw("lk-nie", UI.t("Nie liczymy: dronów FPV przy linii frontu, samolotów (np. MiG-31K) ani obiektów bez określonego rodzaju.",
-    "Not counted: FPV drones at the front line, aircraft (e.g. MiG-31K) or objects of unknown type.",
-    "Не враховуємо: FPV-дрони на лінії фронту, літаки (напр. MiG-31K) та об'єкти невідомого типу."));
+  ustaw("lk-nie", UI.t(
+    `Na mapie, ale poza liczbami u góry: drony FPV przy linii frontu — ${l.fpv}, samoloty (np. MiG-31K) i obiekty bez określonego rodzaju — ${l.poza}.`,
+    `On the map but not in the numbers at the top: FPV drones at the front line — ${l.fpv}, aircraft (e.g. MiG-31K) and objects of unknown type — ${l.poza}.`,
+    `На мапі, але поза числами вгорі: FPV-дрони на лінії фронту — ${l.fpv}, літаки (напр. MiG-31K) та об'єкти невідомого типу — ${l.poza}.`));
   ustaw("lk-zrodlo", UI.t("Licznik pokazuje obiekty nad Ukrainą i przy granicy — to nie jest ostrzeżenie dla Twojego województwa. O zagrożeniu mówi poziom alarmu i kolor województwa.",
     "The counter shows objects over Ukraine and near the border — it is not a warning for your province. The alert level and province colour tell you about the threat.",
     "Лічильник показує об'єкти над Україною та біля кордону — це не попередження для вашого воєводства. Про загрозу говорять рівень тривоги та колір воєводства."));
