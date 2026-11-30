@@ -6,6 +6,9 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.17: GROTA z wykazem PSP z 30 listopada 2026 (89 157 punktów); poprawka pustego wykresu 12 h
+po ponownym wejściu w historię. Szczegóły: `docs/RELEASE_1.8.17.md`.
+
 Wersja 1.8.16: poprawka — dotknięcie województwa przy panelu Sygnały na stronie „Powiaty” pokazywało
 kartę województwa uciętą i nieklikalną; teraz panel sam przechodzi na „Województwa”. Szczegóły: `docs/RELEASE_1.8.16.md`.
 

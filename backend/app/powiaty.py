@@ -54,6 +54,29 @@ WOJ_KOD = {"dolnośląskie": "02", "kujawsko-pomorskie": "04", "lubelskie": "06"
            "świętokrzyskie": "26", "warmińsko-mazurskie": "28", "wielkopolskie": "30",
            "zachodniopomorskie": "32"}
 
+# Miasto na prawach powiatu → powiat ziemski, który je otacza (decyzja usera 29.11.2026).
+# Powiat ziemski dostaje punkty za cały obszar, a jego skraj leży bliżej zagrożenia niż
+# miasto w środku. Nalot 29.11: Lublin 2,3 pkt (bez poziomu) w żółtym powiecie lubelskim,
+# Zamość, Chełm i Przemyśl żółte w czerwonych powiatach — na mapie „bezpieczna dziura”.
+# Miasto dostaje co najmniej poziom i punkty powiatu wokół (`dziedzicz`).
+# Lista: co najmniej 80% granicy miasta wspólne z jednym powiatem ziemskim (PRG,
+# sprawdza scripts/test_powiaty.py). Poza nią miasta między kilkoma powiatami
+# (Wrocław, Kraków, Tarnobrzeg…) i konurbacje śląska oraz trójmiejska.
+MIASTA_OTOCZONE = {
+    "0261": "0206", "0262": "0209", "0461": "0403",  # Jelenia Góra, Legnica, Bydgoszcz
+    "0462": "0406", "0463": "0415", "0464": "0418",  # Grudziądz, Toruń, Włocławek
+    "0661": "0601", "0662": "0603", "0663": "0609",  # Biała Podlaska, Chełm, Lublin
+    "0664": "0620", "0861": "0801", "1062": "1010",  # Zamość, Gorzów Wielkopolski, Piotrków Trybunalski
+    "1063": "1015", "1262": "1210", "1263": "1216",  # Skierniewice, Nowy Sącz, Tarnów
+    "1461": "1415", "1462": "1419", "1463": "1425",  # Ostrołęka, Płock, Radom
+    "1464": "1426", "1661": "1609", "1861": "1807",  # Siedlce, Opole, Krosno
+    "1862": "1813", "1863": "1816", "2061": "2002",  # Przemyśl, Rzeszów, Białystok
+    "2062": "2007", "2063": "2012", "2263": "2212",  # Łomża, Suwałki, Słupsk
+    "2461": "2402", "2464": "2404", "2661": "2604",  # Bielsko-Biała, Częstochowa, Kielce
+    "2861": "2804", "2862": "2814", "3062": "3010",  # Elbląg, Olsztyn, Konin
+    "3063": "3013", "3064": "3021", "3261": "3209",  # Leszno, Poznań, Koszalin
+}
+
 # wysyłka (ustawia main.startup poza trybem próby): async def (terc, data, test) -> bool
 on_send = None
 
@@ -476,7 +499,36 @@ def oblicz(signals: list[dict], ref: datetime, listy: Listy | None = None, *,
         c = max(clear.get(klucz(t), ""), krajowe)
         wynik[t] = {"score": score, "level": lvl, "red_key": rk, "signals": st["signals"],
                     "clear_at": fusion._parse_ts(c).timestamp() if c else None}
+    dziedzicz(wynik)
     return wynik, {"sygnalow": len(wejscie), "kopii": len(kopie)}
+
+
+_TYTUL_POWIATU = re.compile(r"\b(nad powiatem|od powiatu|granicy powiatu)\b(?! [a-ząćęłńóśźż]+(?:skiego|ckiego|dzkiego|skim|ckim|dzkim)\b)")
+
+
+def dziedzicz(wynik: dict) -> dict:
+    """Miasto otoczone powiatem ziemskim (MIASTA_OTOCZONE) dostaje co najmniej jego stan:
+    wyższy poziom albo — przy tym samym — więcej punktów. Bierze wtedy cały stan powiatu
+    (punkty, klucz czerwonego, sygnały, odwołanie), żeby alarm, panel Sygnały i mapa
+    mówiły to samo. W tytułach sygnałów odległość dotyczy powiatu wokół, więc „od
+    powiatu” → „od powiatu lubelskiego” (miasto ma w alarmie własną nazwę)."""
+    for miasto, wokol in MIASTA_OTOCZONE.items():
+        w = wynik.get(wokol)
+        if not w:
+            continue
+        m = wynik.get(miasto)
+        if m and (_ORDER.index(m["level"]), m["score"]) >= (_ORDER.index(w["level"]), w["score"]):
+            continue
+        przym = powiaty()[wokol]["name"][len("powiat "):]
+        odmiana = {"nad powiatem": f"nad powiatem {przym}m", "od powiatu": f"od powiatu {przym}ego",
+                   "granicy powiatu": f"granicy powiatu {przym}ego"}
+        sygnaly = []
+        for x in w["signals"]:
+            if x.get("source") in ("neptun", "ua_alert") and x.get("title"):
+                x = dict(x, title=_TYTUL_POWIATU.sub(lambda r: odmiana[r.group(1)], x["title"]))
+            sygnaly.append(x)
+        wynik[miasto] = {**w, "signals": sygnaly, "z_powiatu": wokol}
+    return wynik
 
 
 def _stan_na_zywo() -> tuple[dict, dict]:

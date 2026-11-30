@@ -133,6 +133,21 @@ sprawdz(/id="w12-przelacz"[^>]*aria-expanded="false"/.test(html) && /id="w12-cia
   "wykres domyślnie zwinięty (decyzja usera), przełącznik z aria-expanded");
 sprawdz(/straznik_wykres12/.test(app), "rozwinięcie zapamiętane na telefonie");
 sprawdz(/svg\.setAttribute\("aria-label", opis\)/.test(app), "wykres ma opis dla czytnika ekranu");
+// Zgłoszenie 29.11.2026: wykres zostawiony rozwinięty był po ponownym wejściu w historię
+// pusty (paintTimeline rysuje go, zanim pasek historii przestanie być ukryty — szerokość 0).
+{
+  const start = app.indexOf("async function toggleHistory(");
+  const koniec = app.indexOf("\nfunction exitHistory(", start);
+  const cialo = start >= 0 && koniec > start ? app.slice(start, koniec) : "";
+  const wejscie = cialo.indexOf("histMode = true");
+  const pokaz = cialo.indexOf('bar.classList.remove("hidden")', wejscie);
+  const rysuj = cialo.indexOf("wykres12RysujDuzy(", pokaz);
+  sprawdz(wejscie > 0 && pokaz > wejscie && rysuj > pokaz,
+    "wejście w historię rysuje wykres PO pokazaniu paska (nie przy szerokości 0)");
+  sprawdz(/new ResizeObserver\([\s\S]{0,200}?wykres12RysujDuzy\(\)[\s\S]{0,40}?\}\)\.observe\(w12svg\)/.test(app)
+    && /const w12svg = document\.getElementById\("w12-svg"\)/.test(app),
+    "wykres przerysowuje się, gdy dostanie szerokość (ResizeObserver na w12-svg)");
+}
 
 console.log("6. Punkty z przecinkiem po PL i UK");
 // 15.10.2026: podpis paska historii miał „0.1 pkt”, a karta w tym samym kadrze „0,1 pkt”

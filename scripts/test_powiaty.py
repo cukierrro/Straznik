@@ -139,7 +139,9 @@ ok(len(rb["s"]) == min(len(z_pkt), powiaty.SYGNALY_MAX) and rb["wiecej"] == max(
 ok([x["p"] for x in rb["s"]] == sorted((x["p"] for x in rb["s"]), reverse=True) and all(x["p"] > 0 for x in rb["s"]),
    "rozbicie: od najmocniejszego, tylko z punktami")
 ok(all(set(x) == {"t", "p"} and x["t"] for x in rb["s"]), "rozbicie: sam tytuł i wkład (paczka na żądanie ma być mała)")
-ok(fale and all(" od powiatu (" in x["title"] for x in fale)
+# miasto otoczone powiatem bierze jego sygnały z nazwą powiatu w tytule („od powiatu
+# przemyskiego (”, 29.11.2026) — powiat sam ma „od powiatu (”
+ok(fale and all(re.search(r" od powiatu (?:[a-ząćęłńóśźż]+iego )?\(", x["title"]) for x in fale)
    and not any(re.search(r"\bP\d{4}\b", x["title"]) for x in fale),
    f"fala w powiecie: „od powiatu”, bez klucza regionu „P1809” w tytule ({len(fale)} fal; {fale[0]['title'] if fale else '—'})")
 powody = notify.reasons_split(next(st["signals"] for st in wyn.values() if any(x.get("event_type") == "neptun_wave" for x in st["signals"])))
@@ -530,6 +532,96 @@ ok([t for t, _, _ in tematy] == ["test_voiv_lubelskie", "test_voiv_lubelskie_kry
    "most nigdy dla testu (E4)")
 config.POWIATY_MOST, config.PRODUCTION = False, False
 notify._fcm_ready = False
+
+# ── 9. Miasto otoczone powiatem ziemskim dostaje co najmniej jego stan (29.11.2026) ──
+print("\n8. Miasta otoczone powiatem")
+
+
+def _wierzcholki(p):
+    r = p["rings"]
+    return [pt for poly in r for ring in poly for pt in ring] if isinstance(r[0][0][0], list) \
+        else [pt for ring in r for pt in ring]
+
+
+def _otoczenie(t):
+    """(udział wierzchołków granicy miasta leżących na granicy powiatu, TERYT) — najlepszy sąsiad."""
+    p = P[t]
+    pts = _wierzcholki(p)
+    x0, y0, x1, y1 = p["bbox"]
+    best = (0.0, "")
+    for u, q in P.items():
+        bx0, by0, bx1, by1 = q["bbox"]
+        if u == t or bx0 > x1 + 1 or bx1 < x0 - 1 or by0 > y1 + 1 or by1 < y0 - 1:
+            continue
+        f = sum(powiaty.odl_km(x, y, q) < 0.3 for x, y in pts) / len(pts)
+        best = max(best, (f, u))
+    return best
+
+
+MIASTA = [t for t, p in P.items() if p["name"][len("powiat "):][:1].isupper()]
+ok(len(MIASTA) == 66, f"66 miast na prawach powiatu ({len(MIASTA)})")
+zle = []
+for t in MIASTA:
+    f, u = _otoczenie(t)
+    w_tabeli = powiaty.MIASTA_OTOCZONE.get(t)
+    if w_tabeli and (u != w_tabeli or f < 0.8):
+        zle.append(f"{P[t]['name']}: {u} {f:.2f}")
+    if not w_tabeli and f >= 0.8 and u not in MIASTA:
+        zle.append(f"{P[t]['name']} brak w tabeli: {u} {f:.2f}")
+ok(not zle, f"tabela = miasta z ≥80% granicy wspólnej z jednym powiatem ziemskim "
+            f"({len(powiaty.MIASTA_OTOCZONE)}) {zle}")
+ok(all(P[w]["name"].endswith("i") and P[w]["woj"] == P[m]["woj"] and w not in MIASTA
+       for m, w in powiaty.MIASTA_OTOCZONE.items()),
+   "powiat wokół: ziemski, to samo województwo, przymiotnik na -i (odmiana -ego/-im w tytułach)")
+
+
+def st_(score, level, tytuly=(), red=None):
+    return {"score": score, "level": level, "red_key": red, "clear_at": None,
+            "signals": [{"source": s, "title": tt, "counted_points": 1.0} for s, tt in tytuly]}
+
+
+ZAMOJSKI, ZAMOSC = terc("powiat zamojski", "lubelskie"), terc("powiat Zamość", "lubelskie")
+LUBELSKI = terc("powiat lubelski", "lubelskie")
+PRZEMYSKI, PRZEMYSL = terc("powiat przemyski", "podkarpackie"), terc("powiat Przemyśl", "podkarpackie")
+RSO_TYT = "Alert RCB (RSO): „Uwaga! Zagrożenie dla powiatu. Nie wychodź z domu”"
+w = {ZAMOJSKI: st_(10.5, "high", [("neptun", "Dron / BpSP ok. 36 km od powiatu, dolot ok. 9 min"),
+                                   ("neptun", "Dron / BpSP nad powiatem"),
+                                   ("neptun", "Fala obiektów: 10 obiektów w 15 min bliżej niż 150 km od powiatu (kurs znany: 1)"),
+                                   ("ua_alert", "Alarm powietrzny w obwodzie wołyńskim (Ukraina, przy granicy powiatu)"),
+                                   ("rcb", RSO_TYT)], red={"powod": "eta"}),
+     ZAMOSC: st_(10.5, "elevated", [("neptun", "Dron / BpSP ok. 57 km od powiatu, dolot ok. 16 min")]),
+     LUBELSKI: st_(2.5, "elevated", [("neptun", "Dron ok. 92 km od powiatu")]),
+     LUBLIN: st_(2.3, "none"),
+     PRZEMYSKI: st_(3.0, "elevated"),
+     PRZEMYSL: st_(4.4, "high", red={"powod": "blisko"})}
+oryg = copy.deepcopy(w)
+powiaty.dziedzicz(w)
+z = w[ZAMOSC]
+ok(z["level"] == "high" and z["score"] == 10.5 and z["red_key"] == {"powod": "eta"} and z["z_powiatu"] == ZAMOJSKI,
+   "19:06 29.11: Zamość (żółty 10,5) w czerwonym zamojskim → czerwony z kluczem powiatu wokół")
+tyt = [x["title"] for x in z["signals"]]
+ok(tyt[:4] == ["Dron / BpSP ok. 36 km od powiatu zamojskiego, dolot ok. 9 min",
+               "Dron / BpSP nad powiatem zamojskim",
+               "Fala obiektów: 10 obiektów w 15 min bliżej niż 150 km od powiatu zamojskiego (kurs znany: 1)",
+               "Alarm powietrzny w obwodzie wołyńskim (Ukraina, przy granicy powiatu zamojskiego)"],
+   f"tytuły w mieście mówią, od którego powiatu liczono odległość: {tyt[:4]}")
+ok(tyt[4] == RSO_TYT, "cytat komunikatu RSO bez zmian")
+ok(w[ZAMOJSKI] == oryg[ZAMOJSKI], "stan powiatu wokół nietknięty (kopie sygnałów)")
+ok(w[LUBLIN]["level"] == "elevated" and w[LUBLIN]["score"] == 2.5,
+   "18:43 29.11: Lublin 2,3 pkt bez poziomu w żółtym lubelskim (2,5) → żółty 2,5")
+ok(w[PRZEMYSL] == oryg[PRZEMYSL], "miasto z własnym wyższym poziomem zostaje przy swoim")
+w2 = {ZAMOJSKI: st_(3.1, "elevated", [("neptun", "Dron ok. 80 km od powiatu")])}
+powiaty.dziedzicz(w2)
+ok(w2.get(ZAMOSC, {}).get("level") == "elevated" and w2[ZAMOSC]["score"] == 3.1,
+   "miasto bez żadnego wkładu dostaje stan powiatu wokół")
+w3 = {ZAMOJSKI: st_(3.1, "elevated"), ZAMOSC: st_(3.4, "elevated")}
+powiaty.dziedzicz(w3)
+ok(w3[ZAMOSC]["score"] == 3.4 and "z_powiatu" not in w3[ZAMOSC],
+   "ten sam poziom, miasto ma więcej punktów — zostaje przy swoich")
+w4 = {ZAMOJSKI: st_(3.1, "elevated"), ZAMOSC: st_(2.8, "elevated")}
+powiaty.dziedzicz(w4)
+ok(w4[ZAMOSC]["score"] == 3.1, "ten sam poziom, powiat wokół ma więcej punktów — miasto bierze jego punkty")
+ok(powiaty.dziedzicz({}) == {}, "pusto bez błędu")
 
 db._conn.close()
 print()
