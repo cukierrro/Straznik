@@ -134,39 +134,45 @@ release 1.8.01 and is fixed in 1.8.02; finding it on screen is why these frames 
 from the release build.
 
 The GROTA captures `g13-mapa-filtry*`, `g29-zasady-dane*` and `g31-zmiana-wykazu*` (Polish,
-`-en`, `-uk`) were retaken on 23 November 2026 between 18:52 and 19:09 Europe/Warsaw, after the
-PSP register of 23 November came in (88,913 points, up from 88,256). All nine frames come from
-one debug build of branch `grota-wykaz-2311` (`app-github-debug.apk`, sha256 c87e1ea93c66…),
-carrying the module ca40f7ac6e and the register of 23 November, on the Pixel 7 emulator with
+`-en`, `-uk`) were retaken on 30 November 2026 between 18:22 and 18:28 Europe/Warsaw, after the
+PSP register of 30 November came in (89,157 points, up from 88,913). All nine frames come from
+one debug build of branch `grota-wykaz-3011` (`app-github-debug.apk`, sha256 7b1c50e4447e…),
+carrying the module 6fc7012813 and the register of 30 November, on a Pixel 7 emulator with
 Android 14 at `wm size 1080x2340`, then downscaled to 720 x 1560 JPEG. Nothing in them is
 retouched. The counters in `g13-*` are the ones the pack really holds and were cross-checked
-against the pack before the capture: 19,601 / 7,723 / 61,589 by access and 86,790 / 912 / 1,211
-by location certainty, with 277 / 185 / 138 for the three building types the frame reaches.
-The emulator's own clock reads 5:52-6:09 in these frames; it is wrong and was left alone, as
+against the pack before the capture: 19,515 / 7,781 / 61,861 by access and 87,055 / 897 / 1,205
+by location certainty, with 276 / 184 / 137 for the three building types the frame reaches.
+The emulator's own clock reads 5:22-5:28 in these frames; it is wrong and was left alone, as
 setting it would have been a change to what the screen shows.
 
-The frames of 10 November were replaced rather than kept beside these: the figures and the date
+The frames of 23 November were replaced rather than kept beside these: the figures and the date
 they show are no longer the ones in the app.
 
-This series ran on the emulator left over from the one of 11 November, so no first start was
-walked again and nothing was wiped. No notifications and no alarms were enabled, and only
-location was granted, as before.
+This series could not run on the emulator the earlier ones used. That one now carries the
+signed 1.8.16 build another session installed on 29 November, and a debug build cannot be put
+over a signed one; nothing there was uninstalled and no data of its was touched. A second
+emulator with Android 16 was tried and dropped: its status bar is drawn differently, so its
+frames would not have sat beside the rest of the guide. The series therefore ran on a Pixel 7
+emulator created for it, with the same Android 14, the same 1080x2340 and the same display
+cutout, which gives the same status bar height (`innerHeight` 817) as the earlier frames. Its
+first start was walked through: the notification request was declined, so the permission stays
+denied, no alarms were enabled, and location was never granted — the position on the map comes
+from the saved place, not from the device.
 
 The views were driven through DevTools (element clicks and an exact `scrollTop`) rather than
-by `adb shell input tap`. On this emulator the system's "Strażnik isn't responding" dialog
-took focus every few minutes and swallowed the taps, while JavaScript kept running; after each
-such dialog the app was in the same state, and it never reached a frame. Before every capture
+by `adb shell input tap`, as in the series of 23 November. Before every capture
 `document.activeElement.blur()` was called, so no button carries a focus ring that a finger
-would not have left. The Polish `g13` was taken twice: the first frame caught the map before
-the point layer had drawn and showed the base map alone, with the counters already correct.
+would not have left. The Polish `g13` was taken twice again: the first frame caught the map
+before the point layer had drawn and showed the base map alone, with the counters already
+correct, so the wait before that capture was lengthened for the whole series.
 
 What is written below about `g31-zmiana-wykazu*` holds for this series too: the same place
 "Dom" with the same shelter `OZO-77191AD48DDA` and the same recorded register date 2026-10-26
 was written into the app's storage, and the warning the app then computed names the register
-of 23 November. Its map shows the whole-country view rather than the close-up of the earlier
-series, because no position was set before the capture; the alt text describes the card, which
-is what the screen is there to show. The Ukrainian `g13-*` now holds its building-type counts
-inside the frame, so the earlier note about them being cut off no longer applies.
+of 30 November. The register of 30 November did not touch that point, so the card says what it
+said a week ago apart from the register date. Its map shows the whole-country view rather than
+the close-up of the earlier series, because no position was set before the capture; the alt
+text describes the card, which is what the screen is there to show.
 
 Two things about this series differ from the one of 26 October and are worth stating.
 
@@ -174,8 +180,8 @@ First, these frames come from a **debug** build, not from the signed one. The si
 has no WebView DevTools, and on this emulator the release build could not be driven reliably:
 with 88 thousand points it hung ("Strażnik isn't responding") on almost every longer scroll,
 even after the emulator was restarted with 3 GB instead of 2 GB. The debug build allows exact
-scrolling through DevTools in one call instead of thirty swipes, and on 23 November it was the
-only way to reach the three screens at all, because the hang took every tap. A debug and a
+scrolling through DevTools in one call instead of thirty swipes, and from 23 November on it has
+been the only way to reach the three screens at all, because the hang took every tap. A debug and a
 signed build made from the same commit carry the same GROTA module and the same pack; nothing
 in these three screens depends on the build type. No signed build was made for this series.
 
