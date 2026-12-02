@@ -17,10 +17,12 @@ W kopii: spójna baza `straznik.db` (sprawdzona `PRAGMA integrity_check`),
 i subskrypcji oraz **`sekrety.tar.gpg`** — zaszyfrowany **cały układ serwera**:
 
 - `vapid.json`, `fcm-service-account.json`, `backend/.env`,
-- obie usługi (`straznik.service`, `straznik-reader.service`), tunel
-  (`straznik-tunnel.service`) i dozorca (`straznik-watchdog.service` + `.timer`),
-- nakładki z `/etc/systemd/system/straznik.service.d/` — w tym `rola.conf`, który
-  decyduje, że główny proces jest **writerem**,
+- obie usługi (`straznik.service`, `straznik-reader.service`), dwa łączniki tunelu
+  (`straznik-tunnel.service`, od 02.12.2026 także `straznik-tunnel2.service`)
+  i dozorca (`straznik-watchdog.service` + `.timer`),
+- nakładki z `*.service.d/` wszystkich czterech usług (do 02.12.2026 tylko
+  `straznik.service.d/`) — w tym `rola.conf`, który decyduje, że główny proces jest
+  **writerem**, i utwardzenie readera,
 - `cloudflared-config.yml` (kierowanie po ścieżkach) i poświadczenia tunelu,
 - `cron-straznik-backup`, czyli harmonogram samych kopii.
 
@@ -82,10 +84,10 @@ od 17.09 zwraca tylko `{"ok": true}`). Log na VPS:
    (nazwy w archiwum są spłaszczone, stąd `--`):
 
    ```bash
-   cp /tmp/odtw/straznik/straznik.service /tmp/odtw/straznik/straznik-reader.service       /tmp/odtw/straznik/straznik-tunnel.service /tmp/odtw/straznik/straznik-watchdog.*       /etc/systemd/system/
-   mkdir -p /etc/systemd/system/straznik.service.d
-   for f in /tmp/odtw/straznik/straznik.service.d--*; do
-       cp "$f" "/etc/systemd/system/straznik.service.d/${f##*--}"
+   cp /tmp/odtw/straznik/straznik*.service /tmp/odtw/straznik/straznik-watchdog.timer /etc/systemd/system/
+   for f in /tmp/odtw/straznik/*.service.d--*.conf; do
+       n="${f##*/}"; mkdir -p "/etc/systemd/system/${n%%--*}"
+       cp "$f" "/etc/systemd/system/${n%%--*}/${n#*--}"
    done
    mkdir -p /etc/cloudflared-straznik /root/.cloudflared
    cp /tmp/odtw/straznik/cloudflared-config.yml /etc/cloudflared-straznik/config.yml
@@ -94,7 +96,7 @@ od 17.09 zwraca tylko `{"ok": true}`). Log na VPS:
    done
    chmod 600 /root/.cloudflared/*.json
    cp /tmp/odtw/straznik/cron-straznik-backup /etc/cron.d/straznik-backup
-   systemctl daemon-reload && systemctl enable --now straznik straznik-reader straznik-tunnel straznik-watchdog.timer
+   systemctl daemon-reload && systemctl enable --now straznik straznik-reader straznik-tunnel straznik-tunnel2 straznik-watchdog.timer
    ```
 
    Od 14.09.2026 usługa działa jako użytkownik `straznik` (audyt D9). Właściciela

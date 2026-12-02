@@ -48,13 +48,20 @@ with mock.patch.object(Path, "exists", lambda self: True),      mock.patch.objec
     secret_names = {nazwa for _, nazwa in b._sekrety()}
 oczekiwane = {"vapid.json", "fcm-service-account.json", ".env",
               "straznik.service", "straznik-reader.service", "straznik-tunnel.service",
+              "straznik-tunnel2.service",
               "straznik-watchdog.service", "straznik-watchdog.timer",
-              "straznik.service.d--przyklad.conf", "cloudflared-config.yml",
+              "straznik.service.d--przyklad.conf", "straznik-reader.service.d--przyklad.conf",
+              "straznik-tunnel.service.d--przyklad.conf", "straznik-tunnel2.service.d--przyklad.conf",
+              "cloudflared-config.yml",
               "cloudflared-poswiadczenia-przyklad.json", "cron-straznik-backup"}
 ok(secret_names == oczekiwane and not secret_names & set(b.FILES),
    "w zaszyfrowanej paczce cały układ serwera: klucze, .env, obie usługi, nakładki, tunel, dozorca, harmonogram")
 if secret_names != oczekiwane:
     print("   brakuje:", sorted(oczekiwane - secret_names), "| nadmiarowe:", sorted(secret_names - oczekiwane))
+dok = (Path(__file__).resolve().parents[1] / "docs" / "KOPIE_ZAPASOWE.md").read_text(encoding="utf-8")
+ok(all(u in dok for u in b.USLUGI) and "*.service.d--*" in dok
+   and all(u.removesuffix(".service") in dok.split("systemctl enable --now")[1].splitlines()[0] for u in b.USLUGI),
+   "instrukcja odtwarzania wgrywa i uruchamia wszystkie usługi z kopii, razem z nakładkami")
 src = (Path(__file__).resolve().parent / "backup_vps.py").read_text(encoding="utf-8")
 ok('"--recipient-file", str(RECIPIENT)' in src and '"sekrety.tar.gpg"' in src and "plain.unlink()" in src,
    "sekrety szyfrowane kluczem publicznym, jawny tar usuwany przed spakowaniem")
