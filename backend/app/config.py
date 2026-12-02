@@ -1,14 +1,19 @@
 """Konfiguracja aplikacji Strażnik — wczytywana z .env + wartości domyślne."""
 import os
+import sys
 from pathlib import Path
 
-import truststore
 from dotenv import load_dotenv
 
 # Windows: użyj systemowego magazynu certyfikatów zamiast certifi
 # (bez tego httpx/websockets wywalają się na CERTIFICATE_VERIFY_FAILED,
-# gdy ruch TLS przechodzi przez antywirus/proxy z własnym CA)
-truststore.inject_into_ssl()
+# gdy ruch TLS przechodzi przez antywirus/proxy z własnym CA).
+# Na Linuksie NIE WOLNO: truststore woła tam set_default_verify_paths() przy każdym
+# połączeniu na wspólnym kontekście klienta, więc koszt uścisku TLS rośnie z liczbą
+# połączeń. Pomiar 02.12.2026: 2 ms → 25 ms po 400; w writerze zacięcia pętli do 40 s.
+if not sys.platform.startswith("linux"):
+    import truststore
+    truststore.inject_into_ssl()
 
 BASE_DIR = Path(__file__).resolve().parent.parent          # backend/
 PROJECT_DIR = BASE_DIR.parent                              # katalog projektu
