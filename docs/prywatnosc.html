@@ -28,7 +28,7 @@
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <div class="eyebrow">Polityka prywatności · obowiązuje od 26 października 2026</div>
+  <div class="eyebrow">Polityka prywatności · obowiązuje od 3 grudnia 2026</div>
   <h1>Nie zbieramy danych o Tobie.</h1>
   <p class="lead">Strażnik nie ma kont, logowania, reklam ani analityki. Nie prosimy o imię, adres e-mail ani numer telefonu — i ich nie mamy. Ta strona opisuje dokładnie, co zostaje na Twoim urządzeniu, co widzi nasz serwer i kto jeszcze bierze udział w przesyłaniu danych.</p>
   <p class="fineprint">Dotyczy aplikacji Strażnik na Androida i iOS oraz strony <a href="https://straznik.eu">straznik.eu</a>. Administratorem danych jest autor projektu, Piotr Kukier. Kontakt: <a href="https://cukierrro.pl/#kontakt">formularz na cukierrro.pl</a> albo <a href="https://github.com/cukierrro/Straznik/issues">zgłoszenie w repozytorium</a>.</p>
@@ -60,6 +60,7 @@
   <p>W pamięci aplikacji (przeglądarkowy <kbd>localStorage</kbd>) zapisują się wyłącznie Twoje ustawienia:</p>
   <ul>
     <li><b>Moje miejsca</b> — nazwy i współrzędne punktów, które sam dodałeś;</li>
+    <li><b>GROTA</b> (aplikacja) — zapisane miejsca i ich schronienia, notatki, listy „Przygotuj” i nagrane przez Ciebie trasy dojścia;</li>
     <li>wybrane województwa do powiadomień, język, ustawienia mapy i dźwięku;</li>
     <li>bufor historii z ostatnich 12 godzin, pobrany z serwera, żeby przewijanie działało płynnie.</li>
   </ul>
@@ -68,7 +69,7 @@
 
 <section id="lokalizacja">
   <h2>2. Lokalizacja</h2>
-  <p>Uprawnienie do lokalizacji jest <b>opcjonalne</b>. Służy wyłącznie do jednorazowego wstawienia punktu „tu jestem” przy dodawaniu miejsca i do wyśrodkowania mapy. Współrzędne zostają na urządzeniu — nie wysyłamy ich na serwer, nie zapisujemy u siebie i nie przekazujemy nikomu. Możesz odmówić i wskazać miejsce ręcznie na mapie; aplikacja działa wtedy tak samo.</p>
+  <p>Uprawnienie do lokalizacji jest <b>opcjonalne</b>. Aplikacja odczytuje pozycję tylko wtedy, gdy jest otwarta na ekranie, i tylko po Twojej czynności; nigdy w tle. W Moich miejscach służy do jednorazowego wstawienia punktu „tu jestem”, a w GROCIE do czynności opisanych niżej. Współrzędne zostają na urządzeniu — nie wysyłamy ich na nasz serwer, nie zapisujemy u siebie i nie przekazujemy nikomu poza przypadkami wymienionymi w części o GROCIE. Nie używamy ich do reklam ani statystyk. Możesz odmówić i wskazać miejsce ręcznie albo wybrać je z listy; alarmy działają wtedy tak samo. Bez zgody nie działa tylko nagrywanie trasy.</p>
   <p>Powiadomienia nie zależą od GPS-u. Do alarmów wystarczy województwo wybrane z listy. Gdy alarmy działają na powiatach (punkt 3), aplikacja <b>sama, na telefonie</b> ustala powiat miejsca zapisanego z dokładną lokalizacją — z granic powiatów zapisanych w aplikacji — i dalej przekazuje wyłącznie numer powiatu. Współrzędne miejsca nie opuszczają telefonu. Miejsce bez dokładnej lokalizacji (zakres „Województwo”, także przeniesione ze starszej wersji) albo z pozycją przybliżoną gorzej niż do 2 km dostaje powiat <b>wybrany ręcznie</b> w <kbd>Moich miejscach</kbd>, z listy powiatów województwa — miasto na prawach powiatu jest oznaczone, np. „Lublin (miasto)” obok „powiat lubelski”. Wybór zostaje na telefonie. Dokładna lokalizacja ustala powiat sama i ma pierwszeństwo. Powiatu nie zgadujemy: dopóki choć jedno miejsce z alarmami nie ma powiatu, cały telefon zostaje przy alarmach dla województw, a <kbd>Alarmy i zgody</kbd> prowadzą przyciskiem do wyboru.</p>
   <h3>GROTA — gdzie się schronić (aplikacja na Androida i iPhone'a)</h3>
   <p>GROTA używa lokalizacji, żeby wskazać najbliższe punkty schronienia. Wykaz punktów i wyszukiwanie najbliższego działają <b>na telefonie</b>, bez wysyłania pozycji. Poza telefon trafia tylko to, i tylko po Twojej czynności:</p>
@@ -81,7 +82,8 @@
     <li><b>mapa offline</b> — paczki mapy pobierasz z naszego serwera. Prosimy o fragmenty pokrywające obszar, który sam wybrałeś, więc serwer i Cloudflare, przez który działa, widzą, o które kwadraty siatki pytasz — każdy ma około 12 na 20 kilometrów. Z samego pobierania da się więc wyczytać okolicę, dla której chcesz mieć mapę bez internetu, z dokładnością do takiego kwadratu, nie do adresu. Jeśli wolisz tego uniknąć, wybierz <kbd>Województwo</kbd> albo <kbd>Cała Polska</kbd> zamiast <kbd>Wokół miejsca</kbd>;</li>
     <li><b>Google</b> — tylko po naciśnięciu <kbd>Prowadź</kbd> albo <kbd>Street View</kbd>; od tej chwili obowiązują zasady Google.</li>
   </ul>
-  <p>Bez tych czynności GROTA nic nie wysyła z telefonu. Zapisane w niej miejsca i ustawienia zostają na urządzeniu, tak jak Moje miejsca Strażnika.</p>
+  <p><b>Nagrywanie własnej trasy.</b> Po naciśnięciu <kbd>Nagraj swoją trasę</kbd> i potwierdzeniu GROTA odczytuje dokładną pozycję na bieżąco, przez całe przejście do schronienia — aż naciśniesz <kbd>Zakończ i zapisz</kbd> albo <kbd>Anuluj</kbd>. Działa to tylko przy włączonym ekranie. Trasa z datą i czasem przejścia zapisuje się wyłącznie na telefonie i nigdzie jej nie wysyłamy. Usuniesz ją w szczegółach miejsca przyciskiem <kbd>Usuń nagraną trasę</kbd>.</p>
+  <p>Bez czynności z listy powyżej GROTA nic nie wysyła z telefonu. Zapisane w niej miejsca, trasy i ustawienia zostają na urządzeniu, tak jak Moje miejsca Strażnika.</p>
 </section>
 
 <section id="powiadomienia">
@@ -133,7 +135,7 @@
   <h2>6. Uprawnienia aplikacji</h2>
   <ul>
     <li><b>Powiadomienia</b> — żeby pokazać alarm.</li>
-    <li><b>Lokalizacja (opcjonalnie)</b> — punkt „tu jestem” przy dodawaniu miejsca, wyśrodkowanie mapy, a w GROCIE najbliższe punkty schronienia i trasa do nich; patrz punkt 2.</li>
+    <li><b>Lokalizacja (opcjonalnie)</b> — punkt „tu jestem” przy dodawaniu miejsca, a w GROCIE najbliższe punkty schronienia, trasa do nich, pokazanie pozycji na mapie i nagrywanie własnej trasy; tylko gdy aplikacja jest otwarta; patrz punkt 2.</li>
     <li><b>Internet i stan sieci</b> — pobieranie stanu mapy i wykrywanie utraty połączenia.</li>
     <li><b>Instalowanie pakietów</b> — instalacja aktualizacji pobranej z GitHuba (Android, poza sklepem Play).</li>
     <li><b>Wyłączenie optymalizacji baterii, wybudzenie ekranu i alarm pełnoekranowy</b> — żeby alarm dotarł, gdy telefon śpi.</li>
