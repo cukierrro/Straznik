@@ -1146,7 +1146,31 @@ function accumulate(sigs, refT, lost = null, officialsExtra = null) {
       ...(e.uaEnd ? { alert_ended: new Date(e.uaEnd).toISOString() } : {}),
       ...(e.lost ? { lost_feed: true } : {}) });
   }
+  rcbPodloga(per);
   return per;
+}
+
+/* Lustro fusion._rcb_podloga (decyzja usera 05.12.2026, wariant „NOWY2”): alert RCB
+   2. i 3. stopnia dodaje najwyżej tyle co 1. stopień (1,5 pkt) i jest podłogą —
+   wynik = max(reszta + min(RCB; 1,5), RCB). 1. stopień dodaje się jak dotąd. */
+function rcbPodloga(per) {
+  const limit = RCB_LEVEL_POINTS[1];
+  for (const st of Object.values(per)) {
+    const rcb = st.signals.filter(x => (x.event_type === "rso_alert" || x.event_type === "rcb_alert")
+      && (x.counted_points || 0) > 0);
+    if (!rcb.length) continue;
+    const poziom = x => (Number.isInteger(x.details?.rcb_level) ? x.details.rcb_level : rcbLevel(x.title));
+    if (Math.max(...rcb.map(poziom)) < 2) continue;
+    const tot = rcb.reduce((a, x) => a + x.counted_points, 0);
+    const reszta = st.score - tot;
+    const nowy = Math.max(reszta + Math.min(tot, limit), tot);
+    st.score = nowy;
+    const wklad = nowy - reszta;
+    for (const x of rcb) {
+      x.counted_points = Math.round(x.counted_points * wklad / tot * 10) / 10;
+      x.rcb_podloga = true;
+    }
+  }
 }
 
 /* Lustro fusion.red_key (23.09.2026). */
