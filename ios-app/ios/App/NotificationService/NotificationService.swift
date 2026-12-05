@@ -1,3 +1,4 @@
+import Foundation
 import UserNotifications
 
 /// Rozszerzenie powiadomień: dostaje alarm z serwera ZANIM iOS go pokaże i może
@@ -184,7 +185,30 @@ class NotificationService: UNNotificationServiceExtension {
         for (pl, tlumaczenia) in ZDANIA where wynik.contains(pl) {
             wynik = wynik.replacingOccurrences(of: pl, with: tlumaczenia[jezyk] ?? pl)
         }
-        return wynik
+        return przetlumaczSpoznionyRcb(wynik, jezyk: jezyk)
+    }
+
+    /// Nagłówek spóźnionego alertu RCB (`notify.naglowek_rcb`, 05.12.2026) niesie
+    /// godzinę wysyłki i liczbę minut opóźnienia, więc dosłownym dopasowaniem go nie
+    /// złapiemy — to jedyne zdanie tłumaczone wzorcem. Wzorzec obejmuje CAŁY nagłówek:
+    /// gdy serwer zmieni brzmienie, dopasowania nie będzie i zostanie tekst polski,
+    /// dokładnie tak jak przy tabeli ZDANIA. Nieznany nagłówek przechodzi bez zmian,
+    /// bo `stringByReplacingMatches` bez dopasowania oddaje tekst wejściowy.
+    ///
+    /// Zgodności wzorca z brzmieniem serwera pilnuje `skrypty/test_naglowek_rcb.py`.
+    static let WZOR_SPOZNIONY_RCB =
+        #"RCB wysłało alert o (\d{1,2}:\d{2}) — dotarł do nas (\d+) min później"#
+
+    static let SPOZNIONY_RCB: [String: String] = [
+        "en": "RCB sent the alert at $1 — it reached us $2 min later",
+        "uk": "RCB надіслало тривогу о $1 — до нас вона дійшла на $2 хв пізніше",
+    ]
+
+    static func przetlumaczSpoznionyRcb(_ tekst: String, jezyk: String) -> String {
+        guard let szablon = SPOZNIONY_RCB[jezyk],
+              let wzor = try? NSRegularExpression(pattern: WZOR_SPOZNIONY_RCB) else { return tekst }
+        return wzor.stringByReplacingMatches(in: tekst, range: NSRange(tekst.startIndex..., in: tekst),
+                                             withTemplate: szablon)
     }
 
     /// Etykiety poziomów — te same słowa co `LEVEL_LABEL` w `app.js`, żeby

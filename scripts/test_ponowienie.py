@@ -136,7 +136,21 @@ ob, rcb = fusion._dane_ponowienia({"signals": [
     {"id": 4, "ts": teraz.isoformat(), "source": "rcb", "event_type": "rso_alert", "details": {"rcb_level": 2}, "title": "x"},
 ]})
 ok([o["tor"] for o in ob] == ["t1"], "tylko świeże obiekty z kluczem, bez fali")
-ok(rcb == (2, 4), "bieżący alert RCB")
+# od 05.12.2026 krotka niesie też znacznik spóźnienia (stopień, id, spóźniony)
+ok(rcb[:2] == (2, 4) and rcb[2] is False, "bieżący alert RCB (na czas)")
+_, rcb_sp = fusion._dane_ponowienia({"signals": [
+    {"id": 5, "ts": teraz.isoformat(), "source": "rcb", "event_type": "rcb_alert",
+     "details": {"rcb_level": 3, "opoznienie_min": 15.5}, "title": "x"}]})
+ok(rcb_sp == (3, 5, True), "alert RCB odczytany 15 min po wysyłce jest spóźniony")
+P._sesje.clear()
+P.krok("spoz", [], (0, None, False), teraz)                 # otwarcie sesji czerwonego
+ok(P.krok("spoz", [], (3, 5, True), teraz + timedelta(minutes=1)) is None,
+   "spóźniony alert RCB nie ponawia czerwonego (04.12: SMS 21:11, odczyt 21:26)")
+ok(P.krok("spoz", [], (3, 5, False), teraz + timedelta(minutes=2)) is None,
+   "i ten sam alert nie wraca później jako „nowy”")
+ok(P.krok("spoz", [], (3, 6, False), teraz + timedelta(minutes=3)) == {"rodzaj": "rcb", "stopien": 3},
+   "alert RCB na czas nadal ponawia czerwony")
+P._sesje.clear()
 ok(ob[0]["wsp"] == (50.6, 24.0) and ob[0]["jakosc"] == "high" and ob[0]["zgloszenia"] == 2, "pola obiektu")
 
 wyslane = []

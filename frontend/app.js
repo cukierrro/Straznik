@@ -1083,7 +1083,8 @@ const POLL_ACTIVE_MS = 5000;    // gdziekolwiek w kraju podniesiony poziom
 const POLL_CALM_MS = 15000;
 const POLL_BUSY_MS = 10000;     // serwer prosi o przerwę (503)
 const POLL_LOST_MS = 12000;     // tyle bez odpowiedzi = pokazujemy „brak połączenia"
-let pollTimer = null, pollVer = null, pollEtag = null, pollBusyFlag = false;
+const POLL_EDGE_FAILS_BADGE = 3; // tyle odmów brzegu Cloudflare z rzędu = komunikat „duży ruch"
+let pollTimer = null, pollVer = null, pollEtag = null, pollBusyFlag = false, pollEdgeFails = 0;
 let pollInFlight = false, pollLastOk = 0;
 /* Część pomocnicza stanu: samoloty ADS-B i stan źródeł. Zmienia się wolniej niż
    reszta (pomiar 27.09.2026: na 11 ticków `adsb` zmieniło się 4 razy, `health`
@@ -1300,16 +1301,32 @@ async function pollState() {
     // a nagłówek If-None-Match obsługuje sam brzeg Cloudflare, oddając 304 bez pytania nas.
     // Kolejność parametrów jest stała (`part`, potem `v`), bo Cloudflare traktuje
     // każdy inny zapis adresu jako osobny wpis w pamięci brzegu.
-    const adres = base + "/api/state?part=main"
-      + (pollVer ? "&v=" + encodeURIComponent(pollVer) : "");
-    const r = await fetch(adres, {
+    const kanoniczny = base + "/api/state?part=main";
+    const adres = kanoniczny + (pollVer ? "&v=" + encodeURIComponent(pollVer) : "");
+    const opcje = {
       cache: "no-store", signal: ctrl.signal,
       headers: pollEtag ? { "If-None-Match": pollEtag } : undefined,
-    });
+    };
+    let r = await fetch(adres, opcje);
+    let odmowa = r.status === 503 ? await odmowaSerwera(r) : false;
+    if (r.status === 503 && !odmowa && pollVer) {
+      // Błąd brzegu Cloudflare, nie nasz serwer (pomiar 04.12.2026: 1200 „Cache
+      // connection limit”, 272 tys. odpowiedzi w dobę nalotu). Przy alarmie wersja
+      // stanu zmienia się co kilka sekund, każda nowa wersja to nowy klucz `v=`, którego
+      // brzeg jeszcze nie ma — tysiące telefonów czeka w kolejce na jedno pobranie
+      // z naszego serwera, a nadmiar dostaje 503. Adres bez wersji leży na brzegu
+      // zawsze (stale-while-revalidate), więc pytamy o niego od razu, bez przerwy.
+      r = await fetch(kanoniczny, opcje);
+      odmowa = r.status === 503 ? await odmowaSerwera(r) : false;
+    }
     clearTimeout(timer);
-    if (r.status === 503) {                    // serwer zrzuca ruch (load_guard)
+    if (r.status === 503 && odmowa) {          // nasz serwer zrzuca ruch (load_guard)
       pollBusyFlag = true;
       showBusyPolling();
+    } else if (r.status === 503) {
+      // brzeg odmówił także adresu bez wersji; pojedyncza czkawka nie zasługuje na
+      // komunikat — pokazujemy go dopiero po kilku takich odmowach z rzędu
+      if (++pollEdgeFails >= POLL_EDGE_FAILS_BADGE) { pollBusyFlag = true; showBusyPolling(); }
     } else if (r.status === 304) {             // brzeg Cloudflare: nic nowego
       pollOk();
     } else if (r.ok) {
@@ -1337,8 +1354,21 @@ async function pollState() {
   }
 }
 
+/* Czy to 503 od NASZEGO serwera? Nasz serwer odmawia JSON-em
+   {"error":"busy"} (load_guard) albo {"error":"warming up"} (public_cache) i wtedy
+   naprawdę prosi o przerwę. Brzeg Cloudflare odpowiada zwykłym tekstem
+   „error code: 1200” — to nie przeciążenie u nas, tylko kolejka na brzegu.
+   Gdy treści nie da się przeczytać, przyjmujemy dawne, ostrożne zachowanie. */
+async function odmowaSerwera(r) {
+  try {
+    const tresc = await r.text();
+    return !/error code:\s*\d+/i.test(tresc);
+  } catch { return true; }
+}
+
 function pollOk() {
   pollLastOk = Date.now();
+  pollEdgeFails = 0;
   if (pollBusyFlag) { pollBusyFlag = false; }
   clearConnLostTimer();
   connBadge.classList.add("hidden");
@@ -4926,6 +4956,10 @@ function sigHTML(s) {
             ? (UI.t("RCB odwołało ten alert — widoczne, bez punktów zagrożenia", "RCB cancelled this alert — visible, with no threat points", "RCB скасувало цю тривогу — видно, без балів загрози"))
           : articleStatus
             ? (UI.t("sprawdzono cały artykuł — bez punktów", "article checked in full — no points", "перевірено всю статтю — без балів"))
+          /* 1.8.18 (decyzja usera 05.12.2026): alert RCB 2./3. stopnia dodaje najwyżej
+             1,5 pkt, bo zwykle opisuje te same drony; trzyma za to poziom jako podłoga */
+          : s.rcb_podloga
+            ? (UI.t("alert RCB 2. lub 3. stopnia dodaje najwyżej 1,5 pkt, ale wynik nie spada poniżej jego wagi", "a level 2 or 3 RCB alert adds at most 1.5, but the score does not drop below its weight", "тривога RCB 2-го чи 3-го рівня додає щонайбільше 1,5 бала, але оцінка не опускається нижче її ваги"))
           : (UI.t("ponad limit tej klasy źródła — nadwyżka nie liczy się do sumy", "above this source-class cap — excess points are not counted", "понад ліміт цього класу джерела — надлишок не рахується до суми"))}"` : ""}>
         +${cp}${capped ? ` <s>${s.points}</s>` : ""}</span>
     </div>

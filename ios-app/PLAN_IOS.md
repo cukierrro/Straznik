@@ -639,3 +639,41 @@ skompilowało**. Bez błędów.
 
 Etykieta `xcode-27` **zostaje na gałęzi `sprawdzenie-xcode`** z komentarzem,
 po co tam jest — żeby próbę dało się powtórzyć jednym `workflow_dispatch`.
+
+## 13. Podatności npm w `ios-app` (OSV, 05.12.2026)
+
+`scripts/osv_sprawdz.py` sprawdza `backend/requirements.lock` i
+`android-app/package-lock.json` — **pliku blokad iOS nie sprawdza**. Dopóki tak
+jest, plik `ios-app/package-lock.json` trzeba sprawdzać ręcznie, np. podstawiając
+jego kopię pod ścieżkę Androida.
+
+Stan przed wydaniem 1.8.18: **30 zgłoszeń** (tar 7.5.22, glob 13.0.6,
+minimatch 10.2.6, cross-spawn 7.0.6, uuid 7.0.3). Po przeliczeniu blokad od zera
+(`npm install --package-lock-only --before=2026-12-02`) z `overrides` na
+`tar: 8.0.2`, tak jak na Androidzie (`ef1219f`): **zostaje jedno**.
+
+| pakiet | było | jest |
+| --- | --- | --- |
+| tar | 7.5.22 | 8.0.2 |
+| glob | 13.0.6 | 14.0.7 |
+| minimatch | 10.2.6 | 11.0.10 |
+| cross-spawn | 7.0.6 | 7.1.2 |
+| rimraf | starszy | 6.1.4 |
+
+### uuid 7.0.3 — ŚWIADOMY WYJĄTEK, nie przeoczenie
+
+`GHSA-w5hq-g745-h8pq` (umiarkowane) zostaje. Powody, w tej kolejności:
+
+1. **Nie ma wersji w zasięgu.** Wciąga go `xcode@3.0.1` (przez `@capacitor/ios`)
+   zapisem `uuid: ^7.0.3`, a gałąź 7.x kończy się na 7.0.3. Naprawa jest dopiero
+   w 11.1.1 — poza zakresem. Wymuszenie przez `overrides` podmieniłoby bibliotekę
+   pod pakietem, który deklaruje inną, i rozsypałoby zapis `.pbxproj`.
+2. **Dziurawej ścieżki nie dotykamy.** Błąd dotyczy `v3()`, `v5()` i `v6()`
+   wywołanych z WŁASNYM buforem wyjściowym. `xcode` woła wyłącznie `uuid.v4()`
+   bez bufora (`pbxProject.js`, `generateUuid`).
+3. **To narzędzie budowania, nie kod aplikacji.** `przygotuj.mjs` wkłada do paczki
+   `frontend/` i `grota/`; `node_modules` nie trafia do IPA. Pakiet działa na
+   maszynie budującej, nie na telefonie użytkownika.
+
+Wyjątek przestaje obowiązywać, gdy `@capacitor/ios` podniesie `xcode` do wersji
+z nowszym `uuid`. Sprawdzać przy każdym podnoszeniu Capacitora.

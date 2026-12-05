@@ -1,6 +1,6 @@
 {
   "name": "straznik-ios",
-  "version": "1.8.17",
+  "version": "1.8.18",
   "description": "Strażnik — wersja na iPhone (Capacitor iOS)",
   "private": true,
   "license": "SEE LICENSE IN ../LICENSE",
@@ -14,5 +14,8 @@
     "@capacitor/ios": "8.5.2",
     "@capacitor/local-notifications": "8.3.1",
     "straznik-background": "file:straznik-background"
+  },
+  "overrides": {
+    "tar": "8.0.2"
   }
 }

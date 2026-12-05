@@ -301,6 +301,23 @@ def naglowek_ponowienia(powod: dict, headline: str) -> str:
     return f"PONOWNY ALARM: {headline}"
 
 
+def naglowek_rcb(signals: list[dict], gdzie: str) -> str:
+    """Pierwsza linia alarmu, gdy punkty daje alert RCB.
+
+    Decyzja usera 05.12.2026: spóźniony alert z gov.pl (04.12: SMS 21:11, nasz odczyt
+    21:26) nie może wyglądać jak nowy alarm — podajemy godzinę wysyłki i opóźnienie.
+    Ludzie, którzy dostali SMS, od razu widzą, że to ten sam komunikat."""
+    rcb = [x for x in signals or [] if x.get("event_type") in ("rso_alert", "rcb_alert")
+           and (x.get("counted_points") or 0) > 0]
+    najnowszy = max(rcb, key=lambda x: x.get("ts") or "", default=None)
+    d = (najnowszy or {}).get("details") or {}
+    opozn = d.get("opoznienie_min")
+    if d.get("wyslano_godz") and isinstance(opozn, (int, float)) \
+            and opozn > config.RED_PONOWIENIE_RCB_SPOZNIONY_MIN:
+        return f"RCB wysłało alert o {d['wyslano_godz']} — dotarł do nas {round(opozn)} min później"
+    return f"Oficjalny Alert RCB dla {gdzie}"
+
+
 def alarm_headline(signals: list[dict]) -> str:
     """Pierwsza linia alarmu: CO i GDZIE (audyt B10).
 
@@ -309,7 +326,7 @@ def alarm_headline(signals: list[dict]) -> str:
     counted = [x for x in signals or [] if (x.get("counted_points") or 0) > 0]
     counted.sort(key=lambda x: x.get("counted_points") or 0, reverse=True)
     if any(x.get("event_type") in ("rso_alert", "rcb_alert") for x in counted):
-        return "Oficjalny Alert RCB dla województwa"
+        return naglowek_rcb(counted, "województwa")
     for x in counted:
         d = x.get("details") or {}
         if x.get("source") == "neptun":

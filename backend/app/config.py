@@ -1,14 +1,19 @@
 """Konfiguracja aplikacji Strażnik — wczytywana z .env + wartości domyślne."""
 import os
+import sys
 from pathlib import Path
 
-import truststore
 from dotenv import load_dotenv
 
 # Windows: użyj systemowego magazynu certyfikatów zamiast certifi
 # (bez tego httpx/websockets wywalają się na CERTIFICATE_VERIFY_FAILED,
-# gdy ruch TLS przechodzi przez antywirus/proxy z własnym CA)
-truststore.inject_into_ssl()
+# gdy ruch TLS przechodzi przez antywirus/proxy z własnym CA).
+# Na Linuksie NIE WOLNO: truststore woła tam set_default_verify_paths() przy każdym
+# połączeniu na wspólnym kontekście klienta, więc koszt uścisku TLS rośnie z liczbą
+# połączeń. Pomiar 02.12.2026: 2 ms → 25 ms po 400; w writerze zacięcia pętli do 40 s.
+if not sys.platform.startswith("linux"):
+    import truststore
+    truststore.inject_into_ssl()
 
 BASE_DIR = Path(__file__).resolve().parent.parent          # backend/
 PROJECT_DIR = BASE_DIR.parent                              # katalog projektu
@@ -258,6 +263,16 @@ OFFICIAL_ALERTS_INTERVAL = int(os.getenv("OFFICIAL_ALERTS_INTERVAL", "30"))
 LT_TELEGRAM_ENABLED = os.getenv("LT_TELEGRAM_ENABLED", "1") == "1"
 LT_TELEGRAM_URL = os.getenv("LT_TELEGRAM_URL", "https://t.me/s/lrtlt")
 LT_TELEGRAM_INTERVAL = int(os.getenv("LT_TELEGRAM_INTERVAL", "60"))
+# PERUN (API dronów od partnera, 09.11.2026) — TRYB CIENIA na decyzję usera 14.11 i 05.12:
+# tylko dziennik obserwacji i porównanie z NEPTUN-em, bez punktów, mapy i powiadomień.
+# Adres i klucz WYŁĄCZNIE w .env na serwerze (klucz nigdy w repo ani w logu). Bez obu
+# kolektor się nie uruchamia. Limit partnera 60 zapytań/min — pytamy co 15 s.
+PERUN_ENABLED = os.getenv("PERUN_ENABLED", "0") == "1"
+PERUN_URL = os.getenv("PERUN_URL", "")
+PERUN_API_KEY = os.getenv("PERUN_API_KEY", "")
+PERUN_INTERVAL = max(5, int(os.getenv("PERUN_INTERVAL", "15")))
+PERUN_MAX_BYTES = int(os.getenv("PERUN_MAX_BYTES", "1000000"))
+PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
 # Rumunia i Białoruś w mediach (tryb cienia) — WYŁĄCZONE 22.09.2026: RO 4/19 trafień, ~2 h po RO-ALERT;
 # BY 12 wpisów bez żadnej wczesnej informacji. Dane zostają w obserwacje.db.
 RCB_INTERVAL = int(os.getenv("RCB_INTERVAL", "120"))
@@ -393,6 +408,10 @@ RED_PONOWIENIE_MIN_ZGLOSZEN = 2     # i wysoka wiarygodność: pojedynczy meldun
 RED_PONOWIENIE_ODSTEP_MIN = 15      # syrena i tak gra tyle, co w tym czasie przyszło, ktoś usłyszał
 RED_PONOWIENIE_LIMIT = 2            # bezpiecznik: w historii nie było 3 alarmów w sesji
 RED_PONOWIENIE_RCB_STOPIEN = 2      # taki alert RCB idzie zawsze, poza odstępem i limitem
+# ...chyba że przyszedł spóźniony (decyzja usera 05.12.2026): 04.12 alert z SMS-a o 21:11
+# odczytaliśmy z gov.pl o 21:26 i ponowiliśmy czerwony w 9 miejscach, gdy ludzie mieli już
+# syreny i odwołania. Alert starszy niż tyle minut od wysyłki nie ponawia czerwonego.
+RED_PONOWIENIE_RCB_SPOZNIONY_MIN = 5.0
 
 THRESHOLD_ELEVATED = 2.0           # "PODWYŻSZONA UWAGA"
 THRESHOLD_HIGH = 4.0               # "WYSOKI PRIORYTET"

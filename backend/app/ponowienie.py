@@ -74,6 +74,12 @@ def krok(voiv: str, obiekty: list[dict], rcb: tuple, teraz: datetime) -> dict | 
         _pochlon(s, obiekty, rcb)
         return None
     if rcb[0] >= config.RED_PONOWIENIE_RCB_STOPIEN and rcb[1] not in s["rcb"]:
+        if len(rcb) > 2 and rcb[2]:
+            # spóźniony alert (05.12.2026): czerwony już trwa, ludzie dostali SMS dawno —
+            # zapamiętujemy go jako znany, ale nie budzimy drugi raz
+            s["rcb"].add(rcb[1])
+            log.info("ponowienie: spóźniony alert RCB %s pominięty (%s)", rcb[1], voiv)
+            return None
         s["ost"] = teraz
         _pochlon(s, obiekty, rcb)
         return {"rodzaj": "rcb", "stopien": rcb[0]}

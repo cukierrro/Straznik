@@ -1,4 +1,9 @@
 backend/.env
+# kopie konfiguracji z sekretami (np. .env.przed-RRRR-MM-DD) — 05.12.2026 taka kopia
+# leżała na serwerze poza ignorowanymi plikami; wzorzec zostaje jawny
+backend/.env.*
+!backend/.env.example
+backend/.venv/
 .claude/settings.local.json
 backend/data/
 __pycache__/

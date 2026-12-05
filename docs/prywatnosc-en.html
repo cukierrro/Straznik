@@ -28,7 +28,7 @@
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <div class="eyebrow">Privacy policy · in force since 26 October 2026</div>
+  <div class="eyebrow">Privacy policy · in force since 3 December 2026</div>
   <h1>We do not collect data about you.</h1>
   <p class="lead">Strażnik has no accounts, no sign-in, no ads and no analytics. We never ask for your name, e-mail address or phone number — and we do not have them. This page describes exactly what stays on your device, what our server sees and who else is involved in delivering the data.</p>
   <p class="fineprint">Applies to the Strażnik app for Android and iOS and to <a href="https://straznik.eu">straznik.eu</a>. The data controller is the project's author, Piotr Kukier. Contact: <a href="https://cukierrro.pl/#kontakt">the form on cukierrro.pl</a> or <a href="https://github.com/cukierrro/Straznik/issues">an issue in the repository</a>.</p>
@@ -60,6 +60,7 @@
   <p>The app's storage (the browser's <kbd>localStorage</kbd>) holds your settings and nothing else:</p>
   <ul>
     <li><b>My places</b> — the names and coordinates of the points you added yourself;</li>
+    <li><b>GROTA</b> (the app) — saved places and their shelters, notes, the “Prepare” checklists and the walking routes you recorded;</li>
     <li>the provinces you watch, the language, map and sound settings;</li>
     <li>the buffer of the last 12 hours of history, fetched from the server so that scrubbing stays smooth.</li>
   </ul>
@@ -68,7 +69,7 @@
 
 <section id="location">
   <h2>2. Location</h2>
-  <p>The location permission is <b>optional</b>. It is used only to drop a one-off “I am here” point when you add a place, and to centre the map. The coordinates stay on the device — we do not send them to the server, do not store them and do not pass them to anyone. You can decline and pick the place on the map by hand; the app works exactly the same.</p>
+  <p>The location permission is <b>optional</b>. The app reads your position only while it is open on the screen and only after you do something; never in the background. In My places it is used for a one-off “I am here” point, and in GROTA for the actions described below. The coordinates stay on the device — we do not send them to our server, do not store them and do not pass them to anyone except in the cases listed in the GROTA part. We do not use them for advertising or statistics. You can decline and set the place by hand or pick it from a list; alerts work exactly the same. Without the permission only route recording does not work.</p>
   <p>Notifications do not depend on GPS. A province picked from a list is enough for alerts. When alerts work by county (section 3), the app works out the county of a place saved with a precise location <b>by itself, on the phone</b> — from county boundaries stored in the app — and passes on only the county number. The place’s coordinates never leave the phone. A place without a precise location (scope “Province”, including places carried over from an older version) or with a position less accurate than 2 km gets the county <b>chosen by hand</b> in <kbd>My places</kbd>, from the list of the province’s counties — a city with county rights is marked, e.g. “Lublin (city)” next to “Lubelski County”. The choice stays on the phone. A precise location sets the county by itself and takes priority. The county is never guessed: while any place with alerts has no county, the whole phone stays with province alerts, and <kbd>Alerts and permissions</kbd> offers a button that leads to the choice.</p>
   <h3>GROTA — where to shelter (Android and iPhone app)</h3>
   <p>GROTA uses your location to show the nearest shelter points. The list of points and the search for the nearest one run <b>on the phone</b>, without sending the position. Only this leaves the phone, and only after you do something:</p>
@@ -81,7 +82,8 @@
     <li><b>offline map</b> — you download map packages from our server. We request the pieces covering the area you chose, so the server and Cloudflare, through which it runs, see which grid squares you ask for — each about 12 by 20 kilometres. The download alone therefore reveals the area you want an offline map for, to within such a square, not to an address. To avoid that, choose <kbd>Province</kbd> or <kbd>All of Poland</kbd> instead of <kbd>Around a place</kbd>;</li>
     <li><b>Google</b> — only after you press <kbd>Navigate</kbd> or <kbd>Street View</kbd>; Google's terms apply from then on.</li>
   </ul>
-  <p>Without these actions GROTA sends nothing from the phone. Places and settings saved in it stay on the device, like Strażnik's My places.</p>
+  <p><b>Recording your own route.</b> After you press <kbd>Record your route</kbd> and confirm, GROTA reads your precise position continuously for the whole walk to the shelter — until you press <kbd>Finish and save</kbd> or <kbd>Cancel</kbd>. This works only while the screen is on. The route, with its date and walking time, is saved only on the phone and is never sent anywhere. You can remove it in the place details with <kbd>Delete recorded route</kbd>.</p>
+  <p>Without the actions listed above GROTA sends nothing from the phone. Places, routes and settings saved in it stay on the device, like Strażnik's My places.</p>
 </section>
 
 <section id="notifications">
@@ -133,7 +135,7 @@
   <h2>6. App permissions</h2>
   <ul>
     <li><b>Notifications</b> — to show the alert.</li>
-    <li><b>Location (optional)</b> — the “I am here” point when adding a place, centring the map, and in GROTA the nearest shelter points and the route to them; see section 2.</li>
+    <li><b>Location (optional)</b> — the “I am here” point when adding a place, and in GROTA the nearest shelter points, the route to them, showing your position on the map and recording your own route; only while the app is open; see section 2.</li>
     <li><b>Internet and network state</b> — fetching the map state and detecting a lost connection.</li>
     <li><b>Installing packages</b> — installing an update downloaded from GitHub (Android, outside the Play Store).</li>
     <li><b>Battery optimisation exemption, waking the screen and full-screen alert</b> — so that the alert arrives while the phone sleeps.</li>

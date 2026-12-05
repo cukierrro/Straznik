@@ -28,7 +28,10 @@ SECURITY_HEADERS = [
     (b"strict-transport-security", b"max-age=31536000"),
 ]
 
-status = {"body_rejected": 0, "rate_limited": 0}
+# jedyny adres gniazda, który obsługujemy (main.ws_endpoint)
+WS_PATHS = ("/ws",)
+
+status = {"body_rejected": 0, "rate_limited": 0, "ws_rejected": 0}
 _hits: dict[str, list[float]] = {}
 
 
@@ -68,6 +71,15 @@ class RequestLimits:
         self.app = app
 
     async def __call__(self, scope, receive, send):
+        if scope["type"] == "websocket" and scope.get("path") not in WS_PATHS:
+            # 04.12.2026: skanery otwierały WebSocket pod dowolnym adresem; trafiał do
+            # serwowania plików strony (StaticFiles), które przyjmuje tylko HTTP, i
+            # w dzienniku lądował AssertionError z pełnym śladem (10 razy w 14 dni).
+            # Zamknięcie przed accept() uvicorn zamienia na HTTP 403 — bez śladu w logu.
+            status["ws_rejected"] += 1
+            await receive()                     # websocket.connect
+            await send({"type": "websocket.close", "code": 1008})
+            return
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
 

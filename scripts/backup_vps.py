@@ -47,6 +47,9 @@ ROOT = Path("/opt/straznik")
 DATA = ROOT / "backend" / "data"
 DEST = Path(os.getenv("STRAZNIK_BACKUP_DIR", "/var/backups/straznik"))
 STATUS = Path(os.getenv("STRAZNIK_BACKUP_STATUS", str(DATA / "backup_status.json")))
+# Usługi z nakładkami; straznik-tunnel2 (HTTP/2) to drugi łącznik tunelu od 02.12.2026.
+USLUGI = ("straznik.service", "straznik-reader.service", "straznik-tunnel.service",
+          "straznik-tunnel2.service")
 FILES = ["pansa_seen.json", "zones_since.json", "official_alerts_seen.json", "notice.json"]
 
 
@@ -72,11 +75,13 @@ def _sekrety() -> list[tuple[Path, str]]:
     dodaj(DATA / "vapid.json")
     dodaj(DATA / "fcm-service-account.json")
     dodaj(ROOT / "backend" / ".env")
-    for usluga in ("straznik.service", "straznik-reader.service", "straznik-tunnel.service",
-                   "straznik-watchdog.service", "straznik-watchdog.timer"):
+    for usluga in (*USLUGI, "straznik-watchdog.service", "straznik-watchdog.timer"):
         dodaj(Path("/etc/systemd/system") / usluga)
-    for nakladka in sorted(Path("/etc/systemd/system/straznik.service.d").glob("*.conf")):
-        dodaj(nakladka, "straznik.service.d--" + nakladka.name)
+    # Do 02.12.2026 tylko nakładki writera: odtworzony reader nie miałby np. zakazu
+    # czytania kluczy FCM i VAPID, a tunel — utwardzenia.
+    for usluga in USLUGI:
+        for nakladka in sorted(Path(f"/etc/systemd/system/{usluga}.d").glob("*.conf")):
+            dodaj(nakladka, f"{usluga}.d--{nakladka.name}")
     dodaj(Path("/etc/cloudflared-straznik/config.yml"), "cloudflared-config.yml")
     for pos in sorted(Path("/root/.cloudflared").glob("*.json")):
         dodaj(pos, "cloudflared-poswiadczenia-" + pos.name)

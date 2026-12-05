@@ -25,7 +25,7 @@ import logging
 import re
 import time
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -122,6 +122,20 @@ POWIATY_RE = re.compile(r"powiat\w*\s*:.*?(?=\s[-–]\s|[.;]|$)")
 # Wpisy z aktualizacjami („Aktualizacja! — 18:23”) mają je OD NAJNOWSZEJ, rozdzielone <hr />,
 # a na górze strony zostaje cytat PIERWSZEGO alertu (23.10.2026).
 AKTUALIZACJA_RE = re.compile(r"aktualizacja\s*!?", re.I)
+# Godzina wysyłki z nagłówka aktualizacji. Dwa zapisy spotkane na gov.pl:
+# „Aktualizacja! — 18:23” (23.10.2026) i „Aktualizacja - godz. 21:11” (04.12.2026).
+# Wcześniejszy wzór nie znał „godz.”, więc 04.12 lista powiatów dostała chwilę
+# odczytu (21:26) zamiast wysyłki (21:11). Wspólny dla punktów i list powiatów.
+AKTUALIZACJA_GODZ_RE = re.compile(r"aktualizacja\s*!?\s*[—–:-]?\s*(?:godz\.?\s*)?(\d{1,2})[:.](\d{2})\b", re.I)
+
+
+def godzina_aktualizacji(blok: str) -> str | None:
+    """„HH:MM” z nagłówka aktualizacji albo None."""
+    m = AKTUALIZACJA_GODZ_RE.search(blok)
+    if not m:
+        return None
+    hh, mm = int(m.group(1)), int(m.group(2))
+    return f"{hh:02d}:{mm:02d}" if hh < 24 and mm < 60 else None
 HR_RE = re.compile(r"<hr\b[^>]*>", re.I)
 DATA_RE = re.compile(r"\b(\d{2})\.(\d{2})\.(20\d{2})\b")
 # Kotwica listy odbiorców. Samo „wysłany" NIE wystarczało: RCB pisze też
@@ -199,7 +213,8 @@ def meldunki(tresc_artykulu: str) -> list[dict]:
             continue
         out.append({"tresc": tresc.strip(), "wojewodztwa": wojewodztwa_alertu(blok),
                     "odwolanie": _czy_odwolanie(tresc), "poziom": rcb_level(tresc),
-                    "aktualizacja": bool(akt)})
+                    "aktualizacja": bool(akt),
+                    "godzina": godzina_aktualizacji(blok) if akt else None})
     return out
 
 
@@ -239,6 +254,25 @@ def _data_artykulu(tekst: str) -> str:
     """Data wpisu spod tytułu („24.09.2026") jako „2026-09-24"."""
     m = DATA_RE.search(tekst)
     return f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else ""
+
+
+def czas_wyslania(dzien: str, godzina: str | None, teraz: datetime | None = None) -> datetime | None:
+    """Chwila wysyłki alertu (UTC) z daty artykułu i godziny aktualizacji.
+
+    Odrzucamy wartości bez sensu: z przyszłości (ponad 5 min — zegar RCB lub
+    nasz) albo starsze niż 6 h (to już nie jest bieżąca wysyłka)."""
+    if not dzien or not godzina:
+        return None
+    try:
+        y, mo, d = map(int, dzien.split("-"))
+        hh, mm = map(int, godzina.split(":"))
+        t = datetime(y, mo, d, hh, mm, tzinfo=ZoneInfo("Europe/Warsaw")).astimezone(timezone.utc)
+    except (ValueError, TypeError):
+        return None
+    teraz = teraz or datetime.now(timezone.utc)
+    if t - teraz > timedelta(minutes=5) or teraz - t > timedelta(hours=6):
+        return None
+    return t
 
 
 def _dzis() -> str:
@@ -438,13 +472,23 @@ async def _czytaj_artykul(client: httpx.AsyncClient, href: str, tytul: str):
                 {"url": url, "rcb_level": poziom}, f"{klucz}:seen:{voiv}")
         return
     _meldunki.add(klucz)
+    # 04.12.2026: alert 3. stopnia z 21:11 RSO nie opublikowało wcale, a gov.pl dopiero
+    # ok. 21:25 — odczytaliśmy go o 21:26:31. Zapisujemy więc godzinę WYSYŁKI z nagłówka
+    # aktualizacji i opóźnienie: punkty liczą wiek od wysyłki (fusion), a spóźniony
+    # alert nie ponawia czerwonego tam, gdzie już jest (ponowienie) — ludzie mają SMS.
+    wyslano = czas_wyslania(dzien, m.get("godzina"))
+    czas = {}
+    if wyslano is not None:
+        czas = {"wyslano_godz": m["godzina"], "wyslano_at": wyslano.isoformat(timespec="seconds"),
+                "opoznienie_min": round(max(0.0, (datetime.now(timezone.utc) - wyslano).total_seconds() / 60), 1)}
+    kiedy = f", wysłany o {m['godzina']}" if wyslano is not None else ""
     for voiv in brakujace:
         await fusion.ingest(
             source="rcb", event_type="rcb_alert", voivodeship=voiv,
             points=config.RCB_LEVEL_POINTS[poziom],
-            title=f"Alert RCB (gov.pl): „{m['tresc'][:110]}”",
+            title=f"Alert RCB (gov.pl{kiedy}): „{m['tresc'][:110]}”",
             details={"url": url, "rcb_level": poziom, "govpl": True,
-                     "wojewodztwa": m["wojewodztwa"]},
+                     "wojewodztwa": m["wojewodztwa"], **czas},
             dedup_key=f"{klucz}:{voiv}")
     if brakujace:
         log.warning("RCB: alert %d. poziomu z artykułu dla %s (RSO ich nie niosło)",

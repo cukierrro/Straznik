@@ -13,7 +13,7 @@ const cut = (a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
 function symulacja({ minuty = 10, alarm = false, aktywnie = false, tryb = 'ok', widoczna = true } = {}) {
   let now = 0, seq = 0;
   const timers = [];
-  const licznik = { zapytan: 0, pelnych: 0, applied: 0, badge: '', etagi: [], adresy: [] };
+  const licznik = { zapytan: 0, pelnych: 0, applied: 0, badge: '', etagi: [], adresy: [], komunikaty: [] };
   let etag = '2026-09-20T06:00:00+00:00';
   const ctx = {
     console, Math, AbortController: class { constructor() { this.signal = {}; } abort() {} },
@@ -34,14 +34,21 @@ function symulacja({ minuty = 10, alarm = false, aktywnie = false, tryb = 'ok', 
       lubelskie: { alert_level: alarm ? 'high' : 'none' },
       mazowieckie: { alert_level: aktywnie ? 'elevated' : 'none' } } } },
     applyState: () => { licznik.applied++; },
-    connBadge: { classList: { add: () => { licznik.badge = ''; }, remove: () => {}, contains: () => licznik.badge === '' } },
+    // `komunikaty` = treść plakietki w chwili, gdy staje się widoczna
+    connBadge: { textContent: '', classList: { add: () => { licznik.badge = ''; },
+      remove() { licznik.komunikaty.push(ctx.connBadge.textContent); }, contains: () => licznik.badge === '' } },
     fetch: async (url) => {
       licznik.zapytan++;
       licznik.adresy.push(String(url));
       const wersja = /[?&]v=([^&]*)/.exec(String(url));
       licznik.etagi.push(wersja ? decodeURIComponent(wersja[1]) : null);
       if (tryb === 'padl') throw new Error('brak sieci');
-      if (tryb === 'zajety') return { status: 503, ok: false };
+      // nasz serwer odmawia JSON-em, brzeg Cloudflare zwykłym tekstem (04.12.2026)
+      if (tryb === 'zajety') return { status: 503, ok: false, text: async () => '{"error":"busy","retry_after":5}' };
+      const brzeg = { status: 503, ok: false, text: async () => 'error code: 1200' };
+      if (tryb === 'brzeg_ciagly') return brzeg;
+      // brzeg nie ma jeszcze nowej wersji pod kluczem `v=` co drugie zapytanie
+      if (tryb === 'brzeg' && wersja && licznik.zapytan % 2 === 0) return brzeg;
       if (wersja && decodeURIComponent(wersja[1]) === etag)
         return { status: 200, ok: true, json: async () => ({ unchanged: true }) };
       licznik.pelnych++;
@@ -97,6 +104,21 @@ const zajety = await symulacja({ tryb: 'zajety' });
 console.log(`   503: ${zajety.zapytan} zapytań w 10 min`);
 sprawdz(zajety.zapytan <= 70, `przy 503 pytamy rzadziej, co ~10 s (${zajety.zapytan})`);
 sprawdz(zajety.applied === 0, 'przy 503 nic nie trafia do mapy');
+
+console.log('2a. Błąd brzegu Cloudflare 1200 (04.12.2026) to nie „duży ruch” u nas');
+const brzeg = await symulacja({ alarm: true, tryb: 'brzeg' });
+const powtorki = brzeg.adresy.filter((u, i) => i > 0 && u.endsWith('/api/state?part=main')).length;
+sprawdz(powtorki > 0, `po 1200 pod adresem z wersją pytamy od razu o adres bez wersji (${powtorki}×)`);
+sprawdz(!brzeg.komunikaty.some(k => /duży ruch/.test(k)), 'pojedyncze 1200 nie pokazuje komunikatu „duży ruch”');
+sprawdz(!brzeg.komunikaty.some(k => /brak połączenia/.test(k)), 'ani „brak połączenia”');
+sprawdz(brzeg.zapytan >= 250 + powtorki - 20, `tempo alarmu bez 10-sekundowej przerwy (${brzeg.zapytan} zapytań)`);
+const brzegCiagly = await symulacja({ alarm: true, tryb: 'brzeg_ciagly' });
+sprawdz(brzegCiagly.komunikaty.some(k => /duży ruch/.test(k)), 'gdy brzeg odmawia stale, komunikat jednak się pojawia');
+sprawdz(brzegCiagly.applied === 0, 'i nic nie trafia do mapy');
+const zajety2 = await symulacja({ alarm: true, tryb: 'zajety' });
+sprawdz(zajety2.komunikaty.some(k => /duży ruch/.test(k)), 'prawdziwa odmowa naszego serwera nadal od razu pokazuje komunikat');
+sprawdz(!zajety2.adresy.slice(1).some(u => u.endsWith('/api/state?part=main')) || zajety2.zapytan <= 70,
+  'i nie dubluje zapytań do przeciążonego serwera');
 
 console.log('3. Brak sieci');
 const padl = await symulacja({ tryb: 'padl' });
