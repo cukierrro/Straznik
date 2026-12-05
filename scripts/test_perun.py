@@ -147,6 +147,23 @@ sprawdz(any(b["id"] == "p1" for b in blisko) and not any(b["id"] == "p9" for b i
 perun.compare([], now=t0 + 240 + perun.PENDING_MAX_S + 60)
 sprawdz(not perun._pending, "oczekujące wygasają po 45 min")
 
+print("4a. Obiekty przejęte z NEPTUN-a (kształt prawdziwej odpowiedzi z 05.12.2026)")
+odp = {"wersja": 1, "czas": 1796471614000, "zrodlo_ok": True, "drony": [
+    {"id": "trk_00422134", "typ": "shahed", "typ_opis": "Dron uderzeniowy", "lat": 50.87, "lon": 30.24,
+     "kurs": 326, "predkosc_kmh": 180, "ile": 1, "miejscowosc": "X", "miejscowosc_ua": "Х", "obwod": "Kijowski",
+     "pewnosc": "medium", "zrodla": ["PERUN", "NEPTUN"], "aktualizacja": 1796471614000,
+     "slad": [{"lat": 50.8, "lon": 30.3}]},
+    {"id": "perun-4e2dd8a0c7", "typ": "shahed", "lat": 50.20, "lon": 36.10, "ile": 1, "zrodla": ["PERUN"]}]}
+objs, odrz = perun.parse(json.dumps(odp).encode())
+sprawdz(len(objs) == 2 and odrz == 0, f"prawdziwy format przyjęty ({len(objs)}/{odrz})")
+sprawdz(objs[0]["z_neptuna"] is True and objs[1]["z_neptuna"] is False, "rozpoznaje obiekt przejęty z NEPTUN-a")
+perun._first_seen.clear(); perun._pending.clear(); perun._last_minute = ""
+neptun.tracks.clear()
+pod = perun.compare(objs, now=t0 + 10_000)
+sprawdz(pod["wlasne"] == 1, f"podsumowanie liczy własne obiekty PERUN-a osobno ({pod['wlasne']})")
+sprawdz("trk_00422134" not in perun._pending and "perun-4e2dd8a0c7" in perun._pending,
+        "wyprzedzenie liczone tylko dla obiektów z własnych źródeł PERUN-a")
+
 print("5. Moduł nie wpływa na alarmy")
 src = (ROOT / "backend/app/collectors/perun.py").read_text(encoding="utf-8")
 for zakazane in ("from .. import db", "db.add", "insert_signal", "fusion", "notify", "add_signal", "eval(", "exec("):

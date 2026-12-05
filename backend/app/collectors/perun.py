@@ -43,7 +43,7 @@ SLAD_MAX = 10
 NEAR_PL_KM = 150.0
 PENDING_MAX_S = 45 * 60
 
-status = {"enabled": False, "mode": "shadow", "ok": False, "last": None, "error": None,
+status = {"enabled": False, "mode": "shadow", "ok": False, "last": None, "error": None, "wlasne": 0,
           "http": None, "fail_streak": 0, "objects": 0, "rejected": 0, "rejected_total": 0,
           "matched": 0, "unmatched": 0, "neptun_bez_perun": 0, "leads": 0}
 
@@ -119,6 +119,10 @@ def normalize(item) -> dict | None:
         "predkosc_kmh": _num(item.get("predkosc_kmh"), 0, 1500),
         "ile": ile, "obwod": _str(item.get("obwod")), "miejscowosc": _str(item.get("miejscowosc")),
         "pewnosc": pewnosc, "slad": slad, "zrodla": nazwy[:5], "zrodla_n": liczba,
+        # 05.12.2026, pierwsza prawdziwa odpowiedź: 12 z 13 obiektów to tory NEPTUN-a
+        # (ten sam id `trk_…`, w źródłach „NEPTUN”). Takie obiekty nie są niezależnym
+        # potwierdzeniem ani zapasem na awarię NEPTUN-a — porównanie liczy je osobno.
+        "z_neptuna": any("neptun" in n.lower() for n in nazwy),
     }
 
 
@@ -194,23 +198,27 @@ def compare(objs: list[dict], now: float | None = None) -> dict:
     global _last_minute
     now = now or time.time()
     nep = _neptun_points()
-    matched = unmatched = 0
+    matched = unmatched = wlasne = wlasne_zgodne = 0
     blisko = []
     for o in objs:
         nid, d = _nearest(o["lat"], o["lon"], nep)
         trafiony = d is not None and d <= config.PERUN_MATCH_KM
         matched += trafiony
         unmatched += not trafiony
+        if not o.get("z_neptuna"):
+            wlasne += 1
+            wlasne_zgodne += trafiony
         dist_pl = _dist_pl(o["lat"], o["lon"])
         if o["id"] not in _first_seen:
             _first_seen[o["id"]] = now
             stealth.record("perun_obiekt", o["id"], {
-                **{k: o[k] for k in ("typ", "lat", "lon", "kurs", "predkosc_kmh", "ile",
-                                     "obwod", "miejscowosc", "pewnosc", "zrodla_n")},
+                **{k: o.get(k) for k in ("typ", "lat", "lon", "kurs", "predkosc_kmh", "ile",
+                                         "obwod", "miejscowosc", "pewnosc", "zrodla_n", "z_neptuna")},
                 "dist_pl_km": dist_pl, "neptun_blisko": trafiony,
                 "neptun_km": None if d is None else round(d, 1), "neptun_id": nid if trafiony else None,
             }, ts=now)
-            if not trafiony:
+            # wyprzedzenie ma sens tylko dla obiektów z własnych źródeł PERUN-a
+            if not trafiony and not o.get("z_neptuna"):
                 _pending[o["id"]] = {"od": now, "typ": o["typ"], "dist_pl_km": dist_pl}
         elif o["id"] in _pending and trafiony:
             p = _pending.pop(o["id"])
@@ -220,7 +228,7 @@ def compare(objs: list[dict], now: float | None = None) -> dict:
                 "neptun_id": nid, "neptun_km": round(d, 1)}, ts=now)
         if dist_pl is not None and dist_pl <= NEAR_PL_KM:
             blisko.append({"id": o["id"], "typ": o["typ"], "lat": o["lat"], "lon": o["lon"],
-                           "dist_pl_km": dist_pl, "neptun": trafiony})
+                           "dist_pl_km": dist_pl, "neptun": trafiony, "z_neptuna": bool(o.get("z_neptuna"))})
     for oid in [k for k, p in _pending.items() if now - p["od"] > PENDING_MAX_S]:
         p = _pending.pop(oid)
         stealth.record("perun_wyprzedzenie", oid, {"sekund": None, "bez_neptuna_min": PENDING_MAX_S // 60,
@@ -234,12 +242,13 @@ def compare(objs: list[dict], now: float | None = None) -> dict:
     for oid in [k for k, t in _first_seen.items() if now - t > 86400]:
         _first_seen.pop(oid, None)
     podsumowanie = {"perun": len(objs), "neptun": len(nep), "zgodne": matched,
-                    "tylko_perun": unmatched, "neptun_bez_perun": neptun_bez, "blisko_pl": blisko[:50]}
+                    "tylko_perun": unmatched, "wlasne": wlasne, "wlasne_zgodne": wlasne_zgodne,
+                    "neptun_bez_perun": neptun_bez, "blisko_pl": blisko[:50]}
     minuta = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M")
     if minuta != _last_minute:
         _last_minute = minuta
         stealth.record("perun_minuta", minuta, podsumowanie, ts=now)
-    status.update(matched=matched, unmatched=unmatched, neptun_bez_perun=neptun_bez)
+    status.update(matched=matched, unmatched=unmatched, neptun_bez_perun=neptun_bez, wlasne=wlasne)
     return podsumowanie
 
 
