@@ -39,6 +39,17 @@
   <p class="fineprint">To see which version your phone has, open the app: <kbd>Menu</kbd> → <kbd>Settings</kbd> → <kbd>Language, text and version</kbd> → “App version”. The <kbd>⬆ Check for updates</kbd> button is right there too.</p>
 </div></header>
 <main id="content" class="wrap">
+<section id="v1-8-18">
+  <h2>1.8.18 — RCB scoring without double counting, late RCB alerts</h2>
+  <p class="fineprint">Release 1.8.18 · December 2026 · <a href="https://github.com/cukierrro/Straznik/releases/tag/v1.8.18">Full release notes</a> (in Polish)</p>
+  <ul>
+    <li><b>RCB scoring:</b> a level 2 or 3 alert adds at most 1.5 to the other signals, but the score does not drop below its weight. Until now the same drone counted twice — from our data and from the alert (<a href="en.html#punkty">more</a>).</li>
+    <li><b>Late RCB alert:</b> an alert that reached us late (e.g. only via gov.pl) states the time it was sent in the notification and does not repeat a red alert that is already on.</li>
+    <li><b>“Heavy server traffic”:</b> the message appears less often — when Cloudflare, not our server, is overloaded, the app asks again right away.</li>
+    <li><b>Sources:</b> PERUN (<a href="https://www.perunsys.pl">perunsys.pl</a>) as a backup source in test mode — compared with NEPTUN, with no effect on the map or alerts.</li>
+    <li><b>Privacy:</b> the <a href="prywatnosc-en.html">privacy policy</a> of 3 December 2026 describes recording your own route in GROTA and when the app reads your location.</li>
+  </ul>
+</section>
 <section id="v1-8-17">
   <h2>1.8.17 — new GROTA list, 12-hour chart fix</h2>
   <p class="fineprint">Release 1.8.17 · 30 November 2026 · <a href="https://github.com/cukierrro/Straznik/releases/tag/v1.8.17">Full release notes</a> (in Polish)</p>
