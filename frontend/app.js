@@ -4956,6 +4956,10 @@ function sigHTML(s) {
             ? (UI.t("RCB odwołało ten alert — widoczne, bez punktów zagrożenia", "RCB cancelled this alert — visible, with no threat points", "RCB скасувало цю тривогу — видно, без балів загрози"))
           : articleStatus
             ? (UI.t("sprawdzono cały artykuł — bez punktów", "article checked in full — no points", "перевірено всю статтю — без балів"))
+          /* 1.8.18 (decyzja usera 05.12.2026): alert RCB 2./3. stopnia dodaje najwyżej
+             1,5 pkt, bo zwykle opisuje te same drony; trzyma za to poziom jako podłoga */
+          : s.rcb_podloga
+            ? (UI.t("alert RCB 2. lub 3. stopnia dodaje najwyżej 1,5 pkt, ale wynik nie spada poniżej jego wagi", "a level 2 or 3 RCB alert adds at most 1.5, but the score does not drop below its weight", "тривога RCB 2-го чи 3-го рівня додає щонайбільше 1,5 бала, але оцінка не опускається нижче її ваги"))
           : (UI.t("ponad limit tej klasy źródła — nadwyżka nie liczy się do sumy", "above this source-class cap — excess points are not counted", "понад ліміт цього класу джерела — надлишок не рахується до суми"))}"` : ""}>
         +${cp}${capped ? ` <s>${s.points}</s>` : ""}</span>
     </div>

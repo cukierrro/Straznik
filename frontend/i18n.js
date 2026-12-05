@@ -552,6 +552,9 @@
      Bloki z pogrubieniami i odnosnikami stoja nizej, w HTML_UK — tam kolejnosc slow
      w zdaniu ukrainskim jest inna niz w angielskim i tlumaczenie po kawalku wyszloby zle. */
   const EN2UK = {
+    // PERUN w oknie „Źródła danych” (05.12.2026): węzeł tekstu za odnośnikiem perunsys.pl
+    ") — a backup source of air objects in test mode. The server compares its data with NEPTUN; it is not shown on the map and does not affect scores or alerts.":
+      ") — резервне джерело повітряних об’єктів у тестовому режимі. Сервер порівнює його дані з NEPTUN; вони не показуються на мапі й не впливають на бали чи тривоги.",
     // Wielkość tekstu (zgłoszenie #4). Klucz to CAŁY napis po angielsku.
     "Text size": "Розмір тексту",
     "Larger": "Більший",
@@ -731,8 +734,8 @@
     "Media": "ЗМІ",
     "Local reports of sirens, explosions or airspace violations; one article alone cannot trigger an alert. An article that only repeats an RCB alert (issued up to 4 hours earlier) and an article about the end of the threat score 0":
       "Місцеві повідомлення про сирени, вибухи чи порушення повітряного простору; сама лише стаття тривоги не вмикає. Стаття, яка лише повторює Alert RCB (виданий до 4 годин раніше), і стаття про кінець загрози — 0 балів",
-    "Official RCB alert from the Regional Warning System or a new gov.pl/RCB notice. Since 17.09.2026 RCB sends three kinds of message and they weigh accordingly: “the situation is being monitored” 1.5 · “a massive attack is under way… react to alarm signals” 3 · “threat of an air attack, find a safe place” 4.5. A later alert does not add to the earlier one — the current one counts. An RCB article on gov.pl about an alert that RSO has already cancelled scores nothing":
-      "Офіційний Alert RCB із Регіональної системи оповіщення або нове повідомлення gov.pl/RCB. Від 17.09.2026 RCB надсилає три види повідомлень, і вони важать відповідно: «ситуацію моніторять» 1,5 · «триває масований напад… реагуйте на сигнали тривоги» 3 · «загроза нападу з повітря, знайдіть безпечне місце» 4,5. Пізніша тривога не додається до попередньої — рахується поточна. Стаття RCB на gov.pl про тривогу, яку RSO вже скасувала, балів не дає",
+    "Official RCB alert from the Regional Warning System or a new gov.pl/RCB notice. Since 17.09.2026 RCB sends three kinds of message and they weigh accordingly: “the situation is being monitored” 1.5 · “a massive attack is under way… react to alarm signals” 3 · “threat of an air attack, find a safe place” 4.5. A later alert does not add to the earlier one — the current one counts. A level 2 or 3 alert adds at most 1.5 to the other signals, but the score does not drop below its weight — it usually describes the same drones we already see. An RCB article on gov.pl about an alert that RSO has already cancelled scores nothing":
+      "Офіційний Alert RCB із Регіональної системи оповіщення або нове повідомлення gov.pl/RCB. Від 17.09.2026 RCB надсилає три види повідомлень, і вони важать відповідно: «ситуацію моніторять» 1,5 · «триває масований напад… реагуйте на сигнали тривоги» 3 · «загроза нападу з повітря, знайдіть безпечне місце» 4,5. Пізніша тривога не додається до попередньої — рахується поточна. Тривога 2-го чи 3-го рівня додає до інших сигналів щонайбільше 1,5 бала, але оцінка не опускається нижче її ваги — зазвичай вона описує ті самі дрони, які ми вже бачимо. Стаття RCB на gov.pl про тривогу, яку RSO вже скасувала, балів не дає",
     "Military aviation activity over twice the seven-day baseline for the same time of day — informational only":
       "Активність військової авіації понад подвійну семиденну норму для тієї самої пори доби — лише інформація",
     "Rare ground-up ADHOC/R/NPZ/D zone; routine and repeating zones do not score. In the north it weighs twice as much, because NEPTUN does not reach there":
@@ -1061,6 +1064,7 @@
     const attr = document.getElementById("attr-text");
     if (attr) attr.innerHTML = 'Data: <a href="https://neptun.in.ua" target="_blank" rel="noopener">NEPTUN</a> — OSINT aggregator, not radar.<br>'
       + 'Aircraft: ADS-B © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, licence <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>; fallback <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a>, licence <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.<br>'
+      + 'Test-mode backup: <a href="https://www.perunsys.pl" target="_blank" rel="noopener">PERUN</a> — compared with NEPTUN, does not affect the map or alerts.<br>'
       + 'Map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'
       + ' © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>,'
       + ' data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -1146,7 +1150,7 @@
       "Object within range of the Polish border — score depends on class, count, distance and independent confirmations",
       "Official alert in a Ukrainian region bordering Poland",
       "Local reports of sirens, explosions or airspace violations; one article alone cannot trigger an alert. An article that only repeats an RCB alert (issued up to 4 hours earlier) and an article about the end of the threat score 0",
-      "Official RCB alert from the Regional Warning System or a new gov.pl/RCB notice. Since 17.09.2026 RCB sends three kinds of message and they weigh accordingly: “the situation is being monitored” 1.5 · “a massive attack is under way… react to alarm signals” 3 · “threat of an air attack, find a safe place” 4.5. A later alert does not add to the earlier one — the current one counts. An RCB article on gov.pl about an alert that RSO has already cancelled scores nothing",
+      "Official RCB alert from the Regional Warning System or a new gov.pl/RCB notice. Since 17.09.2026 RCB sends three kinds of message and they weigh accordingly: “the situation is being monitored” 1.5 · “a massive attack is under way… react to alarm signals” 3 · “threat of an air attack, find a safe place” 4.5. A later alert does not add to the earlier one — the current one counts. A level 2 or 3 alert adds at most 1.5 to the other signals, but the score does not drop below its weight — it usually describes the same drones we already see. An RCB article on gov.pl about an alert that RSO has already cancelled scores nothing",
       "Military aviation activity over twice the seven-day baseline for the same time of day — informational only",
       "Rare ground-up ADHOC/R/NPZ/D zone; routine and repeating zones do not score. In the north it weighs twice as much, because NEPTUN does not reach there",
       "Air incident reported by Lithuanian, Latvian or Estonian media; an air-raid alert announced there is only a trace (Lithuania 0.3, Latvia 0.18, Estonia 0.12); an all-clear ends its contribution. Only a report from the last 30 minutes about something happening now counts — commentary and after-the-fact reports do not. A headline that still announces an alert (e.g. for a smaller region) is not an all-clear; an article published before the all-clear does not reopen the alert, and a report about alerts in other countries is not an alert in the outlet’s own country. It reaches the whole coast: Podlaskie, Warmian-Masurian and Pomeranian at full weight, West Pomeranian at half",
@@ -1176,6 +1180,7 @@
     { const el = document.getElementById("ab-gdzie-6"); if (el) el.innerHTML = "<b>LEDs and (i) at the top</b> — data-source status and map sources. Tap an object on the map to see its details."; }
     set("#about-close", "I understand — continue");
     set("#sources h3", "Data sources");
+    { const el = document.getElementById("src-perun"); if (el) el.innerHTML = '<b>PERUN</b> (<a href="https://www.perunsys.pl" target="_blank" rel="noopener">perunsys.pl</a>) — a backup source of air objects in test mode. The server compares its data with NEPTUN; it is not shown on the map and does not affect scores or alerts.'; }
     set("#sources > p:first-of-type", "Each LED at the top represents one data source. Fusion relies on agreement between several sources, so one unavailable source reduces confirmation rather than disabling warnings.");
     { const w = document.getElementById("watch-h"); if (w) w.lastChild.textContent = "Foreign aircraft over the eastern flank"; }
     setMany("#watch .watch-h", ["In range now", "Log — entered / disappeared from range"]);
@@ -1379,6 +1384,7 @@
     const attr = document.getElementById("attr-text");
     if (attr) attr.innerHTML = 'Дані: <a href="https://neptun.in.ua" target="_blank" rel="noopener">NEPTUN</a> — агрегатор OSINT, не радар.<br>'
       + 'Авіація: ADS-B © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, ліцензія <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>; резервно <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a>, ліцензія <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.<br>'
+      + 'Резерв у тестовому режимі: <a href="https://www.perunsys.pl" target="_blank" rel="noopener">PERUN</a> — порівнюється з NEPTUN, не впливає на мапу й тривоги.<br>'
       + 'Мапа: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'
       + ' © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>,'
       + ' дані © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
