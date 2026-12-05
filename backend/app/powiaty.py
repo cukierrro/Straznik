@@ -245,7 +245,6 @@ def zapisz_rso(it: dict) -> None:
     _zapisane.add(k)
 
 
-_GODZINA_RE = re.compile(r"aktualizacja\s*!?\s*[—–-]?\s*(\d{1,2}:\d{2})", re.I)
 
 
 def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
@@ -263,7 +262,8 @@ def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
     nowe = 0
     for blok in rcb.BLOK_SEP.split(tekst):
         akt = list(rcb.AKTUALIZACJA_RE.finditer(blok))
-        g = _GODZINA_RE.search(blok[akt[-1].start():]) if akt else None
+        # wspólny wzór z kolektorem RCB: zna też „Aktualizacja - godz. 21:11” (04.12.2026)
+        godz = rcb.godzina_aktualizacji(blok[akt[-1].start():]) if akt else None
         if akt:
             blok = blok[akt[-1].start():]
         cytaty = rcb.CYTAT_RE.findall(blok)
@@ -275,7 +275,6 @@ def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
         odb = rcb_odbiorcy.odbiorcy(blok)
         if not odb:
             continue                     # układ nierozpoznany ściśle — bez listy
-        godz = g.group(1) if g else None
         k = "gov:" + hashlib.sha1(f"{href}|{godz}|{tresc}".encode()).hexdigest()[:20]
         if k in _zapisane:
             continue

@@ -408,6 +408,10 @@ RED_PONOWIENIE_MIN_ZGLOSZEN = 2     # i wysoka wiarygodność: pojedynczy meldun
 RED_PONOWIENIE_ODSTEP_MIN = 15      # syrena i tak gra tyle, co w tym czasie przyszło, ktoś usłyszał
 RED_PONOWIENIE_LIMIT = 2            # bezpiecznik: w historii nie było 3 alarmów w sesji
 RED_PONOWIENIE_RCB_STOPIEN = 2      # taki alert RCB idzie zawsze, poza odstępem i limitem
+# ...chyba że przyszedł spóźniony (decyzja usera 05.12.2026): 04.12 alert z SMS-a o 21:11
+# odczytaliśmy z gov.pl o 21:26 i ponowiliśmy czerwony w 9 miejscach, gdy ludzie mieli już
+# syreny i odwołania. Alert starszy niż tyle minut od wysyłki nie ponawia czerwonego.
+RED_PONOWIENIE_RCB_SPOZNIONY_MIN = 5.0
 
 THRESHOLD_ELEVATED = 2.0           # "PODWYŻSZONA UWAGA"
 THRESHOLD_HIGH = 4.0               # "WYSOKI PRIORYTET"

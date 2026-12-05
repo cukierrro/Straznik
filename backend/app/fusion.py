@@ -853,6 +853,10 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
         ua_end = None
         if s.get("event_type") == "ua_alert_border":
             w, ua_end = ua_alert_factor(s, ua_ends, ref)
+        elif s.get("event_type") == "rcb_alert" and details.get("wyslano_at"):
+            # spóźniony alert z gov.pl liczy wiek od wysyłki SMS, nie od naszego odczytu
+            # (decyzja usera 05.12.2026; 04.12 wysyłka 21:11, odczyt 21:26)
+            w = _age_weight(min(details["wyslano_at"], s["ts"]), ref)
         else:
             w = _age_weight(s["ts"], ref)
         lost_w = 1.0
@@ -1333,7 +1337,11 @@ def _dane_ponowienia(st: dict) -> tuple[list[dict], tuple]:
             obiekty.append({"tor": d.get("track_id"), "km": d.get("dist_km"), "rejon": bool(d.get("position_approximate")),
                             "jakosc": d.get("confidence"), "zgloszenia": d.get("source_count"),
                             "wsp": (lat, lon) if lat is not None and lon is not None else None})
-    rcb = (rcb_level_of(najnowszy), najnowszy.get("id")) if najnowszy else (0, None)
+    rcb = (0, None, False)
+    if najnowszy:
+        opozn = (najnowszy.get("details") or {}).get("opoznienie_min")
+        spozniony = isinstance(opozn, (int, float)) and opozn > config.RED_PONOWIENIE_RCB_SPOZNIONY_MIN
+        rcb = (rcb_level_of(najnowszy), najnowszy.get("id"), spozniony)
     return obiekty, rcb
 
 
