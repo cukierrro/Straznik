@@ -263,6 +263,16 @@ OFFICIAL_ALERTS_INTERVAL = int(os.getenv("OFFICIAL_ALERTS_INTERVAL", "30"))
 LT_TELEGRAM_ENABLED = os.getenv("LT_TELEGRAM_ENABLED", "1") == "1"
 LT_TELEGRAM_URL = os.getenv("LT_TELEGRAM_URL", "https://t.me/s/lrtlt")
 LT_TELEGRAM_INTERVAL = int(os.getenv("LT_TELEGRAM_INTERVAL", "60"))
+# PERUN (API dronów od partnera, 09.11.2026) — TRYB CIENIA na decyzję usera 14.11 i 05.12:
+# tylko dziennik obserwacji i porównanie z NEPTUN-em, bez punktów, mapy i powiadomień.
+# Adres i klucz WYŁĄCZNIE w .env na serwerze (klucz nigdy w repo ani w logu). Bez obu
+# kolektor się nie uruchamia. Limit partnera 60 zapytań/min — pytamy co 15 s.
+PERUN_ENABLED = os.getenv("PERUN_ENABLED", "0") == "1"
+PERUN_URL = os.getenv("PERUN_URL", "")
+PERUN_API_KEY = os.getenv("PERUN_API_KEY", "")
+PERUN_INTERVAL = max(5, int(os.getenv("PERUN_INTERVAL", "15")))
+PERUN_MAX_BYTES = int(os.getenv("PERUN_MAX_BYTES", "1000000"))
+PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
 # Rumunia i Białoruś w mediach (tryb cienia) — WYŁĄCZONE 22.09.2026: RO 4/19 trafień, ~2 h po RO-ALERT;
 # BY 12 wpisów bez żadnej wczesnej informacji. Dane zostają w obserwacje.db.
 RCB_INTERVAL = int(os.getenv("RCB_INTERVAL", "120"))

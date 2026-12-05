@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion, load_guard,
                monitoring, notify, powiaty, public_cache, rcb_reference, request_limits)
 from .collectors import (adsb, neighbours, neptun,
-                         official_alerts, pansa, rcb, rso, rss_media, telegram_lt)
+                         official_alerts, pansa, perun, rcb, rso, rss_media, telegram_lt)
 from .neptun_archive import source_metadata
 
 logging.basicConfig(level=logging.INFO,
@@ -601,6 +601,7 @@ def _health_payload() -> dict:
         "neighbours": neighbours.status,
         "official_alerts": official_alerts.status,
         "lt_telegram": telegram_lt.status,
+        "perun": perun.status,
         "by_entry_shadow": by_entry_shadow.status,
         "request_limits": request_limits.status,
         "notify": {"ntfy": config.NTFY_ENABLED and bool(config.NTFY_TOPIC),
@@ -779,6 +780,9 @@ async def startup():
         "adsb": adsb.run, "pansa": pansa.run, "neighbours": neighbours.run,
         "official_alerts": official_alerts.run,
         "lt_telegram": telegram_lt.run,
+        # PERUN: tryb cienia, tylko gdy skonfigurowany w .env (zadanie, które kończy się
+        # od razu, nadzorca wznawiałby co kilka sekund)
+        **({"perun": perun.run} if perun.configured() else {}),
         "snapshots": snapshot_loop,
         "levels": level_loop,
         **({"powiaty": powiaty.petla} if config.POWIATY_LICZENIE else {}),
