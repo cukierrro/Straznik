@@ -1,6 +1,6 @@
 # Wydanie 1.8.18 — punktacja RCB bez podwójnego liczenia, spóźnione alerty RCB, mniej komunikatów „duży ruch”
 
-versionCode 149, versionName 1.8.18. Grudzień 2026. Wspólny numer dla Androida i iPhone'a.
+versionCode 149, versionName 1.8.18. 5 grudnia 2026. Wspólny numer dla Androida i iPhone'a.
 
 <!-- zmiany -->
 - Alert RCB 2. i 3. stopnia dodaje do pozostałych sygnałów najwyżej 1,5 pkt, ale wynik nie spada poniżej jego wagi. Dotąd ten sam dron liczył się dwa razy: raz z naszych danych, raz z alertu.
