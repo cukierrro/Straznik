@@ -71,6 +71,23 @@ w_wysl = per["lubelskie"]["signals"][0]["weight"]
 w_odczyt = per["podkarpackie"]["signals"][0]["weight"]
 sprawdz(w_wysl < w_odczyt, f"waga liczona od wysyłki jest mniejsza niż od odczytu ({w_wysl} < {w_odczyt})")
 
+print("6. Nagłówek powiadomienia nie udaje nowego alarmu")
+from app import notify, powiaty  # noqa: E402
+spozn = {"event_type": "rcb_alert", "ts": "2026-12-04T20:26:31+00:00", "counted_points": 1.5,
+         "details": {"rcb_level": 3, "wyslano_godz": "21:11", "opoznienie_min": 15.5}}
+na_czas = {"event_type": "rso_alert", "ts": "2026-12-04T20:06:29+00:00", "counted_points": 1.5,
+           "details": {"rcb_level": 1}}
+h = powiaty.naglowek([spozn])
+sprawdz(h == "RCB wysłało alert o 21:11 — dotarł do nas 16 min później", f"powiat, spóźniony: „{h}”")
+h = notify.alarm_headline([spozn])
+sprawdz(h.startswith("RCB wysłało alert o 21:11"), f"województwo, spóźniony: „{h}”")
+sprawdz(powiaty.naglowek([na_czas]) == "Oficjalny Alert RCB dla powiatu", "alert na czas — dawny nagłówek (powiat)")
+sprawdz(notify.alarm_headline([na_czas]) == "Oficjalny Alert RCB dla województwa", "alert na czas — dawny nagłówek (województwo)")
+lekko = dict(spozn, details={**spozn["details"], "opoznienie_min": 3.0})
+sprawdz(powiaty.naglowek([lekko]) == "Oficjalny Alert RCB dla powiatu", "opóźnienie do 5 min — dawny nagłówek")
+sprawdz(notify.naglowek_rcb([na_czas, spozn], "powiatu").startswith("RCB wysłało"),
+        "liczy się najnowszy alert (spóźniony z gov.pl po RSO na czas)")
+
 print()
 if bledy:
     print("BŁĘDY:", len(bledy))

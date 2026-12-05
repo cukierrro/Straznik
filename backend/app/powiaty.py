@@ -554,7 +554,7 @@ def naglowek(signals: list[dict]) -> str:
     licz = sorted([x for x in signals or [] if (x.get("counted_points") or 0) > 0],
                   key=lambda x: x.get("counted_points") or 0, reverse=True)
     if any(x.get("event_type") in ("rso_alert", "rcb_alert") for x in licz):
-        return "Oficjalny Alert RCB dla powiatu"
+        return notify.naglowek_rcb(licz, "powiatu")
     for x in licz:
         if x.get("source") == "neptun" and x.get("event_type") != "neptun_wave":
             return x.get("title") or notify.alarm_headline([x])
