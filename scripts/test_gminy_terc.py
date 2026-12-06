@@ -103,22 +103,31 @@ sprawdz(all(len({gminy[k]["pow"] for k in ks}) == len(ks) for ks in z_miastem.va
 
 # ── 5. słownik nie wpływa na działanie ────────────────────────────────────────
 print("5. Nikt jeszcze nie korzysta ze słownika (bez wpływu na alarmy i push)")
+# Słownik czyta wyłącznie katalog_gmin.py (06.12.2026, zmiany od 1.01.2027), a katalogu
+# nie importuje żaden moduł serwera ani aplikacji — dopiero pilotaż zdecyduje o użyciu.
 POMIN = {"node_modules", "build", ".gradle", ".git", "dist", "www", "__pycache__", ".idea"}
 ROZSZ = {".py", ".js", ".cjs", ".mjs", ".java", ".kt", ".swift", ".html", ".xml", ".gradle", ".json"}
+WLASNE = {"gminy_terc.json", "gminy_zmiany.json", "katalog_gmin.py"}
 odwolania = []
 for baza in (APP, ROOT / "frontend", ROOT / "android-app"):
     for kat, podkat, pliki in os.walk(baza):
         podkat[:] = [d for d in podkat if d not in POMIN]
         for p in pliki:
             sciezka = Path(kat) / p
-            if sciezka.suffix not in ROZSZ or sciezka.name == "gminy_terc.json":
+            if sciezka.suffix not in ROZSZ or sciezka.name in WLASNE:
                 continue
             try:
-                if "gminy_terc" in sciezka.read_text(encoding="utf-8", errors="ignore"):
-                    odwolania.append(str(sciezka.relative_to(ROOT)))
+                tekst = sciezka.read_text(encoding="utf-8", errors="ignore")
             except OSError:
-                pass
-sprawdz(not odwolania, f"backend/app, frontend/, android-app/ nie odwołują się do gminy_terc ({odwolania[:5]})")
+                continue
+            if any(n in tekst for n in ("gminy_terc", "gminy_zmiany", "katalog_gmin")):
+                odwolania.append(str(sciezka.relative_to(ROOT)))
+sprawdz(not odwolania, "backend/app, frontend/, android-app/ nie odwołują się do gminy_terc, gminy_zmiany "
+        f"ani katalog_gmin ({odwolania[:5]})")
+kat_src = (APP / "katalog_gmin.py").read_text(encoding="utf-8")
+sprawdz(not re.search(r"^\s*(from|import)\s+\.?\s*(\w+\s+import\s+)?(config|db|fusion|notify|powiaty)\b",
+                      kat_src, re.M),
+        "katalog_gmin.py nie importuje modułów alarmowych (config, db, fusion, notify, powiaty)")
 
 print()
 if bledy:

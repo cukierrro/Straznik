@@ -19,8 +19,15 @@ a JPT_KOD_JE zgadza się z rodzajem gminy w TERC.
 Opcjonalnie --simc <SIMC.csv> (TERYT SIMC, GUS): sprawdzenie, że zbiór gmin
 (WOJ+POW+GMI) z rejestru miejscowości jest ten sam co w PRG.
 
+Zmiany z rozporządzeń (backend/app/gminy_zmiany.json, np. gmina Chełm → Pokrówka
+i 12 gmin wiejskich → miejsko-wiejskie od 1.01.2027): ZANIM plik zostanie
+zapisany, nowe dane muszą się zgadzać z oczekiwanym mapowaniem
+(katalog_gmin.zgodnosc_ze_zmianami). Przy rozbieżności generator kończy się
+kodem 1 i niczego nie zapisuje. --terc <TERC.csv> (TERC GUS, np. TERC 2027)
+sprawdza tak samo plik TERC oraz to, że PRG i TERC mają te same gminy i nazwy.
+
 Uruchomienie:
-  py -3 scripts/build_gminy_terc.py <00_jednostki_administracyjne.zip> [--simc SIMC.csv]
+  py -3 scripts/build_gminy_terc.py <00_jednostki_administracyjne.zip> [--simc SIMC.csv] [--terc TERC.csv]
 Tylko biblioteka standardowa Pythona.
 """
 import argparse
@@ -34,6 +41,8 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+from app import katalog_gmin                                        # noqa: E402
 WYJSCIE = ROOT / "backend" / "app" / "gminy_terc.json"
 WARSTWA = "A03_Granice_gmin"
 RODZAJE = {"1": "gmina miejska", "2": "gmina wiejska", "3": "gmina miejsko-wiejska"}
@@ -107,10 +116,28 @@ def main() -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     a.add_argument("archiwum", type=Path, help="00_jednostki_administracyjne.zip (PRG GUGiK)")
     a.add_argument("--simc", type=Path, help="SIMC.csv (TERYT SIMC, GUS) do sprawdzenia")
+    a.add_argument("--terc", type=Path, help="TERC.csv (TERC GUS, np. stan na 2027-01-01) do sprawdzenia")
     arg = a.parse_args()
     gminy, stan_na = gminy_z_prg(arg.archiwum)
     if arg.simc:
         sprawdz_simc(gminy, arg.simc)
+    bledy = [f"PRG: {b}" for b in katalog_gmin.zgodnosc_ze_zmianami(gminy, stan_na)]
+    if arg.terc:
+        terc, terc_stan = katalog_gmin.gminy_z_terc(arg.terc.read_text(encoding="utf-8-sig"))
+        bledy += [f"TERC {terc_stan}: {b}" for b in katalog_gmin.zgodnosc_ze_zmianami(terc, terc_stan)]
+        rozne = sorted(k for k in set(gminy) | set(terc)
+                       if (gminy.get(k) or {}).get("nazwa") != (terc.get(k) or {}).get("nazwa"))
+        if rozne:
+            bledy.append(f"PRG ({stan_na}) i TERC ({terc_stan}) różnią się w {len(rozne)} gminach, "
+                         f"np. {rozne[:8]}")
+        else:
+            print(f"TERC {terc_stan}: te same gminy i nazwy co PRG ({len(terc)})")
+    if bledy:
+        print("ROZBIEŻNOŚĆ z oczekiwanymi zmianami albo między źródłami — nic nie zapisano:")
+        for b in bledy:
+            print("  -", b)
+        print("Sprawdzić z rozporządzeniem i TERC; dopiero potem poprawić backend/app/gminy_zmiany.json.")
+        return 1
     zapisz(gminy, stan_na)
     licz = {r: sum(1 for g in gminy.values() if str(g["rodzaj"]) == r) for r in RODZAJE}
     print(f"{WYJSCIE.relative_to(ROOT)}: {len(gminy)} gmin, stan na {stan_na}, rodzaje {licz}")
