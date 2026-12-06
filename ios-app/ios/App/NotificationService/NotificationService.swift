@@ -52,6 +52,11 @@ class NotificationService: UNNotificationServiceExtension {
         let jezyk = Self.jezyk(ustawienia?.string(forKey: Self.kluczJezyka))
         if jezyk != "pl" {
             kopia.title = Self.przetlumaczTytul(kopia.title, jezyk: jezyk)
+            // Nagłówek z DANYCH (1.8.19) idzie PRZED starym rozbiorem i działa na
+            // nietkniętym tekście serwera — inaczej tabela ZDANIA zdążyłaby podmienić
+            // część zdania i dosłowne dopasowanie `headline` by nie trafiło.
+            kopia.body = Self.podmienNaglowek(kopia.body, dane: dane, jezyk: jezyk)
+            kopia.body = Self.podmienDopisekEta(kopia.body, jezyk: jezyk)
             kopia.body = Self.przetlumaczTresc(kopia.body, jezyk: jezyk)
         }
 
@@ -209,6 +214,37 @@ class NotificationService: UNNotificationServiceExtension {
               let wzor = try? NSRegularExpression(pattern: WZOR_SPOZNIONY_RCB) else { return tekst }
         return wzor.stringByReplacingMatches(in: tekst, range: NSRange(tekst.startIndex..., in: tekst),
                                              withTemplate: szablon)
+    }
+
+    // MARK: - nagłówek z danych (1.8.19)
+
+    /// Pierwsza linia treści to „HH:MM · 4.5 pkt — {headline}”. Gdy serwer przysłał
+    /// obok DANE nagłówka (`tresc`), składamy zdanie sami i podmieniamy dosłownie ten
+    /// jeden napis `headline` z ładunku — nie wzorzec, nie zgadywanie, gdzie się
+    /// nagłówek kończy. Patrz `PushTresc` i docs/PROJEKT_PUSH_Z_DANYMI.md.
+    ///
+    /// Cokolwiek się nie zgadza — brak pola, nieznana wersja, nieznany rodzaj, zepsuty
+    /// JSON, nagłówka nie ma w treści — zostaje tekst serwera. To ta sama zasada, co
+    /// przy tabeli ZDANIA: lepszy alarm po polsku niż alarm okrojony.
+    static func podmienNaglowek(_ tresc: String, dane: [AnyHashable: Any], jezyk: String) -> String {
+        guard let polski = dane["headline"] as? String, !polski.isEmpty,
+              let zlozony = PushTresc.naglowek(tresc: dane["tresc"] as? String, jezyk: jezyk),
+              zlozony != polski,
+              let zakres = tresc.range(of: polski) else { return tresc }
+        return tresc.replacingCharacters(in: zakres, with: zlozony)
+    }
+
+    /// Dopisek o szacunku czasu dolotu — stałe zdanie serwera, ale trzymane już
+    /// w `push-teksty.json`, nie w tabeli ZDANIA, żeby nie było dwóch źródeł tego
+    /// samego tekstu. Zgodności polskiej wersji ze zdaniem w `notify.py` i
+    /// `powiaty.py` pilnuje `scripts/test_push_tresc.py`.
+    static func podmienDopisekEta(_ tresc: String, jezyk: String) -> String {
+        guard let sz = PushTresc.szablony,
+              let dopisek = sz["eta_uwaga"] as? [String: Any],
+              let polski = dopisek["pl"] as? String,
+              let obcy = dopisek[jezyk] as? String,
+              obcy != polski else { return tresc }
+        return tresc.replacingOccurrences(of: polski, with: obcy)
     }
 
     /// Etykiety poziomów — te same słowa co `LEVEL_LABEL` w `app.js`, żeby

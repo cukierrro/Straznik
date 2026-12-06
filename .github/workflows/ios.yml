@@ -125,6 +125,16 @@ jobs:
       - name: Zależności npm
         run: npm ci --no-audit --no-fund
 
+      # Jedyne miejsce, gdzie jest swiftc: rozszerzenie powiadomień składa nagłówek
+      # alarmu z danych (PushTresc.swift), a wzorce przychodzą z serwera. Rozjazd
+      # widać dopiero u człowieka przy alarmie, więc sprawdzamy PRZED kompilacją —
+      # i w trybie `sprawdzenie` też, bo to najtańszy moment na czerwień.
+      - name: Test składania nagłówka (Swift)
+        run: |
+          swiftc -swift-version 5 ios/App/NotificationService/PushTresc.swift \
+                 skrypty/test_push_tresc_swift.swift -o "$RUNNER_TEMP/test_push_tresc"
+          "$RUNNER_TEMP/test_push_tresc" ..
+
       - name: Konfiguracja Firebase
         env:
           GSI: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}

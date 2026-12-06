@@ -31,6 +31,10 @@ OTHER_IMAGES = {"mikrus-logo.svg": (86, 14)}
 # 1.8.15: licznik, legend2, object-presumed→object-card, map-uncertain, history-panel,
 #         karta-powiatu, mapa-powiaty, panel-powiaty PL/EN/UK zastąpione kadrami z docs/screens/1815
 #         — bez zmiany liczby; stare pliki zostają w repo
+# 1.8.18: attr PL/EN/UK (okienko „Źródła mapy” z PERUN-em) zastąpione kadrami z docs/screens/1818 —
+#         bez zmiany liczby; pliki 1795 zostają w repo. Emulator do zrzutów (Pixel_7_zrzuty) ma
+#         ekran 1080×2340, nie 2400 — rozmiar jest tu wpisany jawnie dla każdego takiego kadru.
+SIZE = {f"screens/1818/attr-{lang}.jpg": (1080, 2340) for lang in ("pl", "en", "uk")}
 EXPECTED_SHOTS = 109
 
 
@@ -54,7 +58,7 @@ class Page(HTMLParser):
         if tag == "img":
             assert attrs.get("alt", "").strip(), (self.path, "missing alt")
             src = attrs["src"]
-            expected = OTHER_IMAGES.get(src) or HISTORICAL.get(src, (1080, 2400))
+            expected = OTHER_IMAGES.get(src) or SIZE.get(src) or HISTORICAL.get(src, (1080, 2400))
             assert (int(attrs.get("width", 0)), int(attrs.get("height", 0))) == expected
             if src not in OTHER_IMAGES:
                 self.images.append(src)
@@ -83,7 +87,7 @@ def main():
     for path in images:
         with Image.open(ROOT / path) as shot:
             fmt = "PNG" if path.endswith(".png") else "JPEG"
-            assert shot.format == fmt and shot.size == HISTORICAL.get(path, (1080, 2400)), path
+            assert shot.format == fmt and shot.size == (SIZE.get(path) or HISTORICAL.get(path, (1080, 2400))), path
             shot.verify()
     assert len(images) == EXPECTED_SHOTS and set(HISTORICAL).issubset(images), images
     share = ROOT / "share-panel-v2.jpg"

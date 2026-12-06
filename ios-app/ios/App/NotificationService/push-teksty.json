@@ -1,0 +1,78 @@
+{
+  "_opis": "Szablony tekstu alarmu (docs/PROJEKT_PUSH_Z_DANYMI.md). Serwer wysyła pole `tresc` z danymi, telefon składa z nich zdanie w języku aplikacji. Polskie szablony muszą dać znak w znak nagłówek serwera — pilnuje scripts/test_push_tresc.py, a serwer sprawdza to przed każdą wysyłką. Zmiana schematu tylko addytywna w v: 1.",
+  "v": 1,
+  "poziom": {
+    "high": {"pl": "WYSOKI PRIORYTET", "en": "HIGH PRIORITY", "uk": "ВИСОКИЙ ПРІОРИТЕТ"},
+    "elevated": {"pl": "PODWYŻSZONA UWAGA", "en": "ELEVATED ATTENTION", "uk": "ПІДВИЩЕНА УВАГА"}
+  },
+  "woj": {"pl": "woj.", "en": "province", "uk": "воєв."},
+  "pkt": {"pl": "pkt", "en": "pts", "uk": "бал."},
+  "test": {"pl": "TEST — ", "en": "TEST — ", "uk": "ТЕСТ — "},
+  "ogon": {
+    "high": {
+      "pl": "Co zrobić: przejdź do miejsca schronienia lub pomieszczenia bez okien · źródło NIEOFICJALNE",
+      "en": "What to do: go to a place of shelter or a room without windows · UNOFFICIAL source",
+      "uk": "Що робити: перейдіть до укриття або кімнати без вікон · НЕОФІЦІЙНЕ джерело"
+    },
+    "elevated": {
+      "pl": "Zachowaj czujność · źródło NIEOFICJALNE",
+      "en": "Stay alert · UNOFFICIAL source",
+      "uk": "Будьте пильні · НЕОФІЦІЙНЕ джерело"
+    }
+  },
+  "eta_uwaga": {
+    "pl": "Szacunek czasu dolotu; dane źródłowe mogą być opóźnione o kilka minut.",
+    "en": "Estimated arrival time; source data may be a few minutes late.",
+    "uk": "Орієнтовний час підльоту; вихідні дані можуть запізнюватися на кілька хвилин."
+  },
+  "obiekty": {
+    "uav": {"pl": "Dron / BpSP", "en": "Drone / UAV", "uk": "Дрон / БпЛА"},
+    "shahed": {"pl": "Dron Shahed", "en": "Shahed drone", "uk": "Дрон Shahed"},
+    "fpv": {"pl": "Dron FPV (lokalny)", "en": "FPV drone (local)", "uk": "FPV-дрон (локальний)"},
+    "missile": {"pl": "Rakieta manewrująca", "en": "Cruise missile", "uk": "Крилата ракета"},
+    "cruise": {"pl": "Rakieta manewrująca", "en": "Cruise missile", "uk": "Крилата ракета"},
+    "ballistic": {"pl": "Rakieta balistyczna", "en": "Ballistic missile", "uk": "Балістична ракета"},
+    "kab": {"pl": "Kierowana bomba lotnicza (KAB)", "en": "KAB guided bomb", "uk": "Керована авіабомба (КАБ)"},
+    "mig31k": {"pl": "MiG-31K (nosiciel)", "en": "MiG-31K (carrier)", "uk": "МіГ-31К (носій)"},
+    "recon": {"pl": "Dron rozpoznawczy", "en": "Reconnaissance drone", "uk": "Розвідувальний дрон"},
+    "_": {"pl": "Obiekt powietrzny", "en": "Airborne object", "uk": "Повітряний об’єкт"}
+  },
+  "obwody": {
+    "Волинська": {"pl": "wołyńskim", "en": "Volyn", "uk": "Волинській"},
+    "Львівська": {"pl": "lwowskim", "en": "Lviv", "uk": "Львівській"},
+    "Закарпатська": {"pl": "zakarpackim", "en": "Zakarpattia", "uk": "Закарпатській"},
+    "Рівненська": {"pl": "rówieńskim", "en": "Rivne", "uk": "Рівненській"},
+    "Житомирська": {"pl": "żytomierskim", "en": "Zhytomyr", "uk": "Житомирській"},
+    "Тернопільська": {"pl": "tarnopolskim", "en": "Ternopil", "uk": "Тернопільській"},
+    "Івано-Франківська": {"pl": "iwanofrankowskim", "en": "Ivano-Frankivsk", "uk": "Івано-Франківській"},
+    "Хмельницька": {"pl": "chmielnickim", "en": "Khmelnytskyi", "uk": "Хмельницькій"},
+    "Чернівецька": {"pl": "czerniowieckim", "en": "Chernivtsi", "uk": "Чернівецькій"},
+    "Вінницька": {"pl": "winnickim", "en": "Vinnytsia", "uk": "Вінницькій"}
+  },
+  "naglowki": {
+    "rcb_woj": {"pl": "Oficjalny Alert RCB dla województwa", "en": "Official RCB alert for the province", "uk": "Офіційна тривога RCB для воєводства"},
+    "rcb_pow": {"pl": "Oficjalny Alert RCB dla powiatu", "en": "Official RCB alert for the county", "uk": "Офіційна тривога RCB для повіту"},
+    "rcb_spozniony": {
+      "pl": "RCB wysłało alert o {godz} — dotarł do nas {min} min później",
+      "en": "RCB sent the alert at {godz} — it reached us {min} min later",
+      "uk": "RCB надіслало тривогу о {godz} — до нас вона дійшла на {min} хв пізніше"
+    },
+    "neptun": {"pl": "{o}", "en": "{o}", "uk": "{o}"},
+    "neptun_km": {"pl": "{o} ok. {km} km od granicy", "en": "{o} approx. {km} km from the border", "uk": "{o} приблизно за {km} км від кордону"},
+    "neptun_eta": {"pl": ", dolot do granicy ok. {eta} min", "en": ", reaches the border in approx. {eta} min", "uk": ", до кордону приблизно {eta} хв"},
+    "neptun_pow_ile": {"pl": "{ile}× ", "en": "{ile}× ", "uk": "{ile}× "},
+    "neptun_pow_nad": {"pl": "{o} nad powiatem", "en": "{o} over the county", "uk": "{o} над повітом"},
+    "neptun_pow_km": {"pl": "{o} ok. {km} km od powiatu", "en": "{o} approx. {km} km from the county", "uk": "{o} приблизно за {km} км від повіту"},
+    "neptun_pow_nad_wokol": {"pl": "{o} nad powiatem {wokol}m", "en": "{o} over the surrounding county", "uk": "{o} над навколишнім повітом"},
+    "neptun_pow_km_wokol": {"pl": "{o} ok. {km} km od powiatu {wokol}ego", "en": "{o} approx. {km} km from the surrounding county", "uk": "{o} приблизно за {km} км від навколишнього повіту"},
+    "neptun_pow_eta": {"pl": ", dolot ok. {eta} min", "en": ", arrives in approx. {eta} min", "uk": ", підліт приблизно {eta} хв"},
+    "ua_obwod": {"pl": "Alarm powietrzny w obwodzie {obw} (Ukraina)", "en": "Air raid alert in {obw} Oblast (Ukraine)", "uk": "Повітряна тривога у {obw} області (Україна)"},
+    "media": {"pl": "Doniesienia mediów o zagrożeniu z powietrza", "en": "Media reports of an air threat", "uk": "Повідомлення ЗМІ про загрозу з повітря"},
+    "kilka": {"pl": "Kilka sygnałów pomocniczych naraz", "en": "Several supporting signals at once", "uk": "Кілька допоміжних сигналів одночасно"}
+  },
+  "ponowienie": {
+    "prefiks": {"pl": "PONOWNY ALARM: ", "en": "REPEATED ALERT: ", "uk": "ПОВТОРНА ТРИВОГА: "},
+    "rcb": {"pl": "Alert RCB {st}. stopnia", "en": "RCB alert, level {st}", "uk": "Тривога RCB {st}-го ступеня"},
+    "blizej": {"pl": "obiekt bliżej, ok. {pkm} km od granicy", "en": "object closer, approx. {pkm} km from the border", "uk": "об’єкт ближче, приблизно за {pkm} км від кордону"}
+  }
+}
