@@ -196,8 +196,12 @@ print("\n10. spóźniony alarm nie jest cichy")
 A = (KORZEN / "android-app/android/app/src/main/java/pl/straznik/app/Alarms.java").read_text(encoding="utf-8").replace("\r\n", "\n")
 ok(not re.search(r"if \(stale\) \{\s*Notification\.Builder b = builder\(ctx, CH_QUIET\)", A), "brak cichej ścieżki dla spóźnionego")
 ok("SPOZNIONY_OD_MS = 3 * 60 * 1000L" in A and "STALE_AFTER_MS = 10 * 60 * 1000L" in A, "progi 3 i 10 min")
-m = A[A.index("static String notkaOpoznienia"):]
-m = m[:m.index("\n    }\n")]
+# 06.12.2026 (push z danymi): dwie wersje metody — bez kontekstu (po polsku) przekazuje
+# do wersji z kontekstem (język aplikacji). Sprawdzamy treść WSZYSTKICH wersji.
+m = ""
+for i in [x.start() for x in re.finditer(r"static String notkaOpoznienia\(", A)]:
+    cialo = A[i:]
+    m += cialo[:cialo.index("\n    }\n")] + "\n"
 for tekst in ("Alarm dotarł z opóźnieniem", "SPÓŹNIONY ALARM. Zagrożenie z godz.", "Spóźnione o ", "Sytuacja"):
     ok(tekst in m, f"tekst: {tekst}")
 ok(".putExtra(AlarmActivity.EXTRA_NOTKA, notka)" in A, "ekran alarmu dostaje tekst")

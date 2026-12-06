@@ -20,10 +20,15 @@ PLIKI = [
     "backend/app/notify.py",
     "android-app/android/app/src/main/java/pl/straznik/app/Alarms.java",
     "android-app/android/app/src/main/java/pl/straznik/app/AlarmActivity.java",
+    # 06.12.2026: szablony alarmu w języku aplikacji (push z danymi) — polskie zdania też tu
+    "frontend/push-teksty.json",
 ]
 bledy = []
 for rel in PLIKI:
     tekst = (ROOT / rel).read_text(encoding="utf-8")
+    # Zdanie rozbite na kilka literałów Javy ("…" + "…") liczy się jak jedno (06.12.2026):
+    # poprawka, która przeniesie podział linii, nie może zgasić testu.
+    tekst = re.sub(r'"\s*\+\s*"', "", tekst)
     stare = re.findall(r"(?:przejdź|idź|udaj się) do schronu", tekst, re.I)
     if stare:
         bledy.append(f"{rel}: zostało {stare}")
