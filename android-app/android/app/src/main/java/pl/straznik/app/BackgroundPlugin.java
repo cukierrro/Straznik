@@ -488,6 +488,20 @@ public class BackgroundPlugin extends Plugin {
      * pozwala ustawić głośności pojedynczego powiadomienia, więc wybór sprowadza się
      * do kanału z innym plikiem. Czerwonego alarmu to nie dotyka.
      */
+    /**
+     * Język alarmu natywnego: „pl”, „en” albo „uk” (push z danymi, 06.12.2026). Zapis
+     * w pamięci dostępnej przed pierwszym odblokowaniem — tam czyta go StraznikFcmService.
+     * Ta sama metoda co na iOS (zapis dla rozszerzenia powiadomień).
+     */
+    @PluginMethod
+    public void setPushLanguage(PluginCall call) {
+        String lang = TekstAlarmu.jezyk(call.getString("lang", "pl"));
+        Alarms.prefs(getContext()).edit().putString(Alarms.KEY_PUSH_LANG, lang).apply();
+        JSObject ret = new JSObject();
+        ret.put("lang", lang);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void setYellowLevel(PluginCall call) {
         String level = call.getString("level", "normal");
@@ -569,12 +583,13 @@ public class BackgroundPlugin extends Plugin {
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
             Alarms.createChannels(c);
             java.util.List<String> reasons = new java.util.ArrayList<>();
-            reasons.add("To jest test alarmu — nie ma zagrożenia.");
+            reasons.add(Alarms.t(c, "android.test_powod", "To jest test alarmu — nie ma zagrożenia."));
             // Czas wysyłki jak w prawdziwym pushu — inaczej test nie pokazywałby
             // godziny, którą od 1.7.78 wypisujemy na początku treści i na ekranie
             // alarmu, więc nie dałoby się jej sprawdzić tą drogą.
             Alarms.postAlarm(c, v, level, "high".equals(level) ? 4.0 : 2.0, reasons,
-                "TEST: sprawdzenie dźwięku i ekranu alarmu", System.currentTimeMillis(), true);
+                Alarms.t(c, "android.test_naglowek", "TEST: sprawdzenie dźwięku i ekranu alarmu"),
+                System.currentTimeMillis(), true);
         }, delayMs);
         call.resolve();
     }

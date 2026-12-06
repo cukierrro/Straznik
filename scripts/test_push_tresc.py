@@ -79,7 +79,7 @@ for k, w in SZ["naglowki"].items():
     trzy(w, f"naglowki.{k}", pola_jak_pl=not k.endswith("_wokol"))
 for k, w in SZ["ponowienie"].items():
     trzy(w, f"ponowienie.{k}")
-for grupa in ("poziom", "ogon", "obiekty", "obwody"):
+for grupa in ("poziom", "ogon", "obiekty", "obwody", "android"):
     for k, w in SZ[grupa].items():
         trzy(w, f"{grupa}.{k}")
 for k in ("woj", "pkt", "test", "eta_uwaga"):

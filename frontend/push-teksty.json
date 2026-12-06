@@ -70,6 +70,28 @@
     "media": {"pl": "Doniesienia mediów o zagrożeniu z powietrza", "en": "Media reports of an air threat", "uk": "Повідомлення ЗМІ про загрозу з повітря"},
     "kilka": {"pl": "Kilka sygnałów pomocniczych naraz", "en": "Several supporting signals at once", "uk": "Кілька допоміжних сигналів одночасно"}
   },
+  "android": {
+    "spoznione_tytul": {"pl": " — spóźnione o {min} min", "en": " — {min} min late", "uk": " — запізнилася на {min} хв"},
+    "pokazane": {"pl": "Pokazane w otwartej aplikacji.", "en": "Shown in the open app.", "uk": "Показано у відкритому застосунку."},
+    "takze_tytul": {"pl": " — także: ", "en": " — also: ", "uk": " — також: "},
+    "takze_tresc": {"pl": "Ten sam alarm co o {godz} — dopisane bez dźwięku.", "en": "Same alert as at {godz} — added without sound.", "uk": "Та сама тривога, що й о {godz} — додано без звуку."},
+    "wyciszony_auto": {"pl": " — wyciszony po 15 min", "en": " — silenced after 15 min", "uk": " — вимкнено через 15 хв"},
+    "potwierdzony": {"pl": " — potwierdzony", "en": " — acknowledged", "uk": " — підтверджено"},
+    "wycisz": {"pl": "Wycisz alarm", "en": "Silence alert", "uk": "Вимкнути тривогу"},
+    "notka_opozniony_wysoki": {"pl": "Alarm dotarł z opóźnieniem {min} min. Zagrożenie z godz. {godz}.", "en": "The alert arrived {min} min late. Threat as of {godz}.", "uk": "Тривога надійшла із запізненням на {min} хв. Загроза станом на {godz}."},
+    "notka_opozniony_niski": {"pl": "Alarm dotarł z opóźnieniem {min} min. Sytuacja z godz. {godz}.", "en": "The alert arrived {min} min late. Situation as of {godz}.", "uk": "Тривога надійшла із запізненням на {min} хв. Ситуація станом на {godz}."},
+    "notka_spozniony_wysoki": {"pl": "SPÓŹNIONY ALARM. Zagrożenie z godz. {godz}, opóźnienie {min} min.", "en": "LATE ALERT. Threat as of {godz}, {min} min delay.", "uk": "ЗАПІЗНІЛА ТРИВОГА. Загроза станом на {godz}, запізнення {min} хв."},
+    "notka_spozniony_niski": {"pl": "Spóźnione o {min} min. Sytuacja z godz. {godz}.", "en": "{min} min late. Situation as of {godz}.", "uk": "Запізнилася на {min} хв. Ситуація станом на {godz}."},
+    "ekran_potwierdzam": {"pl": "POTWIERDZAM — wycisz alarm", "en": "ACKNOWLEDGE — silence alert", "uk": "ПІДТВЕРДЖУЮ — вимкнути тривогу"},
+    "ekran_otworz": {"pl": "Otwórz mapę i szczegóły", "en": "Open map and details", "uk": "Відкрити карту й подробиці"},
+    "ekran_wyciszono_auto": {"pl": "Wyciszono automatycznie po 15 min", "en": "Silenced automatically after 15 min", "uk": "Автоматично вимкнено через 15 хв"},
+    "ekran_co_zrobic": {"pl": "Co zrobić: przejdź do miejsca schronienia albo pomieszczenia bez okien i śledź komunikaty RCB.", "en": "What to do: go to a place of shelter or a room without windows and follow RCB messages.", "uk": "Що робити: перейдіть до укриття або кімнати без вікон і стежте за повідомленнями RCB."},
+    "ekran_pelna_lista": {"pl": "Pełna lista sygnałów w aplikacji.", "en": "Full list of signals in the app.", "uk": "Повний список сигналів у застосунку."},
+    "ekran_nieoficjalny": {"pl": "To sygnał NIEOFICJALNY. Sprawdź syreny, RCB i RSO — one są źródłem rozstrzygającym.", "en": "This is an UNOFFICIAL signal. Check sirens, RCB and RSO — they are the deciding source.", "uk": "Це НЕОФІЦІЙНИЙ сигнал. Перевірте сирени, RCB і RSO — саме вони є вирішальним джерелом."},
+    "ekran_godz": {"pl": "godz. {godz}", "en": "at {godz}", "uk": "о {godz}"},
+    "test_naglowek": {"pl": "TEST: sprawdzenie dźwięku i ekranu alarmu", "en": "TEST: checking the alert sound and screen", "uk": "ТЕСТ: перевірка звуку та екрана тривоги"},
+    "test_powod": {"pl": "To jest test alarmu — nie ma zagrożenia.", "en": "This is an alert test — there is no threat.", "uk": "Це тест тривоги — загрози немає."}
+  },
   "ponowienie": {
     "prefiks": {"pl": "PONOWNY ALARM: ", "en": "REPEATED ALERT: ", "uk": "ПОВТОРНА ТРИВОГА: "},
     "rcb": {"pl": "Alert RCB {st}. stopnia", "en": "RCB alert, level {st}", "uk": "Тривога RCB {st}-го ступеня"},
