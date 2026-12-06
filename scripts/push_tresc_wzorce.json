@@ -1,0 +1,239 @@
+{
+ "_opis": "Generowane przez scripts/test_push_tresc.py --zapisz-wzorce. Dane z pushu → nagłówek PL/EN/UK; `odmowa`: telefon ma pokazać polski headline.",
+ "zlozone": [
+  {
+   "opis": "RCB zwykły",
+   "tresc": "{\"v\":1,\"n\":\"rcb\",\"gdzie\":\"woj\"}",
+   "pl": "Oficjalny Alert RCB dla województwa",
+   "en": "Official RCB alert for the province",
+   "uk": "Офіційна тривога RCB для воєводства"
+  },
+  {
+   "opis": "RCB spóźniony",
+   "tresc": "{\"v\":1,\"n\":\"rcb_spozniony\",\"godz\":\"21:11\",\"min\":\"6\"}",
+   "pl": "RCB wysłało alert o 21:11 — dotarł do nas 6 min później",
+   "en": "RCB sent the alert at 21:11 — it reached us 6 min later",
+   "uk": "RCB надіслало тривогу о 21:11 — до нас вона дійшла на 6 хв пізніше"
+  },
+  {
+   "opis": "RCB tuż pod progiem spóźnienia",
+   "tresc": "{\"v\":1,\"n\":\"rcb\",\"gdzie\":\"woj\"}",
+   "pl": "Oficjalny Alert RCB dla województwa",
+   "en": "Official RCB alert for the province",
+   "uk": "Офіційна тривога RCB для воєводства"
+  },
+  {
+   "opis": "RCB wygrywa z NEPTUN",
+   "tresc": "{\"v\":1,\"n\":\"rcb\",\"gdzie\":\"woj\"}",
+   "pl": "Oficjalny Alert RCB dla województwa",
+   "en": "Official RCB alert for the province",
+   "uk": "Офіційна тривога RCB для воєводства"
+  },
+  {
+   "opis": "NEPTUN km + ETA",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"shahed\",\"km\":\"40\",\"eta\":\"12\"}",
+   "pl": "Dron Shahed ok. 40 km od granicy, dolot do granicy ok. 12 min",
+   "en": "Shahed drone approx. 40 km from the border, reaches the border in approx. 12 min",
+   "uk": "Дрон Shahed приблизно за 40 км від кордону, до кордону приблизно 12 хв"
+  },
+  {
+   "opis": "NEPTUN km wyświetlane",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"missile\",\"km\":\"120\"}",
+   "pl": "Rakieta manewrująca ok. 120 km od granicy",
+   "en": "Cruise missile approx. 120 km from the border",
+   "uk": "Крилата ракета приблизно за 120 км від кордону"
+  },
+  {
+   "opis": "NEPTUN ETA bez alarmu ETA",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"uav\",\"km\":\"40\"}",
+   "pl": "Dron / BpSP ok. 40 km od granicy",
+   "en": "Drone / UAV approx. 40 km from the border",
+   "uk": "Дрон / БпЛА приблизно за 40 км від кордону"
+  },
+  {
+   "opis": "NEPTUN bez odległości, z ETA",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"ballistic\",\"eta\":\"3\"}",
+   "pl": "Rakieta balistyczna, dolot do granicy ok. 3 min",
+   "en": "Ballistic missile, reaches the border in approx. 3 min",
+   "uk": "Балістична ракета, до кордону приблизно 3 хв"
+  },
+  {
+   "opis": "NEPTUN odległość 0",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"kab\"}",
+   "pl": "Kierowana bomba lotnicza (KAB)",
+   "en": "KAB guided bomb",
+   "uk": "Керована авіабомба (КАБ)"
+  },
+  {
+   "opis": "NEPTUN nieznany typ",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"balon\",\"km\":\"8\"}",
+   "pl": "Obiekt powietrzny ok. 8 km od granicy",
+   "en": "Airborne object approx. 8 km from the border",
+   "uk": "Повітряний об’єкт приблизно за 8 км від кордону"
+  },
+  {
+   "opis": "NEPTUN bez typu",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"\",\"km\":\"22\"}",
+   "pl": "Obiekt powietrzny ok. 22 km od granicy",
+   "en": "Airborne object approx. 22 km from the border",
+   "uk": "Повітряний об’єкт приблизно за 22 км від кордону"
+  },
+  {
+   "opis": "NEPTUN ETA ułamkowe",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"uav\",\"km\":\"22\",\"eta\":\"7.0\"}",
+   "pl": "Dron / BpSP ok. 22 km od granicy, dolot do granicy ok. 7.0 min",
+   "en": "Drone / UAV approx. 22 km from the border, reaches the border in approx. 7.0 min",
+   "uk": "Дрон / БпЛА приблизно за 22 км від кордону, до кордону приблизно 7.0 хв"
+  },
+  {
+   "opis": "obwód znany",
+   "tresc": "{\"v\":1,\"n\":\"ua_obwod\",\"obw\":\"Волинська\"}",
+   "pl": "Alarm powietrzny w obwodzie wołyńskim (Ukraina)",
+   "en": "Air raid alert in Volyn Oblast (Ukraine)",
+   "uk": "Повітряна тривога у Волинській області (Україна)"
+  },
+  {
+   "opis": "obwód spoza listy",
+   "tresc": "{\"v\":1,\"n\":\"ua_obwod\",\"obw\":\"Київська\"}",
+   "pl": "Alarm powietrzny w obwodzie Київська (Ukraina)",
+   "en": "Air raid alert in Київська Oblast (Ukraine)",
+   "uk": "Повітряна тривога у Київська області (Україна)"
+  },
+  {
+   "opis": "media",
+   "tresc": "{\"v\":1,\"n\":\"media\"}",
+   "pl": "Doniesienia mediów o zagrożeniu z powietrza",
+   "en": "Media reports of an air threat",
+   "uk": "Повідомлення ЗМІ про загрозу з повітря"
+  },
+  {
+   "opis": "kilka sygnałów",
+   "tresc": "{\"v\":1,\"n\":\"kilka\"}",
+   "pl": "Kilka sygnałów pomocniczych naraz",
+   "en": "Several supporting signals at once",
+   "uk": "Кілька допоміжних сигналів одночасно"
+  },
+  {
+   "opis": "nic nie liczone",
+   "tresc": "{\"v\":1,\"n\":\"kilka\"}",
+   "pl": "Kilka sygnałów pomocniczych naraz",
+   "en": "Several supporting signals at once",
+   "uk": "Кілька допоміжних сигналів одночасно"
+  },
+  {
+   "opis": "ponowienie RCB 2. stopnia",
+   "tresc": "{\"v\":1,\"p\":\"rcb\",\"st\":\"2\"}",
+   "pl": "PONOWNY ALARM: Alert RCB 2. stopnia",
+   "en": "REPEATED ALERT: RCB alert, level 2",
+   "uk": "ПОВТОРНА ТРИВОГА: Тривога RCB 2-го ступеня"
+  },
+  {
+   "opis": "ponowienie obiekt bliżej",
+   "tresc": "{\"v\":1,\"p\":\"blizej\",\"pkm\":\"35\"}",
+   "pl": "PONOWNY ALARM: obiekt bliżej, ok. 35 km od granicy",
+   "en": "REPEATED ALERT: object closer, approx. 35 km from the border",
+   "uk": "ПОВТОРНА ТРИВОГА: об’єкт ближче, приблизно за 35 км від кордону"
+  },
+  {
+   "opis": "ponowienie inne",
+   "tresc": "{\"v\":1,\"n\":\"neptun\",\"o\":\"uav\",\"km\":\"40\",\"p\":\"inne\"}",
+   "pl": "PONOWNY ALARM: Dron / BpSP ok. 40 km od granicy",
+   "en": "REPEATED ALERT: Drone / UAV approx. 40 km from the border",
+   "uk": "ПОВТОРНА ТРИВОГА: Дрон / БпЛА приблизно за 40 км від кордону"
+  },
+  {
+   "opis": "powiat: 3× Dron Shahed nad powiatem",
+   "tresc": "{\"v\":1,\"n\":\"neptun_pow\",\"o\":\"shahed\",\"ile\":\"3\",\"nad\":\"1\"}",
+   "pl": "3× Dron Shahed nad powiatem",
+   "en": "3× Shahed drone over the county",
+   "uk": "3× Дрон Shahed над повітом"
+  },
+  {
+   "opis": "powiat: Dron / BpSP ok. 126 km od powiatu, dolot ok. 39 min",
+   "tresc": "{\"v\":1,\"n\":\"neptun_pow\",\"o\":\"uav\",\"km\":\"126\",\"eta\":\"39\"}",
+   "pl": "Dron / BpSP ok. 126 km od powiatu, dolot ok. 39 min",
+   "en": "Drone / UAV approx. 126 km from the county, arrives in approx. 39 min",
+   "uk": "Дрон / БпЛА приблизно за 126 км від повіту, підліт приблизно 39 хв"
+  },
+  {
+   "opis": "powiat: Oficjalny Alert RCB dla powiatu",
+   "tresc": "{\"v\":1,\"n\":\"rcb\",\"gdzie\":\"pow\"}",
+   "pl": "Oficjalny Alert RCB dla powiatu",
+   "en": "Official RCB alert for the county",
+   "uk": "Офіційна тривога RCB для повіту"
+  },
+  {
+   "opis": "miasto otoczone powiatem, 0.3 km",
+   "tresc": "{\"v\":1,\"n\":\"neptun_pow\",\"o\":\"uav\",\"nad\":\"1\",\"eta\":\"4\",\"wokol\":\"karkonoski\"}",
+   "pl": "Dron / BpSP nad powiatem karkonoskim, dolot ok. 4 min",
+   "en": "Drone / UAV over the surrounding county, arrives in approx. 4 min",
+   "uk": "Дрон / БпЛА над навколишнім повітом, підліт приблизно 4 хв"
+  },
+  {
+   "opis": "miasto otoczone powiatem, 12.4 km",
+   "tresc": "{\"v\":1,\"n\":\"neptun_pow\",\"o\":\"uav\",\"km\":\"12\",\"eta\":\"4\",\"wokol\":\"karkonoski\"}",
+   "pl": "Dron / BpSP ok. 12 km od powiatu karkonoskiego, dolot ok. 4 min",
+   "en": "Drone / UAV approx. 12 km from the surrounding county, arrives in approx. 4 min",
+   "uk": "Дрон / БпЛА приблизно за 12 км від навколишнього повіту, підліт приблизно 4 хв"
+  },
+  {
+   "opis": "ponowienie powiatu obiekt",
+   "tresc": "{\"v\":1,\"p\":\"blizej\",\"pkm\":\"8\"}",
+   "pl": "PONOWNY ALARM: obiekt bliżej, ok. 8 km od granicy",
+   "en": "REPEATED ALERT: object closer, approx. 8 km from the border",
+   "uk": "ПОВТОРНА ТРИВОГА: об’єкт ближче, приблизно за 8 км від кордону"
+  },
+  {
+   "opis": "ponowienie powiatu rcb",
+   "tresc": "{\"v\":1,\"p\":\"rcb\",\"st\":\"3\"}",
+   "pl": "PONOWNY ALARM: Alert RCB 3. stopnia",
+   "en": "REPEATED ALERT: RCB alert, level 3",
+   "uk": "ПОВТОРНА ТРИВОГА: Тривога RCB 3-го ступеня"
+  },
+  {
+   "opis": "ponowienie powiatu x",
+   "tresc": "{\"v\":1,\"n\":\"neptun_pow\",\"o\":\"uav\",\"km\":\"126\",\"eta\":\"39\",\"p\":\"inne\"}",
+   "pl": "PONOWNY ALARM: Dron / BpSP ok. 126 km od powiatu, dolot ok. 39 min",
+   "en": "REPEATED ALERT: Drone / UAV approx. 126 km from the county, arrives in approx. 39 min",
+   "uk": "ПОВТОРНА ТРИВОГА: Дрон / БпЛА приблизно за 126 км від повіту, підліт приблизно 39 хв"
+  }
+ ],
+ "odmowa": [
+  {
+   "opis": "zepsuty JSON",
+   "tresc": "{v:1"
+  },
+  {
+   "opis": "nieznana wersja",
+   "tresc": "{\"v\":2,\"n\":\"media\"}"
+  },
+  {
+   "opis": "nieznany rodzaj",
+   "tresc": "{\"v\":1,\"n\":\"nowy_rodzaj\"}"
+  },
+  {
+   "opis": "nieznane ponowienie",
+   "tresc": "{\"v\":1,\"p\":\"nowe\",\"n\":\"media\"}"
+  },
+  {
+   "opis": "brak pola w szablonie",
+   "tresc": "{\"v\":1,\"n\":\"rcb_spozniony\",\"godz\":\"21:11\"}"
+  },
+  {
+   "opis": "RCB bez miejsca",
+   "tresc": "{\"v\":1,\"n\":\"rcb\"}"
+  },
+  {
+   "opis": "pusty obiekt",
+   "tresc": "{}"
+  },
+  {
+   "opis": "tablica",
+   "tresc": "[1]"
+  },
+  {
+   "opis": "pusto",
+   "tresc": ""
+  }
+ ]
+}

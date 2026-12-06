@@ -16,8 +16,10 @@ Czego pilnuje:
     zostaje, rozmiar w budżecie APNs.
  4. Kopie `push-teksty.json` w repozytorium (paczka Androida, rozszerzenie iOS)
     identyczne ze źródłem.
+ 5. Wzorce dla telefonów `scripts/push_tresc_wzorce.json` (dane → PL/EN/UK) aktualne:
+    z nich testy Androida (PushTeksty.java) i iOS sprawdzają, że składają to samo.
 
-Uruchomienie:  py scripts/test_push_tresc.py
+Uruchomienie:  py scripts/test_push_tresc.py   (po zmianie szablonów: --zapisz-wzorce)
 """
 import asyncio
 import json
@@ -124,9 +126,11 @@ def zgodny(opis, t, headline, eta=False):
     en, uk = push_tresc.zloz(d, "en"), push_tresc.zloz(d, "uk")
     ok(pl == headline and en and uk and "{" not in en + uk,
        f"{opis}: „{headline}” | EN „{en}” | UK „{uk}”")
+    WZORCE.append({"opis": opis, "tresc": pole, "pl": pl, "en": en, "uk": uk})
     return d
 
 
+WZORCE = []
 SPOZN = config.RED_PONOWIENIE_RCB_SPOZNIONY_MIN
 PRZYPADKI = [
     ("RCB zwykły", [sygn(source="rcb", event_type="rcb_alert", details={})]),
@@ -198,6 +202,12 @@ if przyk:
     print(f"         np. {przyk['headline']} | EN {push_tresc.zloz(d, 'en')}")
 ok(any('"nad":"1"' in w.get("tresc", "") and '"ile":"3"' in w.get("tresc", "") for w in wiad),
    "rój 3× nad powiatem — pola `ile` i `nad`")
+for w in [next(w for w in wiad if '"nad":"1"' in w.get("tresc", "")),
+          next(w for w in wiad if '"neptun_pow"' in w.get("tresc", "") and '"km"' in w["tresc"]),
+          next(w for w in wiad if '"rcb"' in w.get("tresc", ""))]:
+    t = json.loads(w["tresc"])
+    WZORCE.append({"opis": "powiat: " + w["headline"], "tresc": w["tresc"], "pl": w["headline"],
+                   "en": push_tresc.zloz(t, "en"), "uk": push_tresc.zloz(t, "uk")})
 
 print("\n   Miasto otoczone powiatem (dziedzicz)")
 miasto, wokol = next(iter(powiaty.MIASTA_OTOCZONE.items()))
@@ -209,6 +219,9 @@ for km in (0.3, 12.4):
                                      "clear_at": None}})
     w = powiaty.wiadomosc(miasto, "high", wyn[miasto], sesja_od="s", sent_at=REF)
     t = json.loads(w["tresc"]) if w.get("tresc") else {}
+    if w.get("tresc"):
+        WZORCE.append({"opis": f"miasto otoczone powiatem, {km} km", "tresc": w["tresc"], "pl": w["headline"],
+                       "en": push_tresc.zloz(t, "en"), "uk": push_tresc.zloz(t, "uk")})
     ok(t.get("wokol") and push_tresc.zloz(t, "pl") == w["headline"]
        and w["headline"] != powiaty._tytul_neptun(d, km, 4),
        f"{powiaty.powiaty()[miasto]['name']}: „{w['headline']}” | EN „{t and push_tresc.zloz(t, 'en')}”")
@@ -221,6 +234,8 @@ for powod in ({"rodzaj": "obiekt", "km": 8.0}, {"rodzaj": "rcb", "stopien": 3}, 
     w = powiaty.wiadomosc(terc, "high", st, sesja_od="s", ponowienie_powod=powod)
     t = json.loads(w["tresc"]) if w.get("tresc") else {}
     ok(t.get("p") and push_tresc.zloz(t, "pl") == w["headline"], f"{powod}: „{w['headline']}”")
+    WZORCE.append({"opis": f"ponowienie powiatu {powod.get('rodzaj')}", "tresc": w["tresc"], "pl": w["headline"],
+                   "en": push_tresc.zloz(t, "en"), "uk": push_tresc.zloz(t, "uk")})
 
 # ── 3. zapas i odporność ──────────────────────────────────────────────────────
 print("\n3. Zapas zawsze obecny, zepsute dane bez pola")
@@ -300,6 +315,30 @@ kopie = [p for p in ROOT.rglob("push-teksty.json")
 for p in kopie:
     ok(p.read_bytes() == ZRODLO.read_bytes(), f"{p.relative_to(ROOT)} = źródło")
 print(f"  (kopii w drzewie: {len(kopie)})")
+
+# ── 5. wzorce dla telefonów ───────────────────────────────────────────────────
+print("\n5. Wzorce dla telefonów")
+# Przypadki, w których telefon MA odmówić i pokazać polski `headline` (null = odmowa).
+ODMOWY = [("zepsuty JSON", "{v:1"), ("nieznana wersja", '{"v":2,"n":"media"}'),
+          ("nieznany rodzaj", '{"v":1,"n":"nowy_rodzaj"}'), ("nieznane ponowienie", '{"v":1,"p":"nowe","n":"media"}'),
+          ("brak pola w szablonie", '{"v":1,"n":"rcb_spozniony","godz":"21:11"}'),
+          ("RCB bez miejsca", '{"v":1,"n":"rcb"}'), ("pusty obiekt", "{}"), ("tablica", "[1]"), ("pusto", "")]
+wzorce = {"_opis": "Generowane przez scripts/test_push_tresc.py --zapisz-wzorce. Dane z pushu → nagłówek "
+                   "PL/EN/UK; `odmowa`: telefon ma pokazać polski headline.",
+          "zlozone": WZORCE, "odmowa": [{"opis": o, "tresc": t} for o, t in ODMOWY]}
+for o, t in ODMOWY:
+    try:
+        push_tresc.zloz(json.loads(t), "en")
+        ok(False, f"odmowa „{o}”: Python złożył zdanie")
+    except Exception:
+        pass
+PLIK = ROOT / "scripts" / "push_tresc_wzorce.json"
+nowe = json.dumps(wzorce, ensure_ascii=False, indent=1) + "\n"
+if "--zapisz-wzorce" in sys.argv:
+    PLIK.write_text(nowe, encoding="utf-8", newline="\n")
+    print(f"  zapisano {PLIK.name}: {len(WZORCE)} złożonych, {len(ODMOWY)} odmów")
+ok(PLIK.exists() and json.loads(PLIK.read_text(encoding="utf-8")) == wzorce,
+   f"{PLIK.name} aktualny ({len(WZORCE)} wzorców) — po zmianie szablonów uruchom z --zapisz-wzorce")
 
 print()
 if bledy:
