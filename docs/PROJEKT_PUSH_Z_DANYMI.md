@@ -1,6 +1,8 @@
 # Push z danymi — telefon składa zdanie w swoim języku
 
-Projekt z 06.12.2026, do akceptacji przed kodowaniem. Dotyczy 1.8.19 lub później.
+Projekt z 06.12.2026. **Zaakceptowany przez usera 06.12.2026** z rekomendacjami i poprawkami
+(sekcja „Ustalenia po akceptacji” na końcu). Serwer + iOS w 1.8.19; Android w 1.8.19 tylko
+z kompletem testów z punktu 3, inaczej w 1.8.20.
 
 ## Problem
 
@@ -62,7 +64,8 @@ FCM `data` przyjmuje tylko napisy, więc to jeden zwarty JSON w jednym kluczu (o
 Poziom, punkty, województwo, powiat i czas wysyłki już są w `data` (`level`, `score`,
 `voiv`, `pow`, `pow_nazwa`, `sent_at`) — nie dublujemy ich.
 
-Pola `tresc`:
+Pola `tresc` (wszystkie wartości to NAPISY — telefon wstawia je do szablonu bez
+formatowania liczb, więc wynik jest taki sam w Pythonie, Javie i Swifcie):
 
 | Klucz | Znaczenie |
 |---|---|
@@ -78,12 +81,24 @@ Pola `tresc`:
 | `obw` | `ua_obwod`: nazwa źródłowa obwodu („Львівська”) — klucz `UA_OBLAST_PL` |
 | `p` | ponowienie: `rcb` (+`st` stopień), `blizej` (+`pkm`), `inne` (prefiks przed nagłówkiem) |
 | `eta_uwaga` | 1 = w powodach jest dopisek o szacunku czasu dolotu |
-| `t` | 1 = alarm testowy (tylko tematy `test_*`) |
 
 Teksty szablonów — PL, EN, UK — w jednym pliku `frontend/push-teksty.json`. Trafia do
-paczki Androida (`public/`) i może zostać dołączony do NSE; serwer z niego **nie składa**
-alarmów (polskie zdania na serwerze zostają nietknięte), ale test serwera składa z niego
-polski tekst i porównuje z tym, co wysyła serwer.
+paczki Androida (`public/`) i może zostać dołączony do NSE. Polskie zdania serwera
+zostają nietknięte; serwer składa z pliku polski szablon tylko po to, żeby przed wysyłką
+sprawdzić zgodność z `headline` (przy różnicy pole nie idzie).
+
+Składanie nagłówka (to samo w Pythonie, Javie i Swifcie, wzorzec: `push_tresc.zloz`):
+
+- `p` = `rcb` → `ponowienie.prefiks` + `ponowienie.rcb`; `p` = `blizej` → prefiks +
+  `ponowienie.blizej`; `p` = `inne` → prefiks + nagłówek bazowy; inna wartość `p` → błąd.
+- `rcb` → `naglowki.rcb_woj` / `rcb_pow`; `rcb_spozniony` → szablon z `{godz}`, `{min}`.
+- `neptun` → `neptun_km` (gdy jest `km`) albo `neptun`, potem `neptun_eta` (gdy jest `eta`);
+  `{o}` = `obiekty[o]`, nieznany → `obiekty._`.
+- `neptun_pow` → `neptun_pow_ile` (gdy `ile`) + `neptun_pow_nad`/`neptun_pow_km`
+  (z przyrostkiem `_wokol`, gdy jest `wokol`) + `neptun_pow_eta` (gdy `eta`).
+- `ua_obwod` → `{obw}` = `obwody[obw][język]`, nieznany → nazwa źródłowa.
+- `media`, `kilka` → stały tekst.
+- Nieznana wersja, rodzaj, brak szablonu albo pola `{…}` → błąd → polski `headline`.
 
 ### Zasady
 
@@ -138,8 +153,35 @@ polski tekst i porównuje z tym, co wysyła serwer.
 
 ## Decyzje do potwierdzenia
 
-1. Zakres: nagłówek i stałe teksty (rekomendacja), powody zostają po polsku.
-2. Polski telefon pokazuje tekst serwera (rekomendacja), nie składa sam.
-3. Android 1.8.19 tłumaczy powiadomienia i pełny ekran alarmu (rekomendacja); nazwy
-   kanałów później.
-4. Stary rozbiór w NSE do co najmniej 1.8.21.
+Wszystkie cztery przyjęte 06.12.2026 (punkt 4 zaostrzony — niżej).
+
+## Ustalenia po akceptacji (06.12.2026)
+
+1. **Zakres**: nagłówek i stałe teksty; powody oraz nazwy województw i powiatów po polsku.
+2. **Polski telefon** pokazuje tekst serwera.
+3. **Android** tłumaczy powiadomienia i pełny ekran alarmu pod dwoma twardymi warunkami
+   przed wydaniem:
+   a) całe składanie zdania na telefonie w try/catch — przy każdym błędzie polski
+      `headline`; test na uszkodzone `tresc`, nieznany `n`, brak szablonu;
+   b) na emulatorze alarm testowy w PL, EN i UK przy zablokowanym ekranie i przy
+      zamkniętej aplikacji, wyłącznie na tematy `test_*`.
+   Nazwy kanałów powiadomień — później.
+4. **Stary rozbiór w NSE** (`ZDANIA`, `POZIOMY`, wzorzec RCB) zostaje NA STAŁE: jest tani
+   i chroni przed cofnięciem serwera.
+5. **Schemat tylko addytywnie w `v: 1`** (nowe klucze i rodzaje `n`). `v: 2` wyłącznie przy
+   zmianie znaczenia istniejących pól — inaczej starsze telefony wracają do polskiego.
+6. **Kopie `push-teksty.json`** (paczka Androida, NSE) identyczne ze źródłem
+   `frontend/push-teksty.json` — pilnuje `scripts/test_push_tresc.py` (każdy plik o tej
+   nazwie w drzewie) i sprawdzenie w `scripts/przygotuj_www_android.ps1`.
+7. **Po aktualizacji, zanim ktoś otworzy aplikację**, warstwa natywna nie zna jeszcze języka
+   → alarm po polsku. Opisać w instrukcji.
+8. **Wdrożenie serwera** (pole `tresc`) w spokojnej chwili, bez alarmu i dronów w pobliżu,
+   tylko na osobne słowo usera — jak przy 1.8.18.
+
+## Stan wykonania
+
+- Serwer: `backend/app/push_tresc.py`, wpięcie w `notify._deliver_level`, `notify.send_fcm`,
+  `powiaty.wiadomosc`, `powiaty.wiadomosc_most`, dane NEPTUN-a przy kopii sygnału na powiat
+  (`powiaty.na_powiaty`, `powiaty.dziedzicz`). Przed każdą wysyłką polski szablon złożony
+  z `tresc` musi być równy `headline`, inaczej pole nie idzie. Test: `scripts/test_push_tresc.py`.
+  NIE wdrożone.

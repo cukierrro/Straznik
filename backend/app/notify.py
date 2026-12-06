@@ -390,7 +390,8 @@ def reasons_split(signals: list[dict]) -> str:
 
 
 async def send_fcm(voiv: str, level: str, score: float, reasons_text: str,
-                   test: bool = False, headline: str = "", most_ponowienie: bool | None = None) -> bool:
+                   test: bool = False, headline: str = "", most_ponowienie: bool | None = None,
+                   tresc: str | None = None) -> bool:
     """Zwraca True po udanej wysyłce. Ponawia, bo jedno chwilowe 503 od Google
     gubiło alarm bezpowrotnie — cooldown blokował kolejną próbę."""
     if not (config.FCM_ENABLED and _fcm_ready):
@@ -405,6 +406,10 @@ async def send_fcm(voiv: str, level: str, score: float, reasons_text: str,
             # pokazuje dwa razy tego samego zdarzenia
             "sent_at": sent_at.isoformat(timespec="seconds"),
             "event_id": f"{voiv}|{level}|{int(sent_at.timestamp())}"}
+    # Dane nagłówka dla telefonów w innym języku (app/push_tresc.py). Dodatkowe pole:
+    # `headline` i `reasons` zostają, bo z nich korzystają starsze wersje i polski.
+    if tresc:
+        data["tresc"] = tresc
 
     async def wyslij(nazwa: str, critical: bool) -> bool:
         last_error = None
@@ -804,6 +809,15 @@ async def _deliver_level(voiv: str, level: str, score: float, signals: list[dict
         headline = naglowek_ponowienia(ponowienie, headline)
     reasons = reasons_split(signals)
     eta_alarm = any((s.get("details") or {}).get("eta_alarm") for s in signals)
+    tresc = None
+    try:
+        from . import push_tresc
+        t = push_tresc.naglowek_woj(signals)
+        if ponowienie:
+            t = push_tresc.ponowienie(ponowienie, t)
+        tresc = push_tresc.pole(t, headline, eta_uwaga=eta_alarm)
+    except Exception as exc:                       # noqa: BLE001 — alarm idzie bez pola
+        log.warning("tresc woj. %s: %r", voiv, exc)
     eta_note = ("\nSzacunek czasu dolotu; dane źródłowe mogą być opóźnione o kilka minut."
                 if eta_alarm else "")
     reasons_for_push = reasons + eta_note
@@ -828,7 +842,7 @@ async def _deliver_level(voiv: str, level: str, score: float, signals: list[dict
         send_ntfy(title, body, ntfy_prio),
         send_telegram(f"{'🚨' if level == 'high' else '⚠️'} {title}\n{body}"),
         send_fcm(voiv, level, score, reasons_for_push, headline=headline,
-                 most_ponowienie=bool(ponowienie)),
+                 most_ponowienie=bool(ponowienie), tresc=tresc),
         return_exceptions=True,
     )
     fcm_ok = results[2]

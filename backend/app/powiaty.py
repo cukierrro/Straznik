@@ -40,7 +40,7 @@ from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import config, db, fusion, ponowienie
+from . import config, db, fusion, ponowienie, push_tresc
 
 log = logging.getLogger("powiaty")
 
@@ -385,6 +385,8 @@ def na_powiaty(s: dict, listy: Listy, ref_iso: str) -> list[dict]:
                     dk, d["speed_kmh"], d.get("eta_buffer_min", config.NEPTUN_ETA_BUFFER_MIN))
             elif d.get("eta_border_min") is not None:
                 det["eta_border_min"] = None     # bez prędkości nie zgadujemy
+            # dane nagłówka dla telefonu (app/push_tresc.py) — z tych samych liczb co tytuł
+            det["tresc"] = push_tresc.neptun_pow(d, dk, det.get("eta_border_min"))
             kopia(t, s["points"] * m / m0, _tytul_neptun(d, dk, det.get("eta_border_min")), **det)
         return out
     if src == "ua_alert":
@@ -525,6 +527,9 @@ def dziedzicz(wynik: dict) -> dict:
         for x in w["signals"]:
             if x.get("source") in ("neptun", "ua_alert") and x.get("title"):
                 x = dict(x, title=_TYTUL_POWIATU.sub(lambda r: odmiana[r.group(1)], x["title"]))
+                d = x.get("details") or {}
+                if isinstance(d.get("tresc"), dict):      # kopia: szczegóły dzieli z powiatem wokół
+                    x["details"] = {**d, "tresc": {**d["tresc"], "wokol": przym}}
             sygnaly.append(x)
         wynik[miasto] = {**w, "signals": sygnaly, "z_powiatu": wokol}
     return wynik
@@ -578,6 +583,13 @@ def wiadomosc(terc: str, level: str, st: dict, *, sesja_od: str | None,
     signals = st.get("signals") or []
     head = naglowek(signals)
     tytul_glowny = head            # sygnał z nagłówka nie powtarza się w pierwszym powodzie
+    try:
+        t = push_tresc.naglowek_pow(signals)
+        if ponowienie_powod:
+            t = push_tresc.ponowienie(ponowienie_powod, t)
+    except Exception as exc:                       # noqa: BLE001 — alarm idzie bez pola
+        log.warning("tresc %s: %r", terc, exc)
+        t = None
     if ponowienie_powod:
         head = notify.naglowek_ponowienia(ponowienie_powod, head)
     # 22.11.2026: powody od najmocniejszego i tylko te, które dały punkty. Kolejność
@@ -586,9 +598,11 @@ def wiadomosc(terc: str, level: str, st: dict, *, sesja_od: str | None,
     powody = sorted((s for s in signals if (s.get("counted_points") or 0) > 0),
                     key=lambda s: -(s.get("counted_points") or 0))
     reasons = notify.reasons_split([s for s in powody if s.get("title") != tytul_glowny] or powody)
-    if any((s.get("details") or {}).get("eta_alarm") for s in signals):
+    eta_alarm = any((s.get("details") or {}).get("eta_alarm") for s in signals)
+    if eta_alarm:
         reasons += "\nSzacunek czasu dolotu; dane źródłowe mogą być opóźnione o kilka minut."
     nazwa = nazwa_krotka(terc)
+    tresc = push_tresc.pole(t, head, eta_uwaga=eta_alarm)
     return {
         "typ": "pow", "pow": terc, "pow_nazwa": nazwa, "voiv": p["woj"],
         "miejsce": f"{nazwa}, woj. {p['woj']}",
@@ -599,6 +613,7 @@ def wiadomosc(terc: str, level: str, st: dict, *, sesja_od: str | None,
         "klucz_zdarzenia": klucz_zdarzenia(level, sesja_od),
         "sesja_od": sesja_od or "",
         "ponowienie": "1" if ponowienie_powod else "0",
+        **({"tresc": tresc} if tresc else {}),
     }
 
 
@@ -619,6 +634,7 @@ def wiadomosc_most(terc: str, voiv_data: dict) -> dict:
     except (TypeError, ValueError):
         ts = sent
     return {**{k: voiv_data.get(k, "") for k in ("level", "score", "headline", "reasons", "sent_at")},
+            **({"tresc": voiv_data["tresc"]} if voiv_data.get("tresc") else {}),
             "typ": "pow", "pow": terc, "pow_nazwa": nazwa, "voiv": p["woj"],
             "miejsce": f"{nazwa}, woj. {p['woj']}",
             "event_id": f"most|{voiv_data.get('event_id', '')}",
