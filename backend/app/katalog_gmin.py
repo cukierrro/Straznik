@@ -3,7 +3,7 @@
 
 Słownik gmin (gminy_terc.json, PRG) + zmiany z rozporządzeń (gminy_zmiany.json).
 Na razie NIE korzysta z niego żaden moduł serwera ani aplikacji; pilnuje tego
-scripts/test_gminy_terc.py. Służy testom i przyszłemu pilotażowi (wybór gminy).
+scripts/test_gminy_terc.py. Służy testom i przyszłemu wyborowi gminy w aplikacji.
 
 Zasady:
   * Zapisany wybór to kod TERC z dnia zapisu. Jednostka pozostaje ta sama, gdy zmienia

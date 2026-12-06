@@ -84,7 +84,7 @@ rf = {k: g for k, g in gminy.items() if g["nazwa"] == "Rejowiec Fabryczny"}
 sprawdz(set(rf) == {"0603011", "0603082"} and rf["0603011"]["rodzaj"] == 1 and rf["0603082"]["rodzaj"] == 2,
         "Rejowiec Fabryczny: miasto 0603011 ≠ gmina wiejska 0603082 w tym samym powiecie")
 sprawdz(gminy.get("0619082", {}).get("nazwa") == "Wyryki" and gminy.get("0603042", {}).get("nazwa") == "Dorohusk",
-        "Wyryki 0619082 i Dorohusk 0603042 (gminy pilotaży)")
+        "Wyryki 0619082 i Dorohusk 0603042 (gminy przy granicy w lubelskim)")
 
 # ── 4. nazwa nie jest kluczem ─────────────────────────────────────────────────
 print("4. Nazwy powtarzają się — kluczem jest kod")
@@ -104,7 +104,7 @@ sprawdz(all(len({gminy[k]["pow"] for k in ks}) == len(ks) for ks in z_miastem.va
 # ── 5. słownik nie wpływa na działanie ────────────────────────────────────────
 print("5. Nikt jeszcze nie korzysta ze słownika (bez wpływu na alarmy i push)")
 # Słownik czyta wyłącznie katalog_gmin.py (06.12.2026, zmiany od 1.01.2027), a katalogu
-# nie importuje żaden moduł serwera ani aplikacji — dopiero pilotaż zdecyduje o użyciu.
+# nie importuje żaden moduł serwera ani aplikacji — o użyciu zdecyduje autor.
 POMIN = {"node_modules", "build", ".gradle", ".git", "dist", "www", "__pycache__", ".idea"}
 ROZSZ = {".py", ".js", ".cjs", ".mjs", ".java", ".kt", ".swift", ".html", ".xml", ".gradle", ".json"}
 WLASNE = {"gminy_terc.json", "gminy_zmiany.json", "katalog_gmin.py"}
