@@ -23,6 +23,8 @@ import java.util.Map;
  */
 public class StraznikFcmService extends FirebaseMessagingService {
     private static final String TAG = "StraznikFcm";
+    /** Stały dopisek serwera do powodów (notify.py, powiaty.py). */
+    static final String ETA_PL = "Szacunek czasu dolotu; dane źródłowe mogą być opóźnione o kilka minut.";
 
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {
@@ -120,6 +122,10 @@ public class StraznikFcmService extends FirebaseMessagingService {
            Wiadomości województw klucza nie mają — dzwonią jak dotąd. Dopisanie kończy się
            WIDOCZNYM cichym powiadomieniem: pilny push bez powiadomienia obniża priorytet
            następnych (11.10.2026, fcm-obnizony-priorytet). */
+        // Nagłówek w języku aplikacji z pola `tresc`; przy czymkolwiek nieznanym — polski
+        // `headline` z serwera (Alarms.naglowek nie rzuca). Polski telefon: bez zmian.
+        String headline = Alarms.naglowek(this, data);
+
         Laczenie.Wynik laczenie = Alarms.laczenie(this, data.get("klucz_zdarzenia"), level,
             "1".equals(data.get("ponowienie")), miejsce != null ? miejsce : voivName);
         if (!laczenie.dzwoni) {
@@ -129,7 +135,7 @@ public class StraznikFcmService extends FirebaseMessagingService {
                 cichy.put("_dolacz", "1");
                 BackgroundPlugin.forwardAlarm(cichy);
             }
-            Alarms.postDolaczone(this, laczenie, level, data.get("headline"), sentAtMs);
+            Alarms.postDolaczone(this, laczenie, level, headline, sentAtMs);
             Alarms.dziennik(this, "dolaczono", powiatowy ? "pow_" + terc : voivName, level, null);
             return;
         }
@@ -143,7 +149,7 @@ public class StraznikFcmService extends FirebaseMessagingService {
         // otwartą aplikację, dostawał potem alarmy z obniżonym priorytetem (80 s).
         if (!stale && MainActivity.isForeground() && BackgroundPlugin.forwardAlarm(data)) {
             Alarms.createChannels(this);
-            Alarms.postShownInApp(this, voiv, level, score, data.get("headline"), sentAtMs, miejsce);
+            Alarms.postShownInApp(this, voiv, level, score, headline, sentAtMs, miejsce);
             Alarms.dziennik(this, "w_aplikacji", voivName, level, null);
             return;
         }
@@ -152,10 +158,12 @@ public class StraznikFcmService extends FirebaseMessagingService {
         String r = data.get("reasons");
         if (r != null && !r.isEmpty())
             for (String line : r.split("\n"))
-                if (!line.trim().isEmpty()) reasons.add(line.trim());
+                if (!line.trim().isEmpty())
+                    // powody zostają po polsku (decyzja usera) — poza stałym dopiskiem o czasie dolotu
+                    reasons.add(ETA_PL.equals(line.trim()) ? Alarms.t(this, "eta_uwaga", ETA_PL) : line.trim());
 
         Alarms.createChannels(this);
-        Alarms.postAlarm(this, voiv, level, score, reasons, data.get("headline"), sentAtMs, false, miejsce);
+        Alarms.postAlarm(this, voiv, level, score, reasons, headline, sentAtMs, false, miejsce);
     }
 
     @Override

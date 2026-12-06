@@ -76,9 +76,13 @@ sprawdz(kanaly_java.get("CH_HIGH") in uzywane and kanaly_java.get("CH_INFO") in 
         "silnik używa obu kanałów alarmowych: czerwonego i żółtego")
 
 print("5. pola wiadomości czytane przez aplikację")
-fcm = (JAVA / "StraznikFcmService.java").read_text(encoding="utf-8")
+# 06.12.2026 (push z danymi): `headline` i `tresc` czyta Alarms.naglowek, wołane z odbioru —
+# odbiór to oba pliki.
+fcm = ((JAVA / "StraznikFcmService.java").read_text(encoding="utf-8")
+       + (JAVA / "Alarms.java").read_text(encoding="utf-8"))
 serwer = (ROOT / "backend/app/notify.py").read_text(encoding="utf-8")
-for pole in ("voiv", "level", "score", "reasons", "sent_at", "headline"):
+sprawdz("Alarms.naglowek(this, data)" in fcm, "odbiór bierze nagłówek przez Alarms.naglowek")
+for pole in ("voiv", "level", "score", "reasons", "sent_at", "headline", "tresc"):
     sprawdz(f'data.get("{pole}")' in fcm and f'"{pole}"' in serwer, f"pole „{pole}” wysyła serwer i czyta aplikacja")
 
 if bledy:

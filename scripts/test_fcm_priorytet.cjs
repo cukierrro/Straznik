@@ -55,8 +55,13 @@ test('otwarta aplikacja: alarm w aplikacji i ciche powiadomienie w systemie', ()
   const odbior = bezKomentarzy(cialo(FCM, 'public void onMessageReceived('));
   assert.match(odbior,
     // etap 3 (19.11.2026): dochodzi argument `miejsce` (alarm powiatowy) — dopuszczamy go
-    /BackgroundPlugin\.forwardAlarm\(data\)\) \{\s*Alarms\.createChannels\(this\);\s*Alarms\.postShownInApp\(this, voiv, level, score, data\.get\("headline"\), sentAtMs(?:, \w+)?\);\s*(?:Alarms\.dziennik\([^;]*;\s*)?return;/,
+    // 06.12.2026 (push z danymi): nagłówek może iść przez zmienną `headline` z Alarms.naglowek
+    // (język aplikacji, przy błędzie polski z serwera) — sprawdzamy niżej, skąd ją wziął
+    /BackgroundPlugin\.forwardAlarm\(data\)\) \{\s*Alarms\.createChannels\(this\);\s*Alarms\.postShownInApp\(this, voiv, level, score, (?:data\.get\("headline"\)|headline), sentAtMs(?:, \w+)?\);\s*(?:Alarms\.dziennik\([^;]*;\s*)?return;/,
     'po przekazaniu do aplikacji musi zostać powiadomienie systemowe');
+  if (/postShownInApp\(this, voiv, level, score, headline,/.test(odbior))
+    assert.match(odbior, /String headline = Alarms\.naglowek\(this, data\);/,
+      'zmienna `headline` z Alarms.naglowek (polski zapas z serwera)');
   // etap 3: pełna wersja z `miejsce` (krótsza tylko ją woła) — sprawdzamy tę, która buduje powiadomienie
   const ciche = bezKomentarzy(cialo(ALARMS, 'String headline, long sentAtMs, String miejsce) {'));
   assert.match(ciche, /builder\(ctx, CH_QUIET\)/, 'kanał bez dźwięku i wibracji — alarm gra aplikacja');

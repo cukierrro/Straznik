@@ -185,3 +185,21 @@ Wszystkie cztery przyjęte 06.12.2026 (punkt 4 zaostrzony — niżej).
   (`powiaty.na_powiaty`, `powiaty.dziedzicz`). Przed każdą wysyłką polski szablon złożony
   z `tresc` musi być równy `headline`, inaczej pole nie idzie. Test: `scripts/test_push_tresc.py`.
   NIE wdrożone.
+- Wzorce dla telefonów: `scripts/push_tresc_wzorce.json` (dane → PL/EN/UK i przypadki
+  odmowy), generowane i pilnowane przez `test_push_tresc.py --zapisz-wzorce`.
+- Android: `TekstAlarmu.java` (składanie nagłówka i stałe teksty, metody publiczne łapią
+  `Throwable`), `Alarms.t`/`Alarms.naglowek`/`Alarms.miejsce`, język z
+  `BackgroundPlugin.setPushLanguage` (wołane z `app.js` także na Androidzie), napisy
+  powiadomień i `AlarmActivity` w sekcji `android` w `push-teksty.json`; polski zostaje
+  dosłownie w kodzie. Test: `scripts/test_tekst_alarmu_android.cjs` (javac + org.json
+  z cache Gradle, wzorce, odmowy, brak szablonu, polski = dawne zdania).
+- Próba na emulatorze 06.12.2026 (Pixel 7, Android 16, obraz google_apis, APK debug
+  z tej gałęzi): wiadomość w formacie FCM podana lokalnie przez `adb root`
+  (`am broadcast` do `FirebaseInstanceIdReceiver`, bez sieci, bez Firebase i bez
+  żadnego tematu), proces aplikacji zabity `kill -9`, ekran zablokowany. Język
+  ustawiany w aplikacji jak przez użytkownika (zapis wyboru + przeładowanie).
+  Wynik: czerwony pełny ekran i powiadomienie po angielsku, ukraińsku i polsku
+  (polski bez zmian); uszkodzone `tresc` i nieznany rodzaj (też żółty) → polski
+  nagłówek, reszta w języku aplikacji, alarm się pokazał. Prawdziwego pushu przez
+  FCM na temat `test_*` nie wysyłano — to zostaje do sprawdzenia przed wydaniem
+  razem z wdrożeniem serwera.

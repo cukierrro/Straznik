@@ -140,6 +140,75 @@ class Alarms {
         return base.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    /* ── Język alarmu (push z danymi, 06.12.2026, docs/PROJEKT_PUSH_Z_DANYMI.md) ──
+       Język zapisuje aplikacja (BackgroundPlugin.setPushLanguage) w pamięci dostępnej przed
+       pierwszym odblokowaniem. Dopóki nowa wersja nie zostanie choć raz otwarta, języka
+       nie ma — alarm po polsku. Polski idzie DOSŁOWNIE z kodu (bez szablonów), inne
+       języki z public/push-teksty.json; przy każdym błędzie — polski (TekstAlarmu). */
+    static final String KEY_PUSH_LANG = "push_lang";
+    private static org.json.JSONObject teksty;
+
+    static String jezyk(Context ctx) {
+        try {
+            return TekstAlarmu.jezyk(prefs(ctx).getString(KEY_PUSH_LANG, "pl"));
+        } catch (Throwable t) {
+            return "pl";
+        }
+    }
+
+    /** Szablony z paczki (te same co w aplikacji i na serwerze); null, gdy nie da się czytać. */
+    static synchronized org.json.JSONObject teksty(Context ctx) {
+        if (teksty != null) return teksty;
+        try (java.io.InputStream in = ctx.getAssets().open("public/push-teksty.json")) {
+            java.io.ByteArrayOutputStream bufor = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            for (int n; (n = in.read(b)) > 0; ) bufor.write(b, 0, n);
+            teksty = new org.json.JSONObject(new String(bufor.toByteArray(), "UTF-8"));
+        } catch (Throwable t) {
+            Log.w(TAG, "push-teksty.json — alarm po polsku", t);
+        }
+        return teksty;
+    }
+
+    /** Stały tekst alarmu w języku aplikacji; po polsku — dosłownie {@code pl}. */
+    static String t(Context ctx, String sciezka, String pl, String... par) {
+        String j = jezyk(ctx);
+        return TekstAlarmu.t("pl".equals(j) ? null : teksty(ctx), j, sciezka, pl, par);
+    }
+
+    static String poziom(Context ctx, boolean high) {
+        return high ? t(ctx, "poziom.high", "WYSOKI PRIORYTET")
+                    : t(ctx, "poziom.elevated", "PODWYŻSZONA UWAGA");
+    }
+
+    /** Nagłówek z pola `tresc` w języku aplikacji; przy czymkolwiek innym — polski `headline`. */
+    static String naglowek(Context ctx, java.util.Map<String, String> data) {
+        String pl = data.get("headline");
+        try {
+            String j = jezyk(ctx);
+            if ("pl".equals(j)) return pl;
+            String s = TekstAlarmu.naglowek(data.get("tresc"), j, teksty(ctx));
+            return s != null ? s : pl;
+        } catch (Throwable t) {
+            return pl;
+        }
+    }
+
+    /** {@link #gdzie(int, String)} z przetłumaczonym słowem „woj.”; nazwy zostają po polsku. */
+    static String gdzie(Context ctx, int voiv, String miejsce) {
+        return miejsce(ctx, gdzie(voiv, miejsce));
+    }
+
+    /** „woj. X” / „powiat Y, woj. X” — tłumaczymy wyłącznie „woj.”. */
+    static String miejsce(Context ctx, String pl) {
+        if (pl == null) return "";
+        String woj = t(ctx, "woj", "woj.");
+        if ("woj.".equals(woj)) return pl;
+        if (pl.startsWith("woj. ")) return woj + " " + pl.substring(5);
+        int i = pl.lastIndexOf(", woj. ");
+        return i >= 0 ? pl.substring(0, i) + ", " + woj + " " + pl.substring(i + 7) : pl;
+    }
+
     static void createChannels(Context ctx) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
@@ -514,7 +583,8 @@ class Alarms {
         AlarmActivity.wyciszono(voiv, auto);
         if (title != null) {
             Notification.Builder b = builder(ctx, CH_QUIET)
-                .setContentTitle(title + (auto ? " — wyciszony po 15 min" : " — potwierdzony"))
+                .setContentTitle(title + (auto ? t(ctx, "android.wyciszony_auto", " — wyciszony po 15 min")
+                                               : t(ctx, "android.potwierdzony", " — potwierdzony")))
                 .setContentText(Last.text(voiv))
                 .setStyle(new Notification.BigTextStyle().bigText(Last.text(voiv)))
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
@@ -580,10 +650,10 @@ class Alarms {
         if (voiv < 0 || voiv >= VOIVS.length) return;
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        String title = ("high".equals(level) ? "WYSOKI PRIORYTET" : "PODWYŻSZONA UWAGA")
-            + ": " + gdzie(voiv, miejsce) + " (" + score + " pkt)";
+        String title = poziom(ctx, "high".equals(level))
+            + ": " + gdzie(ctx, voiv, miejsce) + " (" + score + " " + t(ctx, "pkt", "pkt") + ")";
         String text = (headline != null && !headline.isEmpty() ? headline + "\n" : "")
-            + "Pokazane w otwartej aplikacji.";
+            + t(ctx, "android.pokazane", "Pokazane w otwartej aplikacji.");
         Notification.Builder b = builder(ctx, CH_QUIET)
             .setContentTitle(title)
             .setContentText(text)
@@ -658,7 +728,7 @@ class Alarms {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         String title = Last.title(voiv);
-        if (title == null) title = "WYSOKI PRIORYTET: woj. " + VOIVS[voiv];
+        if (title == null) title = poziom(ctx, true) + ": " + gdzie(ctx, voiv, null);
         String text = Last.text(voiv);
         if (text == null) text = "";
         PendingIntent wycisz = wyciszIntent(ctx, voiv);
@@ -670,7 +740,7 @@ class Alarms {
             .setCategory(Notification.CATEGORY_ALARM)
             .setDeleteIntent(wycisz)
             .setOnlyAlertOnce(bezAlertu)
-            .addAction(new Notification.Action.Builder(null, "Wycisz alarm", wycisz).build());
+            .addAction(new Notification.Action.Builder(null, t(ctx, "android.wycisz", "Wycisz alarm"), wycisz).build());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             long zostalo = (postedAt > 0 ? postedAt : System.currentTimeMillis()) + ALARM_MAX_MS
                 + 60_000L - System.currentTimeMillis();
@@ -700,16 +770,27 @@ class Alarms {
 
     /** Tekst o opóźnieniu albo null, gdy alarm jest świeży. */
     static String notkaOpoznienia(boolean high, long ageMs, long sentAtMs) {
+        return notkaOpoznienia(null, high, ageMs, sentAtMs);
+    }
+
+    /** @param ctx null — po polsku */
+    static String notkaOpoznienia(Context ctx, boolean high, long ageMs, long sentAtMs) {
         if (sentAtMs <= 0 || ageMs < SPOZNIONY_OD_MS) return null;
-        long min = ageMs / 60000;
+        String min = String.valueOf(ageMs / 60000);
         String czas = godzina(sentAtMs);
+        String klucz;
+        String pl;
         if (ageMs <= STALE_AFTER_MS) {
-            return "Alarm dotarł z opóźnieniem " + min + " min. "
-                + (high ? "Zagrożenie" : "Sytuacja") + " z godz. " + czas + ".";
+            klucz = high ? "notka_opozniony_wysoki" : "notka_opozniony_niski";
+            pl = high ? "Alarm dotarł z opóźnieniem {min} min. Zagrożenie z godz. {godz}."
+                      : "Alarm dotarł z opóźnieniem {min} min. Sytuacja z godz. {godz}.";
+        } else {
+            klucz = high ? "notka_spozniony_wysoki" : "notka_spozniony_niski";
+            pl = high ? "SPÓŹNIONY ALARM. Zagrożenie z godz. {godz}, opóźnienie {min} min."
+                      : "Spóźnione o {min} min. Sytuacja z godz. {godz}.";
         }
-        return high
-            ? "SPÓŹNIONY ALARM. Zagrożenie z godz. " + czas + ", opóźnienie " + min + " min."
-            : "Spóźnione o " + min + " min. Sytuacja z godz. " + czas + ".";
+        return ctx == null ? TekstAlarmu.t(null, "pl", "", pl, "min", min, "godz", czas)
+                           : t(ctx, "android." + klucz, pl, "min", min, "godz", czas);
     }
 
     static final class Last {
@@ -787,8 +868,9 @@ class Alarms {
         // pierwsze miejsce na liście to to, które zadzwoniło — „także” wymienia pozostałe
         for (int i = w.miejsca.size() > 1 ? 1 : 0; i < w.miejsca.size(); i++)
             gdzie.append(gdzie.length() > 0 ? "; " : "").append(w.miejsca.get(i));
-        String title = (high ? "WYSOKI PRIORYTET" : "PODWYŻSZONA UWAGA") + " — także: " + gdzie;
-        String text = "Ten sam alarm co o " + godzina(w.dzwonekAt) + " — dopisane bez dźwięku."
+        String title = poziom(ctx, high) + t(ctx, "android.takze_tytul", " — także: ") + gdzie;
+        String text = t(ctx, "android.takze_tresc", "Ten sam alarm co o {godz} — dopisane bez dźwięku.",
+                        "godz", godzina(w.dzwonekAt))
             + (headline != null && !headline.isEmpty() ? "\n" + headline : "");
         Notification.Builder b = builder(ctx, CH_QUIET)
             .setContentTitle(title)
@@ -815,12 +897,13 @@ class Alarms {
         boolean high = "high".equals(level);
         long ageMs = sentAtMs > 0 ? System.currentTimeMillis() - sentAtMs : 0;
         boolean stale = ageMs > STALE_AFTER_MS;
-        String notka = notkaOpoznienia(high, ageMs, sentAtMs);
+        String notka = notkaOpoznienia(ctx, high, ageMs, sentAtMs);
 
-        String title = (test ? "TEST — " : "")
-            + (high ? "WYSOKI PRIORYTET" : "PODWYŻSZONA UWAGA")
-            + ": " + gdzie(voiv, miejsce) + " (" + score + " pkt)";
-        if (stale) title = title + " — spóźnione o " + (ageMs / 60000) + " min";
+        String title = (test ? t(ctx, "test", "TEST — ") : "")
+            + poziom(ctx, high)
+            + ": " + gdzie(ctx, voiv, miejsce) + " (" + score + " " + t(ctx, "pkt", "pkt") + ")";
+        if (stale) title = title + t(ctx, "android.spoznione_tytul", " — spóźnione o {min} min",
+                                     "min", String.valueOf(ageMs / 60000));
         // Godzina WYSYŁKI, nie dotarcia: przy spóźnionym pushu to dwie różne rzeczy,
         // a liczy się ta, o której serwer stwierdził zagrożenie (prośba użytkownika
         // 24.09.2026). Stoi na początku treści — i w zwiniętym, i w rozwiniętym
@@ -833,8 +916,8 @@ class Alarms {
         if (headline != null && !headline.isEmpty()) body.append(headline).append('\n');
         for (String r : powody(reasons)) body.append(r).append('\n');
         body.append(high
-            ? "Co zrobić: przejdź do miejsca schronienia lub pomieszczenia bez okien · źródło NIEOFICJALNE"
-            : "Zachowaj czujność · źródło NIEOFICJALNE");
+            ? t(ctx, "ogon.high", "Co zrobić: przejdź do miejsca schronienia lub pomieszczenia bez okien · źródło NIEOFICJALNE")
+            : t(ctx, "ogon.elevated", "Zachowaj czujność · źródło NIEOFICJALNE"));
         String firstLine = headline != null && !headline.isEmpty() ? headline
             : (reasons.isEmpty() ? "" : reasons.get(0));
         if (notka != null) {
@@ -911,7 +994,7 @@ class Alarms {
             // powiadomienie z odblokowanego telefonu. Zsunięcie = „Wycisz alarm”
             // (deleteIntent), pełny ekran zostaje.
             b.setDeleteIntent(silenceIntent);
-            b.addAction(new Notification.Action.Builder(null, "Wycisz alarm", silenceIntent).build());
+            b.addAction(new Notification.Action.Builder(null, t(ctx, "android.wycisz", "Wycisz alarm"), silenceIntent).build());
             // Bezpiecznik limitu (21.10.2026): gdyby zlecenie wyciszenia nie doszło,
             // system sam usunie głośne powiadomienie minutę po ALARM_MAX_MS.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) b.setTimeoutAfter(ALARM_MAX_MS + 60_000L);
