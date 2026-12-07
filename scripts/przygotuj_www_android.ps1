@@ -26,4 +26,13 @@ if ($LASTEXITCODE -ge 8) { throw "robocopy grota -> www/grota: kod $LASTEXITCODE
 if (-not (Test-Path (Join-Path $www "grota\widok.js"))) {
     throw "po kopiowaniu nie ma www/grota/widok.js — paczka wyszłaby BEZ SCHRONIEŃ"
 }
-"www gotowe: frontend + GROTA"
+# Szablony tekstu alarmu (push z danymi, 06.12.2026): bez nich natywny alarm wraca do
+# polskiego — działa, ale cicho psuje tłumaczenie, więc build się zatrzymuje.
+$szablony = Join-Path $www "push-teksty.json"
+if (-not (Test-Path $szablony)) {
+    throw "po kopiowaniu nie ma www/push-teksty.json — alarm natywny tylko po polsku"
+}
+if ((Get-FileHash $szablony).Hash -ne (Get-FileHash (Join-Path $repo "frontend\push-teksty.json")).Hash) {
+    throw "www/push-teksty.json różni się od frontend/push-teksty.json"
+}
+"www gotowe: frontend + GROTA + szablony alarmu"

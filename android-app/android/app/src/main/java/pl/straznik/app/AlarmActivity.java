@@ -233,14 +233,16 @@ public class AlarmActivity extends Activity {
 
         box.addView(text("⚠", 64, Color.parseColor("#ff4d5e"), true), lp(dp(8)));
         boolean test = in != null && in.getBooleanExtra(EXTRA_TEST, false);
-        box.addView(text(test ? "TEST — WYSOKI PRIORYTET" : "WYSOKI PRIORYTET", 26,
+        box.addView(text((test ? Alarms.t(this, "test", "TEST — ") : "") + Alarms.poziom(this, true), 26,
             Color.parseColor("#ff4d5e"), true), lp(dp(4)));
         String miejsce = in != null ? in.getStringExtra(EXTRA_MIEJSCE) : null;
-        box.addView(text(miejsce != null && !miejsce.isEmpty() ? miejsce : (voiv != null ? "woj. " + voiv : ""),
+        box.addView(text(miejsce != null && !miejsce.isEmpty() ? Alarms.miejsce(this, miejsce)
+                : (voiv != null ? Alarms.miejsce(this, "woj. " + voiv) : ""),
             22, Color.WHITE, true), lp(dp(2)));
         String czas = Alarms.godzina(in != null ? in.getLongExtra(EXTRA_SENT_AT, 0L) : 0L);
-        String podpis = (score > 0 ? score + " pkt" : "")
-            + (czas.isEmpty() ? "" : (score > 0 ? " · " : "") + "godz. " + czas);
+        String podpis = (score > 0 ? score + " " + Alarms.t(this, "pkt", "pkt") : "")
+            + (czas.isEmpty() ? "" : (score > 0 ? " · " : "")
+               + Alarms.t(this, "android.ekran_godz", "godz. {godz}", "godz", czas));
         box.addView(text(podpis, 16, Color.parseColor("#a9b4cc"), false), lp(dp(14)));
         String notka = in != null ? in.getStringExtra(EXTRA_NOTKA) : null;
         if (notka != null) box.addView(text(notka, 16, Color.parseColor("#ffd98a"), true), lp(dp(12)));
@@ -248,7 +250,7 @@ public class AlarmActivity extends Activity {
         // 21.10.2026 (user): przyciski zaraz pod nagłówkiem — przy długiej liście
         // powodów trzeba było przewijać do „POTWIERDZAM”. Informacje są niżej.
         Button ack = new Button(this);
-        ack.setText("POTWIERDZAM — wycisz alarm");
+        ack.setText(Alarms.t(this, "android.ekran_potwierdzam", "POTWIERDZAM — wycisz alarm"));
         ack.setAllCaps(false);
         ack.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         ack.setTypeface(Typeface.DEFAULT_BOLD);
@@ -262,7 +264,7 @@ public class AlarmActivity extends Activity {
         box.addView(ack, ackp);
 
         Button open = new Button(this);
-        open.setText("Otwórz mapę i szczegóły");
+        open.setText(Alarms.t(this, "android.ekran_otworz", "Otwórz mapę i szczegóły"));
         open.setAllCaps(false);
         open.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         open.setTextColor(Color.parseColor("#cfe0ff"));
@@ -277,7 +279,7 @@ public class AlarmActivity extends Activity {
         });
         box.addView(open, lp(dp(8)));
 
-        autoNote = text("Wyciszono automatycznie po 15 min", 15, Color.parseColor("#ffd98a"), true);
+        autoNote = text(Alarms.t(this, "android.ekran_wyciszono_auto", "Wyciszono automatycznie po 15 min"), 15, Color.parseColor("#ffd98a"), true);
         autoNote.setVisibility(View.GONE);
         box.addView(autoNote, lp(dp(8)));
 
@@ -287,8 +289,8 @@ public class AlarmActivity extends Activity {
         info.setOrientation(LinearLayout.VERTICAL);
 
         // Audyt B10: człowiek wybudzony w nocy ma wiedzieć, co zrobić — krótko.
-        TextView todo = text("Co zrobić: przejdź do miejsca schronienia albo pomieszczenia bez okien "
-            + "i śledź komunikaty RCB.", 15, Color.WHITE, true);
+        TextView todo = text(Alarms.t(this, "android.ekran_co_zrobic", "Co zrobić: przejdź do miejsca "
+            + "schronienia albo pomieszczenia bez okien i śledź komunikaty RCB."), 15, Color.WHITE, true);
         todo.setPadding(dp(12), dp(10), dp(12), dp(10));
         todo.setBackgroundColor(Color.parseColor("#2a1016"));
         info.addView(todo, lp(dp(12)));
@@ -299,10 +301,10 @@ public class AlarmActivity extends Activity {
         TextView reasons = text(body != null ? body : "", 14, Color.parseColor("#c9d3e8"), false);
         reasons.setGravity(Gravity.START);
         info.addView(reasons, lp(dp(6)));
-        info.addView(text("Pełna lista sygnałów w aplikacji.", 13, Color.parseColor("#a9b4cc"), false), lp(dp(12)));
+        info.addView(text(Alarms.t(this, "android.ekran_pelna_lista", "Pełna lista sygnałów w aplikacji."), 13, Color.parseColor("#a9b4cc"), false), lp(dp(12)));
 
-        TextView warn = text("To sygnał NIEOFICJALNY. Sprawdź syreny, RCB i RSO — "
-            + "one są źródłem rozstrzygającym.", 13, Color.parseColor("#ffd98a"), false);
+        TextView warn = text(Alarms.t(this, "android.ekran_nieoficjalny", "To sygnał NIEOFICJALNY. "
+            + "Sprawdź syreny, RCB i RSO — one są źródłem rozstrzygającym."), 13, Color.parseColor("#ffd98a"), false);
         warn.setPadding(dp(14), dp(12), dp(14), dp(12));
         warn.setBackgroundColor(Color.parseColor("#3a2a10"));
         info.addView(warn, lp(0));

@@ -8846,6 +8846,12 @@ if (IS_IOS) {
   const nse = BG();
   Promise.resolve().then(() => nse?.setPushLanguage?.({ lang: UI.lang || "pl" })).catch(() => {});
   Promise.resolve().then(() => nse?.setYellowLevel?.({ level: chimeLevel() })).catch(() => {});
+} else if (IS_APP) {
+  /* Android od 1.8.19 (push z danymi, 06.12.2026): natywny alarm składa nagłówek
+     i stałe teksty w języku aplikacji — StraznikFcmService czyta język z ustawień
+     zapisanych tutaj. Do pierwszego uruchomienia nowej wersji alarm jest po polsku.
+     Starsze buildy nie mają metody — obietnica odrzucona, łapiemy. */
+  Promise.resolve().then(() => BG()?.setPushLanguage?.({ lang: UI.lang || "pl" })).catch(() => {});
 }
 /* Suwak „Alarmy na tym telefonie” (15.09.2026 zamiast pola „Nie chcę alarmów”):
    włączony = alarmy przychodzą. Stan wypisania pokazuje status nad suwakiem —
