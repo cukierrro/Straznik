@@ -5976,10 +5976,11 @@ function wzmocnienieSyreny(poziom = poziomSyreny()) {
   const x = Math.max(0, Math.min(100, poziom)) / 100;
   return x * x;
 }
-/* Poziom kanału banera: lustro GlosnoscAlarmu.poziomKanalu. */
+/* Poziom kanału banera: lustro GlosnoscAlarmu.poziomKanalu — najbliższy NIŻSZY
+   (1–24 % → 25 %, cichszego pliku nie ma). */
 function poziomKanaluSyreny(p) {
   if (p <= 0) return 0;
-  return p >= 88 ? 100 : p >= 63 ? 75 : p >= 38 ? 50 : 25;
+  return p >= 100 ? 100 : p >= 75 ? 75 : p >= 50 ? 50 : 25;
 }
 /* Tryb czerwonego z ustawień (10.10.2026): „syrena”, „wibracja” albo „zwykle”.
    Prawdę trzyma strona natywna; tu kopia dla otwartej aplikacji. Zapis sprzed

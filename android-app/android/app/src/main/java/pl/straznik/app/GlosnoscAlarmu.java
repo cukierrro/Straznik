@@ -51,13 +51,18 @@ final class GlosnoscAlarmu {
         return Math.max(0, Math.min(100, poziom));
     }
 
-    /** Poziom kanału dla wybranej głośności: 0 = bez syreny, inaczej najbliższy z czterech. */
+    /**
+     * Poziom kanału dla wybranej głośności: 0 = bez syreny, inaczej NAJBLIŻSZY NIŻSZY
+     * z czterech — baner nie gra głośniej, niż ustawiono (prośba usera 07.12.2026;
+     * wcześniej 90 % dawało pełną syrenę). Wyjątek: 1–24 % → 25 %, bo cichszego pliku
+     * nie ma, a cisza przy wybranym poziomie > 0 byłaby gorsza niż lekko głośniej.
+     */
     static int poziomKanalu(int poziom) {
         int p = przytnij(poziom);
         if (p == 0) return 0;
-        if (p >= 88) return 100;
-        if (p >= 63) return 75;
-        if (p >= 38) return 50;
+        if (p >= 100) return 100;
+        if (p >= 75) return 75;
+        if (p >= 50) return 50;
         return 25;
     }
 

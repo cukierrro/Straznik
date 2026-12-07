@@ -4,7 +4,7 @@
 Zgłoszenie z opinii w Google Play (20.11.2026) i prośba usera z 07.12.2026: suwak
 „Alarmy” w Androidzie jest wspólny dla budzika i Strażnika. Od 1.8.19:
   * Strażnik ma własny suwak 0–100; pełny ekran gra dokładnie tyle (MediaPlayer.setVolume),
-    baner — kanał z najbliższym przyciszonym plikiem (100 / 75 / 50 / 25 %);
+    baner — kanał z najbliższym NIŻSZYM przyciszonym plikiem (100 / 75 / 50 / 25 %);
   * systemowego suwaka nie rusza, poza „Alarmy na zerze” (ok. ¼ na czas alarmu)
     i świadomą opcją pełnej głośności — oba z przywróceniem po alarmie.
 
@@ -64,7 +64,7 @@ package pl.straznik.app;
 public class TestSyreny {
     public static void main(String[] a) {
         StringBuilder sb = new StringBuilder();
-        for (int p : new int[]{-5, 0, 1, 24, 25, 37, 38, 50, 62, 63, 75, 87, 88, 100, 150})
+        for (int p : new int[]{-5, 0, 1, 24, 25, 37, 38, 49, 50, 62, 63, 74, 75, 87, 88, 90, 99, 100, 150})
             sb.append(p).append('=').append(GlosnoscAlarmu.poziomKanalu(p)).append(' ');
         System.out.println("kanal " + sb.toString().trim());
         System.out.println("wzm " + GlosnoscAlarmu.wzmocnienie(100) + " " + GlosnoscAlarmu.wzmocnienie(75)
@@ -99,10 +99,14 @@ if javac and java:
             wyn = dict(l.split(" ", 1) for l in r.stdout.strip().splitlines())
 kanal = dict(x.split("=") for x in wyn.get("kanal", "").split()) if wyn else {}
 ok(kanal.get("0") == "0" and kanal.get("-5") == "0", "0 % (i mniej) = bez syreny")
-ok(kanal.get("1") == "25" and kanal.get("37") == "25", "1–37 % → kanał 25 %")
-ok(kanal.get("38") == "50" and kanal.get("62") == "50", "38–62 % → kanał 50 %")
-ok(kanal.get("63") == "75" and kanal.get("87") == "75", "63–87 % → kanał 75 %")
-ok(kanal.get("88") == "100" and kanal.get("100") == "100" and kanal.get("150") == "100", "88–100 % → pełna syrena")
+# 07.12.2026: baner zaokrągla W DÓŁ — nigdy głośniej, niż ustawiono (do tej zmiany 90 % → 100 %).
+# Jedyny wyjątek: 1–24 % → 25 %, bo cichszego pliku nie ma.
+ok(all(kanal.get(p) == "25" for p in ("1", "24", "25", "37", "38", "49")), "1–49 % → kanał 25 %")
+ok(all(kanal.get(p) == "50" for p in ("50", "62", "63", "74")), "50–74 % → kanał 50 %")
+ok(all(kanal.get(p) == "75" for p in ("75", "87", "88", "90", "99")), "75–99 % → kanał 75 % (90 % już nie daje pełnej)")
+ok(kanal.get("100") == "100" and kanal.get("150") == "100", "tylko 100 % → pełna syrena")
+ok(all(int(v) <= max(int(p), 25) for p, v in kanal.items() if int(p) > 0),
+   "baner nigdy głośniej niż suwak (poza najniższym plikiem 25 %)")
 wzm = [float(x) for x in wyn.get("wzm", "").split()] if wyn else []
 ok(wzm[:5] == [1.0, 0.5625, 0.25, 0.0625, 0.0] if wzm else False, f"wzmocnienie (p/100)²: {wzm[:5]}")
 ok(wzm[5:] == [1.0] if wzm else False, "wzmocnienie przycięte do 100 %")
@@ -184,11 +188,13 @@ for nazwa in ("wzmocnienieSyreny", "poziomKanaluSyreny"):
 node = shutil.which("node")
 if node and len(fun) == 2:
     js = ("const poziomSyreny=()=>100;" + fun["wzmocnienieSyreny"] + fun["poziomKanaluSyreny"]
-          + "console.log(JSON.stringify({k:[0,1,37,38,62,63,87,88,100].map(poziomKanaluSyreny),"
+          + "console.log(JSON.stringify({k:[0,1,49,50,74,75,90,99,100].map(poziomKanaluSyreny),"
           + "w:[100,75,50,25,0].map(p=>wzmocnienieSyreny(p))}))")
     r = subprocess.run([node, "-e", js], capture_output=True, text=True, encoding="utf-8")
     d = json.loads(r.stdout or "{}")
-    ok(d.get("k") == [0, 25, 25, 50, 50, 75, 75, 100, 100], f"app.js: progi kanałów jak w Javie {d.get('k')}")
+    ok(d.get("k") == [0, 25, 25, 50, 50, 75, 75, 75, 100], f"app.js: progi kanałów jak w Javie {d.get('k')}")
+    ok(d.get("k") == [int(kanal.get(str(p), -1)) for p in (0, 1, 49, 50, 74, 75, 90, 99, 100)],
+       "app.js i Java dają te same kanały dla tych samych poziomów")
     ok(d.get("w") == [1, 0.5625, 0.25, 0.0625, 0], f"app.js: wzmocnienie jak w Javie {d.get('w')}")
 # 07.12.2026 (emulator): przewijanie ustawień palcem, który zaczął na suwaku, przestawiało
 # głośność (83%, przy lewej krawędzi byłoby 0% = syrena wyciszona). Odtwarzamy gesty

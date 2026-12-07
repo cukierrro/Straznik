@@ -5,8 +5,8 @@
 
   const JEZYKI = ["pl", "en", "uk"];
   // Opis suwaka „Głośność syreny Strażnika” (1.8.19) — PL musi być znak w znak jak w index.html.
-  const SL_NOTE_PL = "Niezależnie od budzika: Strażnik nie przestawia już suwaka „Alarmy” w Androidzie, tylko gra ciszej względem niego. Na ekranie alarmu syrena gra dokładnie tyle, przy banerze (telefon w użyciu) — najbliższy poziom: 100, 75, 50 albo 25%. 0% wycisza syrenę, a pełny ekran i wibracja zostają.";
-  const SL_NOTE_EN = "Independent of your alarm clock: Strażnik no longer changes the Android “Alarms” volume, it plays quieter relative to it. On the alert screen the siren plays exactly at this level; with a banner (phone in use) at the nearest level: 100, 75, 50 or 25%. 0% mutes the siren, while the full screen and vibration stay.";
+  const SL_NOTE_PL = "Niezależnie od budzika: Strażnik nie przestawia już suwaka „Alarmy” w Androidzie, tylko gra ciszej względem niego. Na ekranie alarmu syrena gra dokładnie tyle, przy banerze (telefon w użyciu) — najbliższy niższy poziom: 100, 75, 50 albo 25% (poniżej 25% — 25%, cichszego nie ma). 0% wycisza syrenę, a pełny ekran i wibracja zostają.";
+  const SL_NOTE_EN = "Independent of your alarm clock: Strażnik no longer changes the Android “Alarms” volume, it plays quieter relative to it. On the alert screen the siren plays exactly at this level; with a banner (phone in use) at the nearest lower level: 100, 75, 50 or 25% (below 25% it stays at 25%, there is no quieter one). 0% mutes the siren, while the full screen and vibration stay.";
   const saved = localStorage.getItem("straznik_lang");
   /* Bez zapisanego wyboru (przegląd UI 14.10.2026, decyzja D2): w APLIKACJI język
      telefonu — tak samo jak GROTA (grota/jezyk.js), inaczej przy angielskim telefonie
@@ -896,7 +896,7 @@
     "Alert volume": "Гучність тривоги",
     "Red alert always at full volume": "Червона тривога завжди на повній гучності",
     "Strażnik siren volume": "Гучність сирени Strażnik",
-    [SL_NOTE_EN]: "Незалежно від будильника: Strażnik більше не змінює гучність Android «Будильники», а звучить тихіше відносно неї. На екрані тривоги сирена звучить саме з цією гучністю, а з банером (телефон використовується) — з найближчим рівнем: 100, 75, 50 або 25%. 0% вимикає сирену, а повний екран і вібрація залишаються.",
+    [SL_NOTE_EN]: "Незалежно від будильника: Strażnik більше не змінює гучність Android «Будильники», а звучить тихіше відносно неї. На екрані тривоги сирена звучить саме з цією гучністю, а з банером (телефон використовується) — з найближчим нижчим рівнем: 100, 75, 50 або 25% (нижче 25% — 25%, тихішого немає). 0% вимикає сирену, а повний екран і вібрація залишаються.",
     "Android sound settings": "Налаштування звуку Android",
     "▶ Test: red native (in 5 s)": "▶ Тест: червона системна (через 5 с)",
     "▶ Test: yellow native (in 5 s)": "▶ Тест: жовта системна (через 5 с)",

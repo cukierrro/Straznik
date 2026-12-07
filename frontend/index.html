@@ -1106,12 +1106,12 @@
       <!-- Głośność syreny Strażnika (1.8.19, zgłoszenie z opinii 20.11.2026): suwak „Alarmy”
            w Androidzie jest wspólny z budzikiem, więc Strażnik ścisza syrenę po swojej
            stronie. Pełny ekran gra dokładną wartość (Alarms.sirenLevel → MediaPlayer),
-           baner — najbliższy z kanałów 100/75/50/25 % (GlosnoscAlarmu.poziomKanalu). -->
+           baner — najbliższy NIŻSZY z kanałów 100/75/50/25 % (GlosnoscAlarmu.poziomKanalu). -->
       <div id="siren-level" class="android-only">
         <label for="set-siren-level" class="sl-row"><b id="sl-head">Głośność syreny Strażnika</b>
           <output id="sl-val" for="set-siren-level">100%</output></label>
         <input type="range" id="set-siren-level" min="0" max="100" step="1" value="100">
-        <div class="fineprint" id="sl-note">Niezależnie od budzika: Strażnik nie przestawia już suwaka „Alarmy” w Androidzie, tylko gra ciszej względem niego. Na ekranie alarmu syrena gra dokładnie tyle, przy banerze (telefon w użyciu) — najbliższy poziom: 100, 75, 50 albo 25%. 0% wycisza syrenę, a pełny ekran i wibracja zostają.</div>
+        <div class="fineprint" id="sl-note">Niezależnie od budzika: Strażnik nie przestawia już suwaka „Alarmy” w Androidzie, tylko gra ciszej względem niego. Na ekranie alarmu syrena gra dokładnie tyle, przy banerze (telefon w użyciu) — najbliższy niższy poziom: 100, 75, 50 albo 25% (poniżej 25% — 25%, cichszego nie ma). 0% wycisza syrenę, a pełny ekran i wibracja zostają.</div>
       </div>
       <!-- Ostrzeżenie o nocy i opis suwaka „Alarmy” to dwa najdłuższe bloki
            w całych ustawieniach. Podpis nazywa je wprost, żeby nikt nie wybrał
@@ -1339,7 +1339,7 @@
      Cloudflare, więc po każdym wydaniu wystarczy podbić ?v= i przeglądarki
      dostają nowe app.js/engine.js OD RAZU, bez ręcznego czyszczenia cache CF.
      Podbijaj ?v= razem z versionName w build.gradle. -->
-<script src="i18n.js?v=1.8.19b"></script>
+<script src="i18n.js?v=1.8.19c"></script>
 <!-- kontur Polski dla engine.js (audyt A2b, scripts/build_pl_outline.py) -->
 <script src="pl-outline.js?v=1.7.82"></script>
 <script src="voiv-outline.js?v=1.7.97"></script>
@@ -1358,7 +1358,7 @@
 <div id="a11y-alert" class="sr-only" role="status" aria-live="assertive" aria-atomic="true"></div>
 <div id="a11y-info" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="app.js?v=1.8.19b"></script>
+<script src="app.js?v=1.8.19c"></script>
 <script src="panel-powiaty.js?v=1.8.15d"></script>
 <script src="instrukcja.js?v=1.8.04a"></script>
 </body>
