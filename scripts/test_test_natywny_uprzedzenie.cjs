@@ -74,14 +74,28 @@ test('język trafia do strony natywnej; komunikaty w EN i UK', async () => {
   assert.match(uk.z.toasty[0], /справжня червона тривога/);
 });
 
-test('alarm przychodzi po polsku — powiedziane w aplikacji i w instrukcjach EN/UK/iPhone', () => {
+/* Do 1.8.18 alarm przychodził zawsze po polsku i aplikacja oraz instrukcje mówiły to wprost.
+   Od 1.8.19 (push z danymi, pole `tresc`) tekst alarmu przychodzi w języku aplikacji,
+   a powody (tytuły sygnałów) zostają po polsku. Pilnujemy, żeby obie strony mówiły
+   to samo co kod — i żeby stare zdanie „zawsze po polsku” nie wróciło. */
+test('język alarmu — powiedziany w aplikacji i w instrukcjach EN/UK/iPhone tak jak działa', () => {
   const I18N = fs.readFileSync('frontend/i18n.js', 'utf8');
-  assert.ok(I18N.includes('Real alerts arrive in Polish, whatever the app language.'), 'nota EN przy teście');
-  assert.ok(I18N.includes('Справжні тривоги приходять польською, незалежно від мови застосунку.'), 'nota UK przy teście');
-  for (const [plik, zdanie] of [['docs/en.html', '<b>Alerts arrive in Polish.</b>'],
-                                ['docs/iphone-en.html', '<b>Alerts arrive in Polish.</b>'],
-                                ['docs/uk.html', '<b>Тривоги приходять польською.</b>']])
-    assert.ok(fs.readFileSync(plik, 'utf8').includes(zdanie), plik);
+  assert.ok(I18N.includes('From 1.8.19 the alert text comes in the app language; the reasons (signal titles) stay in Polish.'), 'nota EN przy teście');
+  assert.ok(I18N.includes('Від 1.8.19 текст тривоги приходить мовою застосунку; причини (назви сигналів) залишаються польською.'), 'nota UK przy teście');
+  assert.ok(!I18N.includes('Real alerts arrive in Polish, whatever the app language.'), 'bez starej noty EN');
+  assert.ok(!I18N.includes('Справжні тривоги приходять польською, незалежно від мови застосунку.'), 'bez starej noty UK');
+  for (const [plik, zdanie, stare] of [
+    ['docs/en.html', '<b>Alerts in the app language (from 1.8.19).</b>', '<b>Alerts arrive in Polish.</b>'],
+    ['docs/iphone-en.html', '<b>Alerts in the app language (from 1.8.19).</b>', '<b>Alerts arrive in Polish.</b>'],
+    ['docs/uk.html', '<b>Тривоги мовою застосунку (від 1.8.19).</b>', '<b>Тривоги приходять польською.</b>']]) {
+    const tekst = fs.readFileSync(plik, 'utf8');
+    assert.ok(tekst.includes(zdanie), plik);
+    assert.ok(!tekst.includes(stare), `${plik}: bez starego „zawsze po polsku”`);
+  }
+  // to, co instrukcje obiecują, robi kod: Android czyta teksty push w języku aplikacji
+  const ALARMS = fs.readFileSync('android-app/android/app/src/main/java/pl/straznik/app/Alarms.java', 'utf8');
+  assert.match(ALARMS, /public\/push-teksty\.json/, 'Alarms.java czyta push-teksty.json');
+  assert.ok(fs.existsSync('frontend/push-teksty.json'), 'frontend/push-teksty.json istnieje');
 });
 
 test('instrukcja UK nazywa przycisk testu tak jak aplikacja', () => {

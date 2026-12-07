@@ -113,9 +113,12 @@ function podglad(kolejne) {
   const kontekst = vm.createContext({
     document, console,
     NodeFilter: { SHOW_TEXT: 4 },
-    // opisy spoza sekcji tras — test ich nie sprawdza, a bez nich kod by się wywalił
-    DND_NOTE_PL: '', DND_NOTE_EN: '',
   });
+  // Opisy spoza sekcji tras (DND_NOTE_*, od 1.8.19 SL_NOTE_* suwaka syreny…) — test ich
+  // nie sprawdza, a bez nich kod by się wywalił. Każda stała *_NOTE_PL/EN z i18n.js
+  // dostaje pusty tekst, żeby kolejny opis nie rozbijał testu tras.
+  for (const [, nazwa] of I18N.matchAll(/\bconst ([A-Z][A-Z0-9_]*_NOTE_(?:PL|EN)) = /g)) kontekst[nazwa] = '';
+  for (const nazwa of ['DND_NOTE_PL', 'DND_NOTE_EN']) if (!(nazwa in kontekst)) kontekst[nazwa] = '';
   vm.runInContext([NORM[0], stala('EN2UK'), stala('ATTR_UK'),
     funkcja('trailSection'), funkcja('ukrainize'), funkcja('previewSettings')].join('\n'), kontekst);
   for (const jezyk of kolejne) vm.runInContext(`previewSettings(${JSON.stringify(jezyk)})`, kontekst);

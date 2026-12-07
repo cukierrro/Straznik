@@ -44,10 +44,12 @@ function funkcja(nazwa) {
   throw new Error(`niedomknięta funkcja ${nazwa}`);
 }
 
-function uruchom({ ios, tryb, bezSyreny = false }) {
+function uruchom({ ios, tryb, bezSyreny = false, poziom = null, mimoCiszy = false }) {
   const log = [];
   const ctxKontekst = vm.createContext({
-    IS_IOS: ios, console,
+    IS_IOS: ios, console, Math, Number, parseInt,
+    // 1.8.19: suwak „Głośność syreny” (Android) — produkcyjne poziomSyreny/wzmocnienieSyreny
+    localStorage: { getItem: (k) => (k === 'straznik_syrena_poziom' && poziom != null ? String(poziom) : null) },
     SIREN_UP: 2.0, SIREN_DOWN: 2.0, SIREN_LO: 380, SIREN_HI: 860, SIREN_GAIN: 0.62,
     sirenNodes: null, sirenTimer: null, vibrateTimer: null,
     log,
@@ -64,7 +66,8 @@ function uruchom({ ios, tryb, bezSyreny = false }) {
           type: '', frequency: { setValueAtTime: brak, exponentialRampToValueAtTime: brak },
           connect: brak, start: brak, stop: brak }),
         createGain: () => ({ connect: brak, gain: { value: 0, setValueAtTime: brak,
-          exponentialRampToValueAtTime: brak, cancelScheduledValues: brak } }),
+          exponentialRampToValueAtTime: (v) => { if (v > 0.001) log.push('szczyt:' + v.toFixed(4)); },
+          cancelScheduledValues: brak } }),
         createBiquadFilter: () => ({ type: '', frequency: { value: 0 }, connect: brak }),
       };
     },
@@ -73,10 +76,13 @@ function uruchom({ ios, tryb, bezSyreny = false }) {
     scheduleSirenSweeps: (_o, od, cykli) => od + cykli * 4,
     BG: () => ({ dzwiekAlarmu: () => {} }),
   });
+  const klucz = /^const SYRENA_POZIOM_KLUCZ = .*$/m.exec(APP);
+  assert.ok(klucz, 'nie znalazłem SYRENA_POZIOM_KLUCZ w app.js');
   vm.runInContext(
-    `${funkcja('airRaidSiren')}\n${funkcja('stopSiren')}`,
+    [klucz[0], funkcja('poziomSyreny'), funkcja('wzmocnienieSyreny'),
+     funkcja('airRaidSiren'), funkcja('stopSiren')].join('\n'),
     ctxKontekst);
-  vm.runInContext(`airRaidSiren(${tryb === 'ciagly'})`, ctxKontekst);
+  vm.runInContext(`airRaidSiren(${tryb === 'ciagly'}, ${mimoCiszy})`, ctxKontekst);
   return { log, stan: () => ctxKontekst.sirenNodes };
 }
 
@@ -91,6 +97,16 @@ test('Android: syrena nadal syntezowana w stronie', () => {
   const { log } = uruchom({ ios: false, tryb: 'ciagly' });
   assert.ok(log.includes('oscylator'), 'na Androidzie syrena zostaje w Web Audio');
   assert.ok(log.includes('interval'), 'i dokłada kolejne cykle');
+});
+
+/* 1.8.19: suwak „Głośność syreny Strażnika” ścisza syrenę strony tak samo jak natywną
+   (wzmocnienie = kwadrat poziomu). Przycisk „Test: syrena” gra przy 0 % pełną głośnością,
+   żeby dało się sprawdzić dźwięk mimo wyciszenia. */
+test('Android: głośność syreny w stronie idzie za suwakiem', () => {
+  const szczyt = (o) => uruchom({ ios: false, tryb: 'ciagly', ...o }).log.find((w) => w.startsWith('szczyt:'));
+  assert.equal(szczyt({}), 'szczyt:0.6200', 'bez ustawienia = 100 %');
+  assert.equal(szczyt({ poziom: 50 }), 'szczyt:0.1550', '50 % = ćwierć mocy (0,62 × 0,25)');
+  assert.equal(szczyt({ poziom: 0, mimoCiszy: true }), 'szczyt:0.6200', 'test przy 0 % gra pełną głośnością');
 });
 
 test('wibracja zostaje na obu platformach', () => {
