@@ -190,6 +190,57 @@ if node and len(fun) == 2:
     d = json.loads(r.stdout or "{}")
     ok(d.get("k") == [0, 25, 25, 50, 50, 75, 75, 100, 100], f"app.js: progi kanałów jak w Javie {d.get('k')}")
     ok(d.get("w") == [1, 0.5625, 0.25, 0.0625, 0], f"app.js: wzmocnienie jak w Javie {d.get('w')}")
+# 07.12.2026 (emulator): przewijanie ustawień palcem, który zaczął na suwaku, przestawiało
+# głośność (83%, przy lewej krawędzi byłoby 0% = syrena wyciszona). Odtwarzamy gesty
+# na prawdziwym kodzie obsługi suwaka z app.js i patrzymy, co trafia do warstwy natywnej.
+m_gest = re.search(r"const gestSyreny = .*?\n  refreshNativeSound\(\);\n\}\);", app, re.S)
+ok(m_gest is not None, "app.js: obsługa gestów suwaka syreny")
+if node and m_gest:
+    js = r"""
+const L = {}, el = { value: "83", dataset: { zapisane: "83" },
+  addEventListener: (t, f) => { (L[t] = L[t] || []).push(f); } };
+const document = { getElementById: (id) => id === "set-siren-level" ? el : null };
+const zapisy = [];
+const BG = () => ({ setSirenLevel: async ({ level }) => { zapisy.push(level); return { sirenLevel: level }; } });
+const UI = { t: (a) => a }, toast = () => {}, alert = () => {}, refreshNativeSound = () => {};
+const pokazPoziomSyreny = () => {}, SYRENA_POZIOM_KLUCZ = "k", localStorage = { setItem() {} };
+""" + m_gest.group(0) + r"""
+const ev = (t, o = {}) => Promise.all((L[t] || []).map(f => f({ target: el, ...o })));
+const tik = () => new Promise(r => setTimeout(r, 5));
+(async () => {
+  const wynik = {};
+  // 1) pionowy ruch zaczęty na suwaku: przeglądarka ustawia wartość pod palcem
+  await ev("pointerdown", { clientX: 200, clientY: 400 }); el.value = "13"; await ev("input");
+  await ev("pointermove", { clientX: 205, clientY: 700 }); el.value = "9"; await ev("input");
+  await ev("pointerup"); await ev("change"); await tik();
+  wynik.pion = { value: el.value, zapisy: zapisy.slice() };
+  // 2) przewijanie strony przerywa gest (pointercancel); „change” może przyjść i po chwili
+  await ev("pointerdown", { clientX: 30, clientY: 400 }); el.value = "0"; await ev("input");
+  await ev("pointercancel"); await tik(); await ev("change");
+  wynik.anulowany = { value: el.value, zapisy: zapisy.slice() };
+  // 3) czytnik ekranu PO przerwanym geście (bez zdarzeń wskaźnika) — zapis, flaga nie zostaje
+  el.value = "60"; await ev("input"); await ev("change");
+  // 4) poziome przeciągnięcie — zapis
+  await ev("pointerdown", { clientX: 800, clientY: 400 }); el.value = "27";
+  await ev("pointermove", { clientX: 330, clientY: 410 }); await ev("input");
+  await ev("pointerup"); await ev("change"); await tik();
+  // 5) klawiatura — zapis
+  el.value = "40"; await ev("input"); await ev("change");
+  wynik.zapisy = zapisy;
+  console.log(JSON.stringify(wynik));
+})();
+"""
+    r = subprocess.run([node, "-e", js], capture_output=True, text=True, encoding="utf-8")
+    d = json.loads(r.stdout or "{}")
+    ok(d.get("pion") == {"value": "83", "zapisy": []},
+       f"pionowy gest od suwaka nie zmienia głośności {d.get('pion')} {r.stderr[:200]}")
+    ok(d.get("anulowany") == {"value": "83", "zapisy": []},
+       f"gest przerwany przewijaniem nie zmienia głośności {d.get('anulowany')}")
+    ok(d.get("zapisy") == [60, 27, 40],
+       f"czytnik ekranu po przerwanym geście, przeciągnięcie i klawiatura zapisują {d.get('zapisy')}")
+css = (ROOT / "frontend/style.css").read_text(encoding="utf-8")
+ok(re.search(r'#siren-level input\[type="range"\] \{[^}]*touch-action: pan-y', css) is not None,
+   "suwak przepuszcza pionowe przewijanie (touch-action: pan-y)")
 ok(re.search(r'if \(t === "syrena" && poziomSyreny\(\) === 0\) return "wibracja";', app) is not None,
    "app.js: suwak na 0 % = jak „tylko wibracja” (lustro redModeNow)")
 html = (ROOT / "frontend/index.html").read_text(encoding="utf-8")

@@ -8732,6 +8732,7 @@ function renderPoziomSyreny(s) {
   if (typeof s?.sirenLevel !== "number") { box.hidden = true; return; }
   box.hidden = false;
   try { localStorage.setItem(SYRENA_POZIOM_KLUCZ, String(s.sirenLevel)); } catch {}
+  r.dataset.zapisane = String(s.sirenLevel);
   if (document.activeElement !== r) r.value = String(s.sirenLevel);
   pokazPoziomSyreny(parseInt(r.value, 10));
   // Przy „wibracja” i „zwykłe” syreny nie ma — suwak nieczynny, wybór zostaje.
@@ -8747,15 +8748,45 @@ function pokazPoziomSyreny(p) {
     ? UI.t("0% — bez syreny", "0% — no siren", "0% — без сирени")
     : (k === p ? `${p}%` : UI.t(`${p}% (baner: ${k}%)`, `${p}% (banner: ${k}%)`, `${p}% (банер: ${k}%)`));
 }
+/* Przewijanie ustawień palcem, który zaczął na suwaku, przestawiało głośność
+   (emulator 07.12.2026: pionowy ruch od suwaka dał 83%, przy lewej krawędzi
+   byłoby 0% = syrena wyciszona). Gest głównie pionowy albo przerwany przez
+   przewijanie strony przywraca wartość sprzed dotknięcia i nic nie zapisuje.
+   Klawiatura i czytnik ekranu nie dają zdarzeń wskaźnika — zapis jak dotąd. */
+const gestSyreny = { x: 0, y: 0, przed: null, pion: false };
+function cofnijGestSyreny(r) {
+  gestSyreny.pion = true;
+  if (gestSyreny.przed != null) { r.value = gestSyreny.przed; pokazPoziomSyreny(parseInt(r.value, 10)); }
+}
+document.getElementById("set-siren-level")?.addEventListener("pointerdown", (e) => {
+  Object.assign(gestSyreny, { x: e.clientX, y: e.clientY, przed: e.target.dataset.zapisane ?? e.target.value, pion: false });
+});
+document.getElementById("set-siren-level")?.addEventListener("pointermove", (e) => {
+  if (gestSyreny.przed == null || gestSyreny.pion) return;
+  const dx = Math.abs(e.clientX - gestSyreny.x), dy = Math.abs(e.clientY - gestSyreny.y);
+  if (dy > 10 && dy > dx) cofnijGestSyreny(e.target);
+});
+// Koniec gestu: stan zerujemy dopiero po „change” z tego samego dotknięcia (setTimeout 0),
+// żeby flaga nie została na później — czytnik ekranu nie daje zdarzeń wskaźnika.
+function koniecGestuSyreny(e) {
+  if (gestSyreny.pion) cofnijGestSyreny(e.target);
+  setTimeout(() => { gestSyreny.pion = false; gestSyreny.przed = null; }, 0);
+}
+document.getElementById("set-siren-level")?.addEventListener("pointercancel", (e) => { cofnijGestSyreny(e.target); koniecGestuSyreny(e); });
+document.getElementById("set-siren-level")?.addEventListener("pointerup", koniecGestuSyreny);
 document.getElementById("set-siren-level")?.addEventListener("input", (e) => {
+  if (gestSyreny.pion) { cofnijGestSyreny(e.target); return; }
   pokazPoziomSyreny(parseInt(e.target.value, 10));
 });
 document.getElementById("set-siren-level")?.addEventListener("change", async (e) => {
+  if (gestSyreny.pion) { cofnijGestSyreny(e.target); return; }
+  if (e.target.value === e.target.dataset.zapisane) return;  // np. „change” po cofniętym geście
   const plugin = BG(); if (!plugin?.setSirenLevel) return;
   const p = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
   try {
     const r = await plugin.setSirenLevel({ level: p });
     if (!r || r.sirenLevel !== p) throw new Error("brak potwierdzenia");
+    e.target.dataset.zapisane = String(p);
     try { localStorage.setItem(SYRENA_POZIOM_KLUCZ, String(p)); } catch {}
     toast(p === 0
       ? UI.t("🔕 Syrena wyciszona — czerwony alarm przyjdzie z pełnym ekranem i wibracją.", "🔕 Siren muted — a red alert will come with the full screen and vibration.", "🔕 Сирену вимкнено — червона тривога прийде з повним екраном і вібрацією.")
