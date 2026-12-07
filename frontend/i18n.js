@@ -900,8 +900,8 @@
     "Android sound settings": "Налаштування звуку Android",
     "▶ Test: red native (in 5 s)": "▶ Тест: червона системна (через 5 с)",
     "▶ Test: yellow native (in 5 s)": "▶ Тест: жовта системна (через 5 с)",
-    "The test uses the real notification path: lock the screen within 5 seconds to check the alert above the lock screen. Silence it with the button on the alert screen or “Wycisz alarm” in the notification. Real alerts arrive in Polish, whatever the app language.":
-      "Тест іде справжнім шляхом сповіщення: заблокуйте екран протягом 5 секунд, щоб побачити тривогу над блокуванням. Вимкніть її кнопкою на екрані тривоги або «Wycisz alarm» у сповіщенні. Справжні тривоги приходять польською, незалежно від мови застосунку.",
+    "The test uses the real notification path: lock the screen within 5 seconds to check the alert above the lock screen. Silence it with the button on the alert screen or “Silence alert” in the notification. From 1.8.19 the alert text comes in the app language; the reasons (signal titles) stay in Polish.":
+      "Тест іде справжнім шляхом сповіщення: заблокуйте екран протягом 5 секунд, щоб побачити тривогу над блокуванням. Вимкніть її кнопкою на екрані тривоги або «Вимкнути тривогу» у сповіщенні. Від 1.8.19 текст тривоги приходить мовою застосунку; причини (назви сигналів) залишаються польською.",
     "Interface language": "Мова інтерфейсу",
     "Map: object tracks": "Мапа: шляхи об’єктів", "Object tracks": "Шляхи об’єктів",
     "Drones and missiles (NEPTUN)": "Дрони й ракети (NEPTUN)",
@@ -1284,7 +1284,7 @@
     set("#btn-sound-settings", "Android sound settings");
     set("#btn-native-test", "▶ Test: red native (in 5 s)");
     set("#btn-native-test-yellow", "▶ Test: yellow native (in 5 s)");
-    set("#ns-test-note", "The test uses the real notification path: lock the screen within 5 seconds to check the alert above the lock screen. Silence it with the button on the alert screen or “Wycisz alarm” in the notification. Real alerts arrive in Polish, whatever the app language.");
+    set("#ns-test-note", "The test uses the real notification path: lock the screen within 5 seconds to check the alert above the lock screen. Silence it with the button on the alert screen or “Silence alert” in the notification. From 1.8.19 the alert text comes in the app language; the reasons (signal titles) stay in Polish.");
     trailSection(true);
     set("#places-dialog h2", "My places");
     const placesClose=document.getElementById("places-close"); if(placesClose)placesClose.setAttribute("aria-label","Close");
