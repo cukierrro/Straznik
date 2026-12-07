@@ -134,44 +134,46 @@ release 1.8.01 and is fixed in 1.8.02; finding it on screen is why these frames 
 from the release build.
 
 The GROTA captures `g13-mapa-filtry*`, `g29-zasady-dane*` and `g31-zmiana-wykazu*` (Polish,
-`-en`, `-uk`) were retaken on 30 November 2026 between 18:22 and 18:28 Europe/Warsaw, after the
-PSP register of 30 November came in (89,157 points, up from 88,913). All nine frames come from
-one debug build of branch `grota-wykaz-3011` (`app-github-debug.apk`, sha256 7b1c50e4447e…),
-carrying the module 6fc7012813 and the register of 30 November, on a Pixel 7 emulator with
+`-en`, `-uk`) were retaken on 7 December 2026 between 20:20 and 20:27 Europe/Warsaw, after the
+PSP register of 7 December came in (89,179 points, up from 89,157). All nine frames come from
+one debug build of branch `grota-wykaz-0712` (`app-github-debug.apk`, sha256 93625d0fcdde…),
+carrying the module cc65ba85fb and the register of 7 December, on a Pixel 7 emulator with
 Android 14 at `wm size 1080x2340`, then downscaled to 720 x 1560 JPEG. Nothing in them is
 retouched. The counters in `g13-*` are the ones the pack really holds and were cross-checked
-against the pack before the capture: 19,515 / 7,781 / 61,861 by access and 87,055 / 897 / 1,205
+against the pack before the capture: 19,470 / 7,842 / 61,867 by access and 87,087 / 897 / 1,195
 by location certainty, with 276 / 184 / 137 for the three building types the frame reaches.
-The emulator's own clock reads 5:22-5:28 in these frames; it is wrong and was left alone, as
-setting it would have been a change to what the screen shows.
+The status bar reads 8:20-8:27 because the emulator shows a 12-hour clock; that is the same
+time as the file stamps.
 
-The frames of 23 November were replaced rather than kept beside these: the figures and the date
+The frames of 30 November were replaced rather than kept beside these: the figures and the date
 they show are no longer the ones in the app.
 
-This series could not run on the emulator the earlier ones used. That one now carries the
-signed 1.8.16 build another session installed on 29 November, and a debug build cannot be put
-over a signed one; nothing there was uninstalled and no data of its was touched. A second
-emulator with Android 16 was tried and dropped: its status bar is drawn differently, so its
-frames would not have sat beside the rest of the guide. The series therefore ran on a Pixel 7
-emulator created for it, with the same Android 14, the same 1080x2340 and the same display
-cutout, which gives the same status bar height (`innerHeight` 817) as the earlier frames. Its
-first start was walked through: the notification request was declined, so the permission stays
-denied, no alarms were enabled, and location was never granted — the position on the map comes
-from the saved place, not from the device.
+This series could not run on the emulator the one of 30 November used either. That emulator,
+created for these captures, now carries a signed 1.8.18 that another session installed on
+5 December, and a debug build cannot be put over a signed one; nothing there was uninstalled
+and no data of its was touched. An emulator with Android 16 remains unusable for this guide:
+its status bar is drawn differently, so its frames would not sit beside the rest. The series
+therefore ran on a further Pixel 7 emulator created for it, with the same Android 14, the same
+1080x2340 and the same display cutout, which gives the same status bar height (`innerHeight`
+817) as the earlier frames. Its first start was walked through: the system notification
+permission was left denied and fixed before the first launch, so no system dialog appeared;
+the app's own request for push alarms was closed with "Nie teraz"; no alarms were enabled; and
+location was never granted — the position on the map comes from the saved place, not from the
+device.
 
 The views were driven through DevTools (element clicks and an exact `scrollTop`) rather than
-by `adb shell input tap`, as in the series of 23 November. Before every capture
+by `adb shell input tap`, as in the two preceding series. Before every capture
 `document.activeElement.blur()` was called, so no button carries a focus ring that a finger
-would not have left. The Polish `g13` was taken twice again: the first frame caught the map
-before the point layer had drawn and showed the base map alone, with the counters already
-correct, so the wait before that capture was lengthened for the whole series.
+would not have left. One frame was taken twice again, this time the Ukrainian `g13`: the first
+attempt caught the map before the point layer had drawn and showed the base map alone, with the
+counters already correct, so that capture was repeated after a longer wait.
 
 What is written below about `g31-zmiana-wykazu*` holds for this series too: the same place
 "Dom" with the same shelter `OZO-77191AD48DDA` and the same recorded register date 2026-10-26
 was written into the app's storage, and the warning the app then computed names the register
-of 30 November. The register of 30 November did not touch that point, so the card says what it
+of 7 December. The register of 7 December did not touch that point, so the card says what it
 said a week ago apart from the register date. Its map shows the whole-country view rather than
-the close-up of the earlier series, because no position was set before the capture; the alt
+the close-up of the older series, because no position was set before the capture; the alt
 text describes the card, which is what the screen is there to show.
 
 Two things about this series differ from the one of 26 October and are worth stating.
