@@ -101,11 +101,14 @@ echo =========== 3/7  Kopiowanie frontendu do www + cap sync ===========
 rem 31.10.2026 (1.8.04): WSZYSTKIE skrypty strony, nie lista z nazwami. Lista gubila pliki -
 rem voiv-outline.js nie byl tu wpisany, a CSP przenosi skrypty z index.html do osobnych plikow
 rem (klasy.js, silnik.js, start.js, instrukcja.js) - brak silnik.js = ekran "za stary silnik".
-copy /y "%REPO%\frontend\*.js"      "%APP%\www"            >nul
-copy /y "%REPO%\frontend\index.html" "%APP%\www\index.html" >nul
-copy /y "%REPO%\frontend\style.css"  "%APP%\www\style.css"  >nul
-copy /y "%REPO%\frontend\manifest.json" "%APP%\www\manifest.json" >nul
-xcopy /e /y /q "%REPO%\frontend\assets" "%APP%\www\assets\" >nul
+rem 07.12.2026 (1.8.19): kopiowanie przez scripts\przygotuj_www_android.ps1 - lustro frontend/
+rem plus GROTA i SPRAWDZENIE wyniku. Dawne copy pomijalo push-teksty.json (szablony alarmu
+rem w jezyku telefonu) - alarm natywny wracalby po cichu do polskiego.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO%\scripts\przygotuj_www_android.ps1" > "%OUT%\3_www.txt" 2>&1
+if errorlevel 1 (
+  echo   BLAD przygotowania www - patrz test-out\3_www.txt
+  goto :koniec
+)
 pushd "%APP%"
 call npx cap sync android > "%OUT%\3_capsync.txt" 2>&1
 set SYNCERR=%errorlevel%

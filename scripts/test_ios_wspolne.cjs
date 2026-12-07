@@ -126,7 +126,13 @@ sprawdz(/direct_boot_ok=True/.test(R('backend/app/notify.py')),
 // tego, o co tu chodzi — że blok apns idzie przez _apns_safe, a nie wprost.
 sprawdz(/apns=_apns_safe\(topic, data(, critical)?\)/.test(R('backend/app/notify.py')),
   'blok apns dołączony do wiadomości FCM przez osłonę, która nie zabierze alarmu Androidowi');
-sprawdz(R('1_buduj_i_testuj.bat').includes('copy /y "%REPO%\\frontend\\*.js"'),
+// Od 1.8.19 build woła scripts/przygotuj_www_android.ps1 (lustro CAŁEGO frontend/ + GROTA
+// + sprawdzenie wyniku) — liczy się skutek: wszystkie skrypty strony trafiają do APK.
+const bat = R('1_buduj_i_testuj.bat');
+const ps1 = R('scripts/przygotuj_www_android.ps1');
+sprawdz(bat.includes('copy /y "%REPO%\\frontend\\*.js"')
+  || (bat.includes('scripts\\przygotuj_www_android.ps1')
+      && /robocopy \(Join-Path \$repo "frontend"\) \$www \/MIR/.test(ps1)),
   'build APK kopiuje wszystkie skrypty strony, w tym kontur Polski');
 
 console.log();
