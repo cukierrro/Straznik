@@ -36,4 +36,57 @@ final class GlosnoscAlarmu {
     static boolean przywrocic(int zapisana, int ustawionaPrzezNas, int obecna) {
         return zapisana != BRAK && ustawionaPrzezNas != BRAK && obecna == ustawionaPrzezNas;
     }
+
+    // ── Głośność syreny Strażnika (1.8.19, prośba usera po opinii z 20.11.2026) ──────
+    // Android ma jeden suwak „Alarmy” wspólny dla budzika i Strażnika. Aplikacja może
+    // grać CICHEJ niż ten suwak, nie ruszając go — i to robi suwak 0–100 w ustawieniach.
+    // Pełny ekran (AlarmActivity) gra własnym odtwarzaczem, więc dostaje dokładną
+    // wartość; baner przy telefonie w użyciu gra system z kanału, a kanał ma stały plik
+    // dźwięku — stąd cztery kanały z syreną 100 / 75 / 50 / 25 % i zaokrąglenie.
+
+    /** Poziomy kanałów z gotową, przyciszoną syreną (pliki res/raw/syrena_75/50/25 — nazwy na końcu alfabetu, patrz keep.xml). */
+    static final int[] POZIOMY_KANALU = {100, 75, 50, 25};
+
+    static int przytnij(int poziom) {
+        return Math.max(0, Math.min(100, poziom));
+    }
+
+    /**
+     * Poziom kanału dla wybranej głośności: 0 = bez syreny, inaczej NAJBLIŻSZY NIŻSZY
+     * z czterech — baner nie gra głośniej, niż ustawiono (prośba usera 07.12.2026;
+     * wcześniej 90 % dawało pełną syrenę). Wyjątek: 1–24 % → 25 %, bo cichszego pliku
+     * nie ma, a cisza przy wybranym poziomie > 0 byłaby gorsza niż lekko głośniej.
+     */
+    static int poziomKanalu(int poziom) {
+        int p = przytnij(poziom);
+        if (p == 0) return 0;
+        if (p >= 100) return 100;
+        if (p >= 75) return 75;
+        if (p >= 50) return 50;
+        return 25;
+    }
+
+    /**
+     * Wzmocnienie odtwarzacza dla poziomu 0–100. Kwadrat, nie liniowo: słuch odbiera
+     * głośność logarytmicznie, więc „50” brzmi jak połowa (−12 dB), a nie prawie pełna.
+     * Te same wartości mają przyciszone pliki syreny (scripts/build_syrena_poziomy.py).
+     */
+    static float wzmocnienie(int poziom) {
+        float x = przytnij(poziom) / 100f;
+        return x * x;
+    }
+
+    /**
+     * Docelowa głośność „Alarmy” przy czerwonym alarmie (od 1.8.19). Systemowego suwaka,
+     * którego używa też budzik, nie ruszamy — poza dwoma przypadkami:
+     *  - opcja „zawsze pełna głośność” (świadomy wybór użytkownika) → maksimum;
+     *  - suwak na zerze → syrena byłaby niesłyszalna, więc na czas alarmu ok. 25 %.
+     * Do 1.8.18 alarm podnosił suwak co najmniej do połowy przy każdym czerwonym.
+     * Po wyciszeniu wraca poprzednia głośność (zapisac / przywrocic wyżej).
+     */
+    static int docelowaGlosnosc(int obecna, int max, boolean pelna) {
+        if (pelna) return max;
+        if (obecna <= 0) return Math.max(1, (max + 3) / 4);
+        return obecna;
+    }
 }

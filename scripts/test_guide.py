@@ -34,8 +34,12 @@ OTHER_IMAGES = {"mikrus-logo.svg": (86, 14)}
 # 1.8.18: attr PL/EN/UK (okienko „Źródła mapy” z PERUN-em) zastąpione kadrami z docs/screens/1818 —
 #         bez zmiany liczby; pliki 1795 zostają w repo. Emulator do zrzutów (Pixel_7_zrzuty) ma
 #         ekran 1080×2340, nie 2400 — rozmiar jest tu wpisany jawnie dla każdego takiego kadru.
+# 1.8.19: sekcja „Dźwięk i godziny ciszy” z suwakiem „Głośność syreny Strażnika” — set-dzwiek
+#         i set-dzwiek2 PL/EN/UK zastąpione kadrami z docs/screens/1819 (podpisany APK 1.8.19,
+#         Pixel_7, 1080×2400), +3: set-dzwiek3 (godziny ciszy zjechały niżej pod suwak);
+#         pliki 1795 zostają w repo
 SIZE = {f"screens/1818/attr-{lang}.jpg": (1080, 2340) for lang in ("pl", "en", "uk")}
-EXPECTED_SHOTS = 109
+EXPECTED_SHOTS = 112
 
 
 class Page(HTMLParser):

@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
-import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
@@ -343,13 +342,16 @@ public class AlarmActivity extends Activity {
             player.setDataSource(this, uri);
             player.setLooping(true);   // gra bez przerwy, aż użytkownik potwierdzi
             player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);   // także po zgaszeniu ekranu
+            // „Głośność syreny Strażnika” (1.8.19): dokładnie według suwaka 0–100, ciszej
+            // niż „Alarmy”, bez ruszania tego suwaka — jest wspólny z budzikiem.
+            float g = GlosnoscAlarmu.wzmocnienie(Alarms.sirenLevel(this));
+            player.setVolume(g, g);
             player.prepare();
             player.start();
-            // alarm musi być słyszalny nawet przy wyciszonym telefonie
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am != null && am.getStreamVolume(AudioManager.STREAM_ALARM) == 0)
-                am.setStreamVolume(AudioManager.STREAM_ALARM,
-                    am.getStreamMaxVolume(AudioManager.STREAM_ALARM) / 2, 0);
+            // alarm musi być słyszalny nawet przy wyciszonym telefonie: przy „Alarmy” na
+            // zerze podnosimy je na czas alarmu, z zapamiętaniem poprzedniej głośności
+            // (do 1.8.18 ten fragment ustawiał połowę bez zapisu — budzik zostawał głośniej)
+            Alarms.raiseAlarmVolume(this);
         } catch (Exception e) {
             if (player != null) { try { player.release(); } catch (Exception ignored) {} }
             player = null;

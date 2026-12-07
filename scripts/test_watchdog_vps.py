@@ -17,7 +17,26 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 SKRYPT = Path(__file__).resolve().parent / "watchdog_vps.sh"
-SH = shutil.which("sh") or shutil.which("bash")
+def powloka():
+    """sh do uruchomienia nadzorcy. Na VPS /bin/sh. Na Windows z PowerShella `sh` bywa
+    poza PATH, a `bash` to C:\\Windows\\System32\\bash.exe — launcher WSL, który bez
+    dystrybucji (07.12.2026 po odinstalowaniu Ubuntu) pada i dawał 4 fałszywe błędy.
+    Dlatego: sh z PATH, potem sh z instalacji Gita, a launcher WSL pomijamy.
+    Z Gita bierzemy usr\\bin\\sh.exe: bin\\sh.exe to nakładka, która wstawia /usr/bin
+    na początek PATH, więc prawdziwe `date` przykrywało atrapę."""
+    kandydaci = [shutil.which("sh")]
+    git = shutil.which("git")
+    if git:
+        g = Path(git).resolve().parents[1]          # …\Git\cmd\git.exe -> …\Git
+        kandydaci += [g / "usr" / "bin" / "sh.exe", g / "bin" / "sh.exe"]
+    kandydaci.append(shutil.which("bash"))
+    for k in kandydaci:
+        if k and Path(k).is_file() and "system32" not in str(k).lower():
+            return str(k)
+    return None
+
+
+SH = powloka()
 bledy = []
 
 
@@ -49,7 +68,10 @@ for nazwa, tresc in ATRAPY.items():
 
 
 def przebieg(teraz, start, curl_ok):
-    env = dict(os.environ, PATH=f"{BIN}{os.pathsep}{os.environ.get('PATH', '')}",
+    # atrapy pierwsze, za nimi narzędzia obok powłoki (rm, cat — z PowerShella
+    # katalogu Git\usr\bin nie ma w PATH), potem reszta
+    sciezka = os.pathsep.join([str(BIN), str(Path(SH).parent), os.environ.get("PATH", "")])
+    env = dict(os.environ, PATH=sciezka,
                WD_NOW=str(teraz), WD_START=str(start), WD_CURL="0" if curl_ok else "7",
                WD_LOG=str(LOG), STRAZNIK_WATCHDOG_DIR=str(STAN))
     r = subprocess.run([SH, str(SKRYPT)], env=env, capture_output=True, text=True, timeout=60)

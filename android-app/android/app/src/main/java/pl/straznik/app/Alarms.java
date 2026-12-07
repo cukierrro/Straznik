@@ -54,6 +54,12 @@ class Alarms {
     // krótki dźwięk i wibracja „A”, bez pełnego ekranu, syreny i obejścia trybu
     // Nie przeszkadzać — pośrednio między syreną a wyłączeniem alarmów w ogóle.
     static final String CH_HIGH_NORMAL = "straznik-high-zwykly-v1";
+    // Ta sama syrena ciszej (1.8.19, „Głośność syreny Strażnika”): baner przy telefonie
+    // w użyciu gra system z kanału, a dźwięku kanału nie da się przyciszyć osobno —
+    // tylko wybrać kanał z innym plikiem. Suwak „Alarmy” (wspólny z budzikiem) zostaje.
+    static final String CH_HIGH_75 = "straznik-high-75-v1";
+    static final String CH_HIGH_50 = "straznik-high-50-v1";
+    static final String CH_HIGH_25 = "straznik-high-25-v1";
     // bez dźwięku: alarm potwierdzony, wiadomość opóźniona, powtórzenie
     static final String CH_QUIET = "straznik-quiet-v1";
     // stare kanały do sprzątnięcia: dawne wersje z systemowymi dźwiękami oraz
@@ -110,6 +116,8 @@ class Alarms {
      *  KEY_RED_SILENT, który zostaje odczytywany jako „wibracja” dla starszych zapisów. */
     static final String KEY_RED_MODE = "czerwony_tryb";
     static final String RED_SIREN = "syrena", RED_VIBRATION = "wibracja", RED_NORMAL = "zwykle";
+    /** Głośność syreny Strażnika 0–100 (1.8.19), względem suwaka „Alarmy”; domyślnie 100. */
+    static final String KEY_SIREN_LEVEL = "syrena_poziom";
     // Godziny ciszy (prośba czytelnika 13.10.2026: „w dzień chcę słyszeć, w nocy w domu
     // wystarczy wibracja”). Minuty od północy; od == do znaczy „nigdy”.
     static final String KEY_QUIET_ON = "cisza_wlaczona", KEY_QUIET_FROM = "cisza_od",
@@ -265,6 +273,24 @@ class Alarms {
         high.setSound(soundUri(ctx, R.raw.alarm_syrena), alarmAttrs);
         utworz(nm, high, "straznik-high-v3");
 
+        // Ta sama syrena ciszej (1.8.19) — kanał wybiera highChannel() według suwaka
+        // „Głośność syreny Strażnika”. Reszta jak w kanale głównym: wibracja „A”,
+        // obejście Nie przeszkadzać, pełny ekran.
+        String[][] ciszej = {
+            {CH_HIGH_75, "75"}, {CH_HIGH_50, "50"}, {CH_HIGH_25, "25"}};
+        int[] pliki = {R.raw.syrena_75, R.raw.syrena_50, R.raw.syrena_25};
+        for (int i = 0; i < ciszej.length; i++) {
+            NotificationChannel c = new NotificationChannel(ciszej[i][0],
+                "Wysoki priorytet (czerwony) — syrena " + ciszej[i][1] + "%",
+                NotificationManager.IMPORTANCE_HIGH);
+            c.setDescription("Alarm z przyciszoną syreną — według suwaka „Głośność syreny” w Strażniku");
+            c.enableVibration(true);
+            c.setVibrationPattern(WZOR_A);
+            c.setBypassDnd(true);
+            c.setSound(soundUri(ctx, pliki[i]), alarmAttrs);
+            nm.createNotificationChannel(c);
+        }
+
         // Ten sam czerwony, tylko bez syreny. Wibracja, ważność i obejście trybu
         // Nie przeszkadzać zostają bez zmian — chodzi o zdjęcie dźwięku, nie o
         // obniżenie alarmu do zwykłego powiadomienia.
@@ -395,6 +421,11 @@ class Alarms {
         return prefs(ctx).getBoolean(KEY_FORCE_VOLUME, false);
     }
 
+    /** Głośność syreny Strażnika 0–100 (1.8.19); brak zapisu = 100, jak do tej pory. */
+    static int sirenLevel(Context ctx) {
+        return GlosnoscAlarmu.przytnij(prefs(ctx).getInt(KEY_SIREN_LEVEL, 100));
+    }
+
     /** Wybrana głośność żółtego; nieznana wartość znaczy „normal”. */
     static String yellowLevel(Context ctx) {
         String v = prefs(ctx).getString(KEY_YELLOW_LEVEL, "normal");
@@ -450,6 +481,8 @@ class Alarms {
      *  wybrane na stałe zostają — cisza nigdy nie robi alarmu GŁOŚNIEJSZYM. */
     static String redModeNow(Context ctx) {
         String m = redMode(ctx);
+        // Suwak syreny na 0 % (1.8.19): syrena milknie, reszta alarmu zostaje — jak „wibracja”.
+        if (RED_SIREN.equals(m) && sirenLevel(ctx) == 0) return RED_VIBRATION;
         if (RED_SIREN.equals(m) && quietNow(ctx) && RED_VIBRATION.equals(quietRed(ctx))) return RED_VIBRATION;
         return m;
     }
@@ -499,7 +532,14 @@ class Alarms {
         switch (redModeNow(ctx)) {
             case RED_VIBRATION: return CH_HIGH_SILENT;
             case RED_NORMAL:    return CH_HIGH_NORMAL;
-            default:            return CH_HIGH;
+            default:
+                // syrena: kanał z plikiem najbliższym suwakowi „Głośność syreny”
+                switch (GlosnoscAlarmu.poziomKanalu(sirenLevel(ctx))) {
+                    case 75: return CH_HIGH_75;
+                    case 50: return CH_HIGH_50;
+                    case 25: return CH_HIGH_25;
+                    default: return CH_HIGH;
+                }
         }
     }
 
@@ -512,10 +552,10 @@ class Alarms {
         }
     }
 
-    /** Docelowa głośność czerwonego: maksimum z opcją, inaczej co najmniej połowa. */
+    /** Docelowa głośność „Alarmy” przy czerwonym: patrz GlosnoscAlarmu.docelowaGlosnosc
+     *  (od 1.8.19 bez podnoszenia do połowy — suwak jest wspólny z budzikiem). */
     static int targetAlarmVolume(int cur, int max, boolean forceMax) {
-        if (forceMax) return max;
-        return Math.max(cur, (max + 1) / 2);
+        return GlosnoscAlarmu.docelowaGlosnosc(cur, max, forceMax);
     }
 
     static void raiseAlarmVolume(Context ctx) {

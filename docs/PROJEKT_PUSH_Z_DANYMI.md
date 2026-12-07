@@ -203,3 +203,13 @@ Wszystkie cztery przyjęte 06.12.2026 (punkt 4 zaostrzony — niżej).
   nagłówek, reszta w języku aplikacji, alarm się pokazał. Prawdziwego pushu przez
   FCM na temat `test_*` nie wysyłano — to zostaje do sprawdzenia przed wydaniem
   razem z wdrożeniem serwera.
+- Pełny zestaw testów po commicie 76e73f3: 206/206 z kodem 0 (`scripts/test_*.cjs`,
+  `scripts/test_*.py`). Cztery zastałe dosłowne porównania uodpornione, bez usuwania
+  asercji (`test_fcm_priorytet`, `test_ponowienie`, `test_schron_w_alarmach`,
+  `test_tematy_fcm`), klucz `app.js?v=1.8.18c`. Testy z `firebase-admin`
+  (`test_fcm_apns`, `test_push_tresc` z blokiem iOS, `test_powiaty`) zielone lokalnie
+  w osobnym venv z `backend/requirements.txt` + `tzdata`; na VPS do powtórzenia przed
+  wdrożeniem (kopia w /tmp).
+- iOS: sesja iOS zrobiła swoją część na gałęzi próbnej `ios-1.8.19-sprawdzenie`
+  (8141d4d, CI zielone, 114 złożeń zgodnych z wzorcami); oparta na fb51594 — przy
+  przełożeniu na front 1.8.19 kopia szablonów NSE do odświeżenia (doszła sekcja `android`).

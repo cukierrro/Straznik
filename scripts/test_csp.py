@@ -182,7 +182,13 @@ src = re.findall(r'<script src="([^"?]+)', html)
 brak = [s_ for s_ in src if not (ROOT / "frontend" / s_).is_file()]
 sprawdz(not brak, f"każdy <script src> z index.html istnieje we frontend/ (brak: {brak})")
 bat = (ROOT / "1_buduj_i_testuj.bat").read_text(encoding="utf-8")
-sprawdz('copy /y "%REPO%\\frontend\\*.js"' in bat, "budowanie APK kopiuje wszystkie frontend\\*.js")
+# Od 1.8.19 build woła scripts/przygotuj_www_android.ps1 — lustro CAŁEGO frontend/ (robocopy /MIR),
+# GROTA i sprawdzenie wyniku. Liczy się skutek: wszystkie frontend\*.js trafiają do APK.
+ps1 = (ROOT / "scripts" / "przygotuj_www_android.ps1").read_text(encoding="utf-8-sig")
+sprawdz('copy /y "%REPO%\\frontend\\*.js"' in bat
+        or ("scripts\\przygotuj_www_android.ps1" in bat
+            and re.search(r'robocopy \(Join-Path \$repo "frontend"\) \$www /MIR', ps1) is not None),
+        "budowanie APK kopiuje wszystkie frontend\\*.js")
 kolejnosc = [html.find(f'src="{n}') for n in ("klasy.js", "wariant.js", "silnik.js", "start.js")]
 sprawdz(all(i > 0 for i in kolejnosc) and kolejnosc == sorted(kolejnosc),
         "w <head> kolejno: klasy.js, wariant.js, silnik.js, start.js")

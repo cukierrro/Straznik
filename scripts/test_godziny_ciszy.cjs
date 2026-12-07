@@ -31,15 +31,19 @@ const kod = [
   wytnij('function wOknieCiszy('),
   wytnij('function godzinyCiszyTeraz('),
   wytnij('function czerwonyTrybTeraz()'),
+  // 1.8.19: suwak „Głośność syreny” na 0 % też daje samą wibrację (lustro redModeNow)
+  APP.match(/^const SYRENA_POZIOM_KLUCZ = .*$/m)[0],
+  wytnij('function poziomSyreny()'),
 ].join('\n');
 
-function swiat({ ustaw = null, tryb = 'syrena', ios = false, app = true, teraz = '23:30' } = {}) {
+function swiat({ ustaw = null, tryb = 'syrena', ios = false, app = true, teraz = '23:30', syrena = null } = {}) {
   const pamiec = new Map();
   if (ustaw) pamiec.set('straznik_godziny_ciszy', JSON.stringify(ustaw));
+  if (syrena != null) pamiec.set('straznik_syrena_poziom', String(syrena));
   const [h, m] = teraz.split(':').map(Number);
   class D extends Date { constructor(...a) { if (a.length) super(...a); else { super(2026, 9, 13, h, m); } } }
   const ctx = vm.createContext({
-    IS_APP: app, IS_IOS: ios, czerwonyTryb: () => tryb, JSON, Number, Date: D,
+    IS_APP: app, IS_IOS: ios, czerwonyTryb: () => tryb, JSON, Number, Math, parseInt, Date: D,
     localStorage: { getItem: (k) => pamiec.has(k) ? pamiec.get(k) : null },
   });
   vm.runInContext(kod + '\nthis.f = { czerwonyBezSyreny, ciszaUstawienia, wOknieCiszy, godzinyCiszyTeraz, czerwonyTrybTeraz };', ctx);
@@ -75,6 +79,14 @@ test('„syrena jak w dzień” zostawia syrenę; cisza nigdy nie robi alarmu g�
   assert.equal(swiat({ ustaw: NOC, tryb: 'zwykle', teraz: '04:00' }).czerwonyTrybTeraz(), 'zwykle');
   assert.equal(swiat({ ustaw: NOC, tryb: 'wibracja', teraz: '15:00' }).czerwonyTrybTeraz(), 'wibracja');
   assert.equal(swiat({ ustaw: { ...NOC, czerwony: 'syrena' }, tryb: 'wibracja', teraz: '04:00' }).czerwonyTrybTeraz(), 'wibracja');
+});
+
+test('suwak „Głośność syreny” (1.8.19): 0 % = sama wibracja, inne poziomy nie zmieniają trybu', () => {
+  assert.equal(swiat({ teraz: '15:00', syrena: 0 }).czerwonyTrybTeraz(), 'wibracja');
+  assert.equal(swiat({ teraz: '15:00', syrena: 0 }).czerwonyBezSyreny(), true);
+  assert.equal(swiat({ teraz: '15:00', syrena: 1 }).czerwonyTrybTeraz(), 'syrena');
+  assert.equal(swiat({ teraz: '15:00', syrena: 0, tryb: 'zwykle' }).czerwonyTrybTeraz(), 'zwykle', 'zero nie robi z „zwykłego” wibracji');
+  assert.equal(swiat({ teraz: '15:00', syrena: 0, ios: true }).czerwonyTrybTeraz(), 'syrena', 'iPhone nie ma suwaka');
 });
 
 test('iPhone i strona: bez zmian (dźwięk powiadomienia na iOS ustala serwer)', () => {

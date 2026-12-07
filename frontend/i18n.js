@@ -4,6 +4,9 @@
   "use strict";
 
   const JEZYKI = ["pl", "en", "uk"];
+  // Opis suwaka „Głośność syreny Strażnika” (1.8.19) — PL musi być znak w znak jak w index.html.
+  const SL_NOTE_PL = "Niezależnie od budzika: Strażnik nie przestawia już suwaka „Alarmy” w Androidzie, tylko gra ciszej względem niego. Na ekranie alarmu syrena gra dokładnie tyle, przy banerze (telefon w użyciu) — najbliższy niższy poziom: 100, 75, 50 albo 25% (poniżej 25% — 25%, cichszego nie ma). 0% wycisza syrenę, a pełny ekran i wibracja zostają.";
+  const SL_NOTE_EN = "Independent of your alarm clock: Strażnik no longer changes the Android “Alarms” volume, it plays quieter relative to it. On the alert screen the siren plays exactly at this level; with a banner (phone in use) at the nearest lower level: 100, 75, 50 or 25% (below 25% it stays at 25%, there is no quieter one). 0% mutes the siren, while the full screen and vibration stay.";
   const saved = localStorage.getItem("straznik_lang");
   /* Bez zapisanego wyboru (przegląd UI 14.10.2026, decyzja D2): w APLIKACJI język
      telefonu — tak samo jak GROTA (grota/jezyk.js), inaczej przy angielskim telefonie
@@ -428,6 +431,9 @@
         ? "Applies to the <b>yellow</b> attention sound only. It does not silence the red alert, which has its own setting. “No sound” keeps the banner and the vibration."
         : "Dotyczy wyłącznie <b>żółtego</b> sygnału uwagi. Czerwonego alarmu to nie wycisza — ma on własne ustawienie. „Bez dźwięku” zostawia baner i wibrację.";
     }
+    // Głośność syreny Strażnika (1.8.19)
+    button("sl-head", "Głośność syreny Strażnika", "Strażnik siren volume");
+    button("sl-note", SL_NOTE_PL, SL_NOTE_EN);
     // v4 (14.10.2026): ekran startowy ustawień — wiersze sekcji PO IDENTYFIKATORACH
     const tx = (id, pl, eng) => { const el = document.getElementById(id); if (el) el.textContent = en ? eng : pl; };
     tx("set-tytul", "Ustawienia", "Settings");
@@ -889,11 +895,13 @@
     "No sound": "Без звуку",
     "Alert volume": "Гучність тривоги",
     "Red alert always at full volume": "Червона тривога завжди на повній гучності",
+    "Strażnik siren volume": "Гучність сирени Strażnik",
+    [SL_NOTE_EN]: "Незалежно від будильника: Strażnik більше не змінює гучність Android «Будильники», а звучить тихіше відносно неї. На екрані тривоги сирена звучить саме з цією гучністю, а з банером (телефон використовується) — з найближчим нижчим рівнем: 100, 75, 50 або 25% (нижче 25% — 25%, тихішого немає). 0% вимикає сирену, а повний екран і вібрація залишаються.",
     "Android sound settings": "Налаштування звуку Android",
     "▶ Test: red native (in 5 s)": "▶ Тест: червона системна (через 5 с)",
     "▶ Test: yellow native (in 5 s)": "▶ Тест: жовта системна (через 5 с)",
-    "The test uses the real notification path: lock the screen within 5 seconds to check the alert above the lock screen. Silence it with the button on the alert screen or “Wycisz alarm” in the notification. Real alerts arrive in Polish, whatever the app language.":
-      "Тест іде справжнім шляхом сповіщення: заблокуйте екран протягом 5 секунд, щоб побачити тривогу над блокуванням. Вимкніть її кнопкою на екрані тривоги або «Wycisz alarm» у сповіщенні. Справжні тривоги приходять польською, незалежно від мови застосунку.",
+    "The test uses the real notification path: lock the screen within 5 seconds to check the alert above the lock screen. Silence it with the button on the alert screen or “Silence alert” in the notification. From 1.8.19 the alert text comes in the app language; the reasons (signal titles) stay in Polish.":
+      "Тест іде справжнім шляхом сповіщення: заблокуйте екран протягом 5 секунд, щоб побачити тривогу над блокуванням. Вимкніть її кнопкою на екрані тривоги або «Вимкнути тривогу» у сповіщенні. Від 1.8.19 текст тривоги приходить мовою застосунку; причини (назви сигналів) залишаються польською.",
     "Interface language": "Мова інтерфейсу",
     "Map: object tracks": "Мапа: шляхи об’єктів", "Object tracks": "Шляхи об’єктів",
     "Drones and missiles (NEPTUN)": "Дрони й ракети (NEPTUN)",
@@ -1269,12 +1277,14 @@
     if (yvNote) yvNote.innerHTML = "Applies to the <b>yellow</b> attention sound only. It does not silence the red alert, which has its own setting. “No sound” keeps the banner and the vibration.";
     set("#ns-head", "Alert volume");
     set("#ns-label", "Red alert always at full volume");
+    set("#sl-head", "Strażnik siren volume");
+    set("#sl-note", SL_NOTE_EN);
     const nsNote = document.getElementById("ns-note");
-    if (nsNote) nsNote.innerHTML = "The siren uses the Android <b>“Alarms”</b> volume (not “Ring” or “Media”). A red alert raises it to <b>at least half</b> so the siren is never silent. The option above is <b>off</b> by default — when switched on, a red alert sets the volume to maximum, also at night. Either way the previous volume returns when you silence the alert. The yellow attention sound uses your normal notification volume and has its own setting above.";
+    if (nsNote) nsNote.innerHTML = "The siren uses the Android <b>“Alarms”</b> volume (not “Ring” or “Media”) — the same one as your alarm clock. Strażnik <b>does not change it</b>: lower the siren with “Strażnik siren volume”, and your alarm clock stays as you set it. Two exceptions: when “Alarms” is at zero, a red alert raises it to about ¼ for the alert, and the “always at full volume” option (<b>off</b> by default) sets the maximum, also at night. Either way the previous volume returns when you silence the alert. The yellow attention sound uses your normal notification volume and has its own setting above.";
     set("#btn-sound-settings", "Android sound settings");
     set("#btn-native-test", "▶ Test: red native (in 5 s)");
     set("#btn-native-test-yellow", "▶ Test: yellow native (in 5 s)");
-    set("#ns-test-note", "The test uses the real notification path: lock the screen within 5 seconds to check the alert above the lock screen. Silence it with the button on the alert screen or “Wycisz alarm” in the notification. Real alerts arrive in Polish, whatever the app language.");
+    set("#ns-test-note", "The test uses the real notification path: lock the screen within 5 seconds to check the alert above the lock screen. Silence it with the button on the alert screen or “Silence alert” in the notification. From 1.8.19 the alert text comes in the app language; the reasons (signal titles) stay in Polish.");
     trailSection(true);
     set("#places-dialog h2", "My places");
     const placesClose=document.getElementById("places-close"); if(placesClose)placesClose.setAttribute("aria-label","Close");
@@ -1441,10 +1451,12 @@
       + "його можна будь-коли скасувати.";
     const nsNoteUk = document.getElementById("ns-note");
     if (nsNoteUk) nsNoteUk.innerHTML = "Сирена використовує гучність Android <b>«Будильники»</b> (а не «Дзвінок» "
-      + "чи «Медіа»). Червона тривога піднімає її <b>щонайменше до половини</b>, щоб сирена ніколи не була "
-      + "беззвучною. Параметр вище типово <b>вимкнено</b> — якщо його увімкнути, червона тривога встановить "
-      + "максимальну гучність, також уночі. У кожному разі попередня гучність повертається, коли ви вимкнете "
-      + "тривогу. Жовтий сигнал уваги звучить зі звичайною гучністю сповіщень і має власне налаштування вище.";
+      + "чи «Медіа») — ту саму, що й будильник. Strażnik <b>її не змінює</b>: сирену можна зробити тихішою "
+      + "повзунком «Гучність сирени Strażnik», а будильник залишиться таким, як ви його налаштували. Два винятки: "
+      + "коли «Будильники» на нулі, червона тривога на час тривоги піднімає гучність приблизно до ¼, а параметр "
+      + "«завжди на повній гучності» (типово <b>вимкнено</b>) встановлює максимум, також уночі. У кожному разі "
+      + "попередня гучність повертається, коли ви вимкнете тривогу. Жовтий сигнал уваги звучить зі звичайною "
+      + "гучністю сповіщень і має власне налаштування вище.";
     const trailNoteUk = document.getElementById("trail-note");
     if (trailNoteUk) trailNoteUk.innerHTML = "Лінія курсу охоплює 30 хвилин лету дрона чи ракети (15 хвилин для "
       + "літаків), з точками кожні 5 хвилин. Для об’єктів NEPTUN вона малюється <b>лише для курсу, виміряного "

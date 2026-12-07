@@ -5957,7 +5957,30 @@ function godzinyCiszyTeraz(d = new Date()) {
    „zwykłe” i „wibracja” wybrane na stałe zostają (lustro Alarms.redModeNow). */
 function czerwonyTrybTeraz() {
   const t = czerwonyTryb();
+  // suwak „Głośność syreny” na 0 % = syrena milknie (lustro Alarms.redModeNow, 1.8.19)
+  if (t === "syrena" && poziomSyreny() === 0) return "wibracja";
   return t === "syrena" && godzinyCiszyTeraz() && ciszaUstawienia().czerwony === "wibracja" ? "wibracja" : t;
+}
+/* „Głośność syreny Strażnika” 0–100 (1.8.19, Android). Prawdę trzyma Alarms.java
+   (sirenLevel); tu kopia dla syreny otwartej aplikacji. Wzmocnienie jak
+   GlosnoscAlarmu.wzmocnienie — kwadrat, żeby „50” brzmiało jak połowa. */
+const SYRENA_POZIOM_KLUCZ = "straznik_syrena_poziom";
+function poziomSyreny() {
+  if (IS_IOS) return 100;
+  try {
+    const v = parseInt(localStorage.getItem(SYRENA_POZIOM_KLUCZ), 10);
+    return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100;
+  } catch { return 100; }
+}
+function wzmocnienieSyreny(poziom = poziomSyreny()) {
+  const x = Math.max(0, Math.min(100, poziom)) / 100;
+  return x * x;
+}
+/* Poziom kanału banera: lustro GlosnoscAlarmu.poziomKanalu — najbliższy NIŻSZY
+   (1–24 % → 25 %, cichszego pliku nie ma). */
+function poziomKanaluSyreny(p) {
+  if (p <= 0) return 0;
+  return p >= 100 ? 100 : p >= 75 ? 75 : p >= 50 ? 50 : 25;
 }
 /* Tryb czerwonego z ustawień (10.10.2026): „syrena”, „wibracja” albo „zwykle”.
    Prawdę trzyma strona natywna; tu kopia dla otwartej aplikacji. Zapis sprzed
@@ -6004,7 +6027,7 @@ function airRaidSiren(continuous = true, mimoCiszy = false) {
        naraz. Prośba i pomiar od sesji iOS; wcześniejsza próba sterowania sesją audio
        z wtyczki nie działała, bo dla Web Audio w WKWebView robi to WebKit.
        Żółtego sygnału uwagi to nie dotyczy — zostaje w stronie i ma podlegać wyciszeniu. */
-    let o = null, g = null, c = null, t0 = 0, until = 0;
+    let o = null, g = null, c = null, t0 = 0, until = 0, szczyt = SIREN_GAIN;
     const webAudio = !IS_IOS && !bezSyreny;   // cisza zdejmuje tor audio, nie wibrację
     if (webAudio) {
       c = ctx(); t0 = c.currentTime;
@@ -6016,7 +6039,10 @@ function airRaidSiren(continuous = true, mimoCiszy = false) {
       o.frequency.setValueAtTime(SIREN_LO, t0);
       until = scheduleSirenSweeps(o, t0, 3);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(SIREN_GAIN, t0 + 0.3);
+      // przycisk „Test: syrena” (mimoCiszy) gra też przy suwaku na 0 — wtedy pełną głośnością
+      const poziom = mimoCiszy && poziomSyreny() === 0 ? 100 : poziomSyreny();
+      szczyt = Math.max(0.0001, SIREN_GAIN * wzmocnienieSyreny(poziom));
+      g.gain.exponentialRampToValueAtTime(szczyt, t0 + 0.3);
       o.start(t0);
       sirenNodes = { o, g, c };
     }
@@ -6037,7 +6063,7 @@ function airRaidSiren(continuous = true, mimoCiszy = false) {
     } else {
       // tryb testowy — wycisz po trzech cyklach
       if (webAudio) {
-        g.gain.setValueAtTime(SIREN_GAIN, t0 + total - 0.6);
+        g.gain.setValueAtTime(szczyt, t0 + total - 0.6);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + total);
         o.stop(t0 + total + 0.1);
       }
@@ -8683,10 +8709,14 @@ function renderNativeSound(s, jezyk = UI.lang) {
     box.disabled = !!s.redSilent;
     box.closest("label")?.classList.toggle("wylaczone", !!s.redSilent);
   }
+  renderPoziomSyreny(s);
   if (!vol) return;
   const pct = s.alarmVolumeMax ? Math.round(100 * (s.alarmVolume || 0) / s.alarmVolumeMax) : null;
   const lines = [];
   if (pct != null) lines.push(T(`Głośność „Alarmy” w Androidzie: <b>${pct}%</b>.`, `Android “Alarms” volume now: <b>${pct}%</b>.`, `Гучність «Будильники» в Android: <b>${pct}%</b>.`));
+  // Od 1.8.19 Strażnik nie podnosi „Alarmy” do połowy — przy cichym suwaku mówimy to wprost.
+  if (pct != null && pct > 0 && pct < 40 && s.redMode === "syrena" && !s.forceMaxVolume)
+    lines.push(T("⚠ Suwak „Alarmy” jest nisko — syrena zagra cicho. Podgłośnij go w ustawieniach dźwięku albo włącz pełną głośność czerwonego alarmu.", "⚠ The “Alarms” volume is low — the siren will be quiet. Raise it in the sound settings or turn on full volume for red alerts.", "⚠ Гучність «Будильники» низька — сирена звучатиме тихо. Збільште її в налаштуваннях звуку або ввімкніть повну гучність червоної тривоги."));
   // Gdy ciszę wybrał SAM użytkownik, to nie jest usterka do zgłoszenia — tylko
   // przypomnienie, żeby nie zdziwił się w nocy.
   if (s.redMode === "zwykle") lines.push(T("🔕 Czerwony alarm masz ustawiony jako zwykłe powiadomienie — bez syreny i pełnego ekranu, a w trybie Nie przeszkadzać może nie dotrzeć. Dlatego „zawsze na pełnej głośności” jest nieczynne.", "🔕 The red alert is set to a regular notification — no siren and no full screen, and in Do Not Disturb it may not reach you. That is why “always at full volume” is inactive.", "🔕 Червону тривогу налаштовано як звичайне сповіщення — без сирени й повного екрана, а в режимі «Не турбувати» вона може не дійти. Тому «завжди на повній гучності» неактивне."));
@@ -8694,6 +8724,82 @@ function renderNativeSound(s, jezyk = UI.lang) {
   else if (s.redChannelSound === false) lines.push(T("⚠ Dźwięk kanału czerwonego alarmu jest wyłączony w ustawieniach powiadomień.", "⚠ Sound for the red alert channel is off in notification settings.", "⚠ Звук каналу червоної тривоги вимкнено в налаштуваннях сповіщень."));
   vol.innerHTML = lines.join(" ");
 }
+/* Suwak „Głośność syreny Strażnika” (1.8.19). Starsza warstwa natywna bez
+   sirenLevel → suwak ukryty, bo zapis i tak by nie zadziałał. */
+function renderPoziomSyreny(s) {
+  const box = document.getElementById("siren-level");
+  const r = document.getElementById("set-siren-level");
+  if (!box || !r) return;
+  if (typeof s?.sirenLevel !== "number") { box.hidden = true; return; }
+  box.hidden = false;
+  try { localStorage.setItem(SYRENA_POZIOM_KLUCZ, String(s.sirenLevel)); } catch {}
+  r.dataset.zapisane = String(s.sirenLevel);
+  if (document.activeElement !== r) r.value = String(s.sirenLevel);
+  pokazPoziomSyreny(parseInt(r.value, 10));
+  // Przy „wibracja” i „zwykłe” syreny nie ma — suwak nieczynny, wybór zostaje.
+  const bezSyreny = s.redMode && s.redMode !== "syrena";
+  r.disabled = !!bezSyreny;
+  box.classList.toggle("wylaczone", !!bezSyreny);
+}
+function pokazPoziomSyreny(p) {
+  const out = document.getElementById("sl-val");
+  if (!out) return;
+  const k = poziomKanaluSyreny(p);
+  out.textContent = p === 0
+    ? UI.t("0% — bez syreny", "0% — no siren", "0% — без сирени")
+    : (k === p ? `${p}%` : UI.t(`${p}% (baner: ${k}%)`, `${p}% (banner: ${k}%)`, `${p}% (банер: ${k}%)`));
+}
+/* Przewijanie ustawień palcem, który zaczął na suwaku, przestawiało głośność
+   (emulator 07.12.2026: pionowy ruch od suwaka dał 83%, przy lewej krawędzi
+   byłoby 0% = syrena wyciszona). Gest głównie pionowy albo przerwany przez
+   przewijanie strony przywraca wartość sprzed dotknięcia i nic nie zapisuje.
+   Klawiatura i czytnik ekranu nie dają zdarzeń wskaźnika — zapis jak dotąd. */
+const gestSyreny = { x: 0, y: 0, przed: null, pion: false };
+function cofnijGestSyreny(r) {
+  gestSyreny.pion = true;
+  if (gestSyreny.przed != null) { r.value = gestSyreny.przed; pokazPoziomSyreny(parseInt(r.value, 10)); }
+}
+document.getElementById("set-siren-level")?.addEventListener("pointerdown", (e) => {
+  Object.assign(gestSyreny, { x: e.clientX, y: e.clientY, przed: e.target.dataset.zapisane ?? e.target.value, pion: false });
+});
+document.getElementById("set-siren-level")?.addEventListener("pointermove", (e) => {
+  if (gestSyreny.przed == null || gestSyreny.pion) return;
+  const dx = Math.abs(e.clientX - gestSyreny.x), dy = Math.abs(e.clientY - gestSyreny.y);
+  if (dy > 10 && dy > dx) cofnijGestSyreny(e.target);
+});
+// Koniec gestu: stan zerujemy dopiero po „change” z tego samego dotknięcia (setTimeout 0),
+// żeby flaga nie została na później — czytnik ekranu nie daje zdarzeń wskaźnika.
+function koniecGestuSyreny(e) {
+  if (gestSyreny.pion) cofnijGestSyreny(e.target);
+  setTimeout(() => { gestSyreny.pion = false; gestSyreny.przed = null; }, 0);
+}
+document.getElementById("set-siren-level")?.addEventListener("pointercancel", (e) => { cofnijGestSyreny(e.target); koniecGestuSyreny(e); });
+document.getElementById("set-siren-level")?.addEventListener("pointerup", koniecGestuSyreny);
+document.getElementById("set-siren-level")?.addEventListener("input", (e) => {
+  if (gestSyreny.pion) { cofnijGestSyreny(e.target); return; }
+  pokazPoziomSyreny(parseInt(e.target.value, 10));
+});
+document.getElementById("set-siren-level")?.addEventListener("change", async (e) => {
+  if (gestSyreny.pion) { cofnijGestSyreny(e.target); return; }
+  if (e.target.value === e.target.dataset.zapisane) return;  // np. „change” po cofniętym geście
+  const plugin = BG(); if (!plugin?.setSirenLevel) return;
+  const p = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+  try {
+    const r = await plugin.setSirenLevel({ level: p });
+    if (!r || r.sirenLevel !== p) throw new Error("brak potwierdzenia");
+    e.target.dataset.zapisane = String(p);
+    try { localStorage.setItem(SYRENA_POZIOM_KLUCZ, String(p)); } catch {}
+    toast(p === 0
+      ? UI.t("🔕 Syrena wyciszona — czerwony alarm przyjdzie z pełnym ekranem i wibracją.", "🔕 Siren muted — a red alert will come with the full screen and vibration.", "🔕 Сирену вимкнено — червона тривога прийде з повним екраном і вібрацією.")
+      : UI.t(`🔊 Głośność syreny: ${p}%. Budzik bez zmian.`, `🔊 Siren volume: ${p}%. Your alarm clock is unchanged.`, `🔊 Гучність сирени: ${p}%. Будильник без змін.`));
+  } catch (err) {
+    console.warn("głośność syreny", err);
+    alert(UI.t("Nie udało się zmienić tego ustawienia. Spróbuj ponownie.",
+               "Could not change this setting. Please try again.",
+               "Не вдалося змінити це налаштування. Спробуйте ще раз."));
+  }
+  refreshNativeSound();
+});
 async function refreshNativeSound() {
   const plugin = BG(); if (!plugin) return;
   try {
