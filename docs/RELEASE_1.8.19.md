@@ -1,6 +1,6 @@
 # Wydanie 1.8.19 — własna głośność syreny, alarmy w języku aplikacji, nowy wykaz GROTY
 
-versionCode 150, versionName 1.8.19. Grudzień 2026. Wspólny numer dla Androida i iPhone'a.
+versionCode 150, versionName 1.8.19. 7 grudnia 2026. Wspólny numer dla Androida i iPhone'a.
 
 <!-- zmiany -->
 - Android: nowy suwak „Głośność syreny Strażnika” (0–100%) w ustawieniach dźwięku. Strażnik nie przestawia już głośności „Alarmy” w Androidzie, więc budzik zostaje taki, jaki ustawiono.
