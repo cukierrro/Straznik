@@ -241,33 +241,58 @@ Wymagania (strona „Screenshot specifications”, sprawdzona 17.09.2026):
 - można dodać podpisy i ramki, ale zrzut musi pokazywać **działającą aplikację**,
   nie ekran startowy (2.3.3), a treść musi być odpowiednia dla 4+ (2.3.8).
 
-Zestaw z 11.10.2026 (wydanie 1.7.93, po przebudowie wyglądu z 1.7.89) —
-`ios-app/zrzuty/`, 1320×2868, bez kanału alfa:
+### Zestaw z 07.12.2026 (wydanie 1.8.19) — `ios-app/zrzuty/`, 1320×2868
 
-| # | Plik | Co widać |
-|---|------|----------|
-| 1 | `1-mapa.png` | cała Polska, strefy PAŻP, ruch wojskowy ADS-B, pasek disclaimera |
-| 2 | `2-sygnaly.png` | rozbicie punktów województwa: NEPTUN +1,2, alarm UA +1, NEPTUN +0,2 |
-| 3 | `3-historia.png` | suwak historii cofnięty do prawdziwego alarmu (lubelskie 2,6 pkt) |
-| 4 | `4-schronienie.png` | GROTA: „Tu jesteś" w Lublinie i najbliższe punkty z odległościami |
-| 5 | `5-miejsca.png` | Moje miejsca — i zdanie, że nazwy i współrzędne zostają na telefonie |
-| 6 | `6-punktacja.png` | „O aplikacji i punktacja" — skąd biorą się punkty (odpowiedź na 4.2.2) |
+| # | Plik | Co widać | Skąd dane |
+|---|------|----------|-----------|
+| 1 | `s1-mapa.png` | powiaty żółte i czerwone w 3D, „WYSOKI PRIORYTET · powiat hrubieszowski (+29 pow.) · 15 dronów · 5 rakiet” | **odtworzenie 04.12.2026** |
+| 2 | `s2-sygnaly.png` | panel Sygnały, zakładka Powiaty: 30 powiatów z alarmem, Lubelskie 7 czerwonych i 15 żółtych | **odtworzenie 04.12.2026** |
+| 3 | `4-schronienie.png` | GROTA: „Tu jesteś” w Lublinie i najbliższe punkty z odległościami | na żywo, wykaz PSP z 07.12.2026 |
+| 4 | `5-miejsca.png` | Moje miejsca — „Dane pozostają na tym urządzeniu”, „Zapisz na urządzeniu” | na żywo |
+| 5 | `6-punktacja.png` | „O aplikacji i punktacja” — skąd biorą się punkty (odpowiedź na 4.2.2) | na żywo |
 
-Jak powstają: `node ios-app/skrypty/zrzuty.mjs` (z korzenia repo, po
-`przygotuj.mjs`). Skrypt serwuje **tę samą paczkę `ios-app/www`, która idzie do
+**Kadry 1 i 2 to ODTWORZENIE, nie stan bieżący — i tak trzeba o nich mówić.**
+Pokazują prawdziwy nalot z **4 grudnia 2026, ok. 21:14** czasu polskiego (23 powiaty
+żółte, 7 czerwonych), podany aplikacji z archiwum serwera przez
+`_materialy/Straznik-play/sklep-1.8.19/serwer_sklep.py` na 127.0.0.1, z czasem
+przesuniętym o **równe doby**, żeby godziny na ekranie zostały prawdziwe. Plik okna
+(`_materialy/Radar-wschodu/odtwarzanie/okna/sklep_0412.json.gz`) zawiera pozycje
+obiektów — **nie publikować i nie wrzucać do repozytorium**. Te same kadry, z tego
+samego zdarzenia, poszły do Google Play (`_materialy/Straznik-play/sklep-1.8.19/ZRODLO.txt`).
+
+Nie udajemy przy tym stanu na żywo: aplikacja sama rysuje na obu kadrach pomarańczowy
+znacznik **„PODGLĄD HISTORII”** i godzinę z adnotacją „−1 h 26 min”. Zrzut pokazuje
+więc prawdziwą funkcję — przeglądanie zapisanego zdarzenia — a nie trwający alarm.
+Powodem sięgnięcia po archiwum jest to, że w dniu robienia zrzutów wszystkie
+16 województw było zerowe; mapy z powiatami nie da się wtedy sfotografować z produkcji.
+
+### Jak powstają
+
+`node ios-app/skrypty/zrzuty.mjs [--api <adres>] [nazwa-ujęcia ...]`, z korzenia repo,
+po `przygotuj.mjs`. Skrypt serwuje **tę samą paczkę `ios-app/www`, która idzie do
 IPA**, w Chromium w wymiarach iPhone'a 16 Pro Max (440×956 @3×), podstawia
 `window.Capacitor.getPlatform() === "ios"` — dokładnie to, po czym `index.html`
-rozpoznaje aplikację — i klika w ekrany tak, jak klikałby palec. Dane są
-prawdziwe, z produkcji; spokojny dzień obchodzimy przyciskiem „alarm" w pasku
-historii, który cofa do ostatniego zapisanego zdarzenia.
+rozpoznaje aplikację — i klika w ekrany tak, jak klikałby palec.
+
+Opcja `--api` podstawia `/api/*` z lokalnego odtworzenia **pod ten sam adres, z
+którego wzięła się paczka**, i przepisuje wywołania `fetch` w locie. Dzięki temu nie
+trzeba łatać ani `validBackendUrl` (przyjmuje wyłącznie `https`), ani polityki CSP
+(`connect-src 'self' https:`) — czyli **kod aplikacji na zrzucie jest dokładnie ten,
+który idzie do sklepu**. Po stronie Androida ta sama operacja wymagała tymczasowej
+łatki w buildzie; tutaj nie była potrzebna.
 
 Czego ten sposób NIE daje (mówimy to wprost):
 - tekst rysuje Chromium, nie WebKit — krój jest systemowy z Windows, nie SF Pro,
 - nie ma paska stanu iOS ani marginesów bezpiecznych wokół wyspy,
-- ekran **„Ustawienia → Alarmy" celowo wypadł z zestawu**: w przeglądarce pokazuje
-  treść dla Safari („dodaj do ekranu początkowego"), a nie to, co widzi człowiek
+- ekran **„Ustawienia → Alarmy” celowo wypadł z zestawu**: w przeglądarce pokazuje
+  treść dla Safari („dodaj do ekranu początkowego”), a nie to, co widzi człowiek
   w aplikacji ze sklepu. Zrzutu, który pokazuje co innego niż aplikacja, nie
   wstawiamy — to byłaby makieta.
+
+Czego **nie da się** przenieść z zestawu Google Play 1.8.19: kadru z ekranem alarmu
+na pełnym ekranie i kadru z suwakiem głośności syreny. Obie rzeczy są androidowe —
+iPhone nie ma pełnoekranowego ekranu alarmu, a suwak jest ukryty klasą `android-only`.
+Dlatego zestaw iOS ma pięć pozycji, a nie pięć tych samych.
 
 Lepszy zestaw dałby tester na swoim iPhonie (6,9″ lub 6,5″) albo zrzuty
 z symulatora iOS na macOS. Póki ich nie ma, powyższe są najbliżej prawdy.
@@ -275,7 +300,10 @@ z symulatora iOS na macOS. Póki ich nie ma, powyższe są najbliżej prawdy.
 Na zrzutach musi być widoczny disclaimer albo neutralny stan — nie robimy
 wrażenia, że to oficjalny alarm państwowy.
 
----
+Poprzedni zestaw (1.7.93, 11.10.2026: `1-mapa`, `2-sygnaly`, `3-historia`) usunięty
+razem z tym wydaniem — po przebudowie panelu Sygnały i dojściu powiatów pokazywał
+interfejs, którego w aplikacji już nie ma. Odtworzyć go można w każdej chwili
+skryptem, w dniu z alarmem w historii.
 
 ## 8. Najbardziej prawdopodobne zarzuty przeglądu i odpowiedzi
 

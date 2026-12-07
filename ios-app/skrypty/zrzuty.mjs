@@ -18,6 +18,15 @@ const KORZEN = resolve(".");   // uruchamiać z korzenia repo
 const WWW = join(KORZEN, "ios-app", "www");
 const WYJSCIE = join(KORZEN, "ios-app", "zrzuty");
 const PORT = 8731;
+/* --api <adres> : /api/* z LOKALNEGO odtworzenia archiwum zamiast z produkcji.
+   Po co tak, a nie polem „Adres serwera": aplikacja przyjmuje tylko https, a CSP
+   w index.html puszcza połączenia wyłącznie do 'self' i https:. Zamiast łatać
+   jedno i drugie w kodzie, który idzie do sklepu, podstawiamy /api pod TYM SAMYM
+   adresem co paczka i przepisujemy wywołania fetch w locie. Repozytorium zostaje
+   czyste — zrzut pokazuje niezmieniony kod aplikacji.
+   Serwer odtworzenia: _materialy/Straznik-play/sklep-1.8.19/serwer_sklep.py */
+const iArg = process.argv.indexOf("--api");
+const API = iArg > 0 ? process.argv[iArg + 1] : null;
 const SZER = 440, WYS = 956, DPR = 3;
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
          + "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -35,6 +44,16 @@ const TYPY = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", 
   ".wav":"audio/wav", ".mp3":"audio/mpeg", ".woff2":"font/woff2", ".bin":"application/octet-stream" };
 
 const serwer = createServer(async (req, res) => {
+  if (API && req.url.startsWith("/api/")) {
+    try {
+      const o = await fetch(API + req.url);
+      const body = Buffer.from(await o.arrayBuffer());
+      res.writeHead(o.status, { "Content-Type": o.headers.get("content-type") || "application/json",
+                                "Cache-Control": "no-store" });
+      res.end(body);
+    } catch (e) { res.writeHead(502).end(String(e)); }
+    return;
+  }
   const sciezka = decodeURIComponent(req.url.split("?")[0]);
   const plik = join(WWW, sciezka === "/" ? "index.html" : sciezka.replace(/^\/+/, ""));
   if (!plik.startsWith(WWW)) { res.writeHead(403).end(); return; }
@@ -114,9 +133,76 @@ await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `
     localStorage.setItem("straznik_voiv", "lubelskie");
     localStorage.setItem("straznik_lang", "pl");
   } catch (e) {}
-` });
+` + (API ? `
+  /* Wszystko, co aplikacja wysyła do swojego serwera, idzie pod ten sam adres,
+     z którego wzięła się paczka. Dzięki temu CSP ('self') przepuszcza żądanie,
+     a w kodzie aplikacji nie trzeba zmieniać ani adresu, ani polityki. */
+  (() => {
+    const PRAWDZIWY = window.fetch;
+    const przepisz = u => typeof u === "string" && u.startsWith("https://straznik.eu")
+      ? u.slice("https://straznik.eu".length) : u;
+    window.fetch = (zas, opc) => PRAWDZIWY(przepisz(zas instanceof Request ? zas.url : zas), opc);
+    /* Odtworzenie nie ma gniazda, a prawdziwe wss://straznik.eu podałoby PUSTY stan
+       na żywo i zdeptało historię z archiwum. Atrapa ma więc po cichu NIE połączyć
+       się — i nie rzucać wyjątkiem: rzucająca wpycha aplikację w tryb awaryjny
+       („serwer niedostępny"), bo connect() nie ma wtedy jak zejść na odpytywanie. */
+    window.WebSocket = class {
+      static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
+      constructor() {
+        this.readyState = 3; this.onopen = this.onclose = this.onerror = this.onmessage = null;
+        setTimeout(() => { this.onerror && this.onerror({ type: "error" });
+                           this.onclose && this.onclose({ code: 1006, wasClean: false }); }, 50);
+      }
+      send() {} close() {} addEventListener() {} removeEventListener() {}
+    };
+  })();
+` : "") });
 
 const UJECIA = [
+  /* ── Zestaw sklepowy 1.8.19 (wymaga --api z serwerem odtworzenia) ──────────
+     Treść ta sama co w Google Play: prawdziwy nalot z 04.12.2026, ok. 21:14
+     czasu polskiego. Na żywo wszystkie województwa są zerowe, więc mapy z
+     powiatami i listy powiatów nie da się sfotografować z produkcji; dane są
+     prawdziwe, tylko przesunięte o równe doby, żeby godziny na ekranie zostały
+     prawdziwe. Pochodzenie zapisujemy w APP_STORE_ZGLOSZENIE.md — zrzut ma mówić
+     prawdę nie tylko o tym, jak aplikacja wygląda, ale i skąd się wzięło to,
+     co na nim widać.
+     Droga do chwili szczytu: „alarm wstecz" daje 20:54, dwa razy „+10" — 21:14. */
+  { nazwa: "s1-mapa", opis: "Mapa: powiaty żółte i czerwone (odtworzenie 04.12)",
+    przed: `document.getElementById("btn-history").click(); true`,
+    gotowe: `!!document.querySelector('#tb-controls [data-act="prev-alarm"]')`, pauza: 4000,
+    po: `const a = document.querySelector('#tb-controls [data-act="prev-alarm"]');
+         if (a.disabled) return "BRAK ALARMU W HISTORII";
+         a.click();
+         const f = document.querySelector('#tb-controls [data-act="fwd10"]');
+         setTimeout(() => f.click(), 1200);
+         setTimeout(() => f.click(), 2400);
+         // strefy PAŻP zasłaniają powiaty — ten sam przycisk, co pod palcem
+         setTimeout(() => { document.getElementById("btn-zones").click();
+           map.jumpTo({center:[22.7,50.6], zoom:6.4, pitch:50, bearing:0}); }, 4000);
+         return "ok"`,
+    poPauza: 11000 },
+  { nazwa: "s2-sygnaly", opis: "Sygnały: lista powiatów z alarmem (odtworzenie 04.12)",
+    przed: `document.getElementById("btn-history").click(); true`,
+    gotowe: `!!document.querySelector('#tb-controls [data-act="prev-alarm"]')`, pauza: 4000,
+    po: `const a = document.querySelector('#tb-controls [data-act="prev-alarm"]');
+         if (a.disabled) return "BRAK ALARMU W HISTORII";
+         a.click();
+         const f = document.querySelector('#tb-controls [data-act="fwd10"]');
+         setTimeout(() => f.click(), 1200);
+         setTimeout(() => f.click(), 2400);
+         // mapa w tle wraca nad Polskę: panel jej nie zakrywa w całości,
+         // a widok z Afryki w rogu wygląda jak usterka, nie jak aplikacja
+         setTimeout(() => map.jumpTo({center:[22.3,51.0], zoom:6.2, pitch:40, bearing:0}), 3200);
+         setTimeout(() => document.getElementById("btn-panel").click(), 4000);
+         setTimeout(() => document.getElementById("pp-zakl-pow")?.click(), 5200);
+         // lista sygnałów urywała się w pół zdania — przewijamy panel na sam
+         // początek, żeby cięcie wypadło na granicy sekcji
+         setTimeout(() => { const s = document.querySelector("#panel .panel-scroll, #panel");
+                            if (s) s.scrollTop = 0; }, 6400);
+         return "ok"`,
+    poPauza: 9000 },
+
   { nazwa: "1-mapa", opis: "Mapa z sygnałami",
     przed: "true", gotowe: "true", pauza: 6000,
     // kadr na Polskę — to samo, co robi palec użytkownika, tylko powtarzalnie;
