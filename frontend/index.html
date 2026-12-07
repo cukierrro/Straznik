@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=1.7.82">
-<link rel="stylesheet" href="style.css?v=1.8.15c">
+<link rel="stylesheet" href="style.css?v=1.8.19a">
 </head>
 <body>
 
@@ -1103,6 +1103,16 @@
           <button type="button" id="rm-zwykle" class="chip" data-tryb="zwykle">Zwykłe powiadomienie</button>
         </div>
       </div>
+      <!-- Głośność syreny Strażnika (1.8.19, zgłoszenie z opinii 20.11.2026): suwak „Alarmy”
+           w Androidzie jest wspólny z budzikiem, więc Strażnik ścisza syrenę po swojej
+           stronie. Pełny ekran gra dokładną wartość (Alarms.sirenLevel → MediaPlayer),
+           baner — najbliższy z kanałów 100/75/50/25 % (GlosnoscAlarmu.poziomKanalu). -->
+      <div id="siren-level" class="android-only">
+        <label for="set-siren-level" class="sl-row"><b id="sl-head">Głośność syreny Strażnika</b>
+          <output id="sl-val" for="set-siren-level">100%</output></label>
+        <input type="range" id="set-siren-level" min="0" max="100" step="1" value="100">
+        <div class="fineprint" id="sl-note">Niezależnie od budzika: Strażnik nie przestawia już suwaka „Alarmy” w Androidzie, tylko gra ciszej względem niego. Na ekranie alarmu syrena gra dokładnie tyle, przy banerze (telefon w użyciu) — najbliższy poziom: 100, 75, 50 albo 25%. 0% wycisza syrenę, a pełny ekran i wibracja zostają.</div>
+      </div>
       <!-- Ostrzeżenie o nocy i opis suwaka „Alarmy” to dwa najdłuższe bloki
            w całych ustawieniach. Podpis nazywa je wprost, żeby nikt nie wybrał
            cichszego trybu bez przeczytania; app.js rozwija tę sekcję sam,
@@ -1113,10 +1123,11 @@
       <p class="fineprint ios-only" id="rs-ios-note">Na iPhonie syreną czerwonego alarmu steruje system iOS, nie Strażnik — w tej sekcji nie ma czego przestawiać. Czerwony alarm zagra mimo wyciszenia i trybu Skupienia, jeśli w Ustawieniach iPhone'a → Strażnik → Powiadomienia włączone są Alerty krytyczne. Po ich wyłączeniu czerwony przyjdzie bez dźwięku — także w nocy. Po zmianie otwórz raz Strażnika, żeby uaktualnił zapis na alarmy.</p>
       <div class="fineprint android-only" id="rs-note"><b>Tylko wibracja:</b> syrena milknie, reszta alarmu zostaje — pełny ekran, miganie i mocna wibracja, także przy trybie Nie przeszkadzać. <b>Zwykłe powiadomienie:</b> czerwony przyjdzie jak żółty — baner, krótki dźwięk i wibracja, bez pełnego ekranu; szanuje tryb cichy i Nie przeszkadzać. <b>Przemyśl to przed nocą:</b> przy wygaszonym ekranie i telefonie w drugim pokoju możesz takiego alarmu nie zauważyć. Sparowany zegarek albo opaska dostaje kopię powiadomienia, jeśli w jej aplikacji zezwolisz na powiadomienia ze Strażnika — i wibruje wtedy po swojemu. Dotyczy wyłącznie czerwonego — żółty sygnał uwagi ma własne ustawienie wyżej.</div>
       <div class="fineprint android-only" id="ns-note">Syrena gra na suwaku głośności <b>„Alarmy”</b>
-        (nie „Dzwonek” ani „Multimedia”). Czerwony alarm podnosi go <b>co najmniej do połowy</b>,
-        żeby syrena nie była cicha. Opcja wyżej jest domyślnie <b>wyłączona</b> — po jej włączeniu
-        czerwony alarm ustawi suwak na maksimum, także w nocy. W obu przypadkach poprzednia
-        głośność wraca, gdy wyciszysz alarm. Żółty sygnał uwagi gra na zwykłej głośności powiadomień i ma własne ustawienie wyżej.</div>
+        (nie „Dzwonek” ani „Multimedia”) — tym samym co budzik. Strażnik go <b>nie przestawia</b>:
+        syrenę ściszysz suwakiem „Głośność syreny Strażnika”, a budzik zostaje tak, jak go ustawisz.
+        Dwa wyjątki: gdy „Alarmy” są na zerze, czerwony alarm podnosi je na czas alarmu do ok. ¼,
+        a opcja „zawsze na pełnej głośności” (domyślnie <b>wyłączona</b>) ustawia maksimum, także w nocy.
+        W obu przypadkach poprzednia głośność wraca, gdy wyciszysz alarm. Żółty sygnał uwagi gra na zwykłej głośności powiadomień i ma własne ustawienie wyżej.</div>
       </details>
       <!-- Godziny ciszy (13.10.2026, prośba czytelnika po nocnym alarmie o 4:00):
            „w dzień chcę słyszeć, w nocy w domu wystarczy wibracja”. Tylko Android —
@@ -1328,7 +1339,7 @@
      Cloudflare, więc po każdym wydaniu wystarczy podbić ?v= i przeglądarki
      dostają nowe app.js/engine.js OD RAZU, bez ręcznego czyszczenia cache CF.
      Podbijaj ?v= razem z versionName w build.gradle. -->
-<script src="i18n.js?v=1.8.18a"></script>
+<script src="i18n.js?v=1.8.19a"></script>
 <!-- kontur Polski dla engine.js (audyt A2b, scripts/build_pl_outline.py) -->
 <script src="pl-outline.js?v=1.7.82"></script>
 <script src="voiv-outline.js?v=1.7.97"></script>
@@ -1347,7 +1358,7 @@
 <div id="a11y-alert" class="sr-only" role="status" aria-live="assertive" aria-atomic="true"></div>
 <div id="a11y-info" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="app.js?v=1.8.18c"></script>
+<script src="app.js?v=1.8.19a"></script>
 <script src="panel-powiaty.js?v=1.8.15d"></script>
 <script src="instrukcja.js?v=1.8.04a"></script>
 </body>

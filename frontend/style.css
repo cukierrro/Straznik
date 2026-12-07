@@ -74,6 +74,13 @@
   border: 1px solid var(--panel-border); border-radius: 11px; padding: 6px 10px; font-size: 1rem; min-height: 40px; }
 #quiet-hours.wylaczone .qh-czas, #quiet-hours.wylaczone .seg, #quiet-hours.wylaczone #qh-red-head { opacity: .45; }
 .set-switch.wylaczone .sw-track { cursor: not-allowed; }
+/* Głośność syreny Strażnika (1.8.19): suwak 0–100 pod wyborem trybu czerwonego */
+#siren-level { margin: 12px 0 4px; }
+#siren-level[hidden] { display: none !important; }
+#siren-level .sl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+#siren-level output { font-variant-numeric: tabular-nums; color: var(--text); }
+#siren-level input[type="range"] { width: 100%; min-height: 40px; margin: 4px 0; accent-color: var(--accent, #e0453a); }
+#siren-level.wylaczone { opacity: .45; }
 /* Przycisk zgody na alarm krytyczny (1.7.84) sam decyduje o widoczności przez
    style.display w app.js — reguła .ios-only nie może mu tego nadpisywać. */
 .ios-app button.ios-only { display: inline-block; }

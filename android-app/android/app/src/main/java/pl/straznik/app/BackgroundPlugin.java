@@ -473,6 +473,7 @@ public class BackgroundPlugin extends Plugin {
             }
         } catch (Exception ignored) {}
         ret.put("forceMaxVolume", Alarms.forceVolumeEnabled(c));
+        ret.put("sirenLevel", Alarms.sirenLevel(c));
         ret.put("redChannelSound", Alarms.highChannelPlaysSound(c));
         // ZAPISANY wybór, nie stan „teraz” — inaczej w godzinach ciszy ustawienia
         // pokazywałyby „masz tylko wibrację”, choć użytkownik wybrał syrenę
@@ -553,6 +554,24 @@ public class BackgroundPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("redSilent", !Alarms.RED_SIREN.equals(Alarms.redMode(c)));
         ret.put("redMode", Alarms.redMode(c));
+        call.resolve(ret);
+    }
+
+    /**
+     * „Głośność syreny Strażnika” 0–100 (1.8.19). Względem suwaka „Alarmy”, którego nie
+     * ruszamy — jest wspólny z budzikiem. Pełny ekran gra dokładnie tę wartość, baner
+     * najbliższy z kanałów 100 / 75 / 50 / 25 %; 0 = syrena milknie, reszta alarmu zostaje.
+     */
+    @PluginMethod
+    public void setSirenLevel(PluginCall call) {
+        Integer raw = call.getInt("level", 100);
+        int level = GlosnoscAlarmu.przytnij(raw == null ? 100 : raw);
+        Context c = getContext();
+        Alarms.prefs(c).edit().putInt(Alarms.KEY_SIREN_LEVEL, level).apply();
+        Alarms.createChannels(c);
+        JSObject ret = new JSObject();
+        ret.put("sirenLevel", Alarms.sirenLevel(c));
+        ret.put("channelLevel", GlosnoscAlarmu.poziomKanalu(level));
         call.resolve(ret);
     }
 
