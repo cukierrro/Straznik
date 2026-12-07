@@ -450,3 +450,18 @@ County map (1.8.10, 21 November 2026, evening): `1810/mapa-powiaty-{pl,en,uk}.jp
 server data (no county had an alert at that time, so the map shows borders and the outline of the
 county of saved places only). The notifications-blocked warning was dismissed through the app's own
 close setting, as a user would; nothing on screen was edited.
+
+Sound settings (1.8.19, 7 December 2026, evening, about 21:23–21:28 CET): `1819/set-dzwiek-{pl,en,uk}.jpg`
+and `1819/set-dzwiek2-{pl,en,uk}.jpg` replace `1795/set-dzwiek` and `1795/set-dzwiek2` (the old files
+stay in the repository); `1819/set-dzwiek3-{pl,en,uk}.jpg` are new, because quiet hours moved further
+down under the new “Strażnik siren volume” slider. Unchanged 1080 × 2400 screenshots of the **signed
+release APK 1.8.19** (versionCode 150, the same file as the release) on the `Pixel_7` emulator with
+Android 14, installed as an update over 1.8.17. The release build has no DevTools, so every screen was
+opened with real taps and scrolled with `adb shell input swipe` over text. The siren slider was dragged
+by hand to 61% so the banner level (50%) is visible, and set back to 100% after the series. For the
+series the app had the notification permission (granted with `pm grant`), otherwise the section shows a
+warning about the red channel sound that a configured phone does not see; the permission was revoked
+again afterwards. No province was chosen, so no alerts could arrive. The language was switched with
+`cmd locale set-app-locales` (pl-PL, en-GB, uk-UA), which also gives the 24-hour clock. The status bar
+shows a 12-hour clock (9:23–9:28), as on that emulator; the navigation bar is the gesture bar of the
+current system image, while the 1.7.95 frames still showed three buttons. Nothing on screen was edited.
