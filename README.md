@@ -6,6 +6,9 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.19: własny suwak „Głośność syreny Strażnika” na Androidzie (budzik zostaje nietknięty); alarm
+w języku aplikacji (EN/UK); GROTA z wykazem PSP z 7 grudnia 2026 (89 179 punktów). Szczegóły: `docs/RELEASE_1.8.19.md`.
+
 Wersja 1.8.18: alert RCB 2. i 3. stopnia dodaje najwyżej 1,5 pkt, ale trzyma poziom (bez podwójnego liczenia
 tych samych dronów); spóźniony alert RCB podaje godzinę wysłania i nie ponawia trwającego czerwonego; rzadziej
 komunikat „duży ruch na serwerze”; PERUN w źródłach (tryb testowy). Szczegóły: `docs/RELEASE_1.8.18.md`.
