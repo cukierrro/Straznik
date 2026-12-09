@@ -189,7 +189,20 @@ sprawdz(len(stealth.query("plcap_alert", 60)) == przed
         and not any("/public/alerts/" in p for p, _ in srv.zapytania),
         "znane identyfikatory z dziennika nie są pobierane ani zapisywane drugi raz")
 
-print("7. Żadnych sygnałów ani punktów")
+print("7. Retencja 30 dni")
+sprawdz(stealth.RETENTION_DAYS.get("plcap_alert") == 30, "dziennik plcap_alert kasowany po 30 dniach")
+from datetime import datetime, timedelta, timezone  # noqa: E402
+stary = (datetime.now(timezone.utc) - timedelta(days=31)).isoformat().replace("+00:00", "Z")
+srv.okno.append(wpis("PL-CAP-STARY-1", sent=stary))
+srv.det["PL-CAP-STARY-1"] = szczegoly("PL-CAP-STARY-1")
+srv.etag = '"e9"'
+srv.zapytania.clear()
+asyncio.run(obieg())
+sprawdz(not any(z["key"] == "PL-CAP-STARY-1" for z in stealth.query("plcap_alert", 60))
+        and not any(p.endswith("PL-CAP-STARY-1") for p, _ in srv.zapytania),
+        "komunikat wysłany ponad 30 dni temu nie jest pobierany ani zapisywany")
+
+print("8. Żadnych sygnałów ani punktów")
 po = db.signals_since(10_000)
 sprawdz(len(po) == sygnaly_przed + 1 and all(s.get("source") != "plcap" for s in po),
         "jedyny nowy sygnał to wstawiony przez test alert RSO")

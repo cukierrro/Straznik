@@ -282,6 +282,8 @@ PLCAP_DETAIL_URL = os.getenv("PLCAP_DETAIL_URL", "https://alarm.soia.info/api/pu
 PLCAP_INTERVAL = max(10, int(os.getenv("PLCAP_INTERVAL", "15")))
 PLCAP_DETAIL_PAUSE = float(os.getenv("PLCAP_DETAIL_PAUSE", "1"))
 PLCAP_MAX_BYTES = int(os.getenv("PLCAP_MAX_BYTES", "500000"))
+# Decyzja usera 09.12.2026: zbieramy miesiąc, starsze niż 30 dni kasujemy automatycznie.
+PLCAP_RETENTION_DAYS = int(os.getenv("PLCAP_RETENTION_DAYS", "30"))
 # Rumunia i Białoruś w mediach (tryb cienia) — WYŁĄCZONE 22.09.2026: RO 4/19 trafień, ~2 h po RO-ALERT;
 # BY 12 wpisów bez żadnej wczesnej informacji. Dane zostają w obserwacje.db.
 RCB_INTERVAL = int(os.getenv("RCB_INTERVAL", "120"))

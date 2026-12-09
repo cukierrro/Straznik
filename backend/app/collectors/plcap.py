@@ -32,7 +32,7 @@ import json
 import logging
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -44,7 +44,7 @@ ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,120}$")
 TERC_RE = re.compile(r"^\d{2,7}$")
 MAX_GEOCODES = 60
 MAX_WINDOW = 500
-SEED_DAYS = 14
+SEED_DAYS = 31
 TEST_PREFIX = "ALARM TESTOWY"
 
 status = {"enabled": False, "mode": "shadow", "ok": False, "last": None, "error": None,
@@ -260,8 +260,14 @@ async def tick(client: httpx.AsyncClient) -> float:
             # zapis tak, ale bez liczenia opóźnienia (bootstrap).
             bootstrap = _etag is None
             odebrano = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+            granica = datetime.now(timezone.utc) - timedelta(days=config.PLCAP_RETENTION_DAYS)
             for e in okno:
                 if e["id"] in _seen:
+                    continue
+                # Feed trzyma też komunikaty sprzed miesiąca; po skasowaniu z dziennika
+                # (retencja) nie zapisujemy ich drugi raz jako „nowych”.
+                if e.get("sent_at") and datetime.fromisoformat(e["sent_at"]) < granica:
+                    _seen.add(e["id"])
                     continue
                 await record_new(client, e, odebrano, bootstrap)
                 await asyncio.sleep(config.PLCAP_DETAIL_PAUSE)
