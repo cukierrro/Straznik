@@ -275,7 +275,7 @@ PERUN_MAX_BYTES = int(os.getenv("PERUN_MAX_BYTES", "1000000"))
 PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
 # PL-CAP / ALARM.SOIA (KG PSP) — TRYB CIENIA od 09.12.2026 (decyzja usera): tylko dziennik
 # obserwacji `plcap_alert`, bez punktów, mapy i powiadomień. Publiczne API bez logowania;
-# feed IoT pytany warunkowo (ETag → 304), szczegóły tylko dla nowych komunikatów.
+# feed IoT (~5 KB, podpisywany co ~15 s, więc 304 rzadko), szczegóły tylko dla nowych komunikatów.
 PLCAP_ENABLED = os.getenv("PLCAP_ENABLED", "1") == "1"
 PLCAP_FEED_URL = os.getenv("PLCAP_FEED_URL", "https://alarm.soia.info/api/v1/iot/feed")
 PLCAP_DETAIL_URL = os.getenv("PLCAP_DETAIL_URL", "https://alarm.soia.info/api/public/alerts/{id}")

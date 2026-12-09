@@ -11,8 +11,9 @@ tylko do odczytu”). Licencja danych: „Do ustalenia” — dlatego nic z tego
 do aplikacji ani do publicznych plików.
 
 Jak pytamy, żeby nie obciążać serwera KG PSP:
-- co PLCAP_INTERVAL s feed IoT (`/api/v1/iot/feed`, ok. 5 KB) z If-None-Match —
-  bez zmian odpowiedź 304 bez treści;
+- co PLCAP_INTERVAL s feed IoT (`/api/v1/iot/feed`, ok. 5 KB) z If-None-Match.
+  Uwaga (pomiar 09.12): feed jest podpisywany na nowo co ~15 s (generatedAt, sequence,
+  signature), więc ETag zmienia się prawie zawsze i 304 to rzadkość — ok. 29 MB/dobę;
 - szczegóły (`/api/public/alerts/{id}`, ok. 3 KB) tylko dla nowych identyfikatorów;
 - 429 i błędy: przerwa rośnie do 10 min, Retry-After respektowany.
 
