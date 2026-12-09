@@ -86,7 +86,8 @@ def record_transition(voiv: str, old_level: str, new_level: str, st: dict, decis
         return db.add_alert_log(
             voivodeship=voiv, old_level=old_level, new_level=new_level,
             score=st.get("score"), own_score=st.get("own_score"), decision=decision,
-            composition=composition(signals), rso_ids=rso_ids, version=VERSION)
+            composition=composition(signals), rso_ids=rso_ids, version=VERSION,
+            powod_czerwonego=st.get("red_key") if new_level == "high" else None)
     except Exception as exc:                       # noqa: BLE001
         log.warning("dziennik alarmów (%s): %s", voiv, exc)
         return None

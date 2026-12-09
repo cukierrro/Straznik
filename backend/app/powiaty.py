@@ -661,7 +661,8 @@ def _zapisz(terc, old, new, st, decision, *, klucz_=None, powod=None) -> int | N
             terc=terc, nazwa=p["name"], woj=p["woj"], old_level=old, new_level=new,
             score=(st or {}).get("score"), decision=decision, klucz=klucz_, ponowienie=powod,
             composition=alert_log.composition((st or {}).get("signals") or []),
-            version=alert_log.VERSION)
+            version=alert_log.VERSION,
+            powod_czerwonego=(st or {}).get("red_key") if new == "high" else None)
     except Exception as exc:                       # noqa: BLE001
         log.warning("dziennik powiatów (%s): %s", terc, exc)
         return None
