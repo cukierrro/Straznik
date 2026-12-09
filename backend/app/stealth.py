@@ -24,6 +24,8 @@ DB_PATH = config.DATA_DIR / "obserwacje.db"
 RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
                   # PERUN w trybie cienia (05.12.2026): minuty liczne, obiekty i wyprzedzenia rzadsze
                   "perun_minuta": 60, "perun_obiekt": 120, "perun_wyprzedzenie": 365,
+                  # PL-CAP / ALARM.SOIA w trybie cienia (09.12.2026): rzadkie, cenne do porównań
+                  "plcap_alert": 730,
                   # 10.10.2026: pozostałości po zamkniętych kolektorach (nikt ich już
                   # nie zapisuje, ostatnie wpisy 14–22.09). Przy domyślnych dwóch latach
                   # leżałyby w bazie bez celu; kopie miesięczne trzymają je rok.

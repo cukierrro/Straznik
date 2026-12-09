@@ -273,6 +273,15 @@ PERUN_API_KEY = os.getenv("PERUN_API_KEY", "")
 PERUN_INTERVAL = max(5, int(os.getenv("PERUN_INTERVAL", "15")))
 PERUN_MAX_BYTES = int(os.getenv("PERUN_MAX_BYTES", "1000000"))
 PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
+# PL-CAP / ALARM.SOIA (KG PSP) — TRYB CIENIA od 09.12.2026 (decyzja usera): tylko dziennik
+# obserwacji `plcap_alert`, bez punktów, mapy i powiadomień. Publiczne API bez logowania;
+# feed IoT pytany warunkowo (ETag → 304), szczegóły tylko dla nowych komunikatów.
+PLCAP_ENABLED = os.getenv("PLCAP_ENABLED", "1") == "1"
+PLCAP_FEED_URL = os.getenv("PLCAP_FEED_URL", "https://alarm.soia.info/api/v1/iot/feed")
+PLCAP_DETAIL_URL = os.getenv("PLCAP_DETAIL_URL", "https://alarm.soia.info/api/public/alerts/{id}")
+PLCAP_INTERVAL = max(10, int(os.getenv("PLCAP_INTERVAL", "15")))
+PLCAP_DETAIL_PAUSE = float(os.getenv("PLCAP_DETAIL_PAUSE", "1"))
+PLCAP_MAX_BYTES = int(os.getenv("PLCAP_MAX_BYTES", "500000"))
 # Rumunia i Białoruś w mediach (tryb cienia) — WYŁĄCZONE 22.09.2026: RO 4/19 trafień, ~2 h po RO-ALERT;
 # BY 12 wpisów bez żadnej wczesnej informacji. Dane zostają w obserwacje.db.
 RCB_INTERVAL = int(os.getenv("RCB_INTERVAL", "120"))
