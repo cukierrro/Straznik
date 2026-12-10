@@ -66,6 +66,10 @@ config.NEPTUN_HOMONIMY_WLACZONE = False
 assert neptun.homonim_miasta(rivne_wies) is None
 asyncio.run(neptun._maybe_signal(neptun._evaluate(dict(rivne_wies, id="trk_x"))))
 assert wejscia, "bez wyłącznika homonimów punkt powinien wejść do fuzji"
+# Ten punkt (12,6 km od granicy) przechodzi przez weryfikator w cieniu — bez błędów.
+from app import weryfikator  # noqa: E402
+assert weryfikator.status["zgloszone"] == 1 and weryfikator.status["bledy"] == 0, weryfikator.status
+assert wejscia[-1]["points"] > 0
 config.NEPTUN_HOMONIMY_WLACZONE = True
 
 # Retencja cienia ustawiona (nie domyślne dwa lata).

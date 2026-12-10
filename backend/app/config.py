@@ -273,6 +273,19 @@ PERUN_API_KEY = os.getenv("PERUN_API_KEY", "")
 PERUN_INTERVAL = max(5, int(os.getenv("PERUN_INTERVAL", "15")))
 PERUN_MAX_BYTES = int(os.getenv("PERUN_MAX_BYTES", "1000000"))
 PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
+# Gdy NEPTUN ma obiekt bliżej niż PERUN_BLISKO_KM od granicy, PERUN odpytujemy częściej:
+# weryfikator czeka na jego potwierdzenie, a połowę opóźnienia (mediana 20 s od 05.12)
+# dawał nasz odstęp 15 s. Limit PERUN-a: 60 zapytań/min.
+PERUN_INTERVAL_BLISKO = max(3, int(os.getenv("PERUN_INTERVAL_BLISKO", "5")))
+PERUN_BLISKO_KM = 150.0
+# Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA do 13.12,
+# potem etap 2 po przejrzeniu wyników. Patrz backend/app/weryfikator.py.
+WERYF_WLACZONY = os.getenv("STRAZNIK_WERYFIKATOR", "1").strip() != "0"
+WERYF_KM = 80.0                 # punkty dalej od granicy nie są sprawdzane
+WERYF_CZEKAJ_S = 180            # w cieniu czekamy dłużej niż w etapie 2, żeby zmierzyć rozkład
+WERYF_PERUN_SWIEZY_S = 60       # PERUN bez udanego odczytu od minuty = niedostępny
+WERYF_OKNO_TRASY_S = 15 * 60
+WERYF_TRASA_KM = 300.0
 # PL-CAP / ALARM.SOIA (KG PSP) — TRYB CIENIA od 09.12.2026 (decyzja usera): tylko dziennik
 # obserwacji `plcap_alert`, bez punktów, mapy i powiadomień. Publiczne API bez logowania;
 # feed IoT (~5 KB, podpisywany co ~15 s, więc 304 rzadko), szczegóły tylko dla nowych komunikatów.

@@ -48,6 +48,7 @@ status = {"enabled": False, "mode": "shadow", "ok": False, "last": None, "error"
           "matched": 0, "unmatched": 0, "neptun_bez_perun": 0, "leads": 0}
 
 _first_seen: dict[str, float] = {}
+ostatnie: dict[str, dict] = {}      # ostatni odczyt po id — dla weryfikatora
 _pending: dict[str, dict] = {}
 _last_minute = ""
 
@@ -209,6 +210,7 @@ def compare(objs: list[dict], now: float | None = None) -> dict:
             wlasne += 1
             wlasne_zgodne += trafiony
         dist_pl = _dist_pl(o["lat"], o["lon"])
+        o["dist_pl_km"] = dist_pl
         if o["id"] not in _first_seen:
             _first_seen[o["id"]] = now
             stealth.record("perun_obiekt", o["id"], {
@@ -252,15 +254,26 @@ def compare(objs: list[dict], now: float | None = None) -> dict:
     return podsumowanie
 
 
+def odstep() -> float:
+    """Częściej, gdy NEPTUN ma obiekt blisko granicy (weryfikator czeka na PERUN-a)."""
+    for t in list(neptun.tracks.values()):
+        km = (t.get("pl_assessment") or {}).get("dist_km")
+        if isinstance(km, (int, float)) and km <= config.PERUN_BLISKO_KM:
+            return float(min(config.PERUN_INTERVAL_BLISKO, config.PERUN_INTERVAL))
+    return float(config.PERUN_INTERVAL)
+
+
 async def _tick(client: httpx.AsyncClient) -> float:
     """Jeden obieg; zwraca, ile sekund czekać do następnego."""
     try:
         objs, rejected = parse(await fetch(client))
         compare(objs)
+        global ostatnie
+        ostatnie = {o["id"]: o for o in objs}
         status.update(ok=True, last=time.time(), error=None, fail_streak=0,
                       objects=len(objs), rejected=rejected)
         status["rejected_total"] += rejected
-        return config.PERUN_INTERVAL
+        return odstep()
     except Exception as exc:                            # noqa: BLE001
         status["fail_streak"] += 1
         status.update(ok=False, error=_scrub(f"{type(exc).__name__}: {exc}")[:200])

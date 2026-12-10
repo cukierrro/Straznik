@@ -11,13 +11,14 @@ import json
 import logging
 import math
 import random
+import sys
 import time
 from datetime import datetime, timezone
 
 import httpx
 import websockets
 
-from .. import by_entry_shadow, config, db, fusion, geo, stealth
+from .. import by_entry_shadow, config, db, fusion, geo, stealth, weryfikator
 from ..neptun_archive import source_metadata
 
 log = logging.getLogger("neptun")
@@ -1057,6 +1058,12 @@ async def _maybe_signal(t: dict):
             _renewal_shadow(t, a, points, approximate)
         except Exception as exc:                  # noqa: BLE001
             log.debug("cień odnowienia: %s", exc)
+    try:
+        from . import perun as _perun          # leniwie: perun importuje neptun
+        weryfikator.zglos(t, a, points, sys.modules[__name__], _perun)   # tylko cień
+    except Exception as exc:                      # noqa: BLE001
+        weryfikator.status["bledy"] += 1
+        log.debug("weryfikator: %s", exc)
     inserted = await fusion.ingest(
         source="neptun", event_type="neptun_threat", voivodeship=a["border_voiv"],
         points=points, title=title,
@@ -1135,6 +1142,7 @@ async def _handle_threats(threats: list[dict], replace: bool, *,
                              "message_type": message_type, "source_message_ts": source_message_ts}
             t = _evaluate(t)
             tracks[t.get("id")] = t
+            weryfikator.obserwuj(t)
             _zgubione.pop(t.get("id"), None)       # wrócił do feedu
             if config.SHADOW_NEPTUN_TURNAWAY:
                 _turnaway_shadow(t)
