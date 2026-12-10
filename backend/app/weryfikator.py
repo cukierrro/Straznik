@@ -134,6 +134,8 @@ def zglos(t: dict, a: dict, points: float, neptun_mod, perun_mod, now: float | N
         "rejonowy": bool((t.get("straznik_position") or {}).get("quality") == "approx"),
         "kurs": t.get("heading_source"), "lok": t.get("locality"), "region": t.get("region"),
         "zrodla": t.get("sourceCount"), "pewnosc": t.get("confidenceLevel"),
+        # opis NEPTUN-a („курсом на …”) — do sprawdzenia, skąd był meldunek
+        "opis": str(t.get("explanationShort") or t.get("title") or "")[:200],
         "trasa": ciaglosc(tid, lat, lon, now),
         "rejon": rejon, "alarmy": _alarmy_ua(neptun_mod, obwod or t.get("region")),
         "perun_dostepny": perun_ok, "od": now,
@@ -150,7 +152,8 @@ def _sprawdz_perun(tid: str, wpis: dict, perun_mod, now: float) -> bool:
     wpis["perun_s"] = round(now - wpis["od"], 1)
     wpis["perun_km"] = round(geo.haversine_km(wpis["lat"], wpis["lon"], obj["lat"], obj["lon"]), 1)
     wpis["perun_poz"] = {"lat": obj["lat"], "lon": obj["lon"], "miejscowosc": obj.get("miejscowosc"),
-                         "dist_pl_km": obj.get("dist_pl_km")}
+                         "dist_pl_km": obj.get("dist_pl_km"), "aktualizacja": obj.get("aktualizacja"),
+                         "czas_zrodla": (getattr(perun_mod, "status", {}) or {}).get("czas_zrodla")}
     _zamknij(tid, "potwierdzony" if wpis["perun_km"] <= config.PERUN_MATCH_KM else "sprzeczny", now)
     return True
 

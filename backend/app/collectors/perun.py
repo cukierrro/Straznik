@@ -124,6 +124,8 @@ def normalize(item) -> dict | None:
         # (ten sam id `trk_…`, w źródłach „NEPTUN”). Takie obiekty nie są niezależnym
         # potwierdzeniem ani zapasem na awarię NEPTUN-a — porównanie liczy je osobno.
         "z_neptuna": any("neptun" in n.lower() for n in nazwy),
+        # znacznik źródła — weryfikator mierzy, jak świeże są dane PERUN-a
+        "aktualizacja": _str(item.get("aktualizacja"), 40),
     }
 
 
@@ -135,6 +137,7 @@ def parse(raw: bytes) -> tuple[list[dict], int]:
         raise PerunError(f"nie JSON: {type(exc).__name__}") from None
     items = payload
     if isinstance(payload, dict):
+        status["czas_zrodla"] = _str(payload.get("czas"), 40)
         items = next((payload[k] for k in ("drony", "data", "items") if isinstance(payload.get(k), list)), None)
     if not isinstance(items, list):
         raise PerunError("nieznany format odpowiedzi")

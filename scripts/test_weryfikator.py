@@ -91,7 +91,7 @@ neptun.tracks.clear()
 assert perun.odstep() == config.PERUN_INTERVAL
 neptun.tracks["x"] = {"pl_assessment": {"dist_km": 120.0}}
 assert perun.odstep() == min(config.PERUN_INTERVAL_BLISKO, config.PERUN_INTERVAL)
-assert config.PERUN_INTERVAL_BLISKO >= 3          # limit PERUN-a 60/min
+assert config.PERUN_INTERVAL_BLISKO >= 2          # limit PERUN-a 60/min — nie na samej granicy
 
 assert stealth.RETENTION_DAYS.get("weryfikator") == 365
 print("OK — weryfikator w cieniu: Kowel 10.12 niepotwierdzony, Włodzimierz 05.12 potwierdzony")

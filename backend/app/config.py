@@ -276,7 +276,10 @@ PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
 # Gdy NEPTUN ma obiekt bliżej niż PERUN_BLISKO_KM od granicy, PERUN odpytujemy częściej:
 # weryfikator czeka na jego potwierdzenie, a połowę opóźnienia (mediana 20 s od 05.12)
 # dawał nasz odstęp 15 s. Limit PERUN-a: 60 zapytań/min.
-PERUN_INTERVAL_BLISKO = max(3, int(os.getenv("PERUN_INTERVAL_BLISKO", "5")))
+# Decyzja usera 10.12: jak najczęściej. 2 s, nie 1 s: przy 1 s jesteśmy równo na limicie,
+# a każde dodatkowe zapytanie (restart, ponowienie) daje 429 i 60 s przerwy — w najgorszym
+# momencie. Zysk 1 s wobec 2 s to średnio pół sekundy.
+PERUN_INTERVAL_BLISKO = max(2, int(os.getenv("PERUN_INTERVAL_BLISKO", "2")))
 PERUN_BLISKO_KM = 150.0
 # Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA do 13.12,
 # potem etap 2 po przejrzeniu wyników. Patrz backend/app/weryfikator.py.
