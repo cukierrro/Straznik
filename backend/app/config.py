@@ -409,6 +409,28 @@ RED_GATE_PUNKTY_KATALOGOWE = (
     {"name": "Gródek", "lat": 49.78476, "lon": 23.6481},
     {"name": "Drohobycz", "lat": 49.35196, "lon": 23.51121},
 )
+# Homonimy (10.12.2026, dron nad Wołyniem): punkt podpisany nazwą ważnego miasta, który leży
+# dalej niż NEPTUN_HOMONIM_KM od tego miasta, nie punktuje — patrz neptun.homonim_miasta.
+# Lista ręczna: miasta obwodowe i rejonowe zachodniej Ukrainy, których nazwy mają wsie
+# bliżej Polski. Wyłącznik: STRAZNIK_HOMONIMY=0.
+NEPTUN_HOMONIMY_WLACZONE = os.getenv("STRAZNIK_HOMONIMY", "1").strip() != "0"
+# 75 km, nie 25: przeliczenie 10.11–10.12 przy 25 km łapało też okolice miast (Drohobycz
+# 30–43 km, Iwano-Frankiwsk 37 km, Żółkiew 25 km — 17 i 20.11, prawdziwe ataki). Prawdziwe
+# homonimy leżały 105 km (Радехів 20.11) i 176 km (Рівне 10.12) od miasta.
+NEPTUN_HOMONIM_KM = 75.0
+NEPTUN_MIASTA_HOMONIMY = {
+    "Рівне": (50.6199, 26.2516), "Луцьк": (50.7472, 25.3254), "Ковель": (51.2155, 24.7008),
+    "Львів": (49.8397, 24.0297), "Радехів": (50.2797, 24.6353), "Броди": (50.0864, 25.1500),
+    "Володимир": (50.8476, 24.3226), "Нововолинськ": (50.7253, 24.1638),
+    "Шептицький": (50.3870, 24.2306), "Червоноград": (50.3870, 24.2306),
+    "Стрий": (49.2622, 23.8561), "Дрогобич": (49.3520, 23.5112), "Самбір": (49.5183, 23.1975),
+    "Тернопіль": (49.5535, 25.5948), "Івано-Франківськ": (48.9226, 24.7111),
+    "Ужгород": (48.6208, 22.2879), "Мукачево": (48.4394, 22.7178), "Сарни": (51.3373, 26.6019),
+    "Вараш": (51.3509, 25.8474), "Дубно": (50.4167, 25.7333), "Кременець": (50.1036, 25.7253),
+    "Золочів": (49.8073, 24.9031), "Жовква": (50.0573, 23.9719), "Яворів": (49.9387, 23.3825),
+    "Камінь-Каширський": (51.6235, 24.9625), "Ківерці": (50.8333, 25.4667),
+    "Маневичі": (51.2945, 25.5365), "Любомль": (51.2266, 24.0360), "Шацьк": (51.4900, 23.9300),
+}
 # Ponowienie czerwonego przy realnym zbliżeniu (decyzja usera 2.11.2026): ponowienie.py.
 # Wyłącznik bez wydania: STRAZNIK_PONOWIENIE=0 i restart.
 RED_PONOWIENIE_WLACZONE = os.getenv("STRAZNIK_PONOWIENIE", "1").strip() != "0"

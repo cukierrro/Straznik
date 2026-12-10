@@ -403,6 +403,26 @@ def _position_info(t: dict) -> dict:
     return {"quality": "point", "reason": "source_point"}
 
 
+def homonim_miasta(t: dict) -> dict | None:
+    """Nazwa ważnego miasta przy punkcie, który leży daleko od tego miasta.
+
+    10.12.2026: komunikat „на Рівне” (miasto obwodowe) NEPTUN postawił we wsi
+    Рівне pod Lubomlem, 12 km od granicy, a 20.11 „Радехів” trafił do wsi
+    w obwodzie wołyńskim, 15 km od granicy. Taki punkt nie mówi, gdzie jest
+    obiekt — tylko że źródło wymieniło miasto, które leży 150–200 km dalej."""
+    if not config.NEPTUN_HOMONIMY_WLACZONE:
+        return None
+    nazwa = t.get("locality")
+    miasto = config.NEPTUN_MIASTA_HOMONIMY.get(nazwa) if isinstance(nazwa, str) else None
+    lat, lon = t.get("lat"), t.get("lon")
+    if not miasto or not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
+        return None
+    km = geo.haversine_km(lat, lon, miasto[0], miasto[1])
+    if km <= config.NEPTUN_HOMONIM_KM:
+        return None
+    return {"nazwa": nazwa, "km_od_miasta": round(km, 1)}
+
+
 def _is_approx_position(t: dict) -> bool:
     """Pozycja rejonowa jawna w źródle albo rozpoznana lokalnie."""
     derived = t.get("straznik_position")
@@ -939,6 +959,18 @@ async def _maybe_signal(t: dict):
         return
     if domniemany_za_daleko(t, a):
         return              # także bez przypisań do sąsiednich województw
+    hom = homonim_miasta(t)
+    if hom:
+        # Bez punktów i bez przypisań do sąsiednich województw; obiekt zostaje
+        # na mapie, a zdarzenie trafia do cienia, żeby dało się je przejrzeć.
+        status["homonimy"] = status.get("homonimy", 0) + 1
+        stealth.record("neptun_homonim", str(t.get("id")), {
+            "track_id": t.get("id"), "type": t.get("type"), **hom,
+            "region": t.get("region"), "lat": t.get("lat"), "lon": t.get("lon"),
+            "dist_km": a.get("dist_km"), "voivodeship": a.get("border_voiv"),
+            "position_quality": t.get("positionQuality"), "destination": t.get("destination"),
+        })
+        return
     points = score_threat(t, a["dist_km"], a.get("course_factor", 1.0))
     if points <= 0:
         return

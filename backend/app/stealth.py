@@ -26,6 +26,8 @@ RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
                   "perun_minuta": 60, "perun_obiekt": 120, "perun_wyprzedzenie": 365,
                   # PL-CAP / ALARM.SOIA w trybie cienia (09.12.2026): user — miesiąc i kasujemy
                   "plcap_alert": config.PLCAP_RETENTION_DAYS,
+                  # homonimy miejscowości w NEPTUN-ie (propozycja po 10.12.2026)
+                  "neptun_homonim": 365,
                   # 10.10.2026: pozostałości po zamkniętych kolektorach (nikt ich już
                   # nie zapisuje, ostatnie wpisy 14–22.09). Przy domyślnych dwóch latach
                   # leżałyby w bazie bez celu; kopie miesięczne trzymają je rok.
