@@ -428,6 +428,10 @@ RED_GATE_PUNKTY_KATALOGOWE = (
     {"name": "Dublany", "lat": 49.90411, "lon": 24.08637},
     {"name": "Gródek", "lat": 49.78476, "lon": 23.6481},
     {"name": "Drohobycz", "lat": 49.35196, "lon": 23.51121},
+    # 11.12.2026 03:30: „герань-5 НА Стару Вижівку повз Камінь-Каширський” (dron ok. 90 km
+    # od granicy) — dane postawiły go w Starej Wyżiwce jako pozycję „potwierdzoną”, 50,9 km,
+    # „14 min” → czerwony lubelskiego i 3 powiatów. Ten sam punkt w 4 tropach w 30 dni.
+    {"name": "Stara Wyżiwka", "lat": 51.43661, "lon": 24.43958},
 )
 # Homonimy (10.12.2026, dron nad Wołyniem): punkt podpisany nazwą ważnego miasta, który leży
 # dalej niż NEPTUN_HOMONIM_KM od tego miasta, nie punktuje — patrz neptun.homonim_miasta.

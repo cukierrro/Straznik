@@ -38,6 +38,7 @@ const RED_GATE_PUNKTY_KATALOGOWE = [
   { name: "Dublany", lat: 49.90411, lon: 24.08637 },
   { name: "Gródek", lat: 49.78476, lon: 23.6481 },
   { name: "Drohobycz", lat: 49.35196, lon: 23.51121 },
+  { name: "Stara Wyżiwka", lat: 51.43661, lon: 24.43958 },
 ];
 const RCB_DOWNGRADE_FADE_MIN = 10;   // lustro config.RCB_DOWNGRADE_FADE_MIN
 /* Obiekt zgubiony z feedu NEPTUN-a gaśnie szybciej — lustro config.NEPTUN_LOST_*
