@@ -17,6 +17,10 @@ Mapy i granice
 - Granice obwodów Ukrainy (frontend/assets/obwody-ua.geojson) — geoBoundaries gbOpen
   UKR ADM1, dane © współtwórcy OpenStreetMap; plik jako baza pochodna na licencji
   ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/)
+- Miejscowości 10 zachodnich obwodów Ukrainy (backend/app/miejscowosci_ua_zachod.json) —
+  GeoNames (https://www.geonames.org/), licencja CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/); wycinek: nazwy ukraińskie, współrzędne,
+  liczba mieszkańców i obwód (scripts/geonames_zachod.py)
 
 Zdjęcia
 - Zdjęcia samolotów (frontend/aircraft-photo-catalog.js) — licencje podane przy

@@ -1,5 +1,6 @@
 """Konfiguracja aplikacji Strażnik — wczytywana z .env + wartości domyślne."""
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -267,6 +268,16 @@ LT_TELEGRAM_INTERVAL = int(os.getenv("LT_TELEGRAM_INTERVAL", "60"))
 PSZSU_ENABLED = os.getenv("PSZSU_ENABLED", "1") == "1"
 PSZSU_URL = os.getenv("PSZSU_URL", "https://t.me/s/kpszsu")
 PSZSU_INTERVAL = int(os.getenv("PSZSU_INTERVAL", "30"))
+# Świadek z kanałów — tryb cienia (decyzja usera 11.12.2026): cel lotu („на X”) kontra pozycja
+# („повз/біля/над X”) w kanałach monitoringu, dla punktów ocenianych przez weryfikator.
+SWIADEK_WLACZONY = os.getenv("STRAZNIK_SWIADEK", "1").strip() != "0"
+SWIADEK_KANALY = tuple(k.strip() for k in os.getenv("SWIADEK_KANALY", "monitoring_zaxid,kpszsu").split(",")
+                       if re.fullmatch(r"[A-Za-z0-9_]{4,40}", k.strip()))
+SWIADEK_INTERVAL = int(os.getenv("SWIADEK_INTERVAL", "20"))
+SWIADEK_KM = 25.0            # pozycja/wzmianka w tym promieniu = zgodna z punktem
+SWIADEK_CEL_KM = 8.0         # punkt w tej odległości od miejsca podanego jako CEL = „tylko cel”
+SWIADEK_OKOLICA_KM = 150.0   # dalsze wzmianki nie mówią nic o tym punkcie
+SWIADEK_CZEKAJ_S = 120       # weryfikator zapisuje wynik po tylu sekundach od punktu
 # PERUN (API dronów od partnera, 09.11.2026) — TRYB CIENIA na decyzję usera 14.11 i 05.12:
 # tylko dziennik obserwacji i porównanie z NEPTUN-em, bez punktów, mapy i powiadomień.
 # Adres i klucz WYŁĄCZNIE w .env na serwerze (klucz nigdy w repo ani w logu). Bez obu

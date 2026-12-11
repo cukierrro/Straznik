@@ -11,7 +11,9 @@ zapisujemy, co mówią niezależne (na ile się da) sprawdzenia:
   1. PERUN: czy ma ten trop, po ilu sekundach i gdzie (różnica położenia),
   2. ciągłość trasy: najmniejsza prędkość potrzebna, żeby dolecieć tu z którejś
      świeżej obserwacji drona w okolicy, i z najświeższej z nich,
-  3. alarmy na Ukrainie: rejon, w którym leży punkt, i aktywne alarmy obwodu/rejonów.
+  3. alarmy na Ukrainie: rejon, w którym leży punkt, i aktywne alarmy obwodu/rejonów,
+  4. komunikaty Sił Powietrznych (część obwodu) i świadek z kanałów (swiadek.py: czy
+     kanały podały tu pozycję, czy tylko CEL lotu) — wynik zapisywany po SWIADEK_CZEKAJ_S.
 Nic tu NIE zmienia punktów ani powiadomień. Wynik trafia do obserwacje.db
 (rodzaj „weryfikator”), a podsumowanie do /api/health.
 """
@@ -34,7 +36,8 @@ _obwody: list[tuple[str, list, tuple]] | None = None      # (obwód, pierścieni
 _obserwacje: list[tuple[float, str, float, float]] = []   # (czas, trop, lat, lon) drony
 _rejony: list[tuple[str, str, list]] | None = None          # (klucz, obwód, pierścienie)
 status = {"enabled": True, "mode": "shadow", "zgloszone": 0, "potwierdzone": 0,
-          "niepotwierdzone": 0, "perun_niedostepny": 0, "ostatni": None, "bledy": 0}
+          "niepotwierdzone": 0, "perun_niedostepny": 0, "ostatni": None, "bledy": 0,
+          "swiadek": {}}
 
 
 def _wczytaj_rejony() -> list:
@@ -231,11 +234,32 @@ def _zamknij(tid: str, werdykt: str, now: float) -> None:
     status[klucz] += 1
     status["ostatni"] = {"trop": tid, "werdykt": werdykt, "km": wpis["dist_km"],
                          "perun_s": wpis.get("perun_s"), "at": now}
-    stealth.record("weryfikator", tid, wpis, ts=wpis["od"])
+    # zapis dopiero po SWIADEK_CZEKAJ_S od punktu: kanały piszą czasem minutę po NEPTUN-ie
+    _do_zapisu.append(wpis)
+    _zapisz_gotowe(now)
+
+
+_do_zapisu: list[dict] = []
+
+
+def _zapisz_gotowe(now: float, wszystko: bool = False) -> None:
+    for wpis in [w for w in _do_zapisu if wszystko or now - w["od"] >= config.SWIADEK_CZEKAJ_S]:
+        _do_zapisu.remove(wpis)
+        try:
+            from . import swiadek
+            if config.SWIADEK_WLACZONY:
+                wpis["swiadek"] = swiadek.ocen(wpis["lat"], wpis["lon"], wpis["od"], now)
+                w = wpis["swiadek"]["werdykt"]
+                status["swiadek"][w] = status["swiadek"].get(w, 0) + 1
+        except Exception as exc:                      # noqa: BLE001
+            status["bledy"] += 1
+            log.warning("weryfikator: świadek %s", exc)
+        stealth.record("weryfikator", wpis["track_id"], wpis, ts=wpis["od"])
 
 
 def krok(perun_mod, now: float | None = None) -> None:
     now = now or time.time()
+    _zapisz_gotowe(now)
     for tid, wpis in list(_oczekujace.items()):
         if _sprawdz_perun(tid, wpis, perun_mod, now):
             continue

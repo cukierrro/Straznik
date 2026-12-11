@@ -16,6 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 from app import config, stealth, weryfikator  # noqa: E402
 from app.collectors import perun  # noqa: E402
 
+# Wynik weryfikatora czeka na świadka z kanałów (SWIADEK_CZEKAJ_S) — to opóźnienie sprawdza
+# test_swiadek.py; tu liczą się werdykty, więc zapis od razu.
+config.SWIADEK_CZEKAJ_S = 0
 zapis = []
 stealth.record = lambda kind, key, data, ts=None: zapis.append((kind, key, dict(data))) or True
 
