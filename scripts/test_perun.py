@@ -78,6 +78,19 @@ sprawdz(len(dlugi["miejscowosc"]) <= 80 and len(dlugi["typ"]) <= 40, "długie na
 slad = perun.normalize({**DOBRY, "slad": [{"lat": 50 + i / 100, "lon": 25} for i in range(50)]})
 sprawdz(len(slad["slad"]) == 10, f"ślad skrócony do 10 ({len(slad['slad'])})")
 sprawdz(perun.normalize({**DOBRY, "kurs": 999})["kurs"] is None, "kurs poza zakresem → brak kursu")
+# pola z 11.12.2026: pozycja / miejsce / cel
+nowe = perun.normalize({**DOBRY, "pozycja": "miejsce",
+                        "miejsce": {"lat": 51.6251, "lon": 24.9628, "t": "2026-12-11T02:26:00Z", "nazwa": "Камінь-Каширський"},
+                        "cel": {"lat": 51.4366, "lon": 24.4396, "t": "2026-12-11T02:26:00Z", "nazwa": "Стара Вижівка"}})
+sprawdz(nowe["pozycja"] == "miejsce" and nowe["miejsce"]["nazwa"] == "Камінь-Каширський"
+        and nowe["cel"]["lat"] == 51.4366, "pozycja „miejsce” z miejscem i celem")
+sprawdz(perun.normalize(DOBRY)["pozycja"] is None and perun.normalize(DOBRY)["miejsce"] is None,
+        "stare API bez nowych pól → None")
+zle = perun.normalize({**DOBRY, "pozycja": "<b>x</b>", "miejsce": {"lat": 99, "lon": 24}, "cel": "Ковель"})
+sprawdz(zle and zle["pozycja"] is None and zle["miejsce"] is None and zle["cel"] is None,
+        "nieznana pozycja, miejsce poza zakresem, cel-napis → odrzucone pola, obiekt zostaje")
+sprawdz(len(perun.normalize({**DOBRY, "cel": {"lat": 50, "lon": 25, "nazwa": "x" * 5000}})["cel"]["nazwa"]) <= 80,
+        "długa nazwa celu przycięta")
 objs, odrz = perun.parse(json.dumps({"drony": [DOBRY, DOBRY, {**DOBRY, "id": "p2", "lat": 99}, "śmieć"]}).encode())
 sprawdz(len(objs) == 1 and odrz == 3, f"duplikat, zły obiekt i śmieć odrzucone ({len(objs)}/{odrz})")
 for nazwa, raw in [("nie JSON", b"<html>"), ("nieznany format", b'{"x": 1}'),

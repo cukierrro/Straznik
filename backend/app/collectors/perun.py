@@ -85,6 +85,19 @@ def _str(v, maxlen: int = 80) -> str | None:
     return v[:maxlen] or None
 
 
+POZYCJE = ("miejsce", "szacunek", "cel")
+
+
+def _punkt(v) -> dict | None:
+    """{lat, lon, t, nazwa} z pól „miejsce” i „cel” (11.12.2026) — albo None."""
+    if not isinstance(v, dict):
+        return None
+    lat, lon = _num(v.get("lat"), *LAT_RANGE), _num(v.get("lon"), *LON_RANGE)
+    if lat is None or lon is None:
+        return None
+    return {"lat": round(lat, 4), "lon": round(lon, 4), "t": _str(v.get("t"), 40), "nazwa": _str(v.get("nazwa"))}
+
+
 def normalize(item) -> dict | None:
     """Jeden obiekt z API albo None, gdy nie przechodzi walidacji."""
     if not isinstance(item, dict):
@@ -126,6 +139,10 @@ def normalize(item) -> dict | None:
         "z_neptuna": any("neptun" in n.lower() for n in nazwy),
         # znacznik źródła — weryfikator mierzy, jak świeże są dane PERUN-a
         "aktualizacja": _str(item.get("aktualizacja"), 40),
+        # 11.12.2026 (Adam, po czerwonym 03:30): skąd jest lat/lon — „miejsce” = wiadomość podała,
+        # gdzie dron JEST; „szacunek” = punkt po drodze do celu; „cel” = znamy tylko cel lotu.
+        "pozycja": item.get("pozycja") if item.get("pozycja") in POZYCJE else None,
+        "miejsce": _punkt(item.get("miejsce")), "cel": _punkt(item.get("cel")),
     }
 
 
@@ -218,7 +235,8 @@ def compare(objs: list[dict], now: float | None = None) -> dict:
             _first_seen[o["id"]] = now
             stealth.record("perun_obiekt", o["id"], {
                 **{k: o.get(k) for k in ("typ", "lat", "lon", "kurs", "predkosc_kmh", "ile",
-                                         "obwod", "miejscowosc", "pewnosc", "zrodla_n", "z_neptuna")},
+                                         "obwod", "miejscowosc", "pewnosc", "zrodla_n", "z_neptuna",
+                                         "pozycja", "miejsce", "cel")},
                 "dist_pl_km": dist_pl, "neptun_blisko": trafiony,
                 "neptun_km": None if d is None else round(d, 1), "neptun_id": nid if trafiony else None,
             }, ts=now)

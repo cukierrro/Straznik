@@ -215,6 +215,7 @@ def _sprawdz_perun(tid: str, wpis: dict, perun_mod, now: float) -> bool:
     wpis["perun_km"] = round(geo.haversine_km(wpis["lat"], wpis["lon"], obj["lat"], obj["lon"]), 1)
     wpis["perun_poz"] = {"lat": obj["lat"], "lon": obj["lon"], "miejscowosc": obj.get("miejscowosc"),
                          "dist_pl_km": obj.get("dist_pl_km"), "aktualizacja": obj.get("aktualizacja"),
+                         "pozycja": obj.get("pozycja"), "miejsce": obj.get("miejsce"), "cel": obj.get("cel"),
                          "czas_zrodla": (getattr(perun_mod, "status", {}) or {}).get("czas_zrodla")}
     _zamknij(tid, "potwierdzony" if wpis["perun_km"] <= config.PERUN_MATCH_KM else "sprzeczny", now)
     return True
