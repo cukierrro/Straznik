@@ -23,6 +23,13 @@ Kod wyjścia: 0 gdy czysto, 1 gdy cokolwiek znaleziono LUB nie udało się
 sprawdzić. Nieudane sprawdzenie nie jest wynikiem „czysto". Decyzja po kodzie
 wyjścia, nie po treści wydruku.
 
+Od 11.12.2026 (decyzja usera) przy każdym znalezisku drukujemy też, jak groźne jest
+W PRAKTYCE: czy podatność jest na liście CISA KEV (wykorzystywana w atakach) i jaki ma
+EPSS (FIRST: prawdopodobieństwo wykorzystania w ciągu 30 dni). Oba źródła publiczne,
+bez klucza — te same dane pokazuje Cloudflare Radar „Zero Wire”, ale jego API wymaga
+tokenu. Numer CVE bierzemy z aliasów OSV (GHSA/PYSEC → CVE). To tylko opis: kod
+wyjścia nadal zależy wyłącznie od OSV, a brak EPSS/KEV jest zgłaszany wprost.
+
 Uruchomienie: python3 scripts/osv_sprawdz.py
 """
 import json
@@ -40,6 +47,85 @@ KORZEN = pathlib.Path(__file__).resolve().parent.parent
 API = "https://api.osv.dev/v1/querybatch"
 PACZKA = 100          # OSV przyjmuje wiele zapytań naraz
 LIMIT_CZASU = 90
+OSV_VULN = "https://api.osv.dev/v1/vulns/"
+EPSS_API = "https://api.first.org/data/v1/epss?cve="
+KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+KEV_MAX_BAJTOW = 20_000_000
+
+
+def pobierz_json(url: str, limit: int = 5_000_000):
+    zadanie = urllib.request.Request(url, headers={"User-Agent": "straznik-osv-sprawdz/1.0"})
+    with urllib.request.urlopen(zadanie, timeout=LIMIT_CZASU) as odp:
+        dane = odp.read(limit + 1)
+    if len(dane) > limit:
+        raise ValueError(f"odpowiedź większa niż {limit} B: {url}")
+    return json.loads(dane)
+
+
+def cve_z_aliasow(vid: str, szczegoly: dict) -> list:
+    ids = [vid] + list(szczegoly.get("aliases") or [])
+    return sorted({i for i in ids if re.fullmatch(r"CVE-\d{4}-\d{4,}", i)})
+
+
+def epss_dla(cve: list, pobierz=pobierz_json) -> dict:
+    """CVE → (prawdopodobieństwo, percentyl); po 50 numerów w zapytaniu."""
+    wynik = {}
+    for i in range(0, len(cve), 50):
+        dane = pobierz(EPSS_API + ",".join(cve[i:i + 50]))
+        for w in dane.get("data") or []:
+            wynik[w["cve"]] = (float(w["epss"]), float(w["percentile"]))
+    return wynik
+
+
+def kev_lista(pobierz=pobierz_json) -> set:
+    dane = pobierz(KEV_URL, KEV_MAX_BAJTOW)
+    return {w["cveID"] for w in dane.get("vulnerabilities") or [] if w.get("cveID")}
+
+
+def opis_ryzyka(cve: list, epss: dict | None, kev: set | None) -> str:
+    """Jedna linia po polsku do raportu; uczciwie mówi, czego nie wiemy."""
+    if not cve:
+        return "brak numeru CVE — EPSS/KEV nieznane"
+    czesci = []
+    if kev is None:
+        czesci.append("KEV: nie udało się sprawdzić")
+    elif any(c in kev for c in cve):
+        czesci.append("KEV: TAK — wykorzystywana w atakach, naprawić od razu")
+    else:
+        czesci.append("KEV: nie")
+    if epss is None:
+        czesci.append("EPSS: nie udało się sprawdzić")
+    else:
+        znane = [epss[c] for c in cve if c in epss]
+        if znane:
+            p, pc = max(znane)
+            czesci.append(f"EPSS {p * 100:.2f}% ({pc * 100:.0f}. percentyl)".replace(".", ",", 1))
+        else:
+            czesci.append("EPSS: brak oceny")
+    return f"{', '.join(cve)} · " + " · ".join(czesci)
+
+
+def wzbogac(trafienia, pobierz=pobierz_json):
+    """id podatności → linia ryzyka. Błędy źródeł nie przerywają raportu."""
+    aliasy = {}
+    for vid in sorted({t[3] for t in trafienia}):
+        try:
+            aliasy[vid] = cve_z_aliasow(vid, pobierz(OSV_VULN + vid))
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            aliasy[vid] = cve_z_aliasow(vid, {})
+            print(f"    (aliasy {vid}: {type(e).__name__})")
+    wszystkie = sorted({c for lista in aliasy.values() for c in lista})
+    try:
+        epss = epss_dla(wszystkie, pobierz) if wszystkie else {}
+    except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+        print(f"    (EPSS niedostępny: {type(e).__name__})")
+        epss = None
+    try:
+        kev = kev_lista(pobierz) if wszystkie else set()
+    except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+        print(f"    (lista KEV niedostępna: {type(e).__name__})")
+        kev = None
+    return {vid: opis_ryzyka(cve, epss, kev) for vid, cve in aliasy.items()}
 
 
 def pakiety_python(tekst: str):
@@ -154,8 +240,10 @@ def main() -> int:
 
         if trafienia:
             print(f"{wzgledna}: {len(paczki)} pakietów, ZNALEZIONO {len(trafienia)}:")
+            ryzyko = wzbogac(trafienia)
             for e, n, v, vid in trafienia:
                 print(f"    {e} {n} {v} -> {vid}  (https://osv.dev/vulnerability/{vid})")
+                print(f"        {ryzyko.get(vid, '')}")
             kod = 1
         else:
             print(f"{wzgledna}: {len(paczki)} pakietów, czysto")
