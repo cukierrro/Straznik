@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 os.environ["STRAZNIK_DATA_DIR"] = tmp.name
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
