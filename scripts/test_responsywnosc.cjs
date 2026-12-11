@@ -22,7 +22,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 
 const KORZEN = path.resolve(__dirname, "..");
 const PRZEGLAD = fs.readFileSync(path.join(__dirname, "responsywnosc", "przeglad.js"), "utf8");
@@ -75,12 +75,59 @@ async function uruchomPrzegladarke(exe) {
   for (let i = 0; i < 100 && !fs.existsSync(plikPortu); i++) await czekaj(100);
   if (!fs.existsSync(plikPortu)) throw new Error("przeglądarka nie wystawiła portu DevTools");
   const port = fs.readFileSync(plikPortu, "utf8").split("\n")[0].trim();
-  let strona;
+  let strona, wersja;
   for (let i = 0; i < 50 && !strona; i++) {
     try { strona = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === "page"); }
     catch { await czekaj(100); }
   }
-  return { proc, profil, ws: strona.webSocketDebuggerUrl };
+  try { wersja = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch {}
+  return { proc, profil, ws: strona.webSocketDebuggerUrl, wsPrzegladarki: wersja && wersja.webSocketDebuggerUrl };
+}
+
+// Procesy przeglądarki z NASZYM profilem tymczasowym (po ścieżce profilu w wierszu poleceń).
+function procesyProfilu(profil) {
+  const znak = path.basename(profil);
+  if (process.platform === "win32") {
+    const r = spawnSync("powershell", ["-NoProfile", "-Command",
+      `@(Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${znak}*' } | ForEach-Object { $_.ProcessId }) -join ','`],
+      { encoding: "utf8" });
+    return (r.stdout || "").trim().split(",").filter(Boolean).map(Number);
+  }
+  const r = spawnSync("pgrep", ["-f", znak], { encoding: "utf8" });
+  return (r.stdout || "").trim().split(/\s+/).filter(Boolean).map(Number);
+}
+
+// 11.12.2026: samo proc.kill() zostawiało na Windows główny proces Edge (ok. 90 procesów
+// msedge po kilku przebiegach). Najpierw zamknięcie przez DevTools, potem całe drzewo,
+// na końcu wszystko, co jeszcze ma nasz profil. Zwraca listę procesów, które przeżyły.
+async function zamknijPrzegladarke({ proc, profil, wsPrzegladarki }) {
+  if (wsPrzegladarki) {
+    await new Promise((ok) => {
+      const t = setTimeout(ok, 3000);
+      try {
+        const ws = new WebSocket(wsPrzegladarki);
+        ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+        ws.onclose = ws.onerror = () => { clearTimeout(t); ok(); };
+      } catch { clearTimeout(t); ok(); }
+    });
+  }
+  try { proc.kill(); } catch {}
+  if (process.platform === "win32" && proc.pid)
+    spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
+  for (let i = 0; i < 20; i++) {
+    const zywe = procesyProfilu(profil);
+    if (!zywe.length) break;
+    if (i === 5) for (const pid of zywe) {
+      if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+      else try { process.kill(pid, "SIGKILL"); } catch {}
+    }
+    await czekaj(250);
+  }
+  const zostaly = procesyProfilu(profil);
+  for (let i = 0; i < 10; i++) {
+    try { fs.rmSync(profil, { recursive: true, force: true }); break; } catch { await czekaj(300); }
+  }
+  return zostaly;
 }
 
 function polacz(url) {
@@ -221,7 +268,8 @@ const POWROTY = `(async () => {
   }
   const srv = await serwer();
   const adres = `http://127.0.0.1:${srv.address().port}/`;
-  const { proc, profil, ws } = await uruchomPrzegladarke(exe);
+  const przegladarka = await uruchomPrzegladarke(exe);
+  const { ws } = przegladarka;
   const cdp = await polacz(ws);
   const bledy = [];
   try {
@@ -279,8 +327,10 @@ const POWROTY = `(async () => {
       await cdp.wyslij("Page.removeScriptToEvaluateOnNewDocument", { identifier });
     }
   } finally {
-    cdp.zamknij(); proc.kill(); srv.close();
-    try { fs.rmSync(profil, { recursive: true, force: true }); } catch {}
+    cdp.zamknij(); srv.close();
+    const zostaly = await zamknijPrzegladarke(przegladarka);
+    if (zostaly.length) bledy.push(`przeglądarka testowa nie zamknęła się (procesy ${zostaly.join(", ")})`);
+    else console.log("OK   przeglądarka testowa zamknięta, profil tymczasowy usunięty");
   }
   if (bledy.length) {
     console.log("\nPROBLEMY:"); for (const b of bledy) console.log("  " + b);

@@ -9,7 +9,9 @@ Zasady, których nie wolno złamać, bo to aplikacja alarmowa:
 
 Uruchomienie: py scripts/test_writer_reader.py
 """
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 import types
@@ -22,6 +24,8 @@ _dotenv = types.ModuleType("dotenv")
 _dotenv.load_dotenv = lambda *_a, **_k: None
 sys.modules.setdefault("dotenv", _dotenv)
 os.environ["STRAZNIK_BLOB_DIR"] = tempfile.mkdtemp(prefix="straznik-blob-")
+# 11.12.2026: katalog zostawał po każdym przebiegu (470 sztuk w TEMP)
+atexit.register(shutil.rmtree, os.environ["STRAZNIK_BLOB_DIR"], ignore_errors=True)
 sys.stdout.reconfigure(encoding="utf-8")
 
 from app import blob_store  # noqa: E402
