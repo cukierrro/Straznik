@@ -55,6 +55,63 @@ def _is_foreign_hex(value: str | None) -> bool:
     return 0x100000 <= n <= 0x1FFFFF or 0x510000 <= n <= 0x5103FF
 
 
+# Rosyjska albo białoruska maszyna nad innym państwem (11.12.2026, zgłoszenie usera):
+# IŁ-62 RA-86561 rosyjskich Sił Powietrznych (lot RFF15403, prawdziwy wg Flightradar24)
+# „schodził” na 533 m pod Winnicą — przez 13 min, z rzadkimi pozycjami i bez prędkości.
+# Przestrzeń nad Ukrainą i UE jest dla nich zamknięta; to zakłócony GPS albo błąd odbiornika.
+# Przeliczenie 10.11–11.12: z 19 rosyjskich i białoruskich maszyn w archiwum ten warunek
+# spełnił wyłącznie ten jeden lot. Nie chowamy go — mapa pokazuje go wyszarzonego z opisem.
+# Ukraina tylko na zachód od 33° E i na północ od 46,3° N: nad okupowanym Krymem
+# i wschodem rosyjskie maszyny latają naprawdę.
+_kraje: list[tuple[str, list]] | None = None
+
+
+def _wczytaj_kraje() -> list:
+    global _kraje
+    if _kraje is not None:
+        return _kraje
+    out = []
+    try:
+        from pathlib import Path
+        p = Path(__file__).resolve().parents[3] / "frontend" / "assets" / "kraje-v2.geojson"
+        for f in json.loads(p.read_text(encoding="utf-8")).get("features") or []:
+            g = f.get("geometry") or {}
+            polys = ([g["coordinates"]] if g.get("type") == "Polygon"
+                     else g.get("coordinates") or [] if g.get("type") == "MultiPolygon" else [])
+            out.append((str((f.get("properties") or {}).get("iso") or ""),
+                        [[(pt[1], pt[0]) for pt in poly[0]] for poly in polys if poly]))
+    except Exception as exc:                      # noqa: BLE001
+        log.warning("ADS-B: brak granic państw (%s)", exc)
+    _kraje = out
+    return out
+
+
+def kraj_pozycji(lat: float, lon: float) -> str | None:
+    if geo.in_poland(lat, lon):
+        return "POL"
+    for iso, rings in _wczytaj_kraje():
+        if any(geo.point_in_ring(lat, lon, r) for r in rings):
+            return iso
+    return None
+
+
+def _rosyjska_lub_bialoruska(ac: dict) -> bool:
+    reg = str(ac.get("r") or ac.get("reg") or "").upper()
+    return _is_foreign_hex(ac.get("hex")) or reg.startswith(("RA-", "RF-", "EW-"))
+
+
+def niepewna_pozycja(ac: dict, lat: float, lon: float) -> str | None:
+    """Powód, dla którego pozycji nie należy brać dosłownie, albo None."""
+    if not _rosyjska_lub_bialoruska(ac):
+        return None
+    k = kraj_pozycji(lat, lon)
+    if k in (None, "RUS", "BLR"):
+        return None
+    if k == "UKR" and not (lon < 33.0 and lat > 46.3):
+        return None
+    return "obca_nad_panstwem"
+
+
 def _watch_transitions(previous: dict[str, dict] | None,
                        current: dict[str, dict]) -> tuple[list[dict], list[dict]]:
     """Zwraca wejścia i wyjścia; None oznacza pierwszy obieg bez zdarzeń."""
@@ -427,6 +484,12 @@ def _classify(ac: dict) -> dict | None:
     }
     if ac.get("_straznik_position_held"):
         out["held"] = True
+    try:
+        powod = niepewna_pozycja(ac, lat, lon)
+    except Exception:                             # noqa: BLE001
+        powod = None
+    if powod:
+        out["niepewna"] = powod
     return out
 
 

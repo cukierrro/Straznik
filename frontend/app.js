@@ -2140,8 +2140,11 @@ async function initMap() {
     map.addLayer({ id: "adsb-foreign", type: "circle", source: "adsb",
       filter: ["==", ["get", "foreign"], true],
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 10, 8, 20],
-        "circle-color": "#ff4d5e", "circle-opacity": ["case", ["==", ["get", "historicalOnly"], true], 0.08, 0.18],
-        "circle-stroke-color": "#ff4d5e", "circle-stroke-width": 1.6, "circle-stroke-opacity": 0.85 } });
+        // niepewna pozycja (11.12.2026, IŁ-62 „pod Winnicą”): szare kółko zamiast czerwonego
+        "circle-color": ["case", ["==", ["get", "niepewna"], true], "#8a93a6", "#ff4d5e"],
+        "circle-opacity": ["case", ["==", ["get", "historicalOnly"], true], 0.08, 0.18],
+        "circle-stroke-color": ["case", ["==", ["get", "niepewna"], true], "#8a93a6", "#ff4d5e"],
+        "circle-stroke-width": 1.6, "circle-stroke-opacity": 0.85 } });
     map.addLayer({ id: "adsb-sel", type: "circle", source: "adsb",
       filter: ["==", ["get", "hex"], "__none__"],
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 13, 8, 22],
@@ -2153,7 +2156,8 @@ async function initMap() {
         "icon-size": 0.62,
         "icon-rotate": ["get", "track"], "icon-rotation-alignment": "map",
         "icon-allow-overlap": true },
-      paint: { "icon-opacity": ["case", ["==", ["get", "historicalOnly"], true], 0.5, 1] },
+      paint: { "icon-opacity": ["case", ["==", ["get", "niepewna"], true], 0.4,
+        ["==", ["get", "historicalOnly"], true], 0.5, 1] },
     });
 
     for (const layer of ["threats", "threats-glow"]) {
@@ -3077,6 +3081,7 @@ function planePopupHTML(p, heli, uid) {
       ${row(UI.t("tryby nav", "nav modes", "режими навігації"), nav ? esc2(nav) : "")}
       ${row(UI.t("sygnał", "signal", "сигнал"), `${esc2(p.source || "ADS-B/MLAT")}${Number.isFinite(+p.rssi) && p.rssi !== null ? ` · ${+p.rssi} dBFS` : ""}${Number.isFinite(+p.messages) && p.messages !== null ? ` · ${+p.messages} msg/s` : ""}`)}
     </table>
+    ${p.niepewna ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("Niepewna pozycja: rosyjska albo białoruska maszyna nie może być nad tym państwem, przestrzeń powietrzna jest dla niej zamknięta. Najpewniej to zakłócony GPS maszyny albo błąd odbiornika, a prawdziwy lot odbywa się gdzie indziej. Dlatego ikona jest szara.", "Uncertain position: a Russian or Belarusian aircraft cannot be over this country, its airspace is closed to them. Most likely the aircraft's GPS is jammed or a receiver erred, and the real flight is elsewhere. That is why the icon is grey.", "Непевна позиція: російський або білоруський літак не може бути над цією державою, її повітряний простір для нього закритий. Найімовірніше, це заглушений GPS літака або помилка приймача, а справжній політ відбувається деінде. Тому значок сірий.")}</div>` : ""}
     ${p.held ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("Pozycja wstrzymana: ostatni meldunek odrzucony jako niemożliwy skok (maszyna nie przeleciałaby tego dystansu w tym czasie). Pokazujemy ostatnią wiarygodną pozycję do czasu poprawnego meldunku.", "Position held: the latest report was rejected as an impossible jump (the aircraft could not cover that distance in that time). We show the last credible position until a sound report arrives.", "Позицію утримано: останнє повідомлення відхилено як неможливий стрибок (машина не подолала б цю відстань за такий час). Показуємо останню достовірну позицію до коректного повідомлення.")}</div>` : ""}
     ${p.source === "MLAT" ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("Pozycja z MLAT: policzona przez odbiorniki z różnic czasu dotarcia sygnału, a nie podana przez maszynę. Poza zasięgiem odbiorników — nad Białorusią, Rosją, morzem — potrafi odbiec od prawdziwej o kilkadziesiąt kilometrów. Wysokość, prędkość i kurs schodzą z pokładu i są wiarygodne.", "MLAT position: computed by ground receivers from signal time differences, not reported by the aircraft. Outside receiver coverage — over Belarus, Russia, open sea — it can be tens of kilometres off. Altitude, speed and heading come from the aircraft itself and are reliable.", "Позиція з MLAT: обчислена приймачами з різниці часу надходження сигналу, а не передана самим літаком. Поза зоною приймачів — над Білоруссю, Росією, морем — вона може відхилятися на десятки кілометрів. Висота, швидкість і курс надходять з борту і є достовірними.")}</div>` : ""}
     ${p.source === "MLAT" && p.alt === "ground" ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("„Na ziemi” przy pozycji z MLAT: jeśli w tym miejscu nie ma lotniska, to najpewniej błąd wyliczenia pozycji, a nie lądowanie. Maszyna mogła stać na lotnisku albo być w powietrzu gdzie indziej.", "“On the ground” with an MLAT position: if there is no airfield at this spot, it is most likely a position computation error, not a landing. The aircraft may be parked at an airfield or airborne elsewhere.", "«На землі» при позиції з MLAT: якщо в цьому місці немає аеродрому, це найімовірніше помилка обчислення позиції, а не посадка. Літак міг стояти на аеродромі або бути в повітрі деінде.")}</div>` : ""}
@@ -4193,7 +4198,8 @@ function updateAdsb() {
   ustawDane("adsb", { type: "FeatureCollection",
     features: planes.filter(p => p.lat != null).map(p => ({ type: "Feature",
       geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-      properties: { track: p.track ?? 0, hex: p.hex, heli: p.heli, foreign: !!p.foreign } })) });
+      properties: { track: p.track ?? 0, hex: p.hex, heli: p.heli, foreign: !!p.foreign,
+                    niepewna: !!p.niepewna } })) });
   drawFollowTrail();
   if (followHex && adsbByHex.has(followHex)) {
     const p = adsbByHex.get(followHex);
@@ -7237,7 +7243,7 @@ function showHistoryAt(idx) {
         properties: { track: p.track ?? 0, callsign: p.callsign, hex: p.hex,
           actype: p.type, desc: p.desc, alt: p.alt, gs: p.gs, reg: p.reg,
           heli: isHeli(p.cat, p.type, p.desc), foreign: !!p.foreign,
-          historicalOnly: !!p.historicalOnly } })) });
+          niepewna: !!p.niepewna, historicalOnly: !!p.historicalOnly } })) });
     // kolorowanie województw wg sygnałów z tamtego momentu
     for (const v of ALL_VOIVS) {
       const sc = perVoiv[v] || 0;
