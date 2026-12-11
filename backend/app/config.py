@@ -263,6 +263,10 @@ OFFICIAL_ALERTS_INTERVAL = int(os.getenv("OFFICIAL_ALERTS_INTERVAL", "30"))
 LT_TELEGRAM_ENABLED = os.getenv("LT_TELEGRAM_ENABLED", "1") == "1"
 LT_TELEGRAM_URL = os.getenv("LT_TELEGRAM_URL", "https://t.me/s/lrtlt")
 LT_TELEGRAM_INTERVAL = int(os.getenv("LT_TELEGRAM_INTERVAL", "60"))
+# Komunikaty Sił Powietrznych ZSU — tryb cienia dla weryfikatora (decyzja usera 10.12.2026)
+PSZSU_ENABLED = os.getenv("PSZSU_ENABLED", "1") == "1"
+PSZSU_URL = os.getenv("PSZSU_URL", "https://t.me/s/kpszsu")
+PSZSU_INTERVAL = int(os.getenv("PSZSU_INTERVAL", "30"))
 # PERUN (API dronów od partnera, 09.11.2026) — TRYB CIENIA na decyzję usera 14.11 i 05.12:
 # tylko dziennik obserwacji i porównanie z NEPTUN-em, bez punktów, mapy i powiadomień.
 # Adres i klucz WYŁĄCZNIE w .env na serwerze (klucz nigdy w repo ani w logu). Bez obu
