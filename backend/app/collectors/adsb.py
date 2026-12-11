@@ -58,7 +58,9 @@ def _is_foreign_hex(value: str | None) -> bool:
 # Rosyjska albo białoruska maszyna nad innym państwem (11.12.2026, zgłoszenie usera):
 # IŁ-62 RA-86561 rosyjskich Sił Powietrznych (lot RFF15403, prawdziwy wg Flightradar24)
 # „schodził” na 533 m pod Winnicą — przez 13 min, z rzadkimi pozycjami i bez prędkości.
-# Przestrzeń nad Ukrainą i UE jest dla nich zamknięta; to zakłócony GPS albo błąd odbiornika.
+# Przestrzeń nad Ukrainą i UE jest dla nich zamknięta; zwykle to zakłócony GPS albo błąd
+# odbiornika. Ślad adsb.lol tego lotu był jednak spójny od Moskwy (z przerwami w zasięgu),
+# więc opis nie przesądza przyczyny — nie da się wykluczyć nietypowego, uzgodnionego lotu.
 # Przeliczenie 10.11–11.12: z 19 rosyjskich i białoruskich maszyn w archiwum ten warunek
 # spełnił wyłącznie ten jeden lot. Nie chowamy go — mapa pokazuje go wyszarzonego z opisem.
 # Ukraina tylko na zachód od 33° E i na północ od 46,3° N: nad okupowanym Krymem

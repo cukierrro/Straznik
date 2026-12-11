@@ -39,7 +39,7 @@ js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
 assert re.search(r'"icon-opacity":\s*\["case",\s*\["==",\s*\["get",\s*"niepewna"\],\s*true\],\s*0\.4', js)
 assert re.search(r'"circle-color":\s*\["case",\s*\["==",\s*\["get",\s*"niepewna"\]', js)
 assert js.count("niepewna: !!p.niepewna") == 2                     # na żywo i w historii
-assert "Niepewna pozycja: rosyjska albo białoruska maszyna" in js
-assert "Uncertain position: a Russian or Belarusian aircraft" in js
+assert "Niepewna pozycja: przestrzeń powietrzna tego państwa jest zamknięta" in js
+assert "Uncertain position: this country's airspace is closed" in js
 assert "Непевна позиція" in js
 print("OK — IŁ-62 nad Ukrainą wyszarzony, Krym/Rosja/Bałtyk bez zmian")
