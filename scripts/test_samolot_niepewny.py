@@ -34,6 +34,26 @@ assert c is not None and c["niepewna"] == "obca_nad_panstwem", c
 c = adsb._classify({"hex": "ae1238", "flight": "RCH130", "t": "C17", "lat": 50.1, "lon": 22.0})
 assert c is not None and "niepewna" not in c, c
 
+# Jakość GPS w cieniu: utrata GPS, NIC 0, pozycja daleko od odbiorników.
+from app import stealth  # noqa: E402
+zapis = []
+stealth.record = lambda kind, key, data, ts=None: zapis.append((kind, key, dict(data))) or True
+w = adsb.wskazniki_gps({"nic": 8, "nac_p": 9, "rr_lat": 55.9, "rr_lon": 37.9}, 49.53, 28.15)
+assert w["rr_km"] > 700 and adsb.podejrzany_gps(w) == ["daleko_od_odbiornikow"], w
+w = adsb.wskazniki_gps({"nic": 0, "gpsOkBefore": 1796997722.7, "gpsOkLat": 54.6, "gpsOkLon": 31.9}, 54.7, 31.9)
+assert adsb.podejrzany_gps(w) == ["gps_utracony", "nic0"] and w["gps_ok_km"] < 20, w
+assert adsb.podejrzany_gps(adsb.wskazniki_gps({"nic": 8, "rr_lat": 50.0, "rr_lon": 22.0}, 50.1, 22.1)) == []
+il = dict(IL62, rr_lat=55.9, rr_lon=37.9, nic=8)
+c = adsb._classify(dict(il))
+adsb._gps_cien(il, c, 1_000_000.0)
+adsb._gps_cien(il, c, 1_000_100.0)                       # ta sama godzina — bez drugiego wpisu
+assert len(zapis) == 1 and zapis[0][0] == "adsb_gps", zapis
+assert set(zapis[0][2]["powody"]) == {"daleko_od_odbiornikow", "obca_nad_panstwem"}, zapis
+zwykly = {"hex": "ae1238", "flight": "RCH130", "t": "C17", "lat": 50.1, "lon": 22.0, "nic": 8, "rr_lat": 50.0, "rr_lon": 22.0}
+adsb._gps_cien(zwykly, adsb._classify(dict(zwykly)), 1_000_000.0)
+assert len(zapis) == 1                                    # zwykły lot nie trafia do dziennika
+assert stealth.RETENTION_DAYS.get("adsb_gps") == 90
+
 # Mapa: szara ikona i kółko, opis w karcie po polsku, angielsku i ukraińsku.
 js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
 assert re.search(r'"icon-opacity":\s*\["case",\s*\["==",\s*\["get",\s*"niepewna"\],\s*true\],\s*0\.4', js)

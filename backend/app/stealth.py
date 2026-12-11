@@ -31,6 +31,8 @@ RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
                   # weryfikator punktów przy granicy (tryb cienia od 10.12.2026)
                   "weryfikator": 365,
                   "pszsu": 365,
+                  # jakość GPS maszyn ADS-B (tryb cienia od 11.12.2026)
+                  "adsb_gps": 90,
                   # 10.10.2026: pozostałości po zamkniętych kolektorach (nikt ich już
                   # nie zapisuje, ostatnie wpisy 14–22.09). Przy domyślnych dwóch latach
                   # leżałyby w bazie bez celu; kopie miesięczne trzymają je rok.

@@ -114,6 +114,62 @@ def niepewna_pozycja(ac: dict, lat: float, lon: float) -> str | None:
     return "obca_nad_panstwem"
 
 
+# Jakość GPS w tle (11.12.2026, decyzja usera): maszyna nadaje razem z pozycją jej ocenę
+# (NIC, NACp), readsb zapamiętuje ostatnią dobrą pozycję przed utratą GPS (gpsOkBefore,
+# gpsOkLat/Lon), a rr_lat/rr_lon to przybliżone położenie z tego, KTÓRE odbiorniki ją
+# słyszą. Pozycja daleko od rr_* to podejrzenie sfałszowanego GPS (IŁ-62 nad Ukrainą
+# 11.12, maszyny „pod Smoleńskiem” 30.11 i 03.12). Tylko dziennik cienia, raz na maszynę
+# na godzinę; nic nie zmienia na mapie. Po kilku dniach ocena, czy to dobry wskaźnik.
+GPS_RR_KM = 100.0
+
+
+def wskazniki_gps(ac: dict, lat: float, lon: float) -> dict:
+    out = {k: ac.get(k) for k in ("nic", "nac_p", "sil", "gva", "sda", "version") if ac.get(k) is not None}
+    if ac.get("gpsOkBefore") is not None:
+        out["gps_ok_przed_s"] = ac.get("gpsOkBefore")
+        if ac.get("gpsOkLat") is not None and ac.get("gpsOkLon") is not None:
+            out["gps_ok_km"] = round(geo.haversine_km(lat, lon, ac["gpsOkLat"], ac["gpsOkLon"]), 1)
+    if ac.get("rr_lat") is not None and ac.get("rr_lon") is not None:
+        out["rr_km"] = round(geo.haversine_km(lat, lon, ac["rr_lat"], ac["rr_lon"]), 1)
+    return out
+
+
+def podejrzany_gps(w: dict) -> list[str]:
+    powody = []
+    if "gps_ok_przed_s" in w:
+        powody.append("gps_utracony")
+    if w.get("nic") == 0:
+        powody.append("nic0")
+    if (w.get("rr_km") or 0) > GPS_RR_KM:
+        powody.append("daleko_od_odbiornikow")
+    return powody
+
+
+_gps_zapisane: dict[str, int] = {}
+
+
+def _gps_cien(ac: dict, c: dict, now: float) -> None:
+    w = wskazniki_gps(ac, c["lat"], c["lon"])
+    powody = podejrzany_gps(w)
+    if c.get("niepewna"):
+        powody.append(c["niepewna"])
+    if c.get("held"):
+        powody.append("skok_wstrzymany")
+    if not powody:
+        return
+    godzina = int(now // 3600)
+    hexid = str(c.get("hex"))
+    if _gps_zapisane.get(hexid) == godzina:
+        return
+    _gps_zapisane[hexid] = godzina
+    if len(_gps_zapisane) > 5000:
+        _gps_zapisane.clear()
+    stealth.record("adsb_gps", f"{hexid}:{godzina}", {
+        "hex": hexid, "callsign": c.get("callsign"), "reg": c.get("reg"), "type": c.get("type"),
+        "lat": c["lat"], "lon": c["lon"], "alt": c.get("alt"), "gs": c.get("gs"),
+        "source": c.get("source"), "powody": powody, **w}, now)
+
+
 def _watch_transitions(previous: dict[str, dict] | None,
                        current: dict[str, dict]) -> tuple[list[dict], list[dict]]:
     """Zwraca wejścia i wyjścia; None oznacza pierwszy obieg bez zdarzeń."""
@@ -592,6 +648,10 @@ async def _tick(client: httpx.AsyncClient, zapas: bool = False):
     for ac in ac_list:
         c = _classify(_hold_impossible_jump(ac, now))
         if c:
+            try:
+                _gps_cien(ac, c, now)
+            except Exception as exc:              # noqa: BLE001
+                log.debug("ADS-B GPS cień: %s", exc)
             if c["voivodeship"] in per_voiv:
                 per_voiv[c["voivodeship"]].append(c)
             current.append(c)
