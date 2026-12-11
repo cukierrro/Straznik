@@ -88,14 +88,27 @@ def _str(v, maxlen: int = 80) -> str | None:
 POZYCJE = ("miejsce", "szacunek", "cel")
 
 
+def _ms(v) -> int | None:
+    """Milisekundy epoki (UTC). PERUN wysyła liczbę; napis z samych cyfr też przyjmujemy."""
+    if isinstance(v, str) and v.strip().isdigit():
+        v = int(v.strip())
+    n = _num(v, 1.5e12, 2.5e12)        # 2017–2049 — nic poza tym nie jest czasem wiadomości
+    return int(n) if n is not None else None
+
+
 def _punkt(v) -> dict | None:
-    """{lat, lon, t, nazwa} z pól „miejsce” i „cel” (11.12.2026) — albo None."""
+    """{lat, lon, t, t0, nazwa} z pól „miejsce” i „cel” (11.12.2026) — albo None.
+
+    t  — czas OSTATNIEJ wiadomości o tym miejscu (ms UTC, czas publikacji w kanale),
+    t0 — czas PIERWSZEJ; przy punkcie wstrzymanym do potwierdzenia t − t0 = koszt wstrzymania.
+    """
     if not isinstance(v, dict):
         return None
     lat, lon = _num(v.get("lat"), *LAT_RANGE), _num(v.get("lon"), *LON_RANGE)
     if lat is None or lon is None:
         return None
-    return {"lat": round(lat, 4), "lon": round(lon, 4), "t": _str(v.get("t"), 40), "nazwa": _str(v.get("nazwa"))}
+    return {"lat": round(lat, 4), "lon": round(lon, 4), "t": _ms(v.get("t")), "t0": _ms(v.get("t0")),
+            "nazwa": _str(v.get("nazwa"))}
 
 
 def normalize(item) -> dict | None:

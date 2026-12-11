@@ -80,8 +80,8 @@ sprawdz(len(slad["slad"]) == 10, f"ślad skrócony do 10 ({len(slad['slad'])})")
 sprawdz(perun.normalize({**DOBRY, "kurs": 999})["kurs"] is None, "kurs poza zakresem → brak kursu")
 # pola z 11.12.2026: pozycja / miejsce / cel
 nowe = perun.normalize({**DOBRY, "pozycja": "miejsce",
-                        "miejsce": {"lat": 51.6251, "lon": 24.9628, "t": "2026-12-11T02:26:00Z", "nazwa": "Камінь-Каширський"},
-                        "cel": {"lat": 51.4366, "lon": 24.4396, "t": "2026-12-11T02:26:00Z", "nazwa": "Стара Вижівка"}})
+                        "miejsce": {"lat": 51.6251, "lon": 24.9628, "t": 1797017160000, "nazwa": "Камінь-Каширський"},
+                        "cel": {"lat": 51.4366, "lon": 24.4396, "t": 1797017160000, "nazwa": "Стара Вижівка"}})
 sprawdz(nowe["pozycja"] == "miejsce" and nowe["miejsce"]["nazwa"] == "Камінь-Каширський"
         and nowe["cel"]["lat"] == 51.4366, "pozycja „miejsce” z miejscem i celem")
 sprawdz(perun.normalize(DOBRY)["pozycja"] is None and perun.normalize(DOBRY)["miejsce"] is None,
@@ -91,6 +91,15 @@ sprawdz(zle and zle["pozycja"] is None and zle["miejsce"] is None and zle["cel"]
         "nieznana pozycja, miejsce poza zakresem, cel-napis → odrzucone pola, obiekt zostaje")
 sprawdz(len(perun.normalize({**DOBRY, "cel": {"lat": 50, "lon": 25, "nazwa": "x" * 5000}})["cel"]["nazwa"]) <= 80,
         "długa nazwa celu przycięta")
+czas = perun.normalize({**DOBRY, "pozycja": "miejsce",
+                        "miejsce": {"lat": 50.85, "lon": 24.32, "t": 1797017886000, "t0": 1797017836000, "nazwa": "Володимир"},
+                        "cel": {"lat": 51.2, "lon": 24.7, "t": "1797017886000", "nazwa": "Ковель"}})
+sprawdz(czas["miejsce"]["t"] == 1797017886000 and czas["miejsce"]["t0"] == 1797017836000,
+        "miejsce.t i t0 jako liczby (ms UTC)")
+sprawdz(czas["miejsce"]["t"] - czas["miejsce"]["t0"] == 50000, "t − t0 = koszt wstrzymania (50 s)")
+sprawdz(czas["cel"]["t"] == 1797017886000 and czas["cel"]["t0"] is None, "napis z cyfr też przyjęty; brak t0 → None")
+zly_czas = perun.normalize({**DOBRY, "miejsce": {"lat": 50, "lon": 25, "t": "jutro", "t0": 12}})
+sprawdz(zly_czas["miejsce"]["t"] is None and zly_czas["miejsce"]["t0"] is None, "czas nie-liczbowy albo spoza zakresu → None")
 objs, odrz = perun.parse(json.dumps({"drony": [DOBRY, DOBRY, {**DOBRY, "id": "p2", "lat": 99}, "śmieć"]}).encode())
 sprawdz(len(objs) == 1 and odrz == 3, f"duplikat, zły obiekt i śmieć odrzucone ({len(objs)}/{odrz})")
 for nazwa, raw in [("nie JSON", b"<html>"), ("nieznany format", b'{"x": 1}'),
