@@ -838,6 +838,9 @@ body.history-mode #my-banner { display: none; }
 .alarm-voiv { font-size: 1.6rem; font-weight: 700; text-transform: capitalize;
   margin-top: 4px; }
 .alarm-score { font-size: 0.8667rem; color: var(--muted); margin-top: 2px; }
+/* Czyje to miejsce i stan pozostałych (12.12.2026) — pod nazwą powiatu, przed przyciskami. */
+.alarm-miejsca { font-size: 0.9333rem; line-height: 1.4; margin-top: 6px; }
+.alarm-miejsca div + div { color: var(--muted); font-size: 0.8667rem; }
 .alarm-signals { text-align: left; margin: 10px 0 10px; display: flex;
   flex-direction: column; gap: 6px; }
 .alarm-note { font-size: 0.7667rem; color: #ffd98a; line-height: 1.4;

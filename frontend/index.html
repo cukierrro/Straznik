@@ -539,6 +539,9 @@
     <div class="alarm-icon">⚠</div>
     <div class="alarm-level" id="alarm-level">WYSOKI PRIORYTET</div>
     <div class="alarm-voiv" id="alarm-voiv">—</div>
+    <!-- Czyje to miejsce i jak jest w pozostałych (12.12.2026): czerwony dla Chełma,
+         a człowiek w Lublinie nie wiedział od razu, czy alarm dotyczy jego. -->
+    <div class="alarm-miejsca" id="alarm-miejsca" hidden></div>
     <div class="alarm-score" id="alarm-score"></div>
     <!-- Przyciski zaraz pod nagłówkiem (21.10.2026, user): przy długiej liście
          sygnałów do „POTWIERDZAM” trzeba było przewijać. Informacje są niżej. -->
@@ -550,6 +553,9 @@
       <button type="button" id="alarm-grota" class="alarm-choice primary app-only">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
         <span>Gdzie się schronić</span></button>
+      <!-- Tylko gdy wiadomo, którego zapisanego miejsca dotyczy alarm: wtedy przycisk wyżej
+           mówi „Jestem tu: …”, a ten prowadzi do GROTY bez automatycznego GPS. -->
+      <button type="button" id="alarm-grota-inne" class="alarm-choice app-only" hidden>Jestem gdzie indziej</button>
       <button type="button" id="alarm-map" class="alarm-choice">Obserwuj mapę</button>
       <button type="button" id="alarm-safe" class="alarm-choice">Jestem w bezpiecznym miejscu</button>
     </div>

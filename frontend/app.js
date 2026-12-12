@@ -1427,8 +1427,8 @@ function showNotice(n) {
 const HARD_SOURCES = new Set(["rcb", "neptun"]);
 let _alertPayload = "";
 
-function buildAlertContract() {
-  const mine = myVoiv();
+function buildAlertContract() { return kontraktWojewodztwa(myVoiv()); }
+function kontraktWojewodztwa(mine) {
   const st = mine ? state?.fusion?.voivodeships?.[mine] : null;
   if (!st) return null;
   const level = st.alert_level || st.level || "none";
@@ -1452,6 +1452,44 @@ function buildAlertContract() {
                                   : (level !== "none" && hardSum >= prog - 1e-9),
            ts: state?.fusion?.ts || new Date().toISOString() };
 }
+
+/* ── Alarm dla PUNKTU, z którego GROTA szuka (12.12.2026) ─────────────────────
+   21:05 czerwony dla powiatu chełmskiego (zapisane miejsce), człowiek był w Lublinie.
+   GROTA wzięła pozycję z GPS (Lublin), a czas dolotu z kontraktu WOJEWÓDZTWA — liczony
+   od drona przy Chełmie — i pokazała „nie zdążysz”. Teraz GROTA pyta o alarm dla
+   miejsca, z którego szuka: telefon znajduje powiat punktu (powiaty.js, lokalnie —
+   pozycja nigdzie nie wychodzi) i bierze poziom, czas dolotu do granicy POWIATU
+   i twardość z `fusion.powiaty` (pola eta/twardy z serwera od 12.12.2026).
+   Zwraca `undefined`, gdy nie umie (brak granic, punkt poza Polską) — GROTA zostaje
+   wtedy przy dotychczasowym kontrakcie. Gdy serwer nie liczy powiatów (tor województw,
+   tryb wbudowany) — kontrakt województwa PUNKTU, nie głównego województwa z ustawień. */
+const ORDER_POZIOMOW = ["none", "elevated", "high"];
+function alarmyPowiatowObserwowanych() {
+  const pw = state?.fusion?.powiaty || {};
+  return powiatyDoTematow().filter(t => pw[t] && pw[t].level && pw[t].level !== "none");
+}
+function alarmDlaPunktu(lat, lon) {
+  if (!Powiaty || !granicePowiatow || !Number.isFinite(+lat) || !Number.isFinite(+lon)) return undefined;
+  const tu = Powiaty.znajdz(granicePowiatow, +lat, +lon).powiaty;
+  if (!tu.length) return undefined;
+  const voiv = granicePowiatow.pow?.[tu[0]]?.w || null;
+  const miejsce = tu.map(nazwaPowiatu).join(" / ");
+  if (torTematow() !== "pow" || standalone) {
+    const k = kontraktWojewodztwa(voiv);
+    return k ? { ...k, miejsce: `${UI.t("woj.", "province", "воєв.")} ${UI.voiv(voiv)}`, inne: [] } : null;
+  }
+  const pw = state?.fusion?.powiaty || {};
+  const wpisy = tu.map(t => pw[t] || { level: "none" });
+  const level = wpisy.reduce((b, e) => ORDER_POZIOMOW.indexOf(e.level) > ORDER_POZIOMOW.indexOf(b) ? e.level : b, "none");
+  const naPoziomie = wpisy.filter(e => e.level === level && level !== "none");
+  const surowe = naPoziomie.map(e => e.eta).filter(Number.isFinite);
+  const eta = surowe.length ? agedEta(Math.min(...surowe), state?.fusion?.ts) : null;
+  return { level, voiv, miejsce, powiat: tu[0], etaVoivMin: eta, etaBorderMin: null,
+           hard: naPoziomie.some(e => e.twardy === true),
+           inne: alarmyPowiatowObserwowanych().filter(t => !tu.includes(t)).map(nazwaPowiatu),
+           ts: state?.fusion?.ts || new Date().toISOString() };
+}
+window.straznikAlarmDla = alarmDlaPunktu;
 
 /* Publikujemy przy każdej zmianie stanu; zdarzenie leci tylko, gdy coś naprawdę
    się zmieniło, żeby moduł nie przeliczał progów przy każdej ramce. */
@@ -5451,7 +5489,7 @@ function updateAlarmMoodPowiaty(lista) {
     if (level === "high") {
       const vst = state?.fusion?.voivodeships?.[najw.woj];
       if (czerwonyTryb() === "zwykle") czerwonyZwykly(najw.woj, najw.score, gdzie);
-      else showAlarm(najw.woj, { ...(vst || { signals: [] }), score: najw.score }, gdzie);
+      else showAlarm(najw.woj, { ...(vst || { signals: [] }), score: najw.score }, gdzie, najw.terc);
       document.getElementById("disclaimer").classList.remove("hidden");
     } else if (level === "elevated") {
       chimeOnce();
@@ -5556,7 +5594,8 @@ function onForegroundPush(d) {
     document.getElementById("disclaimer").classList.remove("hidden");
   } else if (d.level === "high") {
     showAlarm(d.voiv, st && alarmLevel(st) === "high" ? { ...st, ...(powiatowy ? { score } : {}) }
-      : { score, signals: [], reasonsText: [d.headline, d.reasons].filter(Boolean).join("\n") }, gdzie);
+      : { score, signals: [], reasonsText: [d.headline, d.reasons].filter(Boolean).join("\n") }, gdzie,
+      powiatowy && d.pow ? d.pow : null);
     document.getElementById("disclaimer").classList.remove("hidden");
   } else {
     chimeOnce();
@@ -5701,9 +5740,47 @@ HTMLDialogElement.prototype.showModal = function () {
   return pokazOknoModalnie.call(this);
 };
 
-function showAlarm(voiv, st, gdzie = "") {
+/* Zapisane miejsca, których dotyczy alarm (po powiecie, a bez niego po województwie),
+   i stan pozostałych miejsc z alarmami — do nagłówka i przycisków ekranu alarmu. */
+function miejscaAlarmu(voiv, terc) {
+  const pw = state?.fusion?.powiaty || {};
+  const vs = state?.fusion?.voivodeships || {};
+  const tor = torTematow() === "pow" && !standalone && granicePowiatow && Powiaty;
+  const trafione = [], pozostale = [];
+  for (const pl of savedPlaces || []) {
+    if (!pl?.alerts) continue;
+    const pow = tor ? Powiaty.powiatMiejsca(granicePowiatow, pl).powiaty : [];
+    const tutaj = terc ? pow.includes(terc) : pl.region === voiv;
+    if (tutaj) { trafione.push(pl); continue; }
+    const lv = pow.length
+      ? pow.reduce((b, t) => ORDER_POZIOMOW.indexOf(pw[t]?.level || "none") > ORDER_POZIOMOW.indexOf(b) ? pw[t].level : b, "none")
+      : alarmLevel(vs[pl.region] || {}) || "none";
+    pozostale.push({ pl, level: lv });
+  }
+  return { trafione, pozostale };
+}
+let alarmMiejsce = null;          // zapisane miejsce z dokładną lokalizacją, którego dotyczy alarm
+function pokazMiejscaAlarmu(voiv, terc) {
+  const el = document.getElementById("alarm-miejsca");
+  const { trafione, pozostale } = miejscaAlarmu(voiv, terc);
+  alarmMiejsce = trafione.find(pl => pl.precision === "gps" && pl.gps) || null;
+  if (!el) return;
+  const opis = { none: UI.t("bez alarmu", "no alert", "без тривоги"),
+                 elevated: UI.t("podwyższona uwaga", "heightened attention", "підвищена увага"),
+                 high: UI.t("wysoki priorytet", "high priority", "високий пріоритет") };
+  const linie = [];
+  if (trafione.length)
+    linie.push(`${UI.t("Twoje miejsce:", "Your place:", "Ваше місце:")} <b>${trafione.map(pl => esc(pl.name)).join(", ")}</b>`);
+  if (pozostale.length)
+    linie.push(pozostale.slice(0, 3).map(({ pl, level }) => `${esc(pl.name)}: ${opis[level] || opis.none}`).join(" · "));
+  el.innerHTML = linie.map(l => `<div>${l}</div>`).join("");
+  el.hidden = !linie.length;
+}
+
+function showAlarm(voiv, st, gdzie = "", terc = null) {
   if (!voiv || !st) return;
   zdejmijZasloneAlarmu();
+  pokazMiejscaAlarmu(voiv, terc);
   // etap 3: alarm powiatowy — „Lublin, woj. lubelskie”
   document.getElementById("alarm-voiv").textContent = gdzie || ((UI.t("woj. ", "province ", "воєв. ")) + UI.voiv(voiv));
   const oknoMin = state?.fusion?.window_min ?? 60;
@@ -5777,7 +5854,15 @@ function alarmWyborReset() {
   alarmAck.hidden = false;
   if (alarmWybor) alarmWybor.hidden = true;
   const t = (id, pl, en, uk) => { const el = document.getElementById(id); if (el) el.lastChild.textContent = UI.t(pl, en, uk); };
-  t("alarm-grota", "Gdzie się schronić", "Where to shelter", "Де сховатися");
+  const inne = document.getElementById("alarm-grota-inne");
+  if (alarmMiejsce) {
+    const n = alarmMiejsce.name;
+    t("alarm-grota", `Jestem tu (${n}) — gdzie się schronić`, `I'm here (${n}) — where to shelter`, `Я тут (${n}) — де сховатися`);
+    if (inne) { inne.textContent = UI.t("Jestem gdzie indziej", "I'm somewhere else", "Я в іншому місці"); inne.hidden = false; }
+  } else {
+    t("alarm-grota", "Gdzie się schronić", "Where to shelter", "Де сховатися");
+    if (inne) inne.hidden = true;
+  }
   t("alarm-map", "Obserwuj mapę", "Watch the map", "Спостерігати за мапою");
   // Trzeci język był pominięty i po ukraińsku ten przycisk był po angielsku.
   t("alarm-safe", "Jestem w bezpiecznym miejscu", "I'm in a safe place", "Я в безпечному місці");
@@ -5805,9 +5890,18 @@ document.getElementById("alarm-map")?.addEventListener("click", () => {
   setPanel(false);             // sama mapa, bez panelu na wierzchu
 });
 document.getElementById("alarm-safe")?.addEventListener("click", zamknijAlarm);
+/* Z alarmu od razu TERAZ (decyzja usera 22.09.2026). Od 12.12.2026 bez automatycznego GPS:
+   „Jestem tu (…)” szuka od zapisanego miejsca, którego dotyczy alarm; w każdym innym
+   przypadku GROTA pokazuje wybór — GPS, adres albo miejsce — i liczy czas dla tego miejsca. */
 document.getElementById("alarm-grota")?.addEventListener("click", () => {
+  const pl = alarmMiejsce;
   zamknijAlarm();
-  otworzGrote({ zakladka: "teraz" });   // z alarmu od razu TERAZ (decyzja usera 22.09.2026)
+  otworzGrote(pl ? { zakladka: "teraz", pozycja: { lat: pl.gps.lat, lon: pl.gps.lon, acc: pl.gps.accuracy, label: pl.name } }
+                 : { zakladka: "teraz", bezGps: true });
+});
+document.getElementById("alarm-grota-inne")?.addEventListener("click", () => {
+  zamknijAlarm();
+  otworzGrote({ zakladka: "teraz", bezGps: true });
 });
 
 let audioCtx = null;
@@ -9446,6 +9540,7 @@ function wczytajGrote() {
 }
 async function otworzGrote(opcje) {
   if (grotaWylaczona()) return;
+  granicePowiatowDlaGroty();
   setPanel(false);
   if (moreSheet?.open) moreSheet.close();
   if (document.body.classList.contains("history-mode")) toggleHistory();
@@ -9459,8 +9554,17 @@ async function otworzGrote(opcje) {
 /* Przy alarmie wczytujemy moduł i punkty w tle, zanim człowiek potwierdzi alarm:
    pierwsze otwarcie na telefonie 2 GB trwało 14 s, po przygotowaniu ~0,1 s.
    Tylko w aplikacji (strona nie ma plików Groty) i bez błędów na zewnątrz. */
+/* Granice powiatów są potrzebne GROCIE do alarmu dla jej pozycji (straznikAlarmDla, 12.12.2026).
+   Gdyby doszły po otwarciu GROTY, zostałaby przy kontrakcie województwa — po wczytaniu
+   wysyłamy zdarzenie, na które GROTA przelicza alarm dla swojej pozycji. */
+function granicePowiatowDlaGroty() {
+  if (granicePowiatow) return;
+  wczytajGranicePowiatow().then(d => d && window.dispatchEvent(
+    new CustomEvent("straznik:alert", { detail: window.straznikAlert }))).catch(() => {});
+}
 function przygotujGrote() {
   if (!document.documentElement.classList.contains("native-app") || grotaWylaczona()) return;
+  granicePowiatowDlaGroty();
   wczytajGrote().then(g => g.przygotuj?.()).catch(e => console.warn("GROTA przygotuj:", e));
 }
 /* Każde przejście gdzie indziej zatrzymuje mapę modułu — bez tego jej renderowanie

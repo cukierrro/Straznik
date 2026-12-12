@@ -324,8 +324,11 @@ ok(sorted((x[0], x[2]) for x in dec if x[2] == "falling") == sorted([(A, "fallin
 nowa = datetime.fromtimestamp(T0 + 2100, timezone.utc).isoformat(timespec="seconds")
 ok(dec[-1][0] == C and dec[-1][3] == f"elevated|{nowa}", "po ciszy w całym kraju — nowa sesja, nowy klucz")
 ok(db.last_notif_pow(A, "elevated") is not None, "„dziennik” liczy się do ciszy powtórki jak wysyłka")
-ok(powiaty.publiczne() == {C: {"level": "elevated", "score": 2.6, "name": "powiat Poznań",
-                               "woj": "wielkopolskie"}}, "słownik publiczny: tylko powiaty z poziomem")
+# od 12.12.2026 wpis ma też eta/twardy dla GROTY (osobny test niżej) — porównujemy resztę pól
+pub = powiaty.publiczne()
+ok(set(pub) == {C} and {k: v for k, v in pub[C].items() if k not in ("eta", "twardy")}
+   == {"level": "elevated", "score": 2.6, "name": "powiat Poznań", "woj": "wielkopolskie"}
+   and "eta" in pub[C] and isinstance(pub[C]["twardy"], bool), "słownik publiczny: tylko powiaty z poziomem")
 ok(powiaty.punkty_ponizej() == {A: 1.4},
    f"punkty poniżej progu: tylko powiat bez poziomu z punktami > 0 ({powiaty.punkty_ponizej()})")
 
