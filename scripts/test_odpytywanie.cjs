@@ -27,6 +27,8 @@ function symulacja({ minuty = 10, alarm = false, aktywnie = false, tryb = 'ok', 
     threatsReceivedAt: 0, a11yInfo: null, powiedz: () => {},
     UI: { isEn: false, isUk: false, t: (pl) => pl },
     apiBase: () => 'https://straznik.eu',
+    // 12.12.2026: w wycinku jest też `window.straznikAlarmDla = …` (alarm dla pozycji GROTY)
+    window: {},
     myVoiv: () => 'lubelskie',
     // `aktywnie` = podniesiony poziom w INNYM województwie niż moje. Od 27.09.2026
     // to osobny poziom tempa: zwalniamy dopiero przy ciszy w całym kraju.

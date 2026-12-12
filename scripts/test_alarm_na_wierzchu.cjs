@@ -55,12 +55,19 @@ sprawdz(iStraz > 0 && iStraz < js.indexOf("function runOnboarding"),
 
 console.log("3. Teksty alarmu w trzech językach");
 const reset = cialo("alarmWyborReset");
-const wywolania = [...reset.matchAll(/\bt\("alarm-[a-z]+",([^\n]*)\);/g)];
-sprawdz(wywolania.length === 3, "trzy przyciski wyboru dostają tekst przy każdym alarmie");
+/* Od 12.12.2026 „Gdzie się schronić” ma dwie wersje (z nazwą zapisanego miejsca w szablonie
+   `Jestem tu (${n})…` i bez), a „Jestem gdzie indziej” dostaje tekst przez UI.t — liczymy
+   więc RÓŻNE przyciski i argumenty w cudzysłowach albo szablonach, nie liczbę wywołań. */
+const wywolania = [...reset.matchAll(/\bt\("(alarm-[a-z-]+)",([^\n]*)\);/g)];
+const przyciski = new Set(wywolania.map(w => w[1]));
+sprawdz(["alarm-grota", "alarm-map", "alarm-safe"].every(id => przyciski.has(id)),
+  "trzy przyciski wyboru dostają tekst przy każdym alarmie");
 for (const w of wywolania) {
-  const arg = w[1].match(/"(?:[^"\\]|\\.)*"/g) || [];
+  const arg = w[2].match(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g) || [];
   sprawdz(arg.length === 3, `${w[0].slice(0, 22)}… ma tekst PL, EN i UK`);
 }
+sprawdz(/inne\.textContent = UI\.t\("Jestem gdzie indziej", "[^"]+", "[^"]+"\)/.test(reset),
+  "„Jestem gdzie indziej” ma tekst PL, EN i UK");
 sprawdz(!/I am safe|Jestem bezpieczny/.test(js + html + i18n), "nie ma już „Jestem bezpieczny” / „I am safe”");
 sprawdz(!/wycisz syrenę/.test(html + i18n), "przycisk mówi „wycisz alarm” — przy wibracji i w godzinach ciszy syreny nie ma");
 const kluczAck = html.match(/id="alarm-ack"[^>]*>([^<]+)</);
