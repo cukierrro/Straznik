@@ -12,7 +12,8 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion, load_guard,
-               monitoring, notify, powiaty, public_cache, rcb_reference, request_limits, swiadek, weryfikator)
+               monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
+               weryfikator)
 from .collectors import (adsb, neighbours, neptun,
                          official_alerts, pansa, perun, plcap, rcb, rso, rss_media, telegram_lt,
                          telegram_pszsu)
@@ -607,6 +608,7 @@ def _health_payload() -> dict:
         "weryfikator": weryfikator.status,
         "pszsu": telegram_pszsu.status,
         "swiadek": swiadek.status,
+        "rejony_ua": rejony_ua.status,
         "by_entry_shadow": by_entry_shadow.status,
         "request_limits": request_limits.status,
         "notify": {"ntfy": config.NTFY_ENABLED and bool(config.NTFY_TOPIC),
@@ -787,6 +789,8 @@ async def startup():
         "lt_telegram": telegram_lt.run,
         "pszsu_telegram": telegram_pszsu.run,
         "swiadek": swiadek.run,
+        # Alarmy rejonów UA: tryb cienia od 13.12.2026, tylko dziennik obserwacji
+        "rejony_ua": lambda: rejony_ua.run(neptun),
         # PERUN: tryb cienia, tylko gdy skonfigurowany w .env (zadanie, które kończy się
         # od razu, nadzorca wznawiałby co kilka sekund)
         **({"perun": perun.run} if perun.configured() else {}),

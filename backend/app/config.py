@@ -304,6 +304,11 @@ WERYF_CZEKAJ_S = 180            # w cieniu czekamy dłużej niż w etapie 2, że
 WERYF_PERUN_SWIEZY_S = 60       # PERUN bez udanego odczytu od minuty = niedostępny
 WERYF_OKNO_TRASY_S = 15 * 60
 WERYF_TRASA_KM = 300.0
+# Alarmy REJONÓW Ukrainy — TRYB CIENIA od 13.12.2026, próba na tydzień (decyzja usera
+# 12.12): zapis początków/końców i porównanie wagi obwód kontra rejon, bez punktów.
+# Patrz backend/app/rejony_ua.py. Przegląd wyników ~20.12.
+REJONY_UA_WLACZONY = os.getenv("STRAZNIK_REJONY_UA", "1").strip() != "0"
+REJONY_UA_INTERVAL = 15
 # PL-CAP / ALARM.SOIA (KG PSP) — TRYB CIENIA od 09.12.2026 (decyzja usera): tylko dziennik
 # obserwacji `plcap_alert`, bez punktów, mapy i powiadomień. Publiczne API bez logowania;
 # feed IoT (~5 KB, podpisywany co ~15 s, więc 304 rzadko), szczegóły tylko dla nowych komunikatów.

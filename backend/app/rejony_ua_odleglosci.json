@@ -1,0 +1,232 @@
+{
+ "ivanofrankivskyi": {
+  "o": "Івано-Франківська",
+  "lubelskie": 100,
+  "podkarpackie": 95
+ },
+ "kaluskyi": {
+  "o": "Івано-Франківська",
+  "lubelskie": 125,
+  "podkarpackie": 50
+ },
+ "kolomyiskyi": {
+  "o": "Івано-Франківська",
+  "lubelskie": 185,
+  "podkarpackie": 135
+ },
+ "kosivskyi": {
+  "o": "Івано-Франківська",
+  "lubelskie": 220,
+  "podkarpackie": 145
+ },
+ "nadvirnianskyi": {
+  "o": "Івано-Франківська",
+  "lubelskie": 185,
+  "podkarpackie": 105
+ },
+ "verkhovynskyi": {
+  "o": "Івано-Франківська",
+  "lubelskie": 235,
+  "podkarpackie": 150
+ },
+ "kaminkashyrskyi": {
+  "o": "Волинська",
+  "lubelskie": 70,
+  "podkarpackie": 150
+ },
+ "kovelskyi": {
+  "o": "Волинська",
+  "lubelskie": 0,
+  "podkarpackie": 80
+ },
+ "lutskyi": {
+  "o": "Волинська",
+  "lubelskie": 30,
+  "podkarpackie": 75
+ },
+ "volodymyrvolynskyi": {
+  "o": "Волинська",
+  "lubelskie": 0,
+  "podkarpackie": 55
+ },
+ "haisynskyi": {
+  "o": "Вінницька",
+  "lubelskie": 390,
+  "podkarpackie": 415
+ },
+ "khmilnytskyi": {
+  "o": "Вінницька",
+  "lubelskie": 280,
+  "podkarpackie": 310
+ },
+ "mohylivpodilskyi": {
+  "o": "Вінницька",
+  "lubelskie": 295,
+  "podkarpackie": 315
+ },
+ "tulchynskyi": {
+  "o": "Вінницька",
+  "lubelskie": 355,
+  "podkarpackie": 380
+ },
+ "vinnytskyi": {
+  "o": "Вінницька",
+  "lubelskie": 295,
+  "podkarpackie": 320
+ },
+ "zhmerynskyi": {
+  "o": "Вінницька",
+  "lubelskie": 285,
+  "podkarpackie": 305
+ },
+ "berdychivskyi": {
+  "o": "Житомирська",
+  "lubelskie": 280,
+  "podkarpackie": 315
+ },
+ "korostenskyi": {
+  "o": "Житомирська",
+  "lubelskie": 230,
+  "podkarpackie": 285
+ },
+ "novohradvolynskyi": {
+  "o": "Житомирська",
+  "lubelskie": 220,
+  "podkarpackie": 265
+ },
+ "zhytomyrskyi": {
+  "o": "Житомирська",
+  "lubelskie": 255,
+  "podkarpackie": 285
+ },
+ "berehivskyi": {
+  "o": "Закарпатська",
+  "lubelskie": 210,
+  "podkarpackie": 70
+ },
+ "khustskyi": {
+  "o": "Закарпатська",
+  "lubelskie": 165,
+  "podkarpackie": 40
+ },
+ "mukachivskyi": {
+  "o": "Закарпатська",
+  "lubelskie": 150,
+  "podkarpackie": 10
+ },
+ "rakhivskyi": {
+  "o": "Закарпатська",
+  "lubelskie": 215,
+  "podkarpackie": 115
+ },
+ "tiachivskyi": {
+  "o": "Закарпатська",
+  "lubelskie": 190,
+  "podkarpackie": 85
+ },
+ "uzhhorodskyi": {
+  "o": "Закарпатська",
+  "lubelskie": 135,
+  "podkarpackie": 0
+ },
+ "chervonohradskyi": {
+  "o": "Львівська",
+  "lubelskie": 0,
+  "podkarpackie": 10
+ },
+ "drohobytskyi": {
+  "o": "Львівська",
+  "lubelskie": 80,
+  "podkarpackie": 20
+ },
+ "lvivskyi": {
+  "o": "Львівська",
+  "lubelskie": 0,
+  "podkarpackie": 0
+ },
+ "sambirskyi": {
+  "o": "Львівська",
+  "lubelskie": 55,
+  "podkarpackie": 0
+ },
+ "stryiskyi": {
+  "o": "Львівська",
+  "lubelskie": 70,
+  "podkarpackie": 15
+ },
+ "yavorivskyi": {
+  "o": "Львівська",
+  "lubelskie": 10,
+  "podkarpackie": 0
+ },
+ "zolochivskyi": {
+  "o": "Львівська",
+  "lubelskie": 45,
+  "podkarpackie": 65
+ },
+ "dubenskyi": {
+  "o": "Рівненська",
+  "lubelskie": 70,
+  "podkarpackie": 110
+ },
+ "rivnenskyi": {
+  "o": "Рівненська",
+  "lubelskie": 120,
+  "podkarpackie": 165
+ },
+ "sarnenskyi": {
+  "o": "Рівненська",
+  "lubelskie": 140,
+  "podkarpackie": 210
+ },
+ "varaskyi": {
+  "o": "Рівненська",
+  "lubelskie": 125,
+  "podkarpackie": 195
+ },
+ "chortkivskyi": {
+  "o": "Тернопільська",
+  "lubelskie": 150,
+  "podkarpackie": 140
+ },
+ "kremenetskyi": {
+  "o": "Тернопільська",
+  "lubelskie": 105,
+  "podkarpackie": 130
+ },
+ "ternopilskyi": {
+  "o": "Тернопільська",
+  "lubelskie": 100,
+  "podkarpackie": 115
+ },
+ "kamianetspodilskyi": {
+  "o": "Хмельницька",
+  "lubelskie": 210,
+  "podkarpackie": 225
+ },
+ "khmelnytskyi": {
+  "o": "Хмельницька",
+  "lubelskie": 165,
+  "podkarpackie": 195
+ },
+ "shepetivskyi": {
+  "o": "Хмельницька",
+  "lubelskie": 160,
+  "podkarpackie": 190
+ },
+ "chernivetskyi": {
+  "o": "Чернівецька",
+  "lubelskie": 225,
+  "podkarpackie": 195
+ },
+ "dnistrovskyi": {
+  "o": "Чернівецька",
+  "lubelskie": 250,
+  "podkarpackie": 235
+ },
+ "vyzhnytskyi": {
+  "o": "Чернівецька",
+  "lubelskie": 245,
+  "podkarpackie": 180
+ }
+}
