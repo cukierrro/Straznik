@@ -344,6 +344,41 @@ emulator and "Alerts on this phone" was switched off there so it would not cover
 again — that setting is not visible in any shot. No alerts were sent and nothing was written
 to production. Nothing in the images is retouched.
 
+## 1820 — alert for the place, not the province (13 December 2026)
+
+`1820/alarm-{pl,en,uk}.jpg` and `1820/alarm2-{pl,en,uk}.jpg` replace the `1800` alert screens in
+all guides (the iPhone guides use `alarm-{pl,en}.jpg`). In the GROTA guides `grota/g33-alarm-miejsce`
+replaces the cropped `g02-alarm`, and `g34-teraz-tu`, `g35-teraz-bez-gps` and
+`g36-teraz-inny-powiat` are new (PL without a suffix, `-en`, `-uk`; scaled to 720 × 1600, not cropped).
+They show the change after the bug report of 12 December 2026: the alert screen names the saved
+place with the alert ("Twoje miejsce: Rodzice") and the status of the other places; after
+acknowledging it offers "Jestem tu (Rodzice) — gdzie się schronić" and "Jestem gdzie indziej";
+GROTA no longer takes a GPS position on its own from the alert and counts the time for the county
+of the place it searches from.
+
+Unchanged 1080 × 2400 screenshots (13 December 2026, about 14:43–14:53 CET; the status bar shows a
+12-hour clock) of a debug build from commit `2d45056` on a new `Pixel_7_zrzuty_1213` emulator
+(Android 14). The build had one temporary, uncommitted change that let it use a local server on
+`http://localhost:8650` (`adb reverse`). That server gave the state of **12 December 2026, 20:05:30
+UTC (21:05 CET)** replayed with the server code of `c2ef302` on a read-only copy of the production
+database in `/tmp` on the VPS (deleted afterwards): province and county fusion with the new county
+fields `eta`/`twardy`, the county breakdown and the archived NEPTUN snapshot of 20:05:20 UTC, with
+all timestamps shifted to "now" so the state stands still. Chełmski, włodawski and Chełm counties
+were red, Lublin and Zamojski counties yellow — as they were that evening. The three Volyn raions
+with an air-raid alert are the ones the verifier logged at that moment (the archive does not store
+raion alerts). Places: Dom (Lublin, exact location), Rodzice (Siedliszcze, powiat chełmski, exact
+location) and Praca (powiat zamojski, chosen by hand). The alert overlay opened by itself from the
+state, as in the open app; the emulator had no audio and notifications were denied, so nothing was
+sent and no test alert went to anyone. Screens were opened with real taps (`adb shell input tap`);
+WebView DevTools were used to wait, read state, seed the places and the server address in
+`localStorage`, and to scroll GROTA's panel to the alert card for `g36`. "Lublin" was typed with
+`adb shell input text` and chosen from GROTA's address list. The emulator run found two bugs that
+the release fixes: a province alert instead of a county alert when the state arrived before the
+county boundaries (`4526d25`) and, in English and Ukrainian, the generic "Where to shelter" label
+written over "I'm here (Rodzice)…" (`2d45056`). In GROTA's `g34` the "Tu jesteś" and "Cel" labels
+overlap because the nearest point is next to the place — that is how GROTA drew it. Nothing on
+screen was edited.
+
 ## 1800 — release 1.8.00 (21 October 2026)
 
 `1800/alarm-{pl,en,uk}.jpg` and `1800/alarm2-{pl,en,uk}.jpg` replace the 1795
