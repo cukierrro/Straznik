@@ -5504,7 +5504,24 @@ function updateAlarmMoodPowiaty(lista) {
   }
   lastMood = level;
 }
+/* Emulator 13.12.2026: na torze powiatów pierwszy stan z serwera przychodzi czasem PRZED
+   granicami powiatów (plik ładowany przy starcie). powiatyWStanie() widziało wtedy „brak
+   powiatów” i otwarta aplikacja włączała alarm WOJEWÓDZTWA — „woj. lubelskie, Twoje miejsce:
+   Dom, Rodzice, Praca” przy czerwonym tylko w powiecie chełmskim. Teraz ocena czeka na
+   granice; gdy się nie wczytają, zostaje województwo jak dotąd (żaden alarm nie przepada). */
+let alarmCzekaNaGranice = false;
 function updateAlarmMood() {
+  if (IS_APP && torTematow() === "pow" && !standalone && !granicePowiatow && Powiaty) {
+    if (!alarmCzekaNaGranice) {
+      alarmCzekaNaGranice = true;
+      const dalej = () => { alarmCzekaNaGranice = false; ocenAlarmu(); };
+      wczytajGranicePowiatow().then(dalej, dalej);
+    }
+    return;
+  }
+  ocenAlarmu();
+}
+function ocenAlarmu() {
   const powList = powiatyWStanie();
   if (powList) return updateAlarmMoodPowiaty(powList);
   const voivs = state?.fusion?.voivodeships || {};
