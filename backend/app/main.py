@@ -11,7 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion, load_guard,
+from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, czerwony_cien, db, escalation_shadow, fusion,
+               load_guard,
                monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
                weryfikator)
 from .collectors import (adsb, neighbours, neptun,
@@ -609,6 +610,7 @@ def _health_payload() -> dict:
         "pszsu": telegram_pszsu.status,
         "swiadek": swiadek.status,
         "rejony_ua": rejony_ua.status,
+        "czerwony_cien": czerwony_cien.status,
         "by_entry_shadow": by_entry_shadow.status,
         "request_limits": request_limits.status,
         "notify": {"ntfy": config.NTFY_ENABLED and bool(config.NTFY_TOPIC),

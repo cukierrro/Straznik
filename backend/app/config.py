@@ -309,6 +309,12 @@ WERYF_TRASA_KM = 300.0
 # Patrz backend/app/rejony_ua.py. Przegląd wyników ~20.12.
 REJONY_UA_WLACZONY = os.getenv("STRAZNIK_REJONY_UA", "1").strip() != "0"
 REJONY_UA_INTERVAL = 15
+# Czerwony od MIEJSCA drona, nie od celu — TRYB CIENIA od 13.12.2026, próba 7 dni (zgoda usera
+# 13.12 po zestawieniu weryfikatora). Liczy obok dzisiejszego klucza czerwonego warianty A/B
+# i zapisuje zmiany w obserwacje.db (kind `czerwony_cien`). Patrz backend/app/czerwony_cien.py.
+CZERWONY_CIEN_WLACZONY = os.getenv("STRAZNIK_CZERWONY_CIEN", "1").strip() != "0"
+CZERWONY_CIEN_CZEKAJ_S = 60          # tyle czekamy na trop w PERUN (9 z 12 potwierdzeń w 60 s)
+CZERWONY_CIEN_MIEJSCE_MAX_S = 300    # PERUN „miejsce” starsze niż 5 min liczymy jak szacunek
 # PL-CAP / ALARM.SOIA (KG PSP) — TRYB CIENIA od 09.12.2026 (decyzja usera): tylko dziennik
 # obserwacji `plcap_alert`, bez punktów, mapy i powiadomień. Publiczne API bez logowania;
 # feed IoT (~5 KB, podpisywany co ~15 s, więc 304 rzadko), szczegóły tylko dla nowych komunikatów.

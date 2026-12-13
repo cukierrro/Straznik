@@ -35,6 +35,8 @@ RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
                   "adsb_gps": 90,
                   # alarmy rejonów UA (tryb cienia od 13.12.2026, próba na tydzień)
                   "ua_rejon": 180,
+                  # czerwony od miejsca drona — warianty A/B (tryb cienia od 13.12.2026)
+                  "czerwony_cien": 365,
                   # 10.10.2026: pozostałości po zamkniętych kolektorach (nikt ich już
                   # nie zapisuje, ostatnie wpisy 14–22.09). Przy domyślnych dwóch latach
                   # leżałyby w bazie bez celu; kopie miesięczne trzymają je rok.
