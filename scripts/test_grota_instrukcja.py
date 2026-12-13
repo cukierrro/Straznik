@@ -22,6 +22,11 @@ STRONY = ("grota.html", "grota-en.html", "grota-uk.html")
 ROZMIAR = (720, 1560)
 # wycinek, nie pełny ekran: karta alarmu pokazana bez reszty mapy
 INNE = {f"screens/grota/g02-alarm{s}.jpg": (720, 631) for s in ("", "-en", "-uk")}
+# 13.12.2026: zrzuty alarmu dla miejsca z pełnego ekranu Pixela 7 (1080×2400) zmniejszone
+# do 2/3 bez przycinania — dlatego 720×1600, a nie 720×1560 jak starsze klatki GROTY.
+INNE.update({f"screens/grota/{n}{s}.jpg": (720, 1600)
+             for n in ("g33-alarm-miejsce", "g34-teraz-tu", "g35-teraz-bez-gps", "g36-teraz-inny-powiat")
+             for s in ("", "-en", "-uk")})
 
 
 class Strona(HTMLParser):
