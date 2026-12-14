@@ -1080,7 +1080,11 @@
     if (moreClose) moreClose.textContent = "Close";
     set("#adsb-list + p", "Public transponder data (aircraft that choose to be visible) — this is NOT hostile-aircraft tracking.");
     set("#alarm-todo", "What to do: go to a place of shelter or a room without windows, away from glass. Follow RCB and emergency-service messages.");
-    set("#alarm-grota span", "Where to shelter");
+    // Emulator 13.12.2026: alarm otwarty jeszcze przed DOMContentLoaded ma już z app.js napis
+    // „I'm here (Rodzice) — where to shelter”; ten wiersz zamieniał go na ogólne „Where to shelter”.
+    // Tłumaczymy tylko polski oryginał z index.html.
+    const schronic = document.querySelector("#alarm-grota span");
+    if (schronic && schronic.textContent.trim() === "Gdzie się schronić") schronic.textContent = "Where to shelter";
     set("#alarm-map", "Watch the map");
     set("#alarm-safe", "I'm in a safe place");
     set("#cam-title", "Cameras");

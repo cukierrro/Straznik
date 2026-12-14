@@ -22,7 +22,7 @@ from pathlib import Path
 from . import config
 
 KATALOG = Path(os.getenv("STRAZNIK_BLOB_DIR", "/dev/shm/straznik"))
-_cache: dict[str, tuple[float, dict]] = {}     # nazwa -> (mtime, dane)
+_cache: dict[str, tuple[tuple, dict]] = {}     # nazwa -> ((mtime_ns, ino, rozmiar), dane)
 status = {"writes": 0, "reads": 0, "error": None, "dir": str(KATALOG)}
 
 
@@ -56,13 +56,22 @@ def zapisz(name: str, raw: bytes, gz: bytes, etag: str) -> None:
         status["error"] = repr(exc)[:200]
 
 
+def _klucz(st: os.stat_result) -> tuple:
+    """Znak wersji pliku. Sam czas modyfikacji nie wystarcza: dwa zapisy w jednym takcie
+    zegara (na Windows ok. 15 ms) mają ten sam mtime i reader zostałby przy starej wersji
+    (14.12.2026, test_writer_reader padał w 2 na 5 przebiegów). rename tworzy nowy plik,
+    więc numer pliku (st_ino) zmienia się przy każdej podmianie; rozmiar to dodatkowy bezpiecznik."""
+    return (st.st_mtime_ns, st.st_ino, st.st_size)
+
+
 def wczytaj(name: str) -> dict | None:
     """Reader: bajty z pamięci, jeśli plik się nie zmienił; inaczej wczytanie."""
     p = _sciezka(name)
     try:
-        mtime = p.stat().st_mtime
+        st = p.stat()
     except OSError:
         return None
+    mtime = _klucz(st)
     zapamietane = _cache.get(name)
     if zapamietane and zapamietane[0] == mtime:
         return zapamietane[1]

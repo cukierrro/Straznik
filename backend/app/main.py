@@ -11,10 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion, load_guard,
-               monitoring, notify, powiaty, public_cache, rcb_reference, request_limits)
+from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, czerwony_cien, db, escalation_shadow, fusion,
+               load_guard,
+               monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
+               weryfikator)
 from .collectors import (adsb, neighbours, neptun,
-                         official_alerts, pansa, perun, rcb, rso, rss_media, telegram_lt)
+                         official_alerts, pansa, perun, plcap, rcb, rso, rss_media, telegram_lt,
+                         telegram_pszsu)
 from .neptun_archive import source_metadata
 
 logging.basicConfig(level=logging.INFO,
@@ -602,6 +605,12 @@ def _health_payload() -> dict:
         "official_alerts": official_alerts.status,
         "lt_telegram": telegram_lt.status,
         "perun": perun.status,
+        "plcap": plcap.status,
+        "weryfikator": weryfikator.status,
+        "pszsu": telegram_pszsu.status,
+        "swiadek": swiadek.status,
+        "rejony_ua": rejony_ua.status,
+        "czerwony_cien": czerwony_cien.status,
         "by_entry_shadow": by_entry_shadow.status,
         "request_limits": request_limits.status,
         "notify": {"ntfy": config.NTFY_ENABLED and bool(config.NTFY_TOPIC),
@@ -780,9 +789,17 @@ async def startup():
         "adsb": adsb.run, "pansa": pansa.run, "neighbours": neighbours.run,
         "official_alerts": official_alerts.run,
         "lt_telegram": telegram_lt.run,
+        "pszsu_telegram": telegram_pszsu.run,
+        "swiadek": swiadek.run,
+        # Alarmy rejonów UA: tryb cienia od 13.12.2026, tylko dziennik obserwacji
+        "rejony_ua": lambda: rejony_ua.run(neptun),
         # PERUN: tryb cienia, tylko gdy skonfigurowany w .env (zadanie, które kończy się
         # od razu, nadzorca wznawiałby co kilka sekund)
         **({"perun": perun.run} if perun.configured() else {}),
+        # PL-CAP / ALARM.SOIA (KG PSP): tryb cienia od 09.12.2026, tylko dziennik obserwacji
+        **({"plcap": plcap.run} if plcap.configured() else {}),
+        # Weryfikator punktów przy granicy: tryb cienia od 10.12.2026, tylko dziennik
+        **({"weryfikator": lambda: weryfikator.run(perun)} if config.WERYF_WLACZONY else {}),
         "snapshots": snapshot_loop,
         "levels": level_loop,
         **({"powiaty": powiaty.petla} if config.POWIATY_LICZENIE else {}),

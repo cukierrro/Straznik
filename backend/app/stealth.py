@@ -24,6 +24,19 @@ DB_PATH = config.DATA_DIR / "obserwacje.db"
 RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
                   # PERUN w trybie cienia (05.12.2026): minuty liczne, obiekty i wyprzedzenia rzadsze
                   "perun_minuta": 60, "perun_obiekt": 120, "perun_wyprzedzenie": 365,
+                  # PL-CAP / ALARM.SOIA w trybie cienia (09.12.2026): user — miesiąc i kasujemy
+                  "plcap_alert": config.PLCAP_RETENTION_DAYS,
+                  # homonimy miejscowości w NEPTUN-ie (propozycja po 10.12.2026)
+                  "neptun_homonim": 365,
+                  # weryfikator punktów przy granicy (tryb cienia od 10.12.2026)
+                  "weryfikator": 365,
+                  "pszsu": 365,
+                  # jakość GPS maszyn ADS-B (tryb cienia od 11.12.2026)
+                  "adsb_gps": 90,
+                  # alarmy rejonów UA (tryb cienia od 13.12.2026, próba na tydzień)
+                  "ua_rejon": 180,
+                  # czerwony od miejsca drona — warianty A/B (tryb cienia od 13.12.2026)
+                  "czerwony_cien": 365,
                   # 10.10.2026: pozostałości po zamkniętych kolektorach (nikt ich już
                   # nie zapisuje, ostatnie wpisy 14–22.09). Przy domyślnych dwóch latach
                   # leżałyby w bazie bez celu; kopie miesięczne trzymają je rok.

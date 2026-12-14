@@ -34,9 +34,18 @@ console.log("1. Alarm nie przejmuje ekranu");
 const pokazAlarm = js.slice(js.indexOf("airRaidSiren(true);") - 400, js.indexOf("airRaidSiren(true);") + 60);
 sprawdz(!/otworzGrote\(/.test(pokazAlarm), "pokazanie alarmu nie otwiera Groty");
 const wywolania = [...js.matchAll(/(?<!function )otworzGrote\(/g)].length;   // bez samej definicji
-const wKliknieciach = [...js.matchAll(/addEventListener\("click",\s*\(\) => otworzGrote\(\)\)|zamknijAlarm\(\);\s*\n\s*otworzGrote\(\{ zakladka: "teraz" \}\);/g)].length;
-sprawdz(wywolania === 2 && wKliknieciach === 2,
-  "Grota otwiera się tylko z kliknięcia człowieka (przycisk w alarmie lub w „Więcej”)");
+/* Każde wywołanie musi leżeć w obsłudze kliknięcia. Od 12.12.2026 w alarmie są dwa przyciski
+   („Jestem tu (…)” i „Jestem gdzie indziej”), a otwarcie dostaje pozycję albo bezGps — dlatego
+   liczymy wywołania WEWNĄTRZ bloków addEventListener("click", …), a nie dosłowny tekst wywołania. */
+const bloki = [...js.matchAll(/addEventListener\("click",\s*\(\) => otworzGrote\(\)\)|addEventListener\("click",\s*\(\) => \{((?:(?!addEventListener)[\s\S])*?)\r?\n\}\);/g)];
+const wKliknieciach = bloki.reduce((n, m) => n + (m[1] === undefined ? 1 : (m[1].match(/otworzGrote\(/g) || []).length), 0);
+const alarmowe = bloki.filter(m => m[1] && /zamknijAlarm\(\);/.test(m[1]) && /otworzGrote\(/.test(m[1]));
+sprawdz(wywolania === 3 && wKliknieciach === 3 && alarmowe.length === 2,
+  "Grota otwiera się tylko z kliknięcia człowieka (dwa przyciski w alarmie lub „Więcej”)");
+sprawdz(alarmowe.every(m => /zakladka: "teraz"/.test(m[1])),
+  "z alarmu zawsze od razu ekran TERAZ");
+sprawdz(/bezGps: true/.test(alarmowe.map(m => m[1]).join("")) && !/navigator\.geolocation/.test(alarmowe.map(m => m[1]).join("")),
+  "z alarmu bez automatycznego GPS (12.12.2026): zapisane miejsce albo wybór w GROCIE");
 // 21.10.2026: między syreną a wczytaniem GROTY stoi limit 15 min (ustawLimitAlarmu) —
 // sprawdzamy kolejność w showAlarm, nie sąsiedztwo linii.
 sprawdz(/airRaidSiren\(true\);[^\n]*\n(?:\s*[A-Za-z]+\(\);[^\n]*\n){0,3}\s*przygotujGrote\(\);/.test(js) &&

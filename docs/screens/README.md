@@ -134,45 +134,45 @@ release 1.8.01 and is fixed in 1.8.02; finding it on screen is why these frames 
 from the release build.
 
 The GROTA captures `g13-mapa-filtry*`, `g29-zasady-dane*` and `g31-zmiana-wykazu*` (Polish,
-`-en`, `-uk`) were retaken on 7 December 2026 between 20:20 and 20:27 Europe/Warsaw, after the
-PSP register of 7 December came in (89,179 points, up from 89,157). All nine frames come from
-one debug build of branch `grota-wykaz-0712` (`app-github-debug.apk`, sha256 93625d0fcdde…),
-carrying the module cc65ba85fb and the register of 7 December, on a Pixel 7 emulator with
+`-en`, `-uk`) were retaken on 14 December 2026 between 18:58 and 19:02 Europe/Warsaw, after the
+PSP register of 14 December came in (89,611 points, up from 89,179). All nine frames come from
+one debug build of branch `grota-wykaz-1412` (`app-github-debug.apk`, sha256 eeaf21f711e7…),
+carrying the module 12a84d06ce and the register of 14 December, on a Pixel 7 emulator with
 Android 14 at `wm size 1080x2340`, then downscaled to 720 x 1560 JPEG. Nothing in them is
 retouched. The counters in `g13-*` are the ones the pack really holds and were cross-checked
-against the pack before the capture: 19,470 / 7,842 / 61,867 by access and 87,087 / 897 / 1,195
-by location certainty, with 276 / 184 / 137 for the three building types the frame reaches.
-The status bar reads 8:20-8:27 because the emulator shows a 12-hour clock; that is the same
+against the pack before the capture: 19,495 / 7,905 / 62,211 by access and 87,520 / 896 / 1,195
+by location certainty, with 275 / 184 / 137 for the three building types the frame reaches.
+The status bar reads 6:58-7:02 because the emulator shows a 12-hour clock; that is the same
 time as the file stamps.
 
-The frames of 30 November were replaced rather than kept beside these: the figures and the date
+The frames of 7 December were replaced rather than kept beside these: the figures and the date
 they show are no longer the ones in the app.
 
-This series could not run on the emulator the one of 30 November used either. That emulator,
-created for these captures, now carries a signed 1.8.18 that another session installed on
-5 December, and a debug build cannot be put over a signed one; nothing there was uninstalled
-and no data of its was touched. An emulator with Android 16 remains unusable for this guide:
-its status bar is drawn differently, so its frames would not sit beside the rest. The series
-therefore ran on a further Pixel 7 emulator created for it, with the same Android 14, the same
-1080x2340 and the same display cutout, which gives the same status bar height (`innerHeight`
-817) as the earlier frames. Its first start was walked through: the system notification
-permission was left denied and fixed before the first launch, so no system dialog appeared;
-the app's own request for push alarms was closed with "Nie teraz"; no alarms were enabled; and
-location was never granted — the position on the map comes from the saved place, not from the
-device.
+This series ran on the same Pixel 7 emulator that was made for the one of 7 December, with
+Android 14, `wm size 1080x2340` and the same display cutout, which gives the status bar height
+(`innerHeight` 817) the earlier frames have. The debug build was installed over the debug build
+of 7 December, so the emulator kept its data and nothing on it was wiped. The system
+notification permission is still denied and fixed there, so no system dialog appeared; no
+alarms were enabled; and location was never granted — the position on the map comes from the
+saved place, not from the device. The emulator the frames of 30 November used still carries a
+signed 1.8.18 that another session installed, and a debug build cannot be put over a signed
+one. An emulator with Android 16 remains unusable for this guide: its status bar is drawn
+differently, so its frames would not sit beside the rest.
 
 The views were driven through DevTools (element clicks and an exact `scrollTop`) rather than
-by `adb shell input tap`, as in the two preceding series. Before every capture
+by `adb shell input tap`, as in the preceding series. Before every capture
 `document.activeElement.blur()` was called, so no button carries a focus ring that a finger
-would not have left. One frame was taken twice again, this time the Ukrainian `g13`: the first
-attempt caught the map before the point layer had drawn and showed the base map alone, with the
-counters already correct, so that capture was repeated after a longer wait.
+would not have left. The Polish series was run twice: its first run set the language
+before the app had started, so that call never reached the app and the three frames came out in
+Ukrainian, left over from the series of 7 December. They were discarded and the series was
+repeated with the app running. The Ukrainian `g13`, which needed a second attempt a week ago,
+drew its point layer in time here.
 
 What is written below about `g31-zmiana-wykazu*` holds for this series too: the same place
 "Dom" with the same shelter `OZO-77191AD48DDA` and the same recorded register date 2026-10-26
 was written into the app's storage, and the warning the app then computed names the register
-of 7 December. The register of 7 December did not touch that point, so the card says what it
-said a week ago apart from the register date. Its map shows the whole-country view rather than
+of 14 December. The register of 14 December did not touch that point either, so the card says
+what it said a week ago apart from the register date. Its map shows the whole-country view rather than
 the close-up of the older series, because no position was set before the capture; the alt
 text describes the card, which is what the screen is there to show.
 
@@ -343,6 +343,41 @@ real red alert was in force for Lubelskie and Podkarpackie; it was acknowledged 
 emulator and "Alerts on this phone" was switched off there so it would not cover the app
 again — that setting is not visible in any shot. No alerts were sent and nothing was written
 to production. Nothing in the images is retouched.
+
+## 1820 — alert for the place, not the province (13 December 2026)
+
+`1820/alarm-{pl,en,uk}.jpg` and `1820/alarm2-{pl,en,uk}.jpg` replace the `1800` alert screens in
+all guides (the iPhone guides use `alarm-{pl,en}.jpg`). In the GROTA guides `grota/g33-alarm-miejsce`
+replaces the cropped `g02-alarm`, and `g34-teraz-tu`, `g35-teraz-bez-gps` and
+`g36-teraz-inny-powiat` are new (PL without a suffix, `-en`, `-uk`; scaled to 720 × 1600, not cropped).
+They show the change after the bug report of 12 December 2026: the alert screen names the saved
+place with the alert ("Twoje miejsce: Rodzice") and the status of the other places; after
+acknowledging it offers "Jestem tu (Rodzice) — gdzie się schronić" and "Jestem gdzie indziej";
+GROTA no longer takes a GPS position on its own from the alert and counts the time for the county
+of the place it searches from.
+
+Unchanged 1080 × 2400 screenshots (13 December 2026, about 14:43–14:53 CET; the status bar shows a
+12-hour clock) of a debug build from commit `2d45056` on a new `Pixel_7_zrzuty_1213` emulator
+(Android 14). The build had one temporary, uncommitted change that let it use a local server on
+`http://localhost:8650` (`adb reverse`). That server gave the state of **12 December 2026, 20:05:30
+UTC (21:05 CET)** replayed with the server code of `c2ef302` on a read-only copy of the production
+database in `/tmp` on the VPS (deleted afterwards): province and county fusion with the new county
+fields `eta`/`twardy`, the county breakdown and the archived NEPTUN snapshot of 20:05:20 UTC, with
+all timestamps shifted to "now" so the state stands still. Chełmski, włodawski and Chełm counties
+were red, Lublin and Zamojski counties yellow — as they were that evening. The three Volyn raions
+with an air-raid alert are the ones the verifier logged at that moment (the archive does not store
+raion alerts). Places: Dom (Lublin, exact location), Rodzice (Siedliszcze, powiat chełmski, exact
+location) and Praca (powiat zamojski, chosen by hand). The alert overlay opened by itself from the
+state, as in the open app; the emulator had no audio and notifications were denied, so nothing was
+sent and no test alert went to anyone. Screens were opened with real taps (`adb shell input tap`);
+WebView DevTools were used to wait, read state, seed the places and the server address in
+`localStorage`, and to scroll GROTA's panel to the alert card for `g36`. "Lublin" was typed with
+`adb shell input text` and chosen from GROTA's address list. The emulator run found two bugs that
+the release fixes: a province alert instead of a county alert when the state arrived before the
+county boundaries (`4526d25`) and, in English and Ukrainian, the generic "Where to shelter" label
+written over "I'm here (Rodzice)…" (`2d45056`). In GROTA's `g34` the "Tu jesteś" and "Cel" labels
+overlap because the nearest point is next to the place — that is how GROTA drew it. Nothing on
+screen was edited.
 
 ## 1800 — release 1.8.00 (21 October 2026)
 

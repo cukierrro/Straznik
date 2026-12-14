@@ -48,6 +48,7 @@ status = {"enabled": False, "mode": "shadow", "ok": False, "last": None, "error"
           "matched": 0, "unmatched": 0, "neptun_bez_perun": 0, "leads": 0}
 
 _first_seen: dict[str, float] = {}
+ostatnie: dict[str, dict] = {}      # ostatni odczyt po id — dla weryfikatora
 _pending: dict[str, dict] = {}
 _last_minute = ""
 
@@ -82,6 +83,32 @@ def _str(v, maxlen: int = 80) -> str | None:
         return None
     v = " ".join(v.split())
     return v[:maxlen] or None
+
+
+POZYCJE = ("miejsce", "szacunek", "cel")
+
+
+def _ms(v) -> int | None:
+    """Milisekundy epoki (UTC). PERUN wysyła liczbę; napis z samych cyfr też przyjmujemy."""
+    if isinstance(v, str) and v.strip().isdigit():
+        v = int(v.strip())
+    n = _num(v, 1.5e12, 2.5e12)        # 2017–2049 — nic poza tym nie jest czasem wiadomości
+    return int(n) if n is not None else None
+
+
+def _punkt(v) -> dict | None:
+    """{lat, lon, t, t0, nazwa} z pól „miejsce” i „cel” (11.12.2026) — albo None.
+
+    t  — czas OSTATNIEJ wiadomości o tym miejscu (ms UTC, czas publikacji w kanale),
+    t0 — czas PIERWSZEJ; przy punkcie wstrzymanym do potwierdzenia t − t0 = koszt wstrzymania.
+    """
+    if not isinstance(v, dict):
+        return None
+    lat, lon = _num(v.get("lat"), *LAT_RANGE), _num(v.get("lon"), *LON_RANGE)
+    if lat is None or lon is None:
+        return None
+    return {"lat": round(lat, 4), "lon": round(lon, 4), "t": _ms(v.get("t")), "t0": _ms(v.get("t0")),
+            "nazwa": _str(v.get("nazwa"))}
 
 
 def normalize(item) -> dict | None:
@@ -123,6 +150,12 @@ def normalize(item) -> dict | None:
         # (ten sam id `trk_…`, w źródłach „NEPTUN”). Takie obiekty nie są niezależnym
         # potwierdzeniem ani zapasem na awarię NEPTUN-a — porównanie liczy je osobno.
         "z_neptuna": any("neptun" in n.lower() for n in nazwy),
+        # znacznik źródła — weryfikator mierzy, jak świeże są dane PERUN-a
+        "aktualizacja": _str(item.get("aktualizacja"), 40),
+        # 11.12.2026 (Adam, po czerwonym 03:30): skąd jest lat/lon — „miejsce” = wiadomość podała,
+        # gdzie dron JEST; „szacunek” = punkt po drodze do celu; „cel” = znamy tylko cel lotu.
+        "pozycja": item.get("pozycja") if item.get("pozycja") in POZYCJE else None,
+        "miejsce": _punkt(item.get("miejsce")), "cel": _punkt(item.get("cel")),
     }
 
 
@@ -134,6 +167,7 @@ def parse(raw: bytes) -> tuple[list[dict], int]:
         raise PerunError(f"nie JSON: {type(exc).__name__}") from None
     items = payload
     if isinstance(payload, dict):
+        status["czas_zrodla"] = _str(payload.get("czas"), 40)
         items = next((payload[k] for k in ("drony", "data", "items") if isinstance(payload.get(k), list)), None)
     if not isinstance(items, list):
         raise PerunError("nieznany format odpowiedzi")
@@ -209,11 +243,13 @@ def compare(objs: list[dict], now: float | None = None) -> dict:
             wlasne += 1
             wlasne_zgodne += trafiony
         dist_pl = _dist_pl(o["lat"], o["lon"])
+        o["dist_pl_km"] = dist_pl
         if o["id"] not in _first_seen:
             _first_seen[o["id"]] = now
             stealth.record("perun_obiekt", o["id"], {
                 **{k: o.get(k) for k in ("typ", "lat", "lon", "kurs", "predkosc_kmh", "ile",
-                                         "obwod", "miejscowosc", "pewnosc", "zrodla_n", "z_neptuna")},
+                                         "obwod", "miejscowosc", "pewnosc", "zrodla_n", "z_neptuna",
+                                         "pozycja", "miejsce", "cel")},
                 "dist_pl_km": dist_pl, "neptun_blisko": trafiony,
                 "neptun_km": None if d is None else round(d, 1), "neptun_id": nid if trafiony else None,
             }, ts=now)
@@ -252,15 +288,26 @@ def compare(objs: list[dict], now: float | None = None) -> dict:
     return podsumowanie
 
 
+def odstep() -> float:
+    """Częściej, gdy NEPTUN ma obiekt blisko granicy (weryfikator czeka na PERUN-a)."""
+    for t in list(neptun.tracks.values()):
+        km = (t.get("pl_assessment") or {}).get("dist_km")
+        if isinstance(km, (int, float)) and km <= config.PERUN_BLISKO_KM:
+            return float(min(config.PERUN_INTERVAL_BLISKO, config.PERUN_INTERVAL))
+    return float(config.PERUN_INTERVAL)
+
+
 async def _tick(client: httpx.AsyncClient) -> float:
     """Jeden obieg; zwraca, ile sekund czekać do następnego."""
     try:
         objs, rejected = parse(await fetch(client))
         compare(objs)
+        global ostatnie
+        ostatnie = {o["id"]: o for o in objs}
         status.update(ok=True, last=time.time(), error=None, fail_streak=0,
                       objects=len(objs), rejected=rejected)
         status["rejected_total"] += rejected
-        return config.PERUN_INTERVAL
+        return odstep()
     except Exception as exc:                            # noqa: BLE001
         status["fail_streak"] += 1
         status.update(ok=False, error=_scrub(f"{type(exc).__name__}: {exc}")[:200])

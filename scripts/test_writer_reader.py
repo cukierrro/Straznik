@@ -9,7 +9,9 @@ Zasady, których nie wolno złamać, bo to aplikacja alarmowa:
 
 Uruchomienie: py scripts/test_writer_reader.py
 """
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 import types
@@ -22,6 +24,8 @@ _dotenv = types.ModuleType("dotenv")
 _dotenv.load_dotenv = lambda *_a, **_k: None
 sys.modules.setdefault("dotenv", _dotenv)
 os.environ["STRAZNIK_BLOB_DIR"] = tempfile.mkdtemp(prefix="straznik-blob-")
+# 11.12.2026: katalog zostawał po każdym przebiegu (470 sztuk w TEMP)
+atexit.register(shutil.rmtree, os.environ["STRAZNIK_BLOB_DIR"], ignore_errors=True)
 sys.stdout.reconfigure(encoding="utf-8")
 
 from app import blob_store  # noqa: E402
@@ -82,7 +86,7 @@ blob_store.zapisz("state", b'{"fusion":{"ts":"C"}}', b"gz-C", '"etag-C"')
 sprawdz(public_cache.get("state") is not None, "świeży stan reader podaje")
 stary = blob_store.wczytaj("state")
 stary["built"] = time.time() - (public_cache.STAN_PRZETERMINOWANY_S + 30)
-blob_store._cache["state"] = (blob_store._sciezka("state").stat().st_mtime, stary)
+blob_store._cache["state"] = (blob_store._klucz(blob_store._sciezka("state").stat()), stary)
 sprawdz(public_cache.get("state") is None,
         f"stan starszy niż {public_cache.STAN_PRZETERMINOWANY_S} s = „nie mam”, nie stara mapa jako bieżąca")
 sprawdz(public_cache.STAN_PRZETERMINOWANY_S >= 120,

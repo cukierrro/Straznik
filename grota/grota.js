@@ -995,6 +995,7 @@
 
   function setUserPos(pos, fly = true) {
     S.userPos = pos;
+    alarmDlaMiejsca(false);                // czas i poziom POWIATU tej pozycji, nie województwa z alarmu
     S.coarse = pos.acc != null && pos.acc > COARSE_M;
     if (!userMarker) {
       const el = document.createElement("div"); el.className = "pin";
@@ -1780,6 +1781,7 @@
     S.live = null; S.liveError = null; S.locating = false; S.route = null; S.addrOpen = false;
     S.userPos = null; S.posLabel = null; S.coarse = false; S.addr = { q: "" };
     S.selectedId = null;
+    alarmDlaMiejsca(false);
     drawRoute();
     userMarker?.remove();
     map.getSource("acc")?.setData({ type: "FeatureCollection", features: [] });
@@ -1804,8 +1806,26 @@
   /* Alarm, który trwał już przed wejściem do Groty (wejście z przycisku „Gdzie się schronić”), przyjmujemy
      bez rysowania — reszta Groty jeszcze nie jest gotowa, a render() w tym miejscu wywracał cały start
      (znalezione testem alarmu na emulatorze: Grota zostawała na „Wczytuję punkty… 98%”). Rysuje koniec startu. */
+  /* Alarm dla miejsca, z którego Grota szuka (12.12.2026). Czerwony był dla powiatu chełmskiego, człowiek
+     stał w Lublinie, a Grota porównała dojście w Lublinie z czasem dolotu do województwa i pokazała
+     „nie zdążysz”. Strażnik podaje teraz window.straznikAlarmDla(lat, lon) — poziom, czas i twardość
+     POWIATU tego punktu (liczone w telefonie; pozycja nigdzie nie wychodzi). Bez pozycji albo w starszym
+     Strażniku zostaje dotychczasowy kontrakt województwa. */
+  function alarmDlaMiejsca(rysuj) {
+    const p = S.userPos;
+    const a = p && typeof window.straznikAlarmDla === "function" ? window.straznikAlarmDla(p.lat, p.lon) : undefined;
+    przyjmijAlarm(a === undefined ? window.straznikAlert : a, rysuj);
+  }
   if (window.straznikAlert) przyjmijAlarm(window.straznikAlert, false);
-  window.addEventListener("straznik:alert", (e) => przyjmijAlarm(e.detail || window.straznikAlert));
+  window.addEventListener("straznik:alert", () => alarmDlaMiejsca(true));
+
+  /* Alarm jest gdzie indziej niż miejsce, z którego Grota szuka — mówimy to wprost, zamiast milczeć
+     albo straszyć cudzym czasem dolotu. */
+  function alarmGdzieIndziej() {
+    const a = S.alarm;
+    if (!a || !S.userPos || alarmTrwa() || !Array.isArray(a.inne) || !a.inne.length) return "";
+    return `<div class="card"><p class="small"><b>${T("W tym miejscu nie ma alarmu.")}</b> ${T("Alarm dotyczy: {gdzie}. Grota pokazuje najbliższe schronienia, ale nie porównuje czasu dojścia z cudzym czasem dolotu.", { gdzie: a.inne.map((n) => esc(n)).join(", ") })}</p></div>`;
+  }
 
   const zeStraznika = () => !!S.alarm;
   // Strażnik publikuje stan także przy spokoju (`level: "none"`, `hard: false`) — to nie jest alarm.
@@ -2178,7 +2198,7 @@
     if (alarmTrwa()) {
       const a = S.alarm;
       return `<div class="card sim-box">
-        <div class="row"><b class="grow">${T("Czas z alarmu Strażnika")}</b>${a.voiv ? `<span class="badge">${esc(a.voiv)}</span>` : ""}</div>
+        <div class="row"><b class="grow">${T("Czas z alarmu Strażnika")}</b>${a.miejsce || a.voiv ? `<span class="badge">${esc(a.miejsce || a.voiv)}</span>` : ""}</div>
         <p class="small">${a.etaVoivMin != null
           ? T("Zagrożenie za <b>{eta} min</b> — ta sama wartość, którą pokazuje Strażnik.", { eta: a.etaVoivMin }) + (a.hard === false
               ? " " + T("Alarm opiera się na źródłach pośrednich, więc Grota nie porównuje go z czasem dojścia.") : "")
@@ -2256,6 +2276,7 @@
         ${celCard()}`;
     }
     return `${wzywacDoSchronienia() ? rule("P-ALARM", true) : notkaOZrodle()}
+      ${alarmGdzieIndziej()}
       ${body}
       <details class="card"${rozwin("zasady-teraz")}><summary>${T("Pamiętaj — zasady z poradnika i instrukcji")}</summary>${rule("I-PUNKT")}${rule("P-POWIETRZE")}${rule("P-OTWARTY-TEREN")}${rule("P-NIE-WYCHODZ")}${rule("P-EWAKUACJA")}</details>
       ${simBox()}`;
@@ -2341,7 +2362,7 @@
       <p>${T("Publiczny zbiór PSP nie podaje rodzaju obiektu, liczby miejsc ani tego, czy obiekt jest teraz otwarty. „Na żądanie” oznacza, że ktoś musi go otworzyć.")}</p>
       <p>${T("Położenie sprawdzamy automatycznie: czy punkt stoi na budynku, czy zgadza się z adresem, czy leży we właściwej gminie i województwie. Punkty wątpliwe (czerwona obwódka) nie są polecane jako pierwsze; „do sprawdzenia” (żółta) to drobniejsze rozbieżności. To nie jest kontrola obiektu przez urząd.")}</p>
       <h3>${T("Przesunięte szpilki — błąd źródła, nie Groty")}</h3>
-      <p>${T("W publicznym zbiorze PSP część punktów ma współrzędne postawione obok budynku, którego dotyczą. Sprawdziliśmy to na danych z całej Polski: <b>1004 punkty</b> (1,1%) nie stoją na żadnym budynku. Przy 608 z nich budynek jest w promieniu 30 m (najczęściej blok — szpilka wylądowała na podwórku, parkingu albo trawniku), przy 244 w 30–60 m, przy 105 w 60–150 m, a <b>47 punktów nie ma żadnego budynku w promieniu 150 m</b> — tam szpilka wskazuje pole, las albo miejsce poza miejscowością z adresu.")}</p>
+      <p>${T("W publicznym zbiorze PSP część punktów ma współrzędne postawione obok budynku, którego dotyczą. Sprawdziliśmy to na danych z całej Polski: <b>1006 punktów</b> (1,1%) nie stoi na żadnym budynku. Przy 613 z nich budynek jest w promieniu 30 m (najczęściej blok — szpilka wylądowała na podwórku, parkingu albo trawniku), przy 243 w 30–60 m, przy 103 w 60–150 m, a <b>47 punktów nie ma żadnego budynku w promieniu 150 m</b> — tam szpilka wskazuje pole, las albo miejsce poza miejscowością z adresu.")}</p>
       <p>${T("To błąd danych źródłowych i ich dalszego przetwarzania, nie Groty. Nie przesuwamy punktów po cichu, bo nie mamy czym potwierdzić, gdzie naprawdę jest schronienie. Zamiast tego: oznaczamy je, nie polecamy jako pierwszych i przy każdym piszemy, co stoi najbliżej szpilki i jak daleko — żeby w terenie szukać budynku, a nie kropki na mapie.")}</p>
       <p>${T("Jeśli widzisz punkt postawiony w złym miejscu, zgłoś to gminie albo komendzie PSP, która przekazuje dane do zbioru — poprawka u źródła naprawia go we wszystkich aplikacjach naraz.")}</p>
       <p>${T("Czas dojścia to szacunek: zanim trasa się wyznaczy — z odległości w linii prostej, potem z trasy po drogach i ścieżkach (bez korków i utrudnień). Nie jest gwarancją.")}</p>
@@ -3211,7 +3232,19 @@
   const ZAKLADKI = ["mapa", "miejsca", "teraz", "przygotuj", "zasady"];
   function wybierzZakladke(opcje) {
     const z = opcje && opcje.zakladka;
-    if (z === "teraz") doTeraz();
+    const poz = opcje && opcje.pozycja;
+    /* Z ekranu alarmu (12.12.2026): „Jestem tu: <miejsce>” — szukamy od zapisanego miejsca, bez GPS;
+       „Jestem gdzie indziej” — bez automatycznego GPS: człowiek sam wybiera GPS, adres albo miejsce. */
+    if (z === "teraz" && poz && Number.isFinite(+poz.lat) && Number.isFinite(+poz.lon)) {
+      useManualPos({ lat: +poz.lat, lon: +poz.lon, acc: Number.isFinite(+poz.acc) && +poz.acc > 0 ? +poz.acc : null },
+        String(poz.label || "zapisane miejsce").slice(0, 60));
+    } else if (z === "teraz" && opcje.bezGps) {
+      S.posSeq++; S.locating = false; S.live = null; S.liveError = null; S.route = null;
+      S.userPos = null; S.posLabel = null; S.coarse = false; S.selectedId = null;
+      userMarker?.remove();
+      alarmDlaMiejsca(false);
+      S.tab = "teraz";
+    } else if (z === "teraz") doTeraz();
     else S.tab = ZAKLADKI.includes(z) ? z : "mapa";
   }
 

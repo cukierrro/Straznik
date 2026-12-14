@@ -661,7 +661,8 @@ def _zapisz(terc, old, new, st, decision, *, klucz_=None, powod=None) -> int | N
             terc=terc, nazwa=p["name"], woj=p["woj"], old_level=old, new_level=new,
             score=(st or {}).get("score"), decision=decision, klucz=klucz_, ponowienie=powod,
             composition=alert_log.composition((st or {}).get("signals") or []),
-            version=alert_log.VERSION)
+            version=alert_log.VERSION,
+            powod_czerwonego=(st or {}).get("red_key") if new == "high" else None)
     except Exception as exc:                       # noqa: BLE001
         log.warning("dziennik powiatów (%s): %s", terc, exc)
         return None
@@ -759,7 +760,7 @@ def _przejscia(wynik: dict, teraz: float | None = None) -> None:
         _powiadom(t, old, new, st)
     p = powiaty()
     _publiczne = {t: {"level": l, "score": (wynik.get(t) or {}).get("score", 0.0),
-                      "name": p[t]["name"], "woj": p[t]["woj"]}
+                      "name": p[t]["name"], "woj": p[t]["woj"], **dla_groty(wynik.get(t), l, teraz)}
                   for t, l in sorted(aktywne.items())}
     # 22.11.2026 (user): pigułka „mój region” pokazuje punkty powiatu także poniżej progu,
     # jak dotąd punkty województwa. Osobne pole, bo stare wersje aplikacji traktują wpis
@@ -767,6 +768,41 @@ def _przejscia(wynik: dict, teraz: float | None = None) -> None:
     _ponizej = {t: st["score"] for t, st in sorted(wynik.items())
                 if nowe.get(t) == "none" and (st.get("score") or 0) > 0}
     _sygnaly = {t: rozbicie(st) for t, st in sorted(wynik.items()) if (st.get("score") or 0) > 0}
+
+
+def dla_groty(st: dict | None, level: str, teraz: float) -> dict:
+    """Czas dolotu do powiatu i „twardość” poziomu dla modułu GROTA (12.12.2026).
+
+    12.12 o 21:05 czerwony dla powiatu chełmskiego, a człowiek był w Lublinie: GROTA
+    porównała dojście do schronienia w Lublinie z czasem dolotu do WOJEWÓDZTWA
+    (jedyny, jaki miała) i pokazała „nie zdążysz”. Telefon pyta teraz, gdzie człowiek
+    jest, i bierze czas POWIATU tego miejsca — stąd te dwa pola w /api/state.
+      eta    — najkrótszy czas do granicy powiatu z sygnałów z meldunku (bez kursów
+               domniemanych), pomniejszony o wiek sygnału; sygnał starszy niż 15 min
+               czasu nie daje (jak agedEta w aplikacji). Brak = None, nie zgadujemy.
+      twardy — czerwony: jest klucz czerwonego (jak `hard` województwa w aplikacji);
+               żółty: same źródła twarde (RCB/RSO, obiekt NEPTUN-a) sięgają progu."""
+    st = st or {}
+    eta = None
+    twarde = 0.0
+    for s in st.get("signals") or []:
+        if s.get("source") in ("rcb", "neptun"):
+            twarde += s.get("counted_points", s.get("points", 0)) or 0
+        d = s.get("details") or {}
+        e = d.get("eta_border_min")
+        if e is None or d.get("course") == "presumptive":
+            continue
+        ts = fusion._parse_ts(s.get("ts"))
+        wiek = (teraz - ts.timestamp()) / 60 if ts else 0.0
+        if wiek > 15:
+            continue
+        v = max(0, round(float(e) - max(0.0, wiek)))
+        eta = v if eta is None else min(eta, v)
+    if level == "high":
+        twardy = bool(st.get("red_key"))
+    else:
+        twardy = level != "none" and twarde >= config.POWIATY_PROG_ZOLTY - 1e-9
+    return {"eta": eta, "twardy": twardy}
 
 
 def rozbicie(st: dict) -> dict:
@@ -800,6 +836,9 @@ async def przelicz() -> None:
     t0 = time.monotonic()
     wynik, licz = await asyncio.to_thread(_stan_na_zywo)
     ms = round((time.monotonic() - t0) * 1000)
+    # tryb cienia 13.12.2026: czerwony od miejsca drona, nie od celu (warianty A/B)
+    from . import czerwony_cien
+    czerwony_cien.ocen_regiony("pow", {t: (w["signals"], w.get("red_key")) for t, w in wynik.items()})
     _przejscia(wynik)
     status.update(ms=ms, ms_max=max(ms, status["ms_max"] or 0), przeliczen=status["przeliczen"] + 1,
                   aktywnych=len(_publiczne), at=db.now_iso(), error=None, **licz)

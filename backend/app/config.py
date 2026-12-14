@@ -1,5 +1,6 @@
 """Konfiguracja aplikacji Strażnik — wczytywana z .env + wartości domyślne."""
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -263,6 +264,20 @@ OFFICIAL_ALERTS_INTERVAL = int(os.getenv("OFFICIAL_ALERTS_INTERVAL", "30"))
 LT_TELEGRAM_ENABLED = os.getenv("LT_TELEGRAM_ENABLED", "1") == "1"
 LT_TELEGRAM_URL = os.getenv("LT_TELEGRAM_URL", "https://t.me/s/lrtlt")
 LT_TELEGRAM_INTERVAL = int(os.getenv("LT_TELEGRAM_INTERVAL", "60"))
+# Komunikaty Sił Powietrznych ZSU — tryb cienia dla weryfikatora (decyzja usera 10.12.2026)
+PSZSU_ENABLED = os.getenv("PSZSU_ENABLED", "1") == "1"
+PSZSU_URL = os.getenv("PSZSU_URL", "https://t.me/s/kpszsu")
+PSZSU_INTERVAL = int(os.getenv("PSZSU_INTERVAL", "30"))
+# Świadek z kanałów — tryb cienia (decyzja usera 11.12.2026): cel lotu („на X”) kontra pozycja
+# („повз/біля/над X”) w kanałach monitoringu, dla punktów ocenianych przez weryfikator.
+SWIADEK_WLACZONY = os.getenv("STRAZNIK_SWIADEK", "1").strip() != "0"
+SWIADEK_KANALY = tuple(k.strip() for k in os.getenv("SWIADEK_KANALY", "monitoring_zaxid,kpszsu").split(",")
+                       if re.fullmatch(r"[A-Za-z0-9_]{4,40}", k.strip()))
+SWIADEK_INTERVAL = int(os.getenv("SWIADEK_INTERVAL", "20"))
+SWIADEK_KM = 25.0            # pozycja/wzmianka w tym promieniu = zgodna z punktem
+SWIADEK_CEL_KM = 8.0         # punkt w tej odległości od miejsca podanego jako CEL = „tylko cel”
+SWIADEK_OKOLICA_KM = 150.0   # dalsze wzmianki nie mówią nic o tym punkcie
+SWIADEK_CZEKAJ_S = 120       # weryfikator zapisuje wynik po tylu sekundach od punktu
 # PERUN (API dronów od partnera, 09.11.2026) — TRYB CIENIA na decyzję usera 14.11 i 05.12:
 # tylko dziennik obserwacji i porównanie z NEPTUN-em, bez punktów, mapy i powiadomień.
 # Adres i klucz WYŁĄCZNIE w .env na serwerze (klucz nigdy w repo ani w logu). Bez obu
@@ -273,6 +288,44 @@ PERUN_API_KEY = os.getenv("PERUN_API_KEY", "")
 PERUN_INTERVAL = max(5, int(os.getenv("PERUN_INTERVAL", "15")))
 PERUN_MAX_BYTES = int(os.getenv("PERUN_MAX_BYTES", "1000000"))
 PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
+# Gdy NEPTUN ma obiekt bliżej niż PERUN_BLISKO_KM od granicy, PERUN odpytujemy częściej:
+# weryfikator czeka na jego potwierdzenie, a połowę opóźnienia (mediana 20 s od 05.12)
+# dawał nasz odstęp 15 s. Limit PERUN-a: 60 zapytań/min.
+# Decyzja usera 10.12: jak najczęściej. 2 s, nie 1 s: przy 1 s jesteśmy równo na limicie,
+# a każde dodatkowe zapytanie (restart, ponowienie) daje 429 i 60 s przerwy — w najgorszym
+# momencie. Zysk 1 s wobec 2 s to średnio pół sekundy.
+PERUN_INTERVAL_BLISKO = max(2, int(os.getenv("PERUN_INTERVAL_BLISKO", "2")))
+PERUN_BLISKO_KM = 150.0
+# Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA do 13.12,
+# potem etap 2 po przejrzeniu wyników. Patrz backend/app/weryfikator.py.
+WERYF_WLACZONY = os.getenv("STRAZNIK_WERYFIKATOR", "1").strip() != "0"
+WERYF_KM = 80.0                 # punkty dalej od granicy nie są sprawdzane
+WERYF_CZEKAJ_S = 180            # w cieniu czekamy dłużej niż w etapie 2, żeby zmierzyć rozkład
+WERYF_PERUN_SWIEZY_S = 60       # PERUN bez udanego odczytu od minuty = niedostępny
+WERYF_OKNO_TRASY_S = 15 * 60
+WERYF_TRASA_KM = 300.0
+# Alarmy REJONÓW Ukrainy — TRYB CIENIA od 13.12.2026, próba na tydzień (decyzja usera
+# 12.12): zapis początków/końców i porównanie wagi obwód kontra rejon, bez punktów.
+# Patrz backend/app/rejony_ua.py. Przegląd wyników ~20.12.
+REJONY_UA_WLACZONY = os.getenv("STRAZNIK_REJONY_UA", "1").strip() != "0"
+REJONY_UA_INTERVAL = 15
+# Czerwony od MIEJSCA drona, nie od celu — TRYB CIENIA od 13.12.2026, próba 7 dni (zgoda usera
+# 13.12 po zestawieniu weryfikatora). Liczy obok dzisiejszego klucza czerwonego warianty A/B
+# i zapisuje zmiany w obserwacje.db (kind `czerwony_cien`). Patrz backend/app/czerwony_cien.py.
+CZERWONY_CIEN_WLACZONY = os.getenv("STRAZNIK_CZERWONY_CIEN", "1").strip() != "0"
+CZERWONY_CIEN_CZEKAJ_S = 60          # tyle czekamy na trop w PERUN (9 z 12 potwierdzeń w 60 s)
+CZERWONY_CIEN_MIEJSCE_MAX_S = 300    # PERUN „miejsce” starsze niż 5 min liczymy jak szacunek
+# PL-CAP / ALARM.SOIA (KG PSP) — TRYB CIENIA od 09.12.2026 (decyzja usera): tylko dziennik
+# obserwacji `plcap_alert`, bez punktów, mapy i powiadomień. Publiczne API bez logowania;
+# feed IoT (~5 KB, podpisywany co ~15 s, więc 304 rzadko), szczegóły tylko dla nowych komunikatów.
+PLCAP_ENABLED = os.getenv("PLCAP_ENABLED", "1") == "1"
+PLCAP_FEED_URL = os.getenv("PLCAP_FEED_URL", "https://alarm.soia.info/api/v1/iot/feed")
+PLCAP_DETAIL_URL = os.getenv("PLCAP_DETAIL_URL", "https://alarm.soia.info/api/public/alerts/{id}")
+PLCAP_INTERVAL = max(10, int(os.getenv("PLCAP_INTERVAL", "15")))
+PLCAP_DETAIL_PAUSE = float(os.getenv("PLCAP_DETAIL_PAUSE", "1"))
+PLCAP_MAX_BYTES = int(os.getenv("PLCAP_MAX_BYTES", "500000"))
+# Decyzja usera 09.12.2026: zbieramy miesiąc, starsze niż 30 dni kasujemy automatycznie.
+PLCAP_RETENTION_DAYS = int(os.getenv("PLCAP_RETENTION_DAYS", "30"))
 # Rumunia i Białoruś w mediach (tryb cienia) — WYŁĄCZONE 22.09.2026: RO 4/19 trafień, ~2 h po RO-ALERT;
 # BY 12 wpisów bez żadnej wczesnej informacji. Dane zostają w obserwacje.db.
 RCB_INTERVAL = int(os.getenv("RCB_INTERVAL", "120"))
@@ -397,7 +450,33 @@ RED_GATE_PUNKTY_KATALOGOWE = (
     {"name": "Dublany", "lat": 49.90411, "lon": 24.08637},
     {"name": "Gródek", "lat": 49.78476, "lon": 23.6481},
     {"name": "Drohobycz", "lat": 49.35196, "lon": 23.51121},
+    # 11.12.2026 03:30: „герань-5 НА Стару Вижівку повз Камінь-Каширський” (dron ok. 90 km
+    # od granicy) — dane postawiły go w Starej Wyżiwce jako pozycję „potwierdzoną”, 50,9 km,
+    # „14 min” → czerwony lubelskiego i 3 powiatów. Ten sam punkt w 4 tropach w 30 dni.
+    {"name": "Stara Wyżiwka", "lat": 51.43661, "lon": 24.43958},
 )
+# Homonimy (10.12.2026, dron nad Wołyniem): punkt podpisany nazwą ważnego miasta, który leży
+# dalej niż NEPTUN_HOMONIM_KM od tego miasta, nie punktuje — patrz neptun.homonim_miasta.
+# Lista ręczna: miasta obwodowe i rejonowe zachodniej Ukrainy, których nazwy mają wsie
+# bliżej Polski. Wyłącznik: STRAZNIK_HOMONIMY=0.
+NEPTUN_HOMONIMY_WLACZONE = os.getenv("STRAZNIK_HOMONIMY", "1").strip() != "0"
+# 75 km, nie 25: przeliczenie 10.11–10.12 przy 25 km łapało też okolice miast (Drohobycz
+# 30–43 km, Iwano-Frankiwsk 37 km, Żółkiew 25 km — 17 i 20.11, prawdziwe ataki). Prawdziwe
+# homonimy leżały 105 km (Радехів 20.11) i 176 km (Рівне 10.12) od miasta.
+NEPTUN_HOMONIM_KM = 75.0
+NEPTUN_MIASTA_HOMONIMY = {
+    "Рівне": (50.6199, 26.2516), "Луцьк": (50.7472, 25.3254), "Ковель": (51.2155, 24.7008),
+    "Львів": (49.8397, 24.0297), "Радехів": (50.2797, 24.6353), "Броди": (50.0864, 25.1500),
+    "Володимир": (50.8476, 24.3226), "Нововолинськ": (50.7253, 24.1638),
+    "Шептицький": (50.3870, 24.2306), "Червоноград": (50.3870, 24.2306),
+    "Стрий": (49.2622, 23.8561), "Дрогобич": (49.3520, 23.5112), "Самбір": (49.5183, 23.1975),
+    "Тернопіль": (49.5535, 25.5948), "Івано-Франківськ": (48.9226, 24.7111),
+    "Ужгород": (48.6208, 22.2879), "Мукачево": (48.4394, 22.7178), "Сарни": (51.3373, 26.6019),
+    "Вараш": (51.3509, 25.8474), "Дубно": (50.4167, 25.7333), "Кременець": (50.1036, 25.7253),
+    "Золочів": (49.8073, 24.9031), "Жовква": (50.0573, 23.9719), "Яворів": (49.9387, 23.3825),
+    "Камінь-Каширський": (51.6235, 24.9625), "Ківерці": (50.8333, 25.4667),
+    "Маневичі": (51.2945, 25.5365), "Любомль": (51.2266, 24.0360), "Шацьк": (51.4900, 23.9300),
+}
 # Ponowienie czerwonego przy realnym zbliżeniu (decyzja usera 2.11.2026): ponowienie.py.
 # Wyłącznik bez wydania: STRAZNIK_PONOWIENIE=0 i restart.
 RED_PONOWIENIE_WLACZONE = os.getenv("STRAZNIK_PONOWIENIE", "1").strip() != "0"

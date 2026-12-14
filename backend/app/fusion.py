@@ -1149,7 +1149,8 @@ def red_key(signals: list[dict], ref: datetime | None = None) -> dict | None:
     # Liczy się BIEŻĄCA ocena państwa: gdy RCB obniżyło stopień, stary alert 3. poziomu
     # dopłaca jeszcze zanikającą nadwyżkę punktów, ale nie trzyma już czerwonego.
     if najnowszy is not None and rcb_level_of(najnowszy) == 3:
-        return {"powod": "rcb3", "opis": "Alert RCB: znajdź bezpieczne miejsce"}
+        return {"powod": "rcb3", "opis": "Alert RCB: znajdź bezpieczne miejsce",
+                **_wpis_klucza(najnowszy)}
     for s in signals:
         if s.get("source") != "neptun":
             continue
@@ -1184,10 +1185,23 @@ def red_key(signals: list[dict], ref: datetime | None = None) -> dict | None:
         if katalog_blokuje(s):
             continue
         if eta is not None and eta <= config.RED_GATE_ETA_MIN:
-            return {"powod": "eta", "opis": f"obiekt {int(eta)} min od granicy", "eta_min": eta, "km": km}
+            return {"powod": "eta", "opis": f"obiekt {int(eta)} min od granicy", "eta_min": eta, "km": km,
+                    **_wpis_klucza(s)}
         if km is not None and km <= config.RED_GATE_KM:
-            return {"powod": "blisko", "opis": f"obiekt {round(km)} km od granicy", "eta_min": eta, "km": km}
+            return {"powod": "blisko", "opis": f"obiekt {round(km)} km od granicy", "eta_min": eta, "km": km,
+                    **_wpis_klucza(s)}
     return None
+
+
+def _wpis_klucza(s: dict) -> dict:
+    """Który wpis dał klucz czerwonego — do dziennika decyzji (audyt 9.12.2026: przyczynę
+    czerwonego trzeba było odtwarzać z reguły, bo dziennik zapisywał tylko skład punktów)."""
+    d = s.get("details") or {}
+    out = {"sygnal_id": s.get("id"), "sygnal_ts": s.get("ts"), "zrodlo": s.get("source")}
+    for k_src, k_out in (("rso_id", "rso_id"), ("track_id", "track_id"), ("type", "typ")):
+        if d.get(k_src) not in (None, ""):
+            out[k_out] = d.get(k_src)
+    return {k: v for k, v in out.items() if v not in (None, "")}
 
 
 def compute_state(signals: list[dict] | None = None, ref: datetime | None = None) -> dict:
@@ -1265,6 +1279,10 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
                         "do": datetime.fromtimestamp(q + config.LEVEL_HOLD_MIN * 60,
                                                      timezone.utc).isoformat(timespec="seconds")}
         st["spill_raised"] = _ORDER.index(st["level"]) > _ORDER.index(st["alert_level"])
+    if live:
+        # tryb cienia 13.12.2026: czerwony od miejsca drona, nie od celu (warianty A/B)
+        from . import czerwony_cien
+        czerwony_cien.ocen_regiony("woj", {v: (st["signals"], st["red_key"]) for v, st in per_voiv.items()})
 
     # Alert RCB bez odwołania — dopisywany PO całej punktacji i po ustaleniu
     # poziomów, żeby nie mógł na nie wpłynąć. Zero punktów: Strażnik punktuje to,

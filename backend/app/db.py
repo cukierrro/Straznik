@@ -116,7 +116,8 @@ CREATE TABLE IF NOT EXISTS alert_log (
     composition TEXT NOT NULL,     -- JSON: skład punktów
     rso_ids TEXT,                  -- JSON: powiązane alerty RSO
     delivery TEXT,                 -- JSON: FCM, Web Push, czasy
-    version TEXT
+    version TEXT,
+    powod_czerwonego TEXT          -- JSON fusion.red_key przy czerwonym (od 9.12.2026)
 );
 CREATE INDEX IF NOT EXISTS idx_alert_log_ts ON alert_log(ts);
 -- Alarmy powiatowe (etap 2, 18.11.2026; app/powiaty.py). Osobne tabele, żeby tor
@@ -135,7 +136,8 @@ CREATE TABLE IF NOT EXISTS alert_log_pow (
     ponowienie TEXT,               -- JSON powodu ponowienia czerwonego albo NULL
     composition TEXT NOT NULL,
     delivery TEXT,
-    version TEXT
+    version TEXT,
+    powod_czerwonego TEXT          -- JSON fusion.red_key przy czerwonym (od 9.12.2026)
 );
 CREATE INDEX IF NOT EXISTS idx_alert_log_pow_ts ON alert_log_pow(ts);
 CREATE TABLE IF NOT EXISTS level_state_pow (
@@ -184,7 +186,24 @@ def init():
     _conn.execute("PRAGMA busy_timeout=10000")
     _conn.execute("PRAGMA temp_store=MEMORY")
     _conn.executescript(SCHEMA)
+    _dodaj_kolumny()
     _conn.commit()
+
+
+# Kolumny dodane po utworzeniu tabel: CREATE TABLE IF NOT EXISTS nie zmienia istniejącej
+# tabeli, więc w działającej bazie trzeba je dopisać. ADD COLUMN bez wartości domyślnej
+# nie przepisuje wierszy — w SQLite to zmiana samego schematu, natychmiastowa.
+_DODANE_KOLUMNY = (
+    ("alert_log", "powod_czerwonego", "TEXT"),
+    ("alert_log_pow", "powod_czerwonego", "TEXT"),
+)
+
+
+def _dodaj_kolumny() -> None:
+    for tabela, kolumna, typ in _DODANE_KOLUMNY:
+        jest = {r[1] for r in _conn.execute(f"PRAGMA table_info({tabela})")}
+        if kolumna not in jest:
+            _conn.execute(f"ALTER TABLE {tabela} ADD COLUMN {kolumna} {typ}")
 
 
 def add_signal(source: str, event_type: str, voivodeship: str | None, points: float,
@@ -515,13 +534,16 @@ def last_notif(voiv: str, level: str):
 
 
 def add_alert_log(*, voivodeship: str, old_level: str, new_level: str, score, own_score,
-                  decision: str, composition: list, rso_ids: list, version: str) -> int:
+                  decision: str, composition: list, rso_ids: list, version: str,
+                  powod_czerwonego: dict | None = None) -> int:
     with _lock:
         cur = _conn.execute(
             "INSERT INTO alert_log (ts, voivodeship, old_level, new_level, score, own_score,"
-            " decision, composition, rso_ids, version) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            " decision, composition, rso_ids, version, powod_czerwonego)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (now_iso(), voivodeship, old_level, new_level, score, own_score, decision,
-             json.dumps(composition, ensure_ascii=False), json.dumps(rso_ids), version))
+             json.dumps(composition, ensure_ascii=False), json.dumps(rso_ids), version,
+             json.dumps(powod_czerwonego, ensure_ascii=False) if powod_czerwonego else None))
         _conn.commit()
         return cur.lastrowid
 
@@ -538,14 +560,14 @@ def alert_log_since(hours: int = 48) -> list[dict]:
     with _lock:
         rows = _conn.execute(
             "SELECT id, ts, voivodeship, old_level, new_level, score, own_score, decision,"
-            " composition, rso_ids, delivery, version FROM alert_log WHERE ts >= ? ORDER BY ts",
-            (cutoff,)).fetchall()
+            " composition, rso_ids, delivery, version, powod_czerwonego FROM alert_log"
+            " WHERE ts >= ? ORDER BY ts", (cutoff,)).fetchall()
     keys = ("id", "ts", "voivodeship", "old_level", "new_level", "score", "own_score",
-            "decision", "composition", "rso_ids", "delivery", "version")
+            "decision", "composition", "rso_ids", "delivery", "version", "powod_czerwonego")
     out = []
     for r in rows:
         d = dict(zip(keys, r))
-        for k in ("composition", "rso_ids", "delivery"):
+        for k in ("composition", "rso_ids", "delivery", "powod_czerwonego"):
             d[k] = json.loads(d[k]) if d[k] else None
         out.append(d)
     return out
@@ -607,14 +629,16 @@ def log_notif_pow(terc: str, level: str):
 
 def add_alert_log_pow(*, terc: str, nazwa: str, woj: str, old_level: str, new_level: str,
                       score, decision: str, klucz: str | None, ponowienie: dict | None,
-                      composition: list, version: str) -> int:
+                      composition: list, version: str, powod_czerwonego: dict | None = None) -> int:
     with _lock:
         cur = _conn.execute(
             "INSERT INTO alert_log_pow (ts, terc, nazwa, woj, old_level, new_level, score,"
-            " decision, klucz, ponowienie, composition, version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            " decision, klucz, ponowienie, composition, version, powod_czerwonego)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (now_iso(), terc, nazwa, woj, old_level, new_level, score, decision, klucz,
              json.dumps(ponowienie, ensure_ascii=False) if ponowienie else None,
-             json.dumps(composition, ensure_ascii=False), version))
+             json.dumps(composition, ensure_ascii=False), version,
+             json.dumps(powod_czerwonego, ensure_ascii=False) if powod_czerwonego else None))
         _conn.commit()
         return cur.lastrowid
 
@@ -629,14 +653,14 @@ def update_alert_log_pow(log_id: int, decision: str, delivery: dict) -> None:
 def alert_log_pow_since(hours: int = 48) -> list[dict]:
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds")
     keys = ("id", "ts", "terc", "nazwa", "woj", "old_level", "new_level", "score", "decision",
-            "klucz", "ponowienie", "composition", "delivery", "version")
+            "klucz", "ponowienie", "composition", "delivery", "version", "powod_czerwonego")
     with _lock:
         rows = _conn.execute(f"SELECT {', '.join(keys)} FROM alert_log_pow WHERE ts >= ?"
                              " ORDER BY ts, id", (cutoff,)).fetchall()
     out = []
     for r in rows:
         d = dict(zip(keys, r))
-        for k in ("ponowienie", "composition", "delivery"):
+        for k in ("ponowienie", "composition", "delivery", "powod_czerwonego"):
             d[k] = json.loads(d[k]) if d[k] else None
         out.append(d)
     return out
