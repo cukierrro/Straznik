@@ -30,7 +30,7 @@ Sprawdzone na emulatorze Pixel 7 (Android 14) na stanie serwera odtworzonym z 12
 
 ## GROTA
 
-Wykaz punktów schronienia PSP z 14 grudnia 2026: 89 611 punktów (było 89 179). Wobec 7 grudnia: 726 nowych, 294 usunięte (korekty PSP — 283 z nich były w wykazie od 14 września), 282 zmiany adresu, położenia lub dostępności. <!-- DO UZUPEŁNIENIA po przebudowie paczki: liczba przeniesień z przeniesione.py (w paczce z 7 grudnia: 124) i ile z nich nowych w tym tygodniu -->
+Wykaz punktów schronienia PSP z 14 grudnia 2026: 89 611 punktów (było 89 179). Wobec 7 grudnia: 726 nowych, 294 usunięte (korekty PSP — 283 z nich były w wykazie od 14 września), 282 zmiany adresu, położenia lub dostępności. Punkty przeniesione: 127 (było 124). Nowe w tym tygodniu to trzy punkty, którym PSP nadało nowy adres pod tym samym identyfikatorem (dwa budynki w gminie Nowe Miasto nad Wartą, jeden z gminy Manowo do Koszalina), oraz poprawka błędnych współrzędnych punktu w gminie Jedlińsk. Miejsca zapisane przy tych punktach dostaną ostrzeżenie o zmianie wykazu.
 
 ## Serwer (działa od 9–13 grudnia, bez zmian w aplikacji)
 
