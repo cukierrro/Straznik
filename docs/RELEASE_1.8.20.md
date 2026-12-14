@@ -30,7 +30,7 @@ Sprawdzone na emulatorze Pixel 7 (Android 14) na stanie serwera odtworzonym z 12
 
 ## GROTA
 
-Wykaz punktów schronienia PSP z 14 grudnia 2026: 89 611 punktów (było 89 179). Wobec 7 grudnia: 726 nowych, 294 usunięte (korekty PSP — 283 z nich były w wykazie od 14 września), 282 zmiany adresu, położenia lub dostępności. Jeden punkt ma nowy adres w innej miejscowości — miejsca zapisane przy nim dostaną ostrzeżenie o przeniesieniu.
+Wykaz punktów schronienia PSP z 14 grudnia 2026: 89 611 punktów (było 89 179). Wobec 7 grudnia: 726 nowych, 294 usunięte (korekty PSP — 283 z nich były w wykazie od 14 września), 282 zmiany adresu, położenia lub dostępności. <!-- DO UZUPEŁNIENIA po przebudowie paczki: liczba przeniesień z przeniesione.py (w paczce z 7 grudnia: 124) i ile z nich nowych w tym tygodniu -->
 
 ## Serwer (działa od 9–13 grudnia, bez zmian w aplikacji)
 
