@@ -86,7 +86,7 @@ blob_store.zapisz("state", b'{"fusion":{"ts":"C"}}', b"gz-C", '"etag-C"')
 sprawdz(public_cache.get("state") is not None, "świeży stan reader podaje")
 stary = blob_store.wczytaj("state")
 stary["built"] = time.time() - (public_cache.STAN_PRZETERMINOWANY_S + 30)
-blob_store._cache["state"] = (blob_store._sciezka("state").stat().st_mtime, stary)
+blob_store._cache["state"] = (blob_store._klucz(blob_store._sciezka("state").stat()), stary)
 sprawdz(public_cache.get("state") is None,
         f"stan starszy niż {public_cache.STAN_PRZETERMINOWANY_S} s = „nie mam”, nie stara mapa jako bieżąca")
 sprawdz(public_cache.STAN_PRZETERMINOWANY_S >= 120,
