@@ -6621,7 +6621,7 @@ function camNextStep(sizeIdx) {
    dzięki temu przycisk pojawia się wszędzie tam, gdzie faktycznie coś jest. */
 async function loadCams() {
   if (camData) return camData;
-  try { camData = await (await fetch("assets/kamery.json?v=1.7.87c")).json(); }
+  try { camData = await (await fetch("assets/kamery.json?v=1.8.20a")).json(); }
   catch { camData = {}; }
   camIndex = new Set(Object.entries(camData).filter(([, l]) => l.length).map(([v]) => v));
   return camData;
