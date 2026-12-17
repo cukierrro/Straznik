@@ -234,6 +234,20 @@
 ],
 "podkarpackie": [
 {
+"id": "7933",
+"name": "Bieszczady",
+"city": "Czaszyn",
+"url": "https://www.worldcam.pl/kamery/polska/czaszyn/7933-bieszczady",
+"outdoor": true
+},
+{
+"id": "36360",
+"name": "Bieszczady Zachodnie",
+"city": "Czaszyn",
+"url": "https://www.worldcam.pl/kamery/polska/czaszyn/36360-bieszczady-zachodnie",
+"outdoor": true
+},
+{
 "id": "13967",
 "name": "Basen gosir",
 "city": "Dębica",
@@ -399,6 +413,13 @@
 "name": "Bociany",
 "city": "Lesko",
 "url": "https://www.worldcam.pl/kamery/polska/lesko/10520-bociany",
+"outdoor": true
+},
+{
+"id": "18374",
+"name": "Cisna panorama",
+"city": "Lesko",
+"url": "https://www.worldcam.pl/kamery/polska/lesko/18374-cisna-panorama",
 "outdoor": true
 },
 {
@@ -602,6 +623,34 @@
 "name": "Wolkowyja jezioro solinskie",
 "city": "Solina",
 "url": "https://www.worldcam.pl/kamery/polska/solina/15323-wolkowyja-jezioro-solinskie",
+"outdoor": true
+},
+{
+"id": "13304",
+"name": "Hotel Arłamów",
+"city": "Ustrzyki Dolne",
+"url": "https://www.worldcam.pl/kamery/polska/ustrzyki_dolne/13304-hotel-arlamow-bieszczady",
+"outdoor": true
+},
+{
+"id": "15550",
+"name": "Lutowiska punkt widokowy",
+"city": "Ustrzyki Dolne",
+"url": "https://www.worldcam.pl/kamery/polska/ustrzyki_dolne/15550-lutowiska-punkt-widokowy",
+"outdoor": true
+},
+{
+"id": "16807",
+"name": "Muczne — Bukowe Berdo",
+"city": "Ustrzyki Dolne",
+"url": "https://www.worldcam.pl/kamery/polska/ustrzyki_dolne/16807-muczne-bukowe-berdo",
+"outdoor": true
+},
+{
+"id": "16806",
+"name": "Połonina Wetlińska — Chatka Puchatka",
+"city": "Ustrzyki Dolne",
+"url": "https://www.worldcam.pl/kamery/polska/ustrzyki_dolne/16806-polonina-wetlinska-chatka-puchatka",
 "outdoor": true
 },
 {

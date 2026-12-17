@@ -112,11 +112,13 @@ ok(/if \(histMode\) updatePowStates\(powHistoria \|\| \{\}, powHistoriaPkt\);\s*
 
 // Wygląd brył (user 23.11.2026: „dopiero mocne przybliżenie pozwala zauważyć różnicę”):
 // 8 km na punkt i odcień jaśniejący z punktami. Korony na szczycie nie ma (rozjaśniała dachy).
-ok(/const POW_M_NA_PKT = 8000;/.test(app) && /const powWys = \["\*", \["coalesce", \["feature-state", "score"\], 0\], POW_M_NA_PKT\];/.test(app),
+// Od 17.12.2026 wysokość liczy wysBryly() (w 2D bryły są płaskie — test_bryly_2d.cjs).
+ok(/const POW_M_NA_PKT = 8000;/.test(app) && /const pkt = \["coalesce", \["feature-state", "score"\], 0\];/.test(app)
+   && /if \(id === "pow-extrude"\) return \["\*", pkt, POW_M_NA_PKT\];/.test(app),
   'wysokość powiatu 8 km na punkt (połowa skali województw)');
 ok(/const POW_MAX_PKT = 5;/.test(app) && (app.match(/Math\.min\(Number\(p(?:\?\.score)?\) \|\| 0, POW_MAX_PKT\)/g) || []).length === 2,
   'maksimum bryły powiatu 5 pkt (40 km) — przy poziomie i poniżej progu');
-ok(/"fill-extrusion-height": powWys,/.test(app) && !/pow-korona/.test(app),
+ok(/"fill-extrusion-height": wysBryly\("pow-extrude"\),\s*\n\s*"fill-extrusion-base": 0,/.test(app) && !/pow-korona/.test(app),
   'bryła powiatu od ziemi do pełnej wysokości, bez dodatkowej warstwy na szczycie');
 ok(/\["interpolate", \["linear"\], \["coalesce", \["feature-state", "score"\], 0\],\s*\n\s*0, "#233252", 2\.5, "#3a5288"\]/.test(app),
   'poniżej progu odcień jaśnieje z punktami (0 → jak dotąd #233252)');

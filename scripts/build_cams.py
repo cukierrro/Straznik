@@ -264,6 +264,26 @@ def normalize(d):
     return d
 
 
+# Kamery dopisane na prośbę użytkowników — zostają na liście bez względu na
+# sprawdzenie miniatury. Bieszczady przy granicy z UA (zgłoszenie z 20.11.2026):
+# pokazują duży kawałek nieba. Cztery z nich worldcam tylko linkuje (obraz jest na
+# stronie źródłowej, miniatur nie ma), więc `alive()` by je odrzuciło, a katalogów
+# `czaszyn` i `ustrzyki_dolne` (z podkreśleniem!) nie ma w CITIES.
+ZAWSZE = {
+    "podkarpackie": [
+        ("7933", "Bieszczady", "Czaszyn", "czaszyn/7933-bieszczady"),
+        ("36360", "Bieszczady Zachodnie", "Czaszyn", "czaszyn/36360-bieszczady-zachodnie"),
+        ("13304", "Hotel Arłamów", "Ustrzyki Dolne", "ustrzyki_dolne/13304-hotel-arlamow-bieszczady"),
+        ("15550", "Lutowiska punkt widokowy", "Ustrzyki Dolne",
+         "ustrzyki_dolne/15550-lutowiska-punkt-widokowy"),
+        ("16806", "Połonina Wetlińska — Chatka Puchatka", "Ustrzyki Dolne",
+         "ustrzyki_dolne/16806-polonina-wetlinska-chatka-puchatka"),
+        ("16807", "Muczne — Bukowe Berdo", "Ustrzyki Dolne", "ustrzyki_dolne/16807-muczne-bukowe-berdo"),
+        ("18374", "Cisna panorama", "Lesko", "lesko/18374-cisna-panorama"),
+    ],
+}
+
+
 def main(out_path):
     result = {}
     for voiv, cities in CITIES.items():
@@ -278,6 +298,11 @@ def main(out_path):
             if nadaje:
                 found.append({"id": cid, "name": name, "city": city.replace("-", " ").title(),
                               "url": url})
+        ręczne = {cid for cid, *_ in ZAWSZE.get(voiv, [])}
+        found = [c for c in found if c["id"] not in ręczne]   # ręczny wpis ma pierwszeństwo
+        for cid, name, city, path in ZAWSZE.get(voiv, []):
+            found.append({"id": cid, "name": name, "city": city,
+                          "url": f"{BASE}/kamery/polska/{path}"})
         # deduplikacja po id, sortowanie po mieście
         seen, ded = set(), []
         for c in sorted(found, key=lambda c: (c["city"], c["name"])):
