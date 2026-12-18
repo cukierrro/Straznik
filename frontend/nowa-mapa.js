@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm22";
+  const WERSJA = "nm24";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -299,7 +299,13 @@
     const stoi = [...zajete], wynik = [];
     for (const g of zbior) {
       const ciasno = !g.sam && stoi.some((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.85 * (x.r + g.r));
-      if (ciasno) wynik.push({ ...g.out, properties: { ...g.out.properties, nm_kropka: true, nm_kat: 0 } });
+      if (ciasno) {
+        // dwa obiekty w TYM SAMYM miejscu (np. środek miasta): kropka na środku zasłaniałaby ikonę,
+        // więc staje przy jej brzegu — wciąż w obrębie tej samej ikony, kolejne w kolejnych rogach
+        const pod = stoi.find((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.75 * x.r);
+        const rog = pod ? (pod.rogi = Math.min((pod.rogi || 0) + 1, 3)) : 0;
+        wynik.push({ ...g.out, properties: { ...g.out.properties, nm_kropka: true, nm_kat: 0, ...(rog ? { nm_rog: rog } : {}) } });
+      }
       else { stoi.push({ xy: g.xy, r: g.r }); wynik.push(g.out); }
     }
     return { features: wynik, zajete: stoi };
@@ -447,6 +453,7 @@
         uklad(id, "icon-image", ["get", "nm_ikona"]);
         const bok = (d, z) => d * (id === "adsb" ? skalaSamolotu(z) : 1) / D_REGION;
         uklad(id, "icon-size", wgRozmiaru((d, z) => ["case", ["has", "nm_kropka"], 1, bok(d, z)]));
+        uklad(id, "icon-offset", ["match", ["coalesce", ["get", "nm_rog"], 0], 1, ["literal", [-14, -14]], 2, ["literal", [-19, 2]], 3, ["literal", [19, 2]], ["literal", [0, 0]]]);
         // grot (obraca się z kursem) i plakietki (zawsze prosto) — osobno nad sylwetką
         for (const [w, pole, obrot] of [["nm-grot-", "nm_grot", ["get", "nm_kurs"]], ["nm-plak-", "nm_plak", 0]])
           map.addLayer({ id: w + id, type: "symbol", source: id, filter: ["has", pole],
@@ -475,6 +482,7 @@
         map.moveLayer("threats-pulse", "nm-plak-threats");
       }
       // poświata zostaje jako niewidoczne, większe pole dotyku
+      if (map.getLayer("threats-glow")) map.setFilter("threats-glow", ["!", ["has", "nm_rog"]]);
       farba("threats-glow", "circle-radius", promien(2, undefined, 16));
       farba("threats-glow", "circle-opacity", 0); farba("threats-glow", "circle-stroke-opacity", 0);
       farba("threats-sel", "circle-radius", promien(5)); farba("adsb-sel", "circle-radius", promien(5, skalaSamolotu));

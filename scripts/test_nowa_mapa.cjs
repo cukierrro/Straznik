@@ -160,6 +160,10 @@ function uruchom(search, fetchAtrapa) {
   ok(para.find((f) => f.properties.tid === 'a').properties.nm_kropka && !para.find((f) => f.properties.tid === 'p').properties.nm_kropka,
     'przy kolizji ikoną zostaje obiekt liczony do punktów, drugi jest kropką');
   ok(rown(para.find((f) => f.properties.tid === 'a').geometry.coordinates, [25, 50]), 'kropka stoi w prawdziwym miejscu — nic nie jest rozsuwane');
+  const wJednym = uloz(['uav', 'cruise', 'kab', 'recon'].map((t, i) => ob('m' + i, 25, 50, { nm_typ: t, nm_stan: i ? 'swiezy' : 'punkty' })));
+  ok(rown(wJednym.map((f) => f.properties.nm_rog || 0).sort(), [0, 1, 2, 3])
+    && !uloz([ob('a', 25, 50), ob('p', 25.4, 50, { nm_typ: 'cruise', nm_stan: 'punkty' })]).some((f) => f.properties.nm_rog),
+    'kilka obiektów w tym samym punkcie: kropki przy brzegu ikony, każda w innym rogu, żadna jej nie zasłania');
   // fala losowa (stałe ziarno): nic nie ginie, a ikony pojedynczych obiektów nie zachodzą na siebie
   let z0 = 7; const los = () => (z0 = (z0 * 16807) % 2147483647) / 2147483647;
   const T = ['uav', 'shahed', 'cruise', 'recon'], S = ['swiezy', 'punkty', 'stary', 'niepewny'];

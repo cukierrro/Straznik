@@ -259,6 +259,54 @@ const POWROTY = `(async () => {
   return JSON.stringify(zle);
 })()`;
 
+/* Karty nowego wyglądu (uwagi usera z telefonu, 18.12.2026): opis w małej karcie nie wchodzi pod
+   przyciski, a w karcie grupy nazwa i „rozdziel” są zawsze widoczne — przewija się sama lista. */
+const KARTY = `(async () => {
+  const P = (ms) => new Promise(r => setTimeout(r, ms)), zle = [], el = (s) => document.querySelector(s);
+  const R = (e) => e.getBoundingClientRect(), card = document.getElementById("ac-card");
+  const mala = () => { if (card.classList.contains("big")) document.getElementById("ac-card-zoom").click(); };
+  const p = { ...map.getSource("threats")._data.features[0].properties, apx: true, hdg_unknown: true, counted: true, distance_text: "około 1 630 km" };
+  openThreatPopup(null, p); await P(250); mala(); await P(250);
+  const guziki = [...document.querySelectorAll("#ac-card-tools button")].filter(b => b.offsetWidth).map(R);
+  const zakres = document.createRange();
+  for (const w of document.querySelectorAll("#ac-card .nm-opis, #ac-card .nm-opis *")) for (const t of w.childNodes) if (t.nodeType === 3 && t.data.trim()) {
+    zakres.selectNodeContents(t);
+    for (const r of zakres.getClientRects()) if (guziki.some(g => r.right > g.left + 1 && r.left < g.right - 1 && r.bottom > g.top + 1 && r.top < g.bottom - 1))
+      zle.push("mała karta: «" + t.data.trim().slice(0, 30) + "» pod przyciskiem");
+  }
+  if (guziki.length < 2) zle.push("mała karta: brak przycisku zamknij albo rozwiń");
+  const b = document.getElementById("ac-card-body");
+  if (R(el(".nm-mala")).bottom > R(card).bottom + 1 && b.scrollHeight <= b.clientHeight + 2) zle.push("mała karta: treść ucięta");
+  for (const duza of [false, true]) {
+    const obiekty = Array.from({ length: 30 }, (_, i) => ({ ...p, tid: "g" + i, age_min: i, counted: i > 3 }));
+    kartaGrupy("threats", { ...p, nm_typ: "uav", nm_n: 30 }, obiekty, () => {}); await P(250);
+    if (card.classList.contains("big") !== duza) { document.getElementById("ac-card-zoom").click(); await P(250); }
+    const lista = el(".nm-grupa-lista"), g = "grupa" + (duza ? " rozwinięta" : "");
+    for (const gdzie of [0, 1e6]) {
+      lista.scrollTop = gdzie; await P(60);
+      const k = R(card), q = R(el(".nm-rozdziel")), n = R(el(".nm-grupa .zone-head b"));
+      const widac = (r) => { const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && el(".nm-grupa").contains(t); };
+      if (q.top < k.top || q.bottom > k.bottom || !widac(q)) zle.push(g + ": przycisk rozdzielenia poza kartą");
+      if (n.top < k.top || n.bottom > k.bottom || !widac(n)) zle.push(g + ": nazwa poza kartą");
+    }
+    if (lista.scrollHeight <= lista.clientHeight) zle.push(g + ": 30 obiektów, a lista się nie przewija");
+    if (b.scrollWidth > b.clientWidth) zle.push(g + ": poziomy pasek przewijania (" + (b.scrollWidth - b.clientWidth) + " px)");
+    if (card.classList.contains("big")) document.getElementById("ac-card-zoom").click();
+  }
+  // najciaśniej: historia z rozwiniętym wykresem — przycisk widoczny przy każdym przewinięciu
+  hideCard(); toggleHistory(); await P(1500);
+  const w = document.getElementById("w12-przelacz");
+  if (w && w.getAttribute("aria-expanded") !== "true") { w.click(); await P(500); }
+  kartaGrupy("threats", { ...p, nm_typ: "uav", nm_n: 9 }, Array.from({ length: 9 }, (_, i) => ({ ...p, tid: "h" + i, age_min: i })), () => {}); await P(300);
+  for (const gdzie of [0, 1e6]) {
+    b.scrollTop = gdzie; el(".nm-grupa-lista").scrollTop = gdzie; await P(60);
+    const k = R(card), q = R(el(".nm-rozdziel"));
+    if (q.top < k.top || q.bottom > k.bottom + 1) zle.push("grupa w historii z wykresem: przycisk rozdzielenia poza kartą");
+  }
+  hideCard(); exitHistory(); await P(300);
+  return JSON.stringify(zle);
+})()`;
+
 // ── przebieg ─────────────────────────────────────────────────────────────────
 (async () => {
   const exe = znajdzPrzegladarke();
@@ -319,10 +367,12 @@ const POWROTY = `(async () => {
       const mapa = JSON.parse(await ocen(cdp, MAPA_NAD_PANELEM));
       const powroty = JSON.parse(await ocen(cdp, POWROTY));
       for (const z of powroty) bledy.push(`${k.nazwa} · przyciski powrotu: ${z}`);
+      const karty = JSON.parse(await ocen(cdp, KARTY));
+      for (const z of karty) bledy.push(`${k.nazwa} · karty: ${z}`);
       const mapaZle = !(mapa.panel - mapa.baza > 150);
       if (mapaZle)
         bledy.push(`${k.nazwa} · mapa nad panelem: dolny margines mapy ${mapa.baza} → ${mapa.panel} px po otwarciu Sygnałów (pasek ostrzeżenia widoczny: ${mapa.pasek})`);
-      console.log(`${ile || mapaZle || powroty.length ? "BŁĄD" : "OK  "} ${k.nazwa} (${wynik.W}×${wynik.H}): ${wynik.wyniki.length} widoków, problemów: ${ile}; `
+      console.log(`${ile || mapaZle || powroty.length || karty.length ? "BŁĄD" : "OK  "} ${k.nazwa} (${wynik.W}×${wynik.H}): ${wynik.wyniki.length} widoków, problemów: ${ile}; `
         + `mapa nad panelem ${mapa.baza}→${mapa.panel} px${mapa.pasek ? " (z paskiem ostrzeżenia)" : ""}`);
       await cdp.wyslij("Page.removeScriptToEvaluateOnNewDocument", { identifier });
     }

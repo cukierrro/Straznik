@@ -38,9 +38,23 @@
       b.closest(".zone-head").prepend(el);
     }
     card?.classList.remove("ne-miesci");
+    dopasujGrupe();
     const bezMalej = !body.querySelector(".nm-mala");
     card?.classList.toggle("ne-karta", bezMalej);
-    if (bezMalej && !card.classList.contains("big")) card.classList.toggle("ne-miesci", body.scrollHeight <= body.clientHeight + 2);
+    if (bezMalej && !card.classList.contains("big")) {
+      dopasujGrupe();                                               // klasa wyżej zmieniła wysokość karty
+      const p = body.querySelector(".nm-grupa:not(.ciasno) .nm-grupa-lista") || body;   // w karcie grupy przewija się sama lista
+      card.classList.toggle("ne-miesci", p.scrollHeight <= p.clientHeight + 2);
+    }
+  }
+
+  /* Karta grupy w małej przestrzeni (historia z wykresem): gdy nazwa, jeden wiersz i przycisk się nie
+     mieszczą, przewija się cała treść, a „Przybliż i rozdziel” zostaje przyklejone u dołu. */
+  function dopasujGrupe() {
+    const g = document.querySelector("#ac-card .nm-grupa"), b = document.getElementById("ac-card-body");
+    if (!g || !b) return;
+    g.classList.remove("ciasno");
+    g.classList.toggle("ciasno", b.scrollHeight > b.clientHeight + 2);
   }
 
   /* Sygnały otwierają się niżej, z mapą nad panelem (decyzja usera); strzałka i przeciągnięcie
@@ -99,5 +113,5 @@
     panelSygnalow(UI);
     historia();
   }
-  host.NoweEkrany = { zainstaluj, ikonaSygnalu, ikonaObiektu, ikonaMaszyny, bezZegara, karta };
+  host.NoweEkrany = { zainstaluj, ikonaSygnalu, ikonaObiektu, ikonaMaszyny, bezZegara, karta, dopasujGrupe };
 })(window);

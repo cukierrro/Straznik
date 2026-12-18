@@ -2491,7 +2491,11 @@ async function initMap() {
     });
 
     for (const layer of ["threats", "threats-glow"]) {
-      map.on("click", layer, (e) => nowaMapa?.rozdziel(map, e.features?.[0], "threats", kartaGrupy) || openThreatPopup(e.lngLat, e.features?.[0]?.properties));
+      map.on("click", layer, (e) => {
+        // poświata to tylko większe pole dotyku: gdy palec trafił w samą ikonę albo kropkę, decyduje ona
+        if (nowaMapa && layer === "threats-glow" && map.queryRenderedFeatures(e.point, { layers: ["threats"] }).length) return;
+        return nowaMapa?.rozdziel(map, e.features?.[0], "threats", kartaGrupy) || openThreatPopup(e.lngLat, e.features?.[0]?.properties);
+      });
       map.on("mouseenter", layer, () => map.getCanvas().style.cursor = "pointer");
       map.on("mouseleave", layer, () => map.getCanvas().style.cursor = "");
     }
@@ -3093,6 +3097,7 @@ function showCard(html, opts) {
   card.classList.remove("hidden");
   const nmKarta = body.querySelector(".nm-mala");         // mała karta nowego wyglądu
   card.classList.toggle("nm-karta", !!nmKarta);
+  card.classList.toggle("nm-lista", !!body.querySelector(".nm-grupa"));   // nazwa i przycisk stoją, przewija się lista
   document.body.classList.toggle("nm-karta-otwarta", !!nmKarta);
   body.querySelector(".nm-do-legendy")?.addEventListener("click", () => { hideCard(); window.NowaLegenda?.pokaz("oznaczenia"); });
   nmKarta?.querySelector(".nm-powieksz").addEventListener("click", () => document.getElementById("ac-card-zoom")?.click());
@@ -3120,6 +3125,7 @@ function applyCardSize(force) {
   if (force === true) card.dataset.forceBig = "1";
   const big = card.dataset.forceBig === "1" || cardBig();
   card.classList.toggle("big", big);
+  if (nowaMapa) NoweEkrany.dopasujGrupe();
   if (btn) {
     const t = big ? (UI.t("Zwiń kartę", "Collapse card", "Згорнути картку"))
                   : (UI.t("Rozwiń kartę", "Expand card", "Розгорнути картку"));

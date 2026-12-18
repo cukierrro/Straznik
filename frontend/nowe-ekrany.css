@@ -335,7 +335,7 @@ body.nowa-mapa .wykres12 { margin: 2px 0 0; }
 body.nowa-mapa .w12-przelacz { min-height: 44px; border: 1px solid #3a4765; border-radius: 10px; background: #222d47; }
 body.nowa-mapa .w12-strz { stroke: var(--ne-hist); }
 body.nowa-mapa .w12-cialo { padding-top: 4px; }
-body.nowa-mapa .w12-plot { margin-top: 4px; }
+body.nowa-mapa .w12-plot { margin-top: 13px; }
 body.nowa-mapa .w12-svg { height: 72px; }
 body.nowa-mapa .w12-linia { stroke: var(--ne-hist); }
 body.nowa-mapa .w12-pole { fill: rgba(188, 166, 255, .14); }

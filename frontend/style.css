@@ -2481,8 +2481,12 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
   background: #0e1626; cursor: pointer; }
 #ac-card .nm-powieksz img { width: 100%; height: auto; border-radius: 10px; }
 .nm-opis { min-width: 0; flex: 1; }
-@media (max-width: 340px) { .nm-powieksz { flex-basis: 28%; } .nm-mala { gap: 9px; } }
-.nm-tytul { display: block; font-size: 1rem; line-height: 1.25; margin-bottom: 2px; padding-right: 58px; overflow-wrap: anywhere; }
+@media (max-width: 340px) { .nm-powieksz { flex-basis: 62px; } .nm-mala { gap: 9px; } }
+.nm-tytul { display: block; font-size: 1rem; line-height: 1.25; margin-bottom: 2px; overflow-wrap: anywhere; }
+/* Przyciski mają własną kolumnę po prawej (zamknij nad rozwiń), więc opis nigdy pod nie nie wchodzi. */
+#ac-card.nm-karta:not(.big) .nm-mala { padding-right: 48px; min-height: 92px; }
+#ac-card.nm-karta:not(.big) #ac-card-tools { display: flex; flex-direction: column-reverse; gap: 8px; }
+body.nowa-mapa #ac-card.nm-karta:not(.big) { max-height: min(260px, calc(100vh - var(--safe-t) - var(--karta-dol) - 12px)); }
 .nm-odl { font-size: 1rem; }
 .nm-cicho { color: var(--muted); }
 .nm-punkty { color: #ff8792; font-weight: 700; }
@@ -2499,8 +2503,8 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
     --karta-dol: min(calc(var(--tabbar-h) + var(--safe-b) + var(--stack-h, 0px) + 15px + var(--nm-dok, 0px)), calc(100vh - var(--safe-t) - 150px)); }
 }
 /* „?” w małej karcie i objaśnienie znaków w pełnej: te same rysunki co na mapie */
-.nm-kurs { display: flex; align-items: center; gap: 6px; }
-#ac-card .nm-kurs img { width: 22px; height: 22px; flex: none; }
+.nm-kurs { display: flex; align-items: center; gap: 6px; overflow: hidden; }
+#ac-card .nm-kurs img { width: 30px; height: 30px; margin: -5px -4px -5px -6px; flex: none; }
 .nm-znaki { margin-top: 14px; padding-top: 12px; border-top: 1px solid #324562; }
 .nm-znaki h4 { margin: 0 0 8px; font-size: 0.9333rem; }
 .nm-znak { display: flex; align-items: center; gap: 12px; padding: 6px 0; line-height: 1.35; }
@@ -2513,13 +2517,20 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
 .nm-grupa .nm-ile { padding: 2px 9px; border-radius: 8px; background: #dfebf7; color: #081321; font-weight: 700; }
 .nm-cechy { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0 8px; }
 .nm-cecha { display: inline-flex; align-items: center; gap: 6px; }
-#ac-card .nm-cecha img { width: 20px; height: 20px; flex: none; }
+#ac-card .nm-cecha img, #ac-card .nm-grupa-wiersz img { width: 30px; height: 30px; margin: -5px -6px; flex: none; }
 .nm-grupa-wiersz { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 4px; border: 0; border-top: 1px solid #324562; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .nm-grupa-wiersz b { flex: 1; }
 .nm-grupa-wiersz span { color: var(--muted); }
-#ac-card .nm-grupa-wiersz img { width: 20px; height: 20px; flex: none; }
 .nm-grupa-wiersz::after { content: "›"; color: var(--accent); font-size: 1.2rem; }
-#ac-card .nm-rozdziel { width: 100%; min-height: 48px; margin: 10px 0 0 !important; justify-content: center; }
+/* nazwa na górze i przycisk na dole stoją na stałe; między nimi przewija się lista */
+#ac-card.nm-lista #ac-card-body { display: flex; flex-direction: column; min-height: 0; overflow-x: hidden; }
+.nm-grupa { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.nm-grupa > * { flex: none; }
+.nm-grupa > .nm-grupa-lista { flex: 1 1 auto; min-height: 48px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.nm-grupa.ciasno { display: block; flex: none; }
+.nm-grupa.ciasno > .nm-grupa-lista { overflow: visible; }
+body.nowa-mapa #ac-card .nm-grupa.ciasno .nm-rozdziel { position: -webkit-sticky; position: sticky; bottom: 0; min-height: 44px; margin-top: 4px !important; }
+body.nowa-mapa #ac-card .nm-rozdziel { width: 100%; min-height: 48px; margin: 10px 0 0 !important; justify-content: center; }
 
 /* ── Nowe Menu i legenda (układ z projektu MP2.2) — tylko body.nowa-mapa ──
    Oba panele kończą się NAD dolnym stosem: stan województwa i zastrzeżenie zostają widoczne. */
