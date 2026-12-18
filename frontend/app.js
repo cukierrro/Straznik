@@ -987,7 +987,7 @@ const daneZrodel = new Map();
 function ustawDane(id, fc) {
   const src = map.getSource(id);
   if (!src) return;
-  if (nowaMapa && (id === "threats" || id === "adsb")) nowaMapa.ozdob(map, id, fc, histMode);
+  if (nowaMapa && (id === "threats" || id === "adsb")) fc = nowaMapa.uloz(map, id, fc, histMode);
   const k = JSON.stringify(fc), byl = daneZrodel.get(id);
   if (byl && byl.src === src && byl.k === k) return;
   src.setData(fc);
@@ -1927,7 +1927,7 @@ const PODPIS_OD_ZOOMU = 9;        // niżej podpisy zderzają się ze sobą
 
 /* Etykiety mapy zgodne z językiem interfejsu. Kafelki OpenMapTiles niosą
    name:pl/name:en; gdy tłumaczenia brak, zachowujemy nazwę łacińską lub źródłową. */
-const OWN_LABEL_LAYERS = new Set(["threats", "threats-age", "threats-dist", "adsb", "adsb-label"]);
+const OWN_LABEL_LAYERS = new Set(["nm-liczba-threats", "nm-liczba-adsb", "threats", "threats-age", "threats-dist", "adsb", "adsb-label"]);
 /* Czytelne nazwy na mapie (zgłoszenie usera 18.12.2026): nazwy województw, obwodów i miejscowości
    były ledwo widoczne, a przy obiektach nad miastem znikały. Trzy przyczyny:
    1. Styl „dark” rysuje je szarością rgb(101,101,101) na granatowym tle, z cienką obwódką.
@@ -2415,11 +2415,11 @@ async function initMap() {
     });
 
     for (const layer of ["threats", "threats-glow"]) {
-      map.on("click", layer, (e) => openThreatPopup(e.lngLat, e.features?.[0]?.properties));
+      map.on("click", layer, (e) => nowaMapa?.rozdziel(map, e.features?.[0]) || openThreatPopup(e.lngLat, e.features?.[0]?.properties));
       map.on("mouseenter", layer, () => map.getCanvas().style.cursor = "pointer");
       map.on("mouseleave", layer, () => map.getCanvas().style.cursor = "");
     }
-    map.on("click", "adsb", (e) => openPlanePopup(e.lngLat, e.features?.[0]?.properties));
+    map.on("click", "adsb", (e) => nowaMapa?.rozdziel(map, e.features?.[0]) || openPlanePopup(e.lngLat, e.features?.[0]?.properties));
     map.on("mouseenter", "adsb", () => map.getCanvas().style.cursor = "pointer");
     map.on("mouseleave", "adsb", () => map.getCanvas().style.cursor = "");
     if (nowaMapa) dodajPoleDotyku("voiv", (p) => { if (p?.nazwa) openCard(p.nazwa); });
@@ -2485,7 +2485,7 @@ async function initMap() {
         "fill-extrusion-height": ["coalesce", ["get", "g"], ["+", ["get", "h"], OBRYS_DACH_M]] } });
     map.on("zoomend", odswiezObrysNaDachu);
 
-    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.legenda(UI); nowaMapa.ikonyLicznika(); }
+    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.pilnujWidoku(map, ustawDane); nowaMapa.przyciskGrup(UI); nowaMapa.legenda(UI); nowaMapa.ikonyLicznika(); }
     czytelneNazwyMapy();   // nazwy nad wypełnieniami i bryłami, pod obiektami
     mapReady = true;
     // warstwa powiatów dokładana wyżej (zaraz po województwach); tu tylko widoczność po mapReady
@@ -2936,6 +2936,7 @@ function markSelected(kind, id) {
     map.setFilter("threats-sel", ["==", ["get", "tid"], kind === "threat" ? String(id ?? none) : none]);
     map.setFilter("adsb-sel", ["==", ["get", "hex"], kind === "plane" ? String(id ?? none) : none]);
     okregiWybranego(kind === "threat" && id != null ? String(id) : null);
+    nowaMapa?.zaznacz(id);                 // zaznaczony obiekt nie chowa się w grupie ani w kropce
   } catch {}
 }
 /* Okręgi niepewności przy kilku dronach obok siebie zlewały się w jedną plamę
@@ -3351,12 +3352,12 @@ function planePopupHTML(p, heli, uid) {
     ? ` <span style="color:#9aa6be">(geom. ${ftToM(p.alt_geom)} m)</span>` : "";
   const row = (l, v) => (v == null || v === "") ? ""
     : `<tr><td style="color:#9aa6be;padding-right:8px;vertical-align:top">${l}</td><td><b>${v}</b></td></tr>`;
-  return `<div>
+  return `<div>${nowaMapa ? nowaMapa.ilustracja(nowaMapa.kartaSamolotu(p.type, heli, role), UI) : `
     <div id="${uid}-box" class="ac-photo" style="display:none;margin:-2px 0 6px">
       <img id="${uid}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:6px;display:block">
       <div class="ph-cr" style="font-size:0.6667rem;color:#9aa6be;margin-top:2px"></div>
     </div>
-    <div id="${uid}-missing" style="font-size:0.6667rem;color:#9aa6be;margin-bottom:6px">${UI.t("Brak zweryfikowanego zdjęcia tego modelu/wariantu.", "No verified photo for this model/variant.", "Немає перевіреного фото цієї моделі/варіанта.")}</div>
+    <div id="${uid}-missing" style="font-size:0.6667rem;color:#9aa6be;margin-bottom:6px">${UI.t("Brak zweryfikowanego zdjęcia tego modelu/wariantu.", "No verified photo for this model/variant.", "Немає перевіреного фото цієї моделі/варіанта.")}</div>`}
     <b style="font-size:0.9rem">${heli ? "🚁" : "✈"} ${esc2(p.callsign || p.hex || "?")}</b>
       ${p.reg ? ` · ${UI.t("rej.", "reg.", "реєстр.")} ${esc2(p.reg)}` : ""}<br>
     ${mil}${c ? `${c.flag} ${esc2(countryText(c.name))} · ` : ""}<b>${esc2(acName(p.type, p.desc))}</b>${p.year ? ` (${esc2(p.year)})` : ""}<br>
@@ -3378,7 +3379,7 @@ function planePopupHTML(p, heli, uid) {
     ${p.source === "MLAT" && p.alt === "ground" ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("„Na ziemi” przy pozycji z MLAT: jeśli w tym miejscu nie ma lotniska, to najpewniej błąd wyliczenia pozycji, a nie lądowanie. Maszyna mogła stać na lotnisku albo być w powietrzu gdzie indziej.", "“On the ground” with an MLAT position: if there is no airfield at this spot, it is most likely a position computation error, not a landing. The aircraft may be parked at an airfield or airborne elsewhere.", "«На землі» при позиції з MLAT: якщо в цьому місці немає аеродрому, це найімовірніше помилка обчислення позиції, а не посадка. Літак міг стояти на аеродромі або бути в повітрі деінде.")}</div>` : ""}
     <button class="btn-follow chip" style="font-size:0.7333rem;padding:3px 8px;margin-bottom:4px">${followHex === p.hex
       ? (UI.t("■ przestań śledzić", "■ stop tracking", "■ припинити стеження")) : (UI.t("📍 śledź trasę", "📍 follow track", "📍 стежити за шляхом"))}</button>
-    <div style="color:#9aa6be;font-size:0.7333rem">${UI.t("publiczny transponder ADS-B/MLAT — pozycja emisji, nie namierzanie. Telemetria: dostawcy ADS-B. Zdjęcie modelu: biblioteka lokalna; źródło i licencja powyżej.", "public ADS-B/MLAT transponder — emitted position, not active tracking. Telemetry: ADS-B providers. Model photo: local library; source and license above.", "відкритий транспондер ADS-B/MLAT — позиція випромінювання, а не радарне стеження. Телеметрія: постачальники ADS-B. Фото моделі: локальна бібліотека; джерело й ліцензія вище.")}</div>
+    <div style="color:#9aa6be;font-size:0.7333rem">${UI.t("publiczny transponder ADS-B/MLAT — pozycja emisji, nie namierzanie. Telemetria: dostawcy ADS-B.", "public ADS-B/MLAT transponder — emitted position, not active tracking. Telemetry: ADS-B providers.", "відкритий транспондер ADS-B/MLAT — позиція випромінювання, а не радарне стеження. Телеметрія: постачальники ADS-B.")}${nowaMapa ? "" : " " + UI.t("Zdjęcie modelu: biblioteka lokalna; źródło i licencja powyżej.", "Model photo: local library; source and license above.", "Фото моделі: локальна бібліотека; джерело й ліцензія вище.")}</div>
   </div>`;
 }
 
@@ -3391,7 +3392,7 @@ function openPlanePopup(lngLat, props) {
   const timeNote = histMode ? `<div class="hist-banner">${UI.t("PODGLĄD HISTORII", "HISTORY VIEW", "ПЕРЕГЛЯД ІСТОРІЇ")} — ${watchClock(historyAdsbTime)}<br>${p.historicalOnly
     ? (UI.t("Ostatnia obserwacja", "Last observation", "Останнє спостереження")) + " " + watchClock(p.observedAt) + (UI.t(" — brak pozycji w tej migawce", " — no position in this snapshot", " — немає позиції в цьому знімку"))
     : (UI.t("Pozycja zapisana w wybranej migawce", "Position recorded in the selected snapshot", "Позиція, збережена в обраному знімку"))}</div>` : "";
-  const nmMaszyna = nowaMapa ? nowaMapa.malaKarta(nowaMapa.kartaSamolotu(p.type, heli), esc2(p.callsign || p.hex || "?"), [
+  const nmMaszyna = nowaMapa ? nowaMapa.malaKarta(nowaMapa.kartaSamolotu(p.type, heli, acRole(p.type, p.desc)), esc2(p.callsign || p.hex || "?"), [
     esc2(acName(p.type, p.desc)),
     acRole(p.type, p.desc) && `<span class="nm-cicho">${esc2(roleText(acRole(p.type, p.desc)))}</span>`,
     p.niepewna && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
@@ -3400,6 +3401,7 @@ function openPlanePopup(lngLat, props) {
   if (histMode) document.querySelector("#ac-card .btn-follow")?.remove();
   document.querySelector("#ac-card .btn-follow")
     ?.addEventListener("click", () => { toggleFollow(p.hex); hideCard(); });
+  if (nowaMapa) return;                    // nowy wygląd: własna ilustracja zamiast zdjęcia
   // Unikalne uid chroni przed wstawieniem zdjęcia do następnej otwartej karty.
   acPhoto(p).then(ph => {
     const img = document.getElementById(uid), box = document.getElementById(uid + "-box");
@@ -4269,7 +4271,7 @@ function punktyObiektu(tid, sygnaly) {
 function nmProps(t) {
   if (!nowaMapa) return {};
   const e = etaInfo(t);
-  return { nm_jet: isJetDrone(t), nm_eta: e && e.border != null ? etaRangeTxt(e.borderLo, e.border) : null };
+  return { nm_jet: isJetDrone(t), nm_pl: !!t.pl_assessment?.inside_pl, nm_eta: e && e.border != null ? etaRangeTxt(e.borderLo, e.border) : null };
 }
 /* Właściwości znacznika: pozycja niepewna (ikona -apx, plakietka w karcie)
    i punkty obiektu jako tekst JSON — właściwości warstwy GL nie przenoszą tablic. */
@@ -4525,7 +4527,7 @@ function updateAdsb() {
   ustawDane("adsb", { type: "FeatureCollection",
     features: planes.filter(p => p.lat != null).map(p => ({ type: "Feature",
       geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-      properties: { ...(nowaMapa ? { hdg_unknown: p.track == null } : {}),
+      properties: { ...(nowaMapa ? { hdg_unknown: p.track == null, nm_klasa: nowaMapa.klasaSamolotu(p.type, isHeli(p.cat, p.type, p.desc), acRole(p.type, p.desc)) } : {}),
                     track: p.track ?? 0, hex: p.hex, heli: p.heli, foreign: !!p.foreign,
                     niepewna: !!p.niepewna } })) });
   drawFollowTrail();
@@ -7642,7 +7644,7 @@ function showHistoryAt(idx) {
     ustawDane("adsb", { type: "FeatureCollection",
       features: planes.map(p => ({ type: "Feature",
         geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-        properties: { ...(nowaMapa ? { hdg_unknown: p.track == null } : {}),
+        properties: { ...(nowaMapa ? { hdg_unknown: p.track == null, nm_klasa: nowaMapa.klasaSamolotu(p.type, isHeli(p.cat, p.type, p.desc), acRole(p.type, p.desc)) } : {}),
           track: p.track ?? 0, callsign: p.callsign, hex: p.hex,
           actype: p.type, desc: p.desc, alt: p.alt, gs: p.gs, reg: p.reg,
           heli: isHeli(p.cat, p.type, p.desc), foreign: !!p.foreign,
@@ -9645,6 +9647,12 @@ function fitMapActions() {
   // Zero wysokości przy WIDOCZNYM pudełku to brak miejsca, a nie ukrycie: w historii
   // przy czcionce 200 % każdy przycisk lądował w osobnej kolumnie, coraz dalej w lewo,
   // aż „cała PL” wyszło za lewą krawędź (analiza responsywności 18.10.2026).
+  if (getComputedStyle(box).flexDirection.startsWith("row")) {   // nowy wygląd na telefonie: jeden rząd nad paskiem
+    if (box.scrollWidth > box.clientWidth + 1) box.classList.add("compact");
+    const pasek = document.getElementById("topbar");
+    if (pasek && box.getBoundingClientRect().top < pasek.getBoundingClientRect().bottom) box.classList.add("no-room");
+    return;
+  }
   if (room <= 0) { box.classList.add("compact", "no-room"); return; }
   const need = el => [...el.children].reduce((h, c) => h + c.offsetHeight + 8, -8);
   if (need(box) <= room) return;

@@ -57,15 +57,59 @@ function uruchom(search, fetchAtrapa) {
   ok(s({ heli: true, track: 10 }, true).typ === 'helicopter' && s({ track: 10, counted: true }, true).stan === 'swiezy',
     'samolot nigdy nie dostaje obwódki punktów');
   ok(s({ track: 10, niepewna: true }, true).stan === 'niepewny', 'samolot o niepewnej pozycji');
-  ok(kartaSamolotu('E3TF') === 'awacs' && kartaSamolotu('SB39') === 'fighter' && kartaSamolotu('C17') === 'transport'
-    && kartaSamolotu('XXXX') === 'aircraft' && kartaSamolotu('H60', true) === 'helicopter', 'ilustracja klasy maszyny');
+  ok(kartaSamolotu('E3TF') === 'modele/e3' && kartaSamolotu('SB39') === 'modele/sb39' && kartaSamolotu('C17') === 'modele/c17'
+    && kartaSamolotu('XXXX') === 'aircraft' && kartaSamolotu('EC35', true) === 'helicopter' && kartaSamolotu('constructor') === 'aircraft',
+    'ilustracja: model, a bez niego klasa maszyny');
+  const klasa = zla.api.klasaSamolotu;
+  ok(klasa('K35R') === 'tanker' && klasa('A332') === 'tanker' && klasa('RFAL') === 'fighter' && klasa('H64', true) === 'heli-attack'
+    && klasa('H60', true) === 'helicopter', 'klasa maszyny z kodu typu');
+  ok(klasa('', false, 'latający tankowiec') === 'tanker' && klasa(null, true, 'śmigłowiec szturmowy') === 'heli-attack'
+    && klasa('ZZZZ', false, null) === 'aircraft' && klasa('ZZZZ', false, 'śmigłowiec szturmowy') === 'aircraft', 'bez kodu — klasa z roli, niczego nie zgadujemy');
+  ok(s({ nm_klasa: 'awacs', track: 5 }, true).typ === 'awacs' && s({ nm_klasa: 'uav', track: 5 }, true).typ === 'aircraft', 'samolot nigdy nie dostaje ikony drona');
 
   console.log('2a. Rozmiar przy oddalaniu');
   const r = zla.api.promienPrzy, srednica = (z) => 2 * r(z);
   let rosnie = true; for (let z = 3; z < 9; z += 0.25) if (!(r(z + 0.25) > r(z))) rosnie = false;
   ok(rosnie, 'znacznik maleje płynnie przy każdym oddaleniu, aż do widoku całego kraju');
-  ok(srednica(4) >= 18 && srednica(4) <= 24 && srednica(2) >= 16, `z daleka mały, ale czytelny (${srednica(4).toFixed(0)} px)`);
+  ok(srednica(4) >= 16 && srednica(4) <= 22 && srednica(2) >= 14, `z daleka mały, ale czytelny (${srednica(4).toFixed(0)} px)`);
   ok(srednica(9) >= 50 && r(12) === r(9), `z bliska pełny rozmiar (${srednica(9).toFixed(0)} px), dalej nie rośnie`);
+
+  console.log('2b. Tłok przy oddaleniu');
+  const ob = (tid, lon, lat, x = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] },
+    properties: { tid, nm_typ: 'shahed', nm_stan: 'swiezy', nm_ikona: 'x', nm_kat: 0, dist_km: 100, ...x } });
+  const uloz = (fs, w = {}) => zla.api.ulozZnaczniki(fs, { zoom: 5, grupuj: true, wybrany: null, ...w }).features;
+  const ilu = (fs) => fs.reduce((a, f) => a + (f.properties.nm_n || 1), 0);
+  const rown = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const trzy = [ob('a', 25, 50), ob('b', 25.1, 50.05), ob('c', 25.05, 50.1)];
+  ok(uloz(trzy).length === 1 && uloz(trzy)[0].properties.nm_n === 3, 'trzy takie same obok siebie → jedna ikona z liczbą 3');
+  ok(uloz(trzy, { zoom: 7.5 }).length === 3 && !uloz(trzy, { zoom: 7.5 }).some((f) => f.properties.nm_n), 'po przybliżeniu rozłączone');
+  ok(!uloz(trzy, { grupuj: false }).some((f) => f.properties.nm_n) && ilu(uloz(trzy, { grupuj: false })) === 3, 'wyłącznik grupowania');
+  for (const [x, o] of [[{ nm_typ: 'uav' }, 'inny rodzaj'], [{ nm_stan: 'punkty' }, 'liczony do punktów'], [{ nm_stan: 'stary' }, 'stary meldunek'], [{ nm_pl: true }, 'obiekt nad Polską']])
+    ok(!uloz([trzy[0], ob('d', 25.05, 50.02, x)]).some((f) => f.properties.nm_n), `${o} nie łączy się z resztą`);
+  ok(!uloz(trzy, { wybrany: 'b' }).some((f) => f.properties.tid === 'b' && (f.properties.nm_n || f.properties.nm_kropka))
+    && uloz(trzy, { wybrany: 'b' }).some((f) => f.properties.tid === 'b'), 'zaznaczony obiekt zostaje osobno i z ikoną');
+  const para = uloz([ob('a', 25, 50), ob('p', 25.1, 50, { nm_typ: 'cruise', nm_stan: 'punkty' })]);
+  ok(para.find((f) => f.properties.tid === 'a').properties.nm_kropka && !para.find((f) => f.properties.tid === 'p').properties.nm_kropka,
+    'przy kolizji ikoną zostaje obiekt liczony do punktów, drugi jest kropką');
+  ok(rown(para.find((f) => f.properties.tid === 'a').geometry.coordinates, [25, 50]), 'kropka stoi w prawdziwym miejscu — nic nie jest rozsuwane');
+  // fala losowa (stałe ziarno): nic nie ginie, a ikony pojedynczych obiektów nie zachodzą na siebie
+  let z0 = 7; const los = () => (z0 = (z0 * 16807) % 2147483647) / 2147483647;
+  const T = ['uav', 'shahed', 'cruise', 'recon'], S = ['swiezy', 'punkty', 'stary', 'niepewny'];
+  const fala = Array.from({ length: 150 }, (_, i) => ob('f' + i, 23 + 6 * los(), 48 + 4 * los(), { nm_typ: T[i % 4], nm_stan: S[(i >> 2) % 4] }));
+  const kopia = JSON.stringify(fala);
+  let calosc = true, kolizje = 0, powtorne = true;
+  for (let z = 3.5; z < 7.5; z += 0.5) {
+    const u = uloz(fala, { zoom: z });
+    if (ilu(u) !== 150) calosc = false;
+    if (!rown(u, uloz([...fala].reverse(), { zoom: z }))) powtorne = false;
+    const px = ([lon, lat]) => [512 * 2 ** z * lon / 360, -512 * 2 ** z * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
+    const ik = u.filter((f) => !f.properties.nm_kropka && !f.properties.nm_n).map((f) => px(f.geometry.coordinates));
+    ik.forEach((a, i) => ik.slice(i + 1).forEach((b) => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.84 * 2 * r(z)) kolizje++; }));
+  }
+  ok(calosc, 'fala 150 obiektów: przy każdym przybliżeniu ikony, liczby i kropki dają razem 150');
+  ok(kolizje === 0, 'ikony pojedynczych obiektów nie zachodzą na siebie');
+  ok(powtorne, 'układ nie zależy od kolejności danych (nic nie skacze między stanami)');
+  ok(JSON.stringify(fala) === kopia, 'surowe obiekty nietknięte');
 
   console.log('3. Pliki');
   const kat = path.join(FRONT, 'assets', 'nowa-mapa');
@@ -78,7 +122,9 @@ function uruchom(search, fetchAtrapa) {
     'kafelki i czcionki wyłącznie z OpenFreeMap, jak dotąd');
   ok(!/https?:\/\//.test(modul), 'moduł nie zna żadnych zewnętrznych adresów');
   const ikony = modul.match(/const IKONY = \[([\s\S]*?)\]/)[1].match(/"([\w-]+)"/g).map((x) => x.slice(1, -1));
-  ok([...ikony, 'awacs', 'fighter', 'transport', 'uav-hale'].every((k) => fs.existsSync(path.join(kat, 'karty', k + '.webp'))), 'ilustracja dla każdej ikony i klasy');
+  ok(ikony.length === 26 && ikony.every((k) => fs.existsSync(path.join(kat, 'karty', k + '.webp'))), 'ilustracja dla każdej ikony i klasy');
+  const kody = modul.match(/const MODEL = \{([\s\S]*?)\};/)[1].match(/\b([A-Z0-9]+):/g).map((x) => x.slice(0, -1));
+  ok(kody.length > 24 && kody.every((k) => fs.existsSync(path.join(kat, 'karty', kartaSamolotu(k) + '.webp'))), `ilustracja każdego modelu (${kody.length} kodów)`);
   JSON.parse(fs.readFileSync(path.join(kat, 'kraje-tlo.geojson'), 'utf8'));
   ok(html.indexOf('nowa-mapa.js') > 0 && html.indexOf('nowa-mapa.js') < html.indexOf('<script src="app.js'), 'moduł wczytany przed app.js');
 

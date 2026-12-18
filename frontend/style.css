@@ -2449,6 +2449,14 @@ body.nowa-mapa #map-actions.schowane .map-toggle .nm-suwaki { display: block; wi
 /* Legenda: znacznik z krążkiem potrzebuje więcej miejsca niż sama ikona. */
 body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34px; height: 34px; }
 
+.nm-klasy { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+/* Telefon: rozwinięte przyciski mapy w jednym rzędzie nad paskiem, nie w słupku na mapie. */
+@media (max-width: 759px) {
+  body.nowa-mapa #map-actions { top: auto; left: calc(12px + var(--safe-l)); flex-flow: row-reverse nowrap; justify-content: flex-start; align-items: center; }
+  body.nowa-mapa #map-actions .map-btn { min-width: 0; flex: 1 1 0; padding: 9px 4px 10px; }
+  body.nowa-mapa #map-actions .map-toggle { flex: none; }
+}
+
 /* Licznik u góry i jego okno: te same sylwetki co na mapie. */
 #licznik .lk-ikona.nm-lk { width: 26px; height: 26px; filter: none; }
 #licznik-okno .lk-kafel .lk-ikona.nm-lk { width: 34px; height: 34px; }

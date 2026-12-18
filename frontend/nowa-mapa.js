@@ -9,14 +9,16 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm3";
+  const WERSJA = "nm6";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") === "nowa";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
 
   // kolejność pól w atlasie ikon (4 kolumny po 112 px)
   const IKONY = ["uav", "shahed", "jet", "fpv", "recon", "cruise", "ballistic", "kab", "mig31k", "unknown",
-    "aircraft", "helicopter"];
+    "aircraft", "helicopter", "fighter", "tanker", "awacs", "heli-attack", "trainer", "transport-jet", "transport-prop4",
+    "transport-prop2", "patrol", "bizjet", "airliner", "light-prop", "heli-tandem", "uav-hale"];
+  const OBIEKTOW = 10;                                // tyle pierwszych pól to drony i rakiety, dalej lotnictwo
   const POLE = 112, KOLUMNY = 4;
   const OBWODKA = { swiezy: "#4ae0c5", punkty: "#ff5366", stary: "#a1b0c6", niepewny: "#ffc052", historia: "#c4a5ff" };
   const STARY_OD_MIN = 10;
@@ -28,14 +30,14 @@
   const odZoomu = (a, b, c) => ["interpolate", ["linear"], ["zoom"], 4, a, 6, b, 9, c];
 
   /* Rozmiar znacznika przy danym przybliżeniu — JEDNA tabela dla ikony, pierścienia
-     zaznaczenia, pulsu i podpisów. Przy widoku całego kraju krążek ma ok. 20 px, żeby
+     zaznaczenia, pulsu i podpisów. Przy widoku całego kraju krążek ma ok. 18 px, żeby
      obiekty nie zasłaniały granicy i siebie nawzajem (uwaga usera 18.12.2026), z bliska 53 px. */
-  const ROZMIAR = [[3, 0.36], [4, 0.44], [5, 0.56], [6, 0.76], [7, 0.94], [9, 1.15]];
+  const ROZMIAR = [[3, 0.32], [4, 0.38], [5, 0.48], [6, 0.7], [7, 0.92], [9, 1.15]];
   const PROMIEN = 23;                                 // krążek przy skali 1, w px ekranu
   const PODPISY_OD = 5.5;                             // niżej „x min temu” tylko zaśmiecało mapę
   const wgRozmiaru = (f) => ["interpolate", ["linear"], ["zoom"], ...ROZMIAR.flatMap(([z, s]) => [z, f(s, z)])];
   // obiekt liczony do punktów przy oddaleniu odrobinę większy — ma się wyróżniać
-  const wyroznienie = (z) => z <= 5 ? 1.18 : z <= 6 ? 1.08 : 1;
+  const wyroznienie = (z) => z <= 5 ? 1.12 : z <= 6 ? 1.06 : 1;
   function skalaPrzy(zoom) {
     if (zoom <= ROZMIAR[0][0]) return ROZMIAR[0][1];
     for (let i = 1; i < ROZMIAR.length; i++) {
@@ -47,10 +49,10 @@
   const promienPrzy = (zoom) => PROMIEN * skalaPrzy(zoom);
 
   function ikonaTypu(p, samolot) {
-    if (samolot) return tak(p.heli) ? "helicopter" : "aircraft";
+    if (samolot) return IKONY.indexOf(p.nm_klasa) >= OBIEKTOW ? p.nm_klasa : tak(p.heli) ? "helicopter" : "aircraft";
     if (p.type === "missile") return "cruise";
     if (tak(p.nm_jet) && (p.type === "uav" || p.type === "shahed")) return "jet";
-    return IKONY.indexOf(p.type) >= 0 && IKONY.indexOf(p.type) < 10 ? p.type : "unknown";
+    return IKONY.indexOf(p.type) >= 0 && IKONY.indexOf(p.type) < OBIEKTOW ? p.type : "unknown";
   }
   /* Stan znacznika. Kolejność ma znaczenie: historia → liczy się do punktów → pozycja
      niepewna → stary → świeży. Niepewność przy dwóch pierwszych dostaje drugą, wewnętrzną
@@ -98,6 +100,11 @@
   }
   function rysujZnacznik(atlas, s, samaIkona) {
     const c = plotno(128), g = c.getContext("2d");
+    if (s.kropka) {                                  // obiekt ustępujący miejsca ważniejszemu
+      g.beginPath(); g.arc(64, 64, 19, 0, Math.PI * 2); g.fillStyle = OBWODKA[s.stan]; g.fill();
+      g.lineWidth = 8; g.strokeStyle = "#0b0f1a"; g.stroke();
+      return c;
+    }
     if (samaIkona) { rysujIkone(g, atlas, s.typ, 64, 120, 2); return c; }
     const okrag = (r, grubosc, kolor, kreski) => {
       g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2);
@@ -114,6 +121,12 @@
     else okrag(44, s.stan === "stary" ? 3 : 4.2, kolor);
     if (s.podwojny) okrag(37.5, 3.6, OBWODKA.niepewny, dziel(37.5, 14, 6));
     rysujIkone(g, atlas, s.typ, 64, 80, 1.8);
+    if (s.liczba) {                                  // tylko legenda; na mapie liczbę rysuje osobna warstwa
+      g.beginPath(); g.arc(99, 29, 21, 0, Math.PI * 2); g.fillStyle = "#f2f7ff"; g.fill();
+      g.lineWidth = 4; g.strokeStyle = "#0b0f1a"; g.stroke();
+      g.fillStyle = "#0b0f1a"; g.font = "bold 30px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(String(s.liczba), 99, 31);
+    }
     if (s.znak === "grot") {
       g.beginPath(); g.moveTo(64, 1.5); g.lineTo(73.5, 14.5); g.lineTo(54.5, 14.5); g.closePath();
       g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = "#0b0f1a"; g.stroke();
@@ -127,18 +140,99 @@
     return c;
   }
 
-  /* Ilustracja w karcie samolotu: na razie sześć gotowych klas; kolejne dojdą razem
-     z ikonami klas na mapę. Kod typu bez klasy → ogólny samolot. */
-  const KARTA_SAMOLOTU = {
-    awacs: ["E3TF", "E3CF", "E3", "E7", "E737"],
-    fighter: ["EUFI", "F16", "F15", "F18", "F35", "RFAL", "GRIP", "SB39", "MG29", "SU22"],
-    transport: ["C17", "C5M", "IL76", "A124", "A400", "C130", "C30J", "C160", "C295", "C27J", "CN35", "AN26", "AN30"],
-    "uav-hale": ["Q4", "RQ4D", "MQ9"],
+  /* Klasa maszyny → ikona na mapie. Kody ICAO z opisu paczki MP2 i z typów, które naprawdę
+     przychodzą w naszych danych. Nieznany kod: klasa z roli (acRole), a bez niej ogólny samolot. */
+  const KLASA = {
+    fighter: "EUFI SB39 GRIP F16 F35 F15 F18 F18S F18H F22 RFAL MG29 SU22 SU24 SU27 SU30 SU34 SU35 TOR MIR2 A10 F5 AMX",
+    trainer: "PC7 PC9 PC21 PZ3T G12T L39 Z42 TEX2 HAWK M346 T38 G115 Z242",
+    "transport-jet": "C17 C5M C5 IL76 A124 C141 E390",
+    "transport-prop4": "A400 C130 C30J AN12",
+    "transport-prop2": "C295 C27J CN35 AN24 AN26 AN30 AN32 C160 M28 AN28 L410 C212 D228",
+    tanker: "K35R K35E KC46 A332 A333",
+    awacs: "E3TF E3CF E3 E7 E737 E2 A50",
+    patrol: "R135 P8 P3 ATLA E8",
+    bizjet: "GLF4 GLF5 GLF6 GLEX GL5T GL7T CL30 CL35 CL60 F900 F2TH FA50 FA7X FA8X LJ35 LJ45 LJ60 C56X C680 C700 C750 E35L E50P E55P G280 H25B",
+    airliner: "A318 A319 A320 A321 A20N A21N A310 A343 A359 B737 B738 B739 B744 B752 B762 B763 B772 B788 IL62 IL96 T134 T154 T204 SU95 E170 E190",
+    "light-prop": "BE20 B350 BE9L PC12 TBM7 TBM9 P180 PC6T C172 C182 C208 DA40 DA42",
+    "heli-attack": "H64 MI24 MI28 KA52 TIGR AH1",
+    "heli-tandem": "H47 H46",
+    "uav-hale": "Q4 Q9 RQ4D MQ9",
   };
-  const KARTY = new Set([...IKONY, ...Object.keys(KARTA_SAMOLOTU)]);
-  function kartaSamolotu(kod, heli) {
-    if (heli) return "helicopter";
-    return Object.keys(KARTA_SAMOLOTU).find((k) => KARTA_SAMOLOTU[k].includes(kod)) || "aircraft";
+  const KLASA_Z_KODU = new Map(Object.entries(KLASA).flatMap(([k, v]) => v.split(" ").map((kod) => [kod, k])));
+  // rola po polsku z acRole() w app.js — ta sama, którą pokazuje karta
+  const KLASA_Z_ROLI = [[/tankow/, "tanker"], [/wczesne ostrzeganie/, "awacs"], [/patrolow/, "patrol"], [/dron/, "uav-hale"],
+    [/szturmowy/, "heli-attack"], [/Chinook/, "heli-tandem"], [/myśliw/, "fighter"], [/szkoln/, "trainer"]];
+  function klasaSamolotu(kod, heli, rola) {
+    const k = KLASA_Z_KODU.get(kod) || (KLASA_Z_ROLI.find(([re]) => re.test(rola || "")) || [])[1];
+    if (heli) return k && k.startsWith("heli-") ? k : "helicopter";
+    return k && !k.startsWith("heli-") ? k : "aircraft";
+  }
+  /* Ilustracja w karcie: najpierw model (24 maszyny), potem klasa. */
+  const MODEL = { C17: "c17", C5M: "c5m", IL76: "il76", A400: "a400", C130: "c130", C295: "c295", C27J: "c27j", M28: "m28",
+    K35R: "k35r", A332: "a332", A333: "a332", E3TF: "e3", E3CF: "e3", E3: "e3", E7: "e737", E737: "e737", R135: "r135", P8: "p8",
+    GLF5: "glf5", EUFI: "eufi", F16: "f16", F35: "f35", SB39: "sb39", GRIP: "sb39", H60: "h60", S70: "h60", H64: "h64",
+    H47: "h47", MI8: "mi8", MI17: "mi8", W3: "w3", W3A: "w3" };
+  const kartaSamolotu = (kod, heli, rola) =>
+    Object.prototype.hasOwnProperty.call(MODEL, kod) ? "modele/" + MODEL[kod] : klasaSamolotu(kod, heli, rola);
+  const KARTY = new Set([...IKONY, ...Object.values(MODEL).map((m) => "modele/" + m)]);
+
+  /* ── Tłok przy oddaleniu (uwagi usera 18.12.2026) ────────────────────────────────
+     Poniżej ROZLACZ_OD: 1) te same obiekty (rodzaj + stan + strona granicy) leżące obok
+     siebie = jedna ikona z liczbą; 2) gdy zachodzą na siebie RÓŻNE, ważniejszy zostaje
+     ikoną, a drugi jest kropką w swoim prawdziwym miejscu. Nic nie jest rozsuwane na boki —
+     przy granicy ikona mogłaby stanąć po złej stronie. Nic też nie znika: kropki i liczby
+     dają razem wszystkie obiekty. Liczniki i punkty liczą się z danych, nie stąd. */
+  const ROZLACZ_OD = 7.5;
+  // zasięg łączenia w promieniach krążka: z daleka chętnie, z bliska dopiero przy nachodzeniu
+  const zasieg = (zoom) => Math.max(1.7, Math.min(2.3, 2.3 - 0.4 * (zoom - 5.5)));
+  const WAGA = { punkty: 50, swiezy: 30, niepewny: 20, historia: 15, stary: 10 };
+  function rzutowanie(w) {                            // położenie na ekranie bez przesunięcia mapy
+    const n = 512 * 2 ** w.zoom, b = (w.bearing || 0) * Math.PI / 180, splaszcz = Math.cos((w.pitch || 0) * Math.PI / 180);
+    return ([lon, lat]) => {
+      const x = n * lon / 360, y = -n * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI);
+      return [x * Math.cos(b) + y * Math.sin(b), (y * Math.cos(b) - x * Math.sin(b)) * splaszcz];
+    };
+  }
+  /* Czysta funkcja: wejście = obiekty z nm_* z ozdob(), wyjście = nowe obiekty do narysowania. */
+  function ulozZnaczniki(features, w) {
+    const { zoom, grupuj, wybrany, zajete = [], skala = 1 } = w;
+    if (zoom >= ROZLACZ_OD) return { features, zajete: [] };
+    const rzut = rzutowanie(w), promien = promienPrzy(zoom) * skala;
+    const el = features.map((f) => {
+      const p = f.properties, id = String(p.tid ?? p.hex ?? "");
+      return { f, p, id, xy: rzut(f.geometry.coordinates), r: promien * (p.nm_stan === "punkty" ? wyroznienie(zoom) : 1), sam: !!id && id === wybrany };
+    }).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const odl = (a, b) => Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]);
+    const zbior = [];
+    for (const e of el) {
+      const klucz = [e.p.nm_typ, e.p.nm_stan, e.p.nm_pl ? 1 : 0, e.p.foreign ? 1 : 0].join("|");
+      const g = grupuj && !e.sam && zbior.find((x) => x.klucz === klucz && !x.sam && odl(x.lista[0], e) < zasieg(zoom) * e.r);
+      if (g) g.lista.push(e); else zbior.push({ klucz, lista: [e], sam: e.sam });
+    }
+    for (const g of zbior) {
+      const [e] = g.lista, n = g.lista.length;
+      g.r = e.r; g.waga = (g.sam ? 100 : 0) + WAGA[e.p.nm_stan] + (n > 1 ? 5 : 0);
+      g.km = Math.min(...g.lista.map((x) => (liczba(x.p.dist_km) ? Number(x.p.dist_km) : 1e4)));
+      if (n === 1) { g.xy = e.xy; g.out = e.f; continue; }
+      const sr = [0, 1].map((i) => g.lista.reduce((a, x) => a + x.f.geometry.coordinates[i], 0) / n);
+      g.xy = rzut(sr);
+      // przybliżenie, przy którym ktoś już odpada od grupy — tam prowadzi dotknięcie
+      const rozpietosc = Math.max(...g.lista.map((x) => odl(e, x)));
+      let z = zoom;
+      while (z < ROZLACZ_OD && rozpietosc * 2 ** (z - zoom) < zasieg(z) * promienPrzy(z) * skala) z += 0.25;
+      g.out = { type: "Feature", geometry: { type: "Point", coordinates: sr }, properties: { ...e.p,
+        tid: "grupa:" + e.id, ...(e.p.hex ? { hex: "grupa:" + e.id } : {}), age_label: "", nm_n: n, nm_zoom: Math.min(z, ROZLACZ_OD),
+        nm_szer: rozpietosc * 2 ** -zoom, nm_kat: 0,
+        nm_ikona: ["nm", e.p.nm_typ, e.p.nm_stan, "-", 0].join("|") } };
+    }
+    zbior.sort((a, b) => b.waga - a.waga || a.km - b.km || (a.lista[0].id < b.lista[0].id ? -1 : 1));
+    const stoi = [...zajete], wynik = [];
+    for (const g of zbior) {
+      const ciasno = !g.sam && g.lista.length === 1 && stoi.some((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.85 * (x.r + g.r));
+      if (ciasno) wynik.push({ ...g.out, properties: { ...g.out.properties, nm_kropka: true, nm_kat: 0, nm_ikona: "nm|kropka|" + g.lista[0].p.nm_stan } });
+      else { stoi.push({ xy: g.xy, r: g.r }); wynik.push(g.out); }
+    }
+    return { features: wynik, zajete: stoi };
   }
 
   function kontroler(styl, atlas) {
@@ -148,22 +242,92 @@
 
     /* Dopisuje do obiektów GeoJSON (tworzonych tylko do rysowania) nazwę obrazka i kąt.
        Obrazek zależy od typu i stanu, nie od obiektu — przy fali stu dronów powstaje kilka. */
+    function obraz(map, klucz, s) {
+      if (gotowe.has(klucz)) return;
+      if (!map.hasImage(klucz))
+        map.addImage(klucz, rysujZnacznik(atlas, s).getContext("2d").getImageData(0, 0, 128, 128), { pixelRatio: 2 });
+      gotowe.add(klucz);
+    }
     function ozdob(map, zrodlo, fc, historia) {
       for (const f of fc.features) {
         const s = opiszStan(f.properties, zrodlo === "adsb", historia);
-        if (!gotowe.has(s.klucz)) {
-          if (!map.hasImage(s.klucz))
-            map.addImage(s.klucz, rysujZnacznik(atlas, s).getContext("2d").getImageData(0, 0, 128, 128), { pixelRatio: 2 });
-          gotowe.add(s.klucz);
-        }
-        f.properties.nm_ikona = s.klucz;
-        f.properties.nm_kat = s.kat;
+        obraz(map, s.klucz, s);
+        Object.assign(f.properties, { nm_ikona: s.klucz, nm_kat: s.kat, nm_typ: s.typ, nm_stan: s.stan });
       }
+    }
+
+    /* Układ znaczników dla bieżącego przybliżenia. Surowe dane zostają w `surowe`, żeby po
+       przybliżeniu lub obrocie ułożyć je od nowa bez czekania na następny stan z serwera. */
+    const surowe = new Map(), zajete = new Map();
+    let wybrany = null, grupuj = true, widok = "";
+    try { grupuj = localStorage.getItem("straznik_grupy_nm") !== "0"; } catch {}
+    const stanWidoku = (map) => ({ zoom: Math.floor(map.getZoom() * 4) / 4, bearing: Math.round(map.getBearing() / 15) * 15,
+      pitch: Math.round(map.getPitch() / 10) * 10 });
+    function uloz(map, zrodlo, fc, historia) {
+      surowe.set(zrodlo, fc);
+      ozdob(map, zrodlo, fc, historia);
+      const w = stanWidoku(map);
+      if (w.zoom >= ROZLACZ_OD) { zajete.delete(zrodlo); return fc; }
+      const u = ulozZnaczniki(fc.features, { ...w, grupuj, wybrany, skala: zrodlo === "adsb" ? 0.8 : 1,
+        zajete: zrodlo === "adsb" ? zajete.get("threats") : [] });
+      zajete.set(zrodlo, u.zajete);
+      for (const f of u.features) {
+        const { nm_ikona: k, nm_typ: typ, nm_stan: stan, nm_kropka: kropka, nm_n: n } = f.properties;
+        if (kropka || n) obraz(map, k, { typ, stan, kropka, znak: "", podwojny: false });
+      }
+      return { type: "FeatureCollection", features: u.features };
+    }
+    let przelicz = () => {};
+    function pilnujWidoku(map, ustaw) {
+      przelicz = () => { for (const id of ["threats", "adsb"]) if (surowe.has(id)) ustaw(id, surowe.get(id)); };
+      const sprawdz = () => {
+        const w = stanWidoku(map), k = w.zoom >= ROZLACZ_OD ? "blisko" : [w.zoom, w.bearing, w.pitch].join("|");
+        if (k !== widok) { widok = k; przelicz(); }
+      };
+      map.on("zoom", sprawdz); map.on("moveend", sprawdz);
+    }
+    function zaznacz(id) {
+      const n = id == null ? null : String(id);
+      if (n !== wybrany) { wybrany = n; przelicz(); }
+    }
+    /* Dotknięcie ikony z liczbą: przybliżenie, przy którym grupa rozkłada się na ok. 80% ekranu
+       (nm_szer = promień grupy przy zoomie 0), najmniej tyle, żeby ktoś się oddzielił. */
+    function rozdziel(map, f) {
+      if (!(Number(f?.properties?.nm_n) > 1)) return false;
+      const p = f.properties, ekran = map.getContainer(), bok = Math.min(ekran.clientWidth, ekran.clientHeight);
+      const caly = Math.log2(0.4 * bok / Math.max(Number(p.nm_szer), 1e-9));
+      map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(ROZLACZ_OD, Math.max(Number(p.nm_zoom), caly)) + 0.05, duration: 600 });
+      return true;
+    }
+    function przyciskGrup(UI) {
+      const box = document.getElementById("map-actions");
+      if (!box || document.getElementById("btn-grupy")) return;
+      const b = document.createElement("button");
+      b.id = "btn-grupy"; b.type = "button"; b.className = "map-btn";
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><circle cx="16" cy="8" r="4"/><circle cx="12" cy="15.5" r="4"/></svg><span></span>';
+      b.lastElementChild.textContent = UI.t("grupuj", "group", "групи");
+      const opisz = () => {
+        b.setAttribute("aria-pressed", String(grupuj));
+        b.title = UI.t("Łącz te same obiekty w jedną ikonę z liczbą", "Merge identical objects into one icon with a count",
+          "Об'єднувати однакові об'єкти в один значок із числом");
+      };
+      b.addEventListener("click", () => {
+        grupuj = !grupuj;
+        try { localStorage.setItem("straznik_grupy_nm", grupuj ? "1" : "0"); } catch {}
+        opisz(); przelicz();
+      });
+      opisz(); box.append(b);
     }
 
     // kropka przy nazwie miasta — rysowana tutaj, bo styl nie ma własnego zestawu obrazków
     function przygotuj(map) {
       map.on("styleimagemissing", (e) => {
+        if (e.id === "nm-liczba-tlo" && !map.hasImage(e.id)) {
+          const c = plotno(40), g = c.getContext("2d");
+          g.beginPath(); g.arc(20, 20, 17, 0, Math.PI * 2); g.fillStyle = "#f2f7ff"; g.fill();
+          g.lineWidth = 3; g.strokeStyle = "#0b0f1a"; g.stroke();
+          map.addImage(e.id, g.getImageData(0, 0, 40, 40), { pixelRatio: 2 });
+        }
         if (e.id !== "nm-kropka" || map.hasImage(e.id)) return;
         const c = plotno(16), g = c.getContext("2d");
         g.beginPath(); g.arc(8, 8, 5.5, 0, Math.PI * 2); g.fillStyle = "#dbe8f8"; g.fill();
@@ -199,7 +363,9 @@
         farba(id, "icon-opacity", 1);
       }
       // gdy ikony na siebie zachodzą: liczone do punktów na wierzchu, stare pod spodem
-      uklad("threats", "symbol-sort-key", ["case", ["==", ["get", "counted"], true], 2,
+      // kropka na samym wierzchu, inaczej ikona, której ustępuje, całkiem by ją zakryła
+      uklad("adsb", "symbol-sort-key", ["case", ["has", "nm_kropka"], 3, 1]);
+      uklad("threats", "symbol-sort-key", ["case", ["has", "nm_kropka"], 3, ["==", ["get", "counted"], true], 2,
         [">=", ["coalesce", ["get", "age_min"], 0], STARY_OD_MIN], 0, 1]);
       const promien = (plus, skala = 1, min = 0) => wgRozmiaru((s) => Math.max(min, PROMIEN * s * skala + plus));
       for (const id of ["threats-glow", "threats-pulse", "threats-sel", "adsb-sel", "adsb-foreign"]) {
@@ -217,7 +383,20 @@
         farba(id, "text-color", "#e6eefb"); farba(id, "text-halo-width", 2);
         farba(id, "text-opacity", 1);
       }
-      if (map.getLayer("threats-age")) map.setLayerZoomRange("threats-age", PODPISY_OD, 24);
+      if (map.getLayer("threats-age")) {
+        map.setLayerZoomRange("threats-age", PODPISY_OD, 24);
+        map.setFilter("threats-age", ["all", map.getFilter("threats-age"), ["!", ["has", "nm_kropka"]], ["!", ["has", "nm_n"]]]);
+      }
+      // liczba przy ikonie grupy: prawy górny róg krążka, zawsze pionowo
+      for (const [id, skala] of [["threats", 1], ["adsb", 0.8]]) {
+        const rog = (s) => PROMIEN * s * skala * 0.78 + 2;
+        map.addLayer({ id: "nm-liczba-" + id, type: "symbol", source: id, filter: ["has", "nm_n"],
+          layout: { "icon-image": "nm-liczba-tlo", "icon-offset": wgRozmiaru((s) => ["literal", [rog(s), -rog(s)]]),
+            "icon-allow-overlap": true, "icon-ignore-placement": true, "text-allow-overlap": true, "text-ignore-placement": true,
+            "text-field": ["to-string", ["get", "nm_n"]], "text-font": ["Noto Sans Bold"], "text-size": 12,
+            "text-offset": wgRozmiaru((s) => ["literal", [rog(s) / 12, -rog(s) / 12]]) },
+          paint: { "text-color": "#0b0f1a" } });
+      }
     }
 
     function ilustracja(klucz, UI) {
@@ -279,11 +458,33 @@
               "подвійна червона обводка; це не окрема тривога")),
           wiersz({ ...wzor, stan: "stary" }, UI.t("Starszy meldunek", "Older report", "Давніше повідомлення"),
             UI.t(`od ${STARY_OD_MIN} minut`, `${STARY_OD_MIN} minutes or more`, `від ${STARY_OD_MIN} хвилин`)),
-          wiersz({ ...wzor, stan: "historia" }, UI.t("Podgląd historii", "History view", "Перегляд історії")));
+          wiersz({ ...wzor, stan: "historia" }, UI.t("Podgląd historii", "History view", "Перегляд історії")),
+          wiersz({ ...wzor, kropka: true }, UI.t("Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"),
+            UI.t("osobny obiekt, na który z daleka brakuje miejsca — przybliż", "a separate object with no room at this zoom — zoom in",
+              "окремий об'єкт, якому здалеку бракує місця — наблизьте")),
+          wiersz({ ...wzor, znak: "", liczba: 3 }, UI.t("Ikona z liczbą", "Icon with a number", "Значок із числом"),
+            UI.t("tyle takich samych obiektów; dotknij, żeby rozdzielić", "that many identical objects; tap to split them",
+              "стільки однакових об'єктів; торкніться, щоб розділити")));
         puls.remove();
       }
+      const heli = document.querySelector(".lg-air[data-air=heli]")?.closest(".lg-row");
+      if (heli) {
+        const siatka = document.createElement("div");
+        siatka.className = "nm-klasy";
+        for (const [typ, ...n] of [["fighter", "Myśliwiec", "Fighter", "Винищувач"], ["trainer", "Szkolny", "Trainer", "Навчальний"],
+          ["transport-jet", "Transportowy, odrzutowy", "Transport, jet", "Транспортний, реактивний"],
+          ["transport-prop4", "Transportowy, 4 śmigła", "Transport, 4 propellers", "Транспортний, 4 гвинти"],
+          ["transport-prop2", "Transportowy, 2 śmigła", "Transport, 2 propellers", "Транспортний, 2 гвинти"],
+          ["tanker", "Tankowiec", "Tanker", "Заправник"], ["awacs", "Wczesne ostrzeganie", "Early warning", "Раннє попередження"],
+          ["patrol", "Patrol i rozpoznanie", "Patrol and recon", "Патруль і розвідка"], ["bizjet", "Dyspozycyjny", "Business jet", "Бізнес-джет"],
+          ["airliner", "Pasażerski", "Airliner", "Пасажирський"], ["light-prop", "Lekki śmigłowy", "Light propeller", "Легкий гвинтовий"],
+          ["uav-hale", "Duży dron", "Large drone", "Великий дрон"], ["heli-attack", "Śmigłowiec szturmowy", "Attack helicopter", "Ударний гелікоптер"],
+          ["heli-tandem", "Śmigłowiec dwuwirnikowy", "Tandem helicopter", "Двогвинтовий гелікоптер"]])
+          siatka.append(wiersz({ typ, sama: true }, UI.t(...n)));
+        heli.after(siatka);
+      }
     }
-    return { styl, przygotuj, ozdob, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, opiszStan, promienPrzy };
+    return { styl, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {
@@ -303,5 +504,5 @@
   }
 
   if (wlaczona && document.body) document.body.classList.add("nowa-mapa");
-  host.NowaMapa = { wlaczona, wczytaj, opiszStan, kartaSamolotu, promienPrzy };
+  host.NowaMapa = { wlaczona, wczytaj, opiszStan, kartaSamolotu, klasaSamolotu, promienPrzy, ulozZnaczniki };
 })(window);
