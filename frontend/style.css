@@ -2486,13 +2486,12 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
 /* ── Nowe Menu i legenda (układ z projektu MP2.2) — tylko body.nowa-mapa ──
    Oba panele kończą się NAD dolnym stosem: stan województwa i zastrzeżenie zostają widoczne. */
 body.nowa-mapa { --nm-dol: min(calc(var(--tabbar-h) + var(--safe-b) + var(--stack-h, 0px) + 14px), 62vh); }
-body.nowa-mapa #more-sheet[open] { position: fixed; inset: auto auto var(--nm-dol) calc(8px + var(--safe-l)); margin: 0;
+body.nowa-mapa #more-sheet[open] { position: fixed; top: auto; right: auto; bottom: var(--nm-dol); left: calc(8px + var(--safe-l)); margin: 0;
   width: min(480px, calc(100vw - 16px - var(--safe-l) - var(--safe-r))); padding: 14px;
   max-height: calc(100vh - var(--nm-dol) - 8px - var(--safe-t, 0px)); max-height: calc(100dvh - var(--nm-dol) - 8px - var(--safe-t, 0px));
   border: 1px solid #3a4e6d; border-radius: 22px; background: #101b2f; }
 body.nowa-mapa #more-sheet::backdrop { background: rgba(5, 9, 18, .35); }
 body.nowa-mapa #more-sheet h3 { margin: 4px 120px 14px 2px; }
-@media (max-width: 480px) { body.nm-l-otwarta #licznik { opacity: 0; pointer-events: none; } }
 body.nowa-mapa #more-sheet .menu-cap { margin: 11px 4px 6px; }
 body.nowa-mapa #more-sheet .sheet-row { min-height: 48px; padding-top: 7px; padding-bottom: 7px; background: #17263d; border-color: #30445e; border-radius: 13px; box-shadow: none; }
 body.nowa-mapa #more-sheet .sheet-row:hover { background: #1c2f4b; border-color: #46638a; }
@@ -2533,8 +2532,8 @@ body.nowa-mapa #legend.nm-l-aktywna > :not(.nm-l), body.nowa-mapa #legend.nm-l-a
 .nm-l-karta, .nm-l-kafel { min-width: 0; padding: 0; border: 1px solid #30445e; border-radius: 14px; background: #17263d; overflow: hidden; }
 .nm-l-karta:hover, .nm-l-kafel:hover { border-color: #5a80ad; }
 .nm-l-karta { display: flex; flex-direction: column; }
-.nm-l-okno { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; background: #0f1b30; }
-.nm-l-mini { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nm-l-okno { position: relative; display: block; width: 100%; height: 0; padding-top: 66.66%; background: #0f1b30; }
+.nm-l-mini { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
 .nm-l img.nm-l-brak { visibility: hidden; }
 .nm-l-ikona { width: 34px; height: 34px; flex: none; }
 .nm-l-okno .nm-l-ikona { position: absolute; top: 6px; left: 6px; padding: 2px; border: 1px solid #3a5577; border-radius: 9px; background: rgba(13, 23, 41, .82); }

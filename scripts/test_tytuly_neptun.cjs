@@ -227,7 +227,7 @@ function panel(lang) {
     type: (k, fb) => (TYP[lang] || {})[k] || fb };
   const ctx = vm.createContext({ UI, Math, Number, String, JSON, Date, Object, Array,
     safeUrl: () => null, relTime: () => "teraz", isFreshSignal: () => false,
-    esc: (x) => String(x), esc2: (x) => String(x), SRC_ICON: {}, SRC_LABEL: {}, histMode: true, state: null,
+    esc: (x) => String(x), esc2: (x) => String(x), SRC_ICON: {}, SRC_LABEL: {}, nowaMapa: null, histMode: true, state: null,
     myVoiv: () => null, agedEta: (m) => m,
     positionInfo: (t) => ({ quality: t?.straznik_position?.quality || (t?.positionQuality === "approx" ? "approx" : "exact") }),
     TYPE_META: { uav: { label: "Dron / BpSP" }, unknown: { label: "Obiekt" } } });

@@ -2485,7 +2485,7 @@ async function initMap() {
         "fill-extrusion-height": ["coalesce", ["get", "g"], ["+", ["get", "h"], OBRYS_DACH_M]] } });
     map.on("zoomend", odswiezObrysNaDachu);
 
-    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.pilnujWidoku(map, ustawDane); nowaMapa.przyciskGrup(UI); nowaMapa.legenda(UI); nowaMapa.ikonyLicznika(); window.NowaLegenda?.zainstaluj(UI, nowaMapa); }
+    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.pilnujWidoku(map, ustawDane); nowaMapa.przyciskGrup(UI); nowaMapa.legenda(UI); nowaMapa.ikonyLicznika(); window.NowaLegenda?.zainstaluj(UI, nowaMapa); window.NoweEkrany?.zainstaluj(UI, nowaMapa); renderPanel(); }
     czytelneNazwyMapy();   // nazwy nad wypełnieniami i bryłami, pod obiektami
     mapReady = true;
     // warstwa powiatów dokładana wyżej (zaraz po województwach); tu tylko widoczność po mapReady
@@ -2987,6 +2987,7 @@ function showCard(html, opts) {
   nmKarta?.querySelector(".nm-powieksz").addEventListener("click", () => document.getElementById("ac-card-zoom")?.click());
   card.scrollTop = 0;
   applyCardSize(opts && opts.big === true);
+  if (nowaMapa) NoweEkrany.karta(body);
 }
 function hideCard() {
   const card = document.getElementById("ac-card");
@@ -3358,7 +3359,7 @@ function planePopupHTML(p, heli, uid) {
       <div class="ph-cr" style="font-size:0.6667rem;color:#9aa6be;margin-top:2px"></div>
     </div>
     <div id="${uid}-missing" style="font-size:0.6667rem;color:#9aa6be;margin-bottom:6px">${UI.t("Brak zweryfikowanego zdjęcia tego modelu/wariantu.", "No verified photo for this model/variant.", "Немає перевіреного фото цієї моделі/варіанта.")}</div>`}
-    <b style="font-size:0.9rem">${heli ? "🚁" : "✈"} ${esc2(p.callsign || p.hex || "?")}</b>
+    <b style="font-size:0.9rem">${nowaMapa ? "" : heli ? "🚁 " : "✈ "}${esc2(p.callsign || p.hex || "?")}</b>
       ${p.reg ? ` · ${UI.t("rej.", "reg.", "реєстр.")} ${esc2(p.reg)}` : ""}<br>
     ${mil}${c ? `${c.flag} ${esc2(countryText(c.name))} · ` : ""}<b>${esc2(acName(p.type, p.desc))}</b>${p.year ? ` (${esc2(p.year)})` : ""}<br>
     ${role ? `${UI.t("przeznaczenie", "role", "призначення")}: <b>${esc2(roleText(role))}</b><br>` : ""}
@@ -4558,7 +4559,7 @@ function fillWatch() {
         : (UI.t("Dziennik serwera i lokalny · ostatnie 12 godzin · wpisy nie późniejsze niż wyświetlany czas", "Server and local journal · last 12 hours · entries no later than the displayed time", "Журнал сервера й локальний · останні 12 годин · записи не пізніші за показаний час"));
   document.getElementById("watch-current").innerHTML = cur.length ? cur.map(p => {
     const c = hexCountry(p.hex);
-    return `<div class="watch-row clickable" data-hex="${esc(p.hex)}" data-lat="${p.lat}" data-lon="${p.lon}" data-kind="plane">
+    return `<div class="watch-row clickable" data-hex="${esc(p.hex)}" data-lat="${p.lat}" data-lon="${p.lon}" data-kind="plane">${nowaMapa ? NoweEkrany.ikonaMaszyny(nowaMapa.klasaSamolotu(p.type, isHeli(p.cat, p.type, p.desc), acRole(p.type, p.desc))) : ""}
       <b>${c ? c.flag + " " : ""}${esc(p.callsign || p.hex)}</b>${p.reg ? ` · ${UI.t("rej.", "reg.", "реєстр.")} ` + esc(p.reg) : ""}
       <div class="meta">${esc(acName(p.type, p.desc))}${p.area ? ` · ${UI.t("nad", "over", "над")}: <b>` + esc(p.area) + "</b>" : ""}
         ${p.alt != null ? " · " + esc(altText(p.alt)) : ""}</div>
@@ -4868,7 +4869,7 @@ function renderPanel() {
         ? sigList(st.signals)
         : `<div class="fineprint">${UI.t("brak sygnałów w oknie", "no signals in the window", "у вікні немає сигналів")}</div>`}
         ${camIndex?.has(name)
-          ? `<button class="chip btn-cams" data-voiv="${esc(name)}">📷 ${UI.t("Kamery w regionie", "Cameras in the region", "Камери в регіоні")}
+          ? `<button class="chip btn-cams" data-voiv="${esc(name)}">${nowaMapa ? "" : "📷 "}${UI.t("Kamery w regionie", "Cameras in the region", "Камери в регіоні")}
                (${camData[name].filter(c => c.outdoor !== false).length})</button>`
           : ""}</div>
     </div>`).join("");
@@ -4972,7 +4973,7 @@ function unscoredHTML(viewState) {
         ? (UI.t(`kurs ${off}° od kierunku na Polskę`, `heading ${off}° away from the direction to Poland`, `курс ${off}° від напрямку на Польщу`))
         : (UI.t("kurs nie prowadzi na Polskę", "not heading towards Poland", "курс не веде на Польщу"));
     return `<div class="threat-row clickable unscored" data-lat="${t.lat}" data-lon="${t.lon}"
-      data-kind="threat" data-id="${esc(t.id)}">
+      data-kind="threat" data-id="${esc(t.id)}">${nowaMapa ? NoweEkrany.ikonaObiektu(t.type, isJetDrone(t)) : ""}
       <b style="color:${m.color}">${esc(UI.type(t.type, m.label))}</b>
       — ${threatDistanceText(t, a.dist_km)} ${UI.t("od granicy", "from the border", "від кордону")}
       <span class="zero">0 ${UI.t("pkt", "pts", "бал.")}</span>
@@ -4991,7 +4992,7 @@ function renderObservationLists(viewState) {
     const m = TYPE_META[t.type] || { label: t.type, color: "#8a93a6" };
     const a = t.pl_assessment;
     return `<div class="threat-row clickable" data-lat="${t.lat}" data-lon="${t.lon}"
-      data-kind="threat" data-id="${esc(t.id)}">
+      data-kind="threat" data-id="${esc(t.id)}">${nowaMapa ? NoweEkrany.ikonaObiektu(t.type, isJetDrone(t)) : ""}
       <b style="color:${m.color}">${esc(UI.type(t.type, m.label))}</b>
       — ${threatDistanceText(t, a.dist_km)} ${UI.t("od granicy", "from the border", "від кордону")} (${esc(UI.voiv(a.border_voiv))})${
         a.heading_known === false
@@ -4999,7 +5000,7 @@ function renderObservationLists(viewState) {
           : (a.toward_pl ? ` · <b style='color:#ff4d5e'>${UI.t("kurs na PL", "heading towards Poland", "курс на Польщу")}</b>` : "")}
       ${(() => { const e = etaInfo(t);
         return e && e.border != null
-          ? `<div class="meta eta-row">⏱ ${UI.t("do granicy", "to border", "до кордону")} <b>${etaRangeTxt(e.borderLo, e.border)}</b>${
+          ? `<div class="meta eta-row">${nowaMapa ? "" : "⏱ "}${UI.t("do granicy", "to border", "до кордону")} <b>${etaRangeTxt(e.borderLo, e.border)}</b>${
               e.voiv != null ? ` · ${UI.t("do woj.", "to", "до воєв.")} ${esc(UI.voiv(e.voivName))} <b>${etaRangeTxt(e.voivLo, e.voiv)}</b>` : ""}</div>`
           : ""; })()}
       ${localPlaceHtml(t)}
@@ -5016,8 +5017,8 @@ function renderObservationLists(viewState) {
     const vr = typeof p.vr === "number" ? p.vr : null;
     return `
     <div class="threat-row clickable" style="background:rgba(57,197,236,.07)"
-         data-lat="${p.lat}" data-lon="${p.lon}" data-kind="plane">
-      <b style="color:#39c5ec">${heli ? "🚁" : "✈"} ${esc(p.callsign || p.hex)}</b>
+         data-lat="${p.lat}" data-lon="${p.lon}" data-kind="plane">${nowaMapa ? NoweEkrany.ikonaMaszyny(nowaMapa.klasaSamolotu(p.type, heli, role)) : ""}
+      <b style="color:#39c5ec">${nowaMapa ? "" : heli ? "🚁 " : "✈ "}${esc(p.callsign || p.hex)}</b>
       ${esc(acName(p.type, p.desc))}${p.year ? ` <span class="meta">(${esc(p.year)})</span>` : ""}
       ${role ? `<div style="color:#9fd8ec;font-size:0.7333rem">${esc(roleText(role))}</div>` : ""}
       <div class="meta">
@@ -5057,7 +5058,8 @@ function sigList(arr, limit) {
     || (isFreshSignal(x) ? Date.parse(y.ts) - Date.parse(x.ts) : 0)
     || byPts(x, y));
   if (limit) a = a.slice(0, limit);
-  return a.map(sigHTML).join("");
+  const html = a.map(sigHTML).join("");
+  return nowaMapa ? NoweEkrany.bezZegara(html) : html;
 }
 
 /* Etykiety źródeł po polsku — „PANSA"/„NEIGHBOURS" nic nie mówiły użytkownikowi. */
@@ -5282,7 +5284,7 @@ function sigHTML(s) {
   }
   return `<div class="sig src-${esc(src)}">
     <div class="sig-head">
-      <span class="src">${SRC_ICON[src] || "•"} ${esc(SRC_LABEL[src] || src.toUpperCase())}${
+      <span class="src">${nowaMapa ? NoweEkrany.ikonaSygnalu(s) : SRC_ICON[src] || "•"} ${esc(SRC_LABEL[src] || src.toUpperCase())}${
         src === "media" && d.country ? " " + esc(d.country) : ""}</span>
       <span class="pts${capped ? " capped" : ""}"
         ${capped ? `title="${repeatedOfficial
@@ -5298,7 +5300,7 @@ function sigHTML(s) {
           : s.rcb_podloga
             ? (UI.t("alert RCB 2. lub 3. stopnia dodaje najwyżej 1,5 pkt, ale wynik nie spada poniżej jego wagi", "a level 2 or 3 RCB alert adds at most 1.5, but the score does not drop below its weight", "тривога RCB 2-го чи 3-го рівня додає щонайбільше 1,5 бала, але оцінка не опускається нижче її ваги"))
           : (UI.t("ponad limit tej klasy źródła — nadwyżka nie liczy się do sumy", "above this source-class cap — excess points are not counted", "понад ліміт цього класу джерела — надлишок не рахується до суми"))}"` : ""}>
-        +${cp}${capped ? ` <s>${s.points}</s>` : ""}</span>
+        +${nowaMapa && !UI.isEn ? String(cp).replace(".", ",") : cp}${capped ? ` <s>${nowaMapa && !UI.isEn ? String(s.points).replace(".", ",") : s.points}</s>` : ""}</span>
     </div>
     ${isFreshSignal(s) ? `<div class="sig-fresh">${UI.t("NOWY", "NEW", "НОВЕ")}</div>` : ""}
     <div class="sig-title">${repeatedOfficial ? `<b>${UI.t("Powtórzenie oficjalnego alertu:", "Repeated official alert:", "Повторення офіційної тривоги:")}</b> ` : ""}${retrospective ? `<b>${UI.t("Materiał historyczny / następstwa:", "Historical report / aftermath:", "Історичний матеріал / наслідки:")}</b> ` : ""}${

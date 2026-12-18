@@ -26,6 +26,8 @@
     e.append(...dzieci.filter((d) => d != null && d !== false));
     return e;
   }
+  // replaceChildren jest od Chrome 86, a podłogą aplikacji jest 80
+  function podmien(e, ...dzieci) { e.textContent = ""; e.append(...dzieci); }
   function rysunek(nazwa) {
     const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "nm-l-ryc");
@@ -102,7 +104,7 @@
         pole.addEventListener("input", () => { stan.szukaj = pole.value; stan.przewin.szukaj = 0; rysujTresc(); });
         const cofnij = przycisk("nm-l-kolo nm-l-cofnij", wstecz, rysunek("wstecz"));
         cofnij.setAttribute("aria-label", UI.t("Wróć do legendy", "Back to the legend", "Назад до легенди"));
-        glowa.replaceChildren(cofnij, pole, zamknij);
+        podmien(glowa, cofnij, pole, zamknij);
         return;
       }
       const zMenu = panel.classList.contains("z-menu");
@@ -115,11 +117,11 @@
         stan.przewin[stan.zakladka] = tresc.scrollTop; stan.szukaj = ""; rysuj(); glowa.querySelector("input")?.focus();
       }, rysunek("szukaj"));
       if (lupa) lupa.setAttribute("aria-label", UI.t("Szukaj w legendzie", "Search the legend", "Пошук у легенді"));
-      glowa.replaceChildren(...[cofnij, tytul, lupa, zamknij].filter(Boolean));
+      podmien(glowa, ...[cofnij, tytul, lupa, zamknij].filter(Boolean));
     }
     function rysujZakladki() {
       paski.hidden = !!stan.karta || stan.szukaj !== null;
-      paski.replaceChildren(...ZAKLADKI.map(([id, ...n], i) => {
+      podmien(paski, ...ZAKLADKI.map(([id, ...n], i) => {
         const wybrana = id === stan.zakladka, b = przycisk("nm-l-tab", () => zakladka(id, true), j(n));
         b.id = "nm-l-tab-" + id; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(wybrana));
         b.setAttribute("aria-controls", "nm-l-tresc"); b.tabIndex = wybrana ? 0 : -1;
@@ -271,7 +273,7 @@
         nowa = wykaz(dane.obiekty, "obiekt", el("span", "", el("b", "", UI.t(`${n} rodzajów`, `${n} types`, `${n} типів`)), " · NEPTUN"));
         if (uwaga) nowa.push(el("p", "nm-l-uwaga", uwaga.textContent.trim()));
       } else nowa = stan.zakladka === "oznaczenia" ? oznaczenia() : regiony();
-      tresc.replaceChildren(...nowa);
+      podmien(tresc, ...nowa);
     }
     function rysuj(fokus) {
       rysujGlowe(); rysujZakladki(); rysujTresc();
@@ -297,9 +299,9 @@
       const teraz = !panel.classList.contains("hidden");
       if (teraz === otwarta) return;
       otwarta = teraz;
-      document.body.classList.toggle("nm-l-otwarta", teraz);     // licznik obiektów leży wtedy pod legendą
+      document.body.classList.toggle("nm-l-otwarta", teraz);
       Object.assign(stan, { karta: null, szukaj: null, zoom: false });
-      if (teraz) rysuj(); else tresc.replaceChildren();
+      if (teraz) rysuj(); else podmien(tresc);
       zmierz();
     };
     new MutationObserver(sprawdz).observe(panel, { attributes: true, attributeFilter: ["class"] });

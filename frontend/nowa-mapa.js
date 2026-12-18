@@ -9,7 +9,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm8";
+  const WERSJA = "nm13";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") === "nowa";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -427,6 +427,11 @@
     const kodyKlasy = (id) => (KLASA[id] || "").split(" ").filter(Boolean);
     const kodyModelu = (id) => Object.keys(MODEL).filter((k) => MODEL[k] === id);
     const adresKarty = (k) => adres("karty/" + (KARTY.has(k) ? k : "unknown") + ".webp");
+    const adresyIkon = new Map();                    // ta sama sylwetka jako obraz do list (Sygnały, karty)
+    function ikonaURL(typ) {
+      if (!adresyIkon.has(typ)) adresyIkon.set(typ, rysujZnacznik(atlas, { typ }, true).toDataURL("image/png"));
+      return adresyIkon.get(typ);
+    }
     function ikonyLicznika() {
       for (const [id, typ] of [["lk-drony", "uav"], ["lk-rakiety", "cruise"], ["lk-o-drony", "uav"], ["lk-o-rakiety", "cruise"]]) {
         const miejsce = document.getElementById(id)?.closest(".lk-poz, .lk-wiersz");
@@ -491,7 +496,7 @@
         heli.after(siatka);
       }
     }
-    return { styl, znacznik, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
+    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {
@@ -510,6 +515,14 @@
     }
   }
 
-  if (wlaczona && document.body) document.body.classList.add("nowa-mapa");
+  if (wlaczona && document.body) {
+    document.body.classList.add("nowa-mapa");
+    // arkusz nowych ekranów tylko przy włączonym nowym wyglądzie
+    if (document.head?.append) {
+      const l = document.createElement("link");
+      l.rel = "stylesheet"; l.href = `nowe-ekrany.css?v=${WERSJA}`;
+      document.head.append(l);
+    }
+  }
   host.NowaMapa = { wlaczona, wczytaj, opiszStan, kartaSamolotu, klasaSamolotu, promienPrzy, ulozZnaczniki };
 })(window);

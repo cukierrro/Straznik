@@ -41,7 +41,7 @@ const czlony = (t) => { let n = 1, g = 0, c = null; for (let i = 0; i < t.length
 ok(wywolania.length > 45 && wywolania.every((t) => czlony(t) === 3), `każdy napis w trzech językach (${wywolania.length})`);
 ok(/localStorage\.getItem\(UKLAD_KEY\) === "lista"/.test(leg) && /let uklad = "karty"/.test(leg), 'domyślnie karty, zapamiętany wybór listy');
 ok(/role", "tablist"/.test(leg) && /aria-selected/.test(leg) && /ArrowRight/.test(leg) && /role", "status"/.test(leg), 'zakładki i wyniki szukania dla klawiatury i czytnika');
-ok(/if \(teraz\) rysuj\(\); else tresc\.replaceChildren\(\);/.test(leg), 'zamknięta legenda nie trzyma ani nie pobiera ilustracji');
+ok(/if \(teraz\) rysuj\(\); else podmien\(tresc\);/.test(leg), 'zamknięta legenda nie trzyma ani nie pobiera ilustracji');
 const wstecz = app.slice(app.indexOf('window.straznikBack = function'), app.indexOf('\n};', app.indexOf('window.straznikBack = function')));
 ok(wstecz.indexOf('NowaLegenda?.wstecz()') > wstecz.indexOf('alarm-overlay') && wstecz.indexOf('NowaLegenda?.wstecz()') < wstecz.indexOf('getElementById("btn-legend").click()'),
   '„wstecz” najpierw cofa w legendzie, potem ją zamyka; alarm zawsze pierwszy');

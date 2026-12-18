@@ -60,7 +60,8 @@
 
   /* Bez serwera (tryb wbudowany) poziomów powiatów nie ma — panel zostaje przy województwach. */
   const dostepne = () => !(typeof standalone !== "undefined" && standalone);
-  const szeroki = () => dostepne() && window.innerWidth >= SZEROKI_PX;
+  // nowy wygląd (?mapa=nowa): na komputerze ten sam panel z zakładkami, nie dwie kolumny
+  const szeroki = () => dostepne() && window.innerWidth >= SZEROKI_PX && !document.body.classList.contains("nowa-mapa");
 
   function progiNaglowka() {
     const el = document.getElementById("panel-progi"), th = state?.fusion?.thresholds;
