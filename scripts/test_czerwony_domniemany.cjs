@@ -53,9 +53,15 @@ test('V3: punkt „na cel” z 18.10 nie otwiera czerwonego, wersja punktowa tak
   assert.equal(st.red_key, null, 'bez klucza');
   assert.notEqual(st.alert_level, 'high', 'zostaje żółty');
 
-  const punktowy = { ...KULIKOW, details: { ...KULIKOW.details, position_approximate: false } };
+  // V3 blokuje tylko pozycję rejonową; od 18.12.2026 słaby meldunek z kursem domniemanym
+  // wycina B' — tu dobra jakość jak 28.09 (wysoka wiarygodność, 2 zgłoszenia)
+  const punktowy = { ...KULIKOW, details: { ...KULIKOW.details, position_approximate: false, confidence: 'high' } };
   const st2 = E.stateFrom([UA, punktowy, ...tlo(8)], REF).voivodeships.lubelskie;
-  assert.equal(st2.red_key?.powod, 'eta', 'kurs domniemany przy pozycji punktowej nadal daje klucz (28.09)');
+  assert.equal(st2.red_key?.powod, 'eta', 'kurs domniemany przy pozycji punktowej i dobrej jakości daje klucz (28.09)');
+
+  const slaby = { ...KULIKOW, details: { ...KULIKOW.details, position_approximate: false } };
+  const st3 = E.stateFrom([UA, slaby, ...tlo(8)], REF).voivodeships.lubelskie;
+  assert.equal(st3.red_key, null, "punktowy, ale średnia wiarygodność 48,9 km → B' (18.12.2026)");
 });
 
 test('od neptunEval do klucza: bliski dron w trybie bez serwera otwiera czerwony', () => {

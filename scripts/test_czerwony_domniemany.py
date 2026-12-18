@@ -52,9 +52,13 @@ print("1. punkt „na cel” z 18.10 nie daje klucza")
 ok(fusion.red_key([KULIKOW], REF) is None, "kurs domniemany + pozycja rejonowa → bez klucza")
 
 print("\n2. co nadal daje klucz")
-ok((fusion.red_key([wariant(position_approximate=False, position_reason="source_point")], REF)
+# V3 blokuje tylko pozycję rejonową. Od 18.12.2026 słaby meldunek z kursem domniemanym
+# (średnia wiarygodność, >30 km) wycina B' — tu dobra jakość jak 28.09 (wysoka, 2 zgłoszenia).
+ok((fusion.red_key([wariant(position_approximate=False, position_reason="source_point", confidence="high")], REF)
     or {}).get("powod") == "eta",
-   "kurs domniemany przy pozycji PUNKTOWEJ (jak 28.09, dron 2,5 km od granicy)")
+   "kurs domniemany przy pozycji PUNKTOWEJ i dobrej jakości (jak 28.09, dron 2,5 km od granicy)")
+ok(fusion.red_key([wariant(position_approximate=False, position_reason="source_point")], REF) is None,
+   "kurs domniemany przy pozycji punktowej, ale średnia wiarygodność 48,9 km → B' (18.12.2026)")
 ok((fusion.red_key([wariant(course="known", heading_source="source")], REF) or {}).get("powod") == "eta",
    "kurs znany przy pozycji rejonowej ±25 km (reguła 15.10 blokuje dopiero >30 km area_only)")
 ok((fusion.red_key([wariant(course="estimated", heading_source="measured")], REF) or {}).get("powod") == "eta",

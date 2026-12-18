@@ -59,6 +59,21 @@ PRZYPADKI = [
     ("Shahed bez kursu, 1 meldunek: też dron", {"type": "shahed"}, False),
     ("rakieta balistyczna bez kursu, 1 meldunek: reguła nie dotyczy", {"type": "ballistic"}, True),
     ("manewrująca bez kursu, 1 meldunek: reguła nie dotyczy", {"type": "cruise"}, True),
+    # kurs DOMNIEMANY (od 18.12.2026) — prawdziwe klucze z przeliczenia 15.09–18.12
+    ("18.12 10:53: 36 km, średnia, 1 meldunek, kurs domniemany, ruch od PL",
+     {"course": "presumptive", "heading_source": "presumptive", "heading": 40.4}, False),
+    ("10.10 00:25: 47,5 km, średnia, 1 meldunek, kurs domniemany",
+     {"course": "presumptive", "heading_source": "presumptive", "dist_km": 47.5, "eta_border_min": 13}, False),
+    ("stary sygnał bez course, heading_source domniemany, słaby",
+     {"course": None, "heading_source": "presumptive"}, False),
+    ("28.09: 18,5 km, wysoka, 2 meldunki, kurs domniemany",
+     {"course": "presumptive", "heading_source": "presumptive", "dist_km": 18.5, "eta_border_min": 5,
+      "confidence": "high", "source_count": 2}, True),
+    ("kurs domniemany, średnia, 1 meldunek, ale 25 km od granicy",
+     {"course": "presumptive", "heading_source": "presumptive", "dist_km": 25.0, "eta_border_min": 6}, True),
+    ("kurs domniemany, wysoka, 3 meldunki, 42 km",
+     {"course": "presumptive", "heading_source": "presumptive", "dist_km": 42.0, "eta_border_min": 11,
+      "confidence": "high", "source_count": 3}, True),
 ]
 
 print("1. serwer: fusion.red_key")

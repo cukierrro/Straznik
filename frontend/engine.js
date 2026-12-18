@@ -1220,8 +1220,10 @@ function redKey(sigs, ref) {
     if (d.area_only && (d.uncertainty_km || 0) > RED_GATE_AREA_MAX_UNC_KM) continue;
     // V3 (18.10.2026, lustro fusion.red_key): punkt „na cel” to nie obserwacja
     if (d.position_approximate && (d.course === "presumptive" || d.heading_source === "presumptive")) continue;
-    // B' (1.11.2026, lustro fusion.red_key): słaby meldunek o dronie bez kursu nie budzi syreną
-    if (d.course === "unknown" && RED_GATE_BEZ_KURSU_TYPES.has(String(d.type || "").toLowerCase())
+    // B' (1.11.2026, lustro fusion.red_key): słaby meldunek o dronie bez kursu nie budzi syreną;
+    // od 18.12.2026 także z kursem domniemanym (wyliczonym z celu)
+    if ((d.course === "unknown" || d.course === "presumptive" || d.heading_source === "presumptive")
+        && RED_GATE_BEZ_KURSU_TYPES.has(String(d.type || "").toLowerCase())
         && !(d.confidence === "high" && (d.source_count || 0) >= RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN)
         && !(d.dist_km != null && d.dist_km <= RED_GATE_BEZ_KURSU_KM)) continue;
     if (!rakietaPierwszaLinia(s)) continue;   // 20.11.2026, lustro fusion.red_key
