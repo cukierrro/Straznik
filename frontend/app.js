@@ -2863,7 +2863,7 @@ function openZoneCard(p, overlapping = []) {
        <span style="color:#9aa6be">${UI.t("(koniec dzisiejszej rezerwacji — PAŻP publikuje plan dobowy, strefa bywa przedłużana)", "(end of today’s slot — PAŻP publishes day by day and a zone can be renewed)", "(кінець сьогоднішньої резервації — PAŻP публікує добовий план, зону часто продовжують)")}</span><br>`;
   showCard(`
     <div class="zone-head"><b style="color:${color}">▦ ${esc2(String(p.designator || "—"))}</b>
-      <span style="color:#8fa3c4">· ${esc2(kind)}</span></div>
+      <span style="color:#8fa3c4"><span class="kropka">· </span>${esc2(kind)}</span></div>
     ${meaning ? `<span>${esc2(meaning)}</span><br>` : ""}
     <span style="color:#8fa3c4">${esc2(time)}</span><br>
     ${until}
@@ -3851,7 +3851,7 @@ function openRaionAlert(a) {
   const lvl = a.l === "red" ? (UI.t("poziom czerwony", "red level", "червоний рівень")) : (UI.t("poziom żółty", "yellow level", "жовтий рівень"));
   showCard(`
     <div class="zone-head"><b style="color:${a.l === "red" ? "#ff6b78" : "#ffc04d"}">📢 ${esc2(where)}</b>
-      <span style="color:#8fa3c4">· ${UI.t("alarm powietrzny w Ukrainie", "air-raid alert in Ukraine", "повітряна тривога в Україні")}</span></div>
+      <span style="color:#8fa3c4"><span class="kropka">· </span>${UI.t("alarm powietrzny w Ukrainie", "air-raid alert in Ukraine", "повітряна тривога в Україні")}</span></div>
     <span style="color:#8fa3c4">${UI.t(`Od ${t} · ${lvl}`, `Since ${t} · ${lvl}`, `Від ${t} · ${lvl}`)}${(() => { const r = raionReason(a.r); return r ? " · " + esc2(r) : ""; })()}</span><br>
     <span style="color:#9aa6be">${UI.t("Tylko do obserwacji — nie dolicza punktów. Punkty dają wyłącznie alarmy w obwodach blisko Polski (różowy obrys). Źródło: NEPTUN.", "Shown for information only — it adds no points. Points come only from alerts in the oblasts near Poland (pink outline). Source: NEPTUN.", "Лише для спостереження — балів не додає. Бали дають тільки тривоги в областях поблизу Польщі (рожевий контур). Джерело: NEPTUN.")}</span>`);
 }
@@ -3909,7 +3909,7 @@ function openCountryAlert(e) {
            "Країни Балтії не мають відкритого каналу тривог, тому Strażnik читає їхні інформаційні портали й рахує лише свіжий заголовок, що оголошує тривогу. Вага спадає з відстанню: Литва 0,3 бала, Латвія 0,18, Естонія 0,12 (Західнопоморське — половину). Стаття про відбій гасить підсвічення.");
   showCard(`
     <div class="zone-head"><b style="color:${e.shadow ? "#ffc04d" : "#ff6b78"}">📢 ${esc2(name)}</b>
-      <span style="color:#8fa3c4">· ${e.shadow
+      <span style="color:#8fa3c4"><span class="kropka">· </span>${e.shadow
         ? UI.t("zdarzenie w przestrzeni powietrznej (doniesienie mediów)", "airspace event (media report)", "подія в повітряному просторі (за повідомленнями ЗМІ)")
         : UI.t("alarm powietrzny (doniesienie mediów)", "air-raid alert (media report)", "повітряна тривога (за повідомленнями ЗМІ)")}</span></div>
     <span style="color:#8fa3c4">${UI.t(`Doniesienie z ${since}:`, `Reported at ${since}:`, `Повідомлення від ${since}:`)}</span> ${art}<br>
@@ -3934,7 +3934,7 @@ function openOblastCard(p) {
   }).join("<br>");
   showCard(`
     <div class="zone-head"><b style="color:#ff8aa3">📢 ${esc2(name)}</b>
-      <span style="color:#8fa3c4">· ${UI.t("alarm powietrzny", "air-raid alert", "повітряна тривога")}</span></div>
+      <span style="color:#8fa3c4"><span class="kropka">· </span>${UI.t("alarm powietrzny", "air-raid alert", "повітряна тривога")}</span></div>
     <span style="color:#8fa3c4">${UI.t(`Alarm trwa od ${since}.`, `Alert in progress since ${since}.`, `Тривога триває від ${since}.`)}</span><br>
     ${rows}<br>
     <span style="color:#9aa6be">${UI.t("Alarm ogłasza ukraińska obrona cywilna dla całego obwodu. Waga maleje z odległością od województwa (tabela w instrukcji), a cała klasa ma limit 1 pkt. Przez pierwsze 30 minut alarm liczy się w pełni, potem w połowie, dopóki trwa; gdy się skończy, punkty i podświetlenie znikają od razu.", "Ukraine's civil defence declares the alert for the whole oblast. Its weight falls with the distance from the province (table in the user guide), and the whole class is capped at 1 pt. For the first 30 minutes the alert counts in full, then at half weight while it lasts; when it ends, the points and the highlight disappear at once.", "Тривогу оголошує українська цивільна оборона для всієї області. Вага спадає з відстанню від воєводства (таблиця в інструкції), а весь клас має ліміт 1 бал. Перші 30 хвилин тривога рахується повністю, потім наполовину, доки триває; коли вона закінчується, бали й підсвічення зникають одразу.")}</span>`, { big: true });

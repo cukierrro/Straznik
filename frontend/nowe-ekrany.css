@@ -121,6 +121,7 @@ body.nowa-mapa .set-wartosc { color: var(--muted); }
 
 /* ── C. Moje miejsca ── */
 body.nowa-mapa #places-dialog[open] { padding: 0; }
+body.nowa-mapa #places-form { overflow-x: hidden; }
 body.nowa-mapa .places-dialog form { max-height: none; padding: 12px 14px 0; background: none; }
 body.nowa-mapa .places-head .eyebrow { display: none; }
 body.nowa-mapa .places-head { position: static; }
