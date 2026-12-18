@@ -2485,7 +2485,7 @@ async function initMap() {
         "fill-extrusion-height": ["coalesce", ["get", "g"], ["+", ["get", "h"], OBRYS_DACH_M]] } });
     map.on("zoomend", odswiezObrysNaDachu);
 
-    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.pilnujWidoku(map, ustawDane); nowaMapa.przyciskGrup(UI); nowaMapa.legenda(UI); nowaMapa.ikonyLicznika(); }
+    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.pilnujWidoku(map, ustawDane); nowaMapa.przyciskGrup(UI); nowaMapa.legenda(UI); nowaMapa.ikonyLicznika(); window.NowaLegenda?.zainstaluj(UI, nowaMapa); }
     czytelneNazwyMapy();   // nazwy nad wypełnieniami i bryłami, pod obiektami
     mapReady = true;
     // warstwa powiatów dokładana wyżej (zaraz po województwach); tu tylko widoczność po mapReady
@@ -4527,7 +4527,7 @@ function updateAdsb() {
   ustawDane("adsb", { type: "FeatureCollection",
     features: planes.filter(p => p.lat != null).map(p => ({ type: "Feature",
       geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-      properties: { ...(nowaMapa ? { hdg_unknown: p.track == null, nm_klasa: nowaMapa.klasaSamolotu(p.type, isHeli(p.cat, p.type, p.desc), acRole(p.type, p.desc)) } : {}),
+      properties: { ...(nowaMapa ? { hdg_unknown: p.track == null, nm_kod: p.type || "", nm_klasa: nowaMapa.klasaSamolotu(p.type, isHeli(p.cat, p.type, p.desc), acRole(p.type, p.desc)) } : {}),
                     track: p.track ?? 0, hex: p.hex, heli: p.heli, foreign: !!p.foreign,
                     niepewna: !!p.niepewna } })) });
   drawFollowTrail();
@@ -7644,7 +7644,7 @@ function showHistoryAt(idx) {
     ustawDane("adsb", { type: "FeatureCollection",
       features: planes.map(p => ({ type: "Feature",
         geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-        properties: { ...(nowaMapa ? { hdg_unknown: p.track == null, nm_klasa: nowaMapa.klasaSamolotu(p.type, isHeli(p.cat, p.type, p.desc), acRole(p.type, p.desc)) } : {}),
+        properties: { ...(nowaMapa ? { hdg_unknown: p.track == null, nm_kod: p.type || "", nm_klasa: nowaMapa.klasaSamolotu(p.type, isHeli(p.cat, p.type, p.desc), acRole(p.type, p.desc)) } : {}),
           track: p.track ?? 0, callsign: p.callsign, hex: p.hex,
           actype: p.type, desc: p.desc, alt: p.alt, gs: p.gs, reg: p.reg,
           heli: isHeli(p.cat, p.type, p.desc), foreign: !!p.foreign,
@@ -9610,6 +9610,7 @@ window.straznikBack = function () {
   const brand = document.querySelector(".brand-open");
   if (brand) { brand.classList.remove("brand-open"); return true; }
   if (!document.getElementById("legend")?.classList.contains("hidden")) {
+    if (window.NowaLegenda?.wstecz()) return true;      // najpierw powiększenie, karta i szukanie
     document.getElementById("btn-legend").click(); return true;
   }
   if (histMode) { exitHistory(); return true; }

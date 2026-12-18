@@ -9,7 +9,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm6";
+  const WERSJA = "nm8";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") === "nowa";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -177,7 +177,7 @@
   const KARTY = new Set([...IKONY, ...Object.values(MODEL).map((m) => "modele/" + m)]);
 
   /* ── Tłok przy oddaleniu (uwagi usera 18.12.2026) ────────────────────────────────
-     Poniżej ROZLACZ_OD: 1) te same obiekty (rodzaj + stan + strona granicy) leżące obok
+     Poniżej ROZLACZ_OD: 1) te same obiekty (rodzaj, przy samolotach też kod typu + stan + strona granicy) leżące obok
      siebie = jedna ikona z liczbą; 2) gdy zachodzą na siebie RÓŻNE, ważniejszy zostaje
      ikoną, a drugi jest kropką w swoim prawdziwym miejscu. Nic nie jest rozsuwane na boki —
      przy granicy ikona mogłaby stanąć po złej stronie. Nic też nie znika: kropki i liczby
@@ -205,7 +205,7 @@
     const odl = (a, b) => Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]);
     const zbior = [];
     for (const e of el) {
-      const klucz = [e.p.nm_typ, e.p.nm_stan, e.p.nm_pl ? 1 : 0, e.p.foreign ? 1 : 0].join("|");
+      const klucz = [e.p.nm_typ, e.p.nm_kod || "", e.p.nm_stan, e.p.nm_pl ? 1 : 0, e.p.foreign ? 1 : 0].join("|");
       const g = grupuj && !e.sam && zbior.find((x) => x.klucz === klucz && !x.sam && odl(x.lista[0], e) < zasieg(zoom) * e.r);
       if (g) g.lista.push(e); else zbior.push({ klucz, lista: [e], sam: e.sam });
     }
@@ -422,6 +422,11 @@
       c.className = klasa; c.setAttribute("aria-hidden", "true");
       return c;
     }
+    // dla nowej legendy (nowa-legenda.js): znacznik z krążkiem, kody typów i adresy plików
+    const znacznik = (s) => rysujZnacznik(atlas, s);
+    const kodyKlasy = (id) => (KLASA[id] || "").split(" ").filter(Boolean);
+    const kodyModelu = (id) => Object.keys(MODEL).filter((k) => MODEL[k] === id);
+    const adresKarty = (k) => adres("karty/" + (KARTY.has(k) ? k : "unknown") + ".webp");
     function ikonyLicznika() {
       for (const [id, typ] of [["lk-drony", "uav"], ["lk-rakiety", "cruise"], ["lk-o-drony", "uav"], ["lk-o-rakiety", "cruise"]]) {
         const miejsce = document.getElementById(id)?.closest(".lk-poz, .lk-wiersz");
@@ -449,6 +454,8 @@
       document.querySelector(".lg-threat[data-type=shahed]")?.closest(".lg-row")
         ?.after(wiersz({ ...wzor, typ: "jet", sama: true }, UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон"),
           UI.t("gdy źródło tak go oznaczy", "when the source marks it", "якщо джерело так його позначить")));
+      // spokojne województwo ma na nowej mapie jaśniejszy granat niż dotąd
+      document.querySelector("details[data-legenda=regiony] .sq")?.style.setProperty("--c", "#35578f");
       const puls = document.querySelector(".lg-row .pulse-ic")?.closest(".lg-row");
       if (puls) {
         puls.before(
@@ -484,7 +491,7 @@
         heli.after(siatka);
       }
     }
-    return { styl, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
+    return { styl, znacznik, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {
