@@ -58,9 +58,10 @@ ok(t.podstawaBryly('voiv-extrude') === 0 && t.podstawaBryly('pow-extrude') === 0
   'województwo i powiat od ziemi');
 
 console.log('3. Każda bryła liczy wysokość przez te funkcje');
-// Wyjątek: obrys moich miejsc na dachu (moje-dach, 18.12.2026) — wysokość z danych taśmy,
-// a w 2D warstwa jest ukryta (sekcja 5).
-const bezDachu = app.replace(/id: "moje-dach"[\s\S]*?\} \}\);/, '');
+// Wyjątki: obrys moich miejsc na dachu (moje-dach) i granice na dachach (dach-granice,
+// oba 18.12.2026) — wysokość z danych taśmy; w 2D pierwsza jest ukryta (sekcja 5), druga pusta.
+const bezDachu = app.replace(/id: "moje-dach"[\s\S]*?\} \}\);/, '').replace(/id: "dach-granice"[\s\S]*?\} \}\);/, '');
+ok(/function graniceNaDachach\(\) \{\s*if \(!nowaMapa \|\| !is3d\) return \[\];/.test(app), 'granice na dachach tylko w 3D');
 const wys = bezDachu.match(/"fill-extrusion-height":[^\n]*/g) || [];
 ok(wys.length === BRYLY.length && wys.every((w) => /wysBryly\("[\w-]+"\)/.test(w)),
   `wszystkie ${wys.length} wysokości przez wysBryly (bez wpisanych na sztywno)`);

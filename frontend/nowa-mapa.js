@@ -10,7 +10,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm18";
+  const WERSJA = "nm19";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -517,7 +517,7 @@
         miejsce?.querySelector(".lk-ikona")?.replaceWith(malaIkona(typ, "lk-ikona nm-lk"));
       }
     }
-    function legenda(UI) {
+    function legenda(UI, bryly) {
       const wiersz = (stan, nazwa, opis) => {
         const d = document.createElement("div"), i = document.createElement("i"), t = document.createElement("span");
         d.className = "lg-row"; i.className = "lg-threat nm-lg";
@@ -538,6 +538,10 @@
       document.querySelector(".lg-threat[data-type=shahed]")?.closest(".lg-row")
         ?.after(wiersz({ ...wzor, typ: "jet", sama: true }, UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон"),
           UI.t("gdy źródło tak go oznaczy", "when the source marks it", "якщо джерело так його позначить")));
+      // kolory poziomów dokładnie takie jak bryły na mapie
+      const progi = document.querySelector("details[data-legenda=regiony]");
+      for (const [dawny, lvl] of [["#ffb020", "elevated"], ["#ff4d5e", "high"]])
+        progi?.querySelector(`.sq[style*="${dawny}"]`)?.style.setProperty("--c", bryly[lvl]);
       // spokojne województwo ma na nowej mapie jaśniejszy granat niż dotąd
       document.querySelector("details[data-legenda=regiony] .sq")?.style.setProperty("--c", "#35578f");
       const puls = document.querySelector(".lg-row .pulse-ic")?.closest(".lg-row");

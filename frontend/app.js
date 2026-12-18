@@ -845,6 +845,10 @@ let powHistoria = null;         // `powiaty` migawki wybranej suwakiem (null = m
 // powiatu mówiła „brak alarmu” bez liczby). null = migawka sprzed zapisu punktów.
 let powHistoriaPkt = null;
 let histWoj = null;             // {woj: {score, level}} z wybranej chwili — karta powiatu w historii
+/* Nowy wygląd: bryły są pełne, więc czysta czerwień i bursztyn świeciły na pół ekranu
+   (user 18.12.2026: „zbyt jaskrawy”). Ten sam odcień, spokojniejszy; legenda bierze go stąd. */
+const BRYLA_KOLOR = { high: "#bd3b4f", elevated: "#c98e2a" };
+const kolorBryly = (lvl, dawny) => (nowaMapa ? BRYLA_KOLOR[lvl] : dawny);
 function mapaPowiatow() { return podzialMapy() === "pow" && !!powGeo && !standalone; }
 function powCecha(terc) { return powGeo?.features?.find(f => f.properties.t === terc) || null; }
 /* „Lublin” (miasto na prawach powiatu) albo „powiat lubelski” — z samego pliku mapy,
@@ -886,7 +890,7 @@ function dodajWarstwePowiatow() {
         id: "pow-extrude", type: "fill-extrusion", source: "pow", layout: { visibility: "none" },
         paint: {
           // poniżej progu odcień jaśnieje z punktami — sąsiednie powiaty różnią się też kolorem
-          "fill-extrusion-color": ["match", powPoziom, "high", "#ff4d5e", "elevated", "#ffb020",
+          "fill-extrusion-color": ["match", powPoziom, "high", kolorBryly("high", "#ff4d5e"), "elevated", kolorBryly("elevated", "#ffb020"),
             ["interpolate", ["linear"], ["coalesce", ["feature-state", "score"], 0],
               0, nowaMapa ? "#264377" : "#233252", 2.5, nowaMapa ? "#3d5fa3" : "#3a5288"]],
           "fill-extrusion-height": wysBryly("pow-extrude"),
@@ -898,7 +902,8 @@ function dodajWarstwePowiatow() {
       map.addLayer({
         id: "pow-line", type: "line", source: "pow", layout: { visibility: "none" },
         // cieńsze niż granice województw — te zostają nad nimi jako główny podział
-        paint: { "line-color": "rgba(125,150,205,.30)",
+        // w 2D na kolorowym powiecie jasna kreska ginęła — tam jest ciemna (w 3D: dach-granice)
+        paint: { "line-color": nowaMapa ? ["match", powPoziom, "high", "#5c1220", "elevated", "#5e3f08", "rgba(125,150,205,.30)"] : "rgba(125,150,205,.30)",
           "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.25, 8, 0.6, 10, 1] },
       }, "voiv-line");
       // obrys powiatów moich miejsc — filtr i widoczność w applyPodzialMapy()
@@ -1019,6 +1024,26 @@ function applyPodzialMapy() {
   vis("moje-dach", is3d);
   odswiezObrysNaDachu();
   nazwyWojewodztw(pow);
+  ulozBrylyNadLiniami();
+}
+/* Linie granic i rzek MapLibre rysuje płasko, bez sprawdzania, co stoi przed nimi. Leżąc w
+   kolejności NAD bryłami, prześwitywały przez dachy i ściany (zrzuty usera 18.12.2026). W 3D
+   bryły idą więc nad wszystkie płaskie linie, tuż pod nazwy i obiekty; w 2D, gdzie bryła jest
+   płaską plamą, wracają pod granice. Tylko nowy wygląd — w starym bryły są półprzezroczyste. */
+let brylyUlozone = "";
+function ulozBrylyNadLiniami() {
+  if (!nowaMapa || !mapReady) return;
+  const pow = !!map.getLayer("pow-extrude"), k = is3d + "|" + pow;
+  if (k === brylyUlozone) return;
+  brylyUlozone = k;
+  const nazwy = ["place_state", "trails"].find(id => map.getLayer(id));
+  if (is3d) {
+    for (const id of ["voiv-extrude", "pow-extrude", "dach-granice", "moje-dach"])
+      if (map.getLayer(id) && nazwy) map.moveLayer(id, nazwy);
+  } else {
+    if (pow) map.moveLayer("pow-extrude", "pow-line");
+    map.moveLayer("voiv-extrude", pow ? "pow-dotyk" : "voiv-line");
+  }
 }
 /* Nazwa „województwo lubelskie” na mapie powiatów leżała na bryle JEDNEGO powiatu i myliła
    (user 18.12.2026: jakby ta bryła była województwem albo całe miało jej kolor). Przy podziale
@@ -1129,10 +1154,57 @@ function obrysyNaDachu() {
   try { st = JSON.parse(stanyMapy.voiv.get(v) || "{}"); } catch {}
   return [{ k: v, h: (Number(st.score) || 0) * (st.spill ? 7000 : 16000), odcinki: odcinkiZPamieci("w:" + v, f.geometry) }];
 }
+/* Granice na dachach (nowy wygląd, 3D): sąsiednie powiaty o tej samej wysokości i kolorze
+   zlewały się w jedną plamę. Każda granica jest rysowana raz, na WYŻSZYM z dwóch dachów,
+   ciemniejszym odcieniem jego koloru. Zwraca [{h, lvl, odcinki}], pogrupowane — mało obiektów. */
+const DACH_GRANICA_PX = 1.5, DACH_GRANICA_M = 40;      // niżej niż obrys moich miejsc (OBRYS_DACH_M)
+let krawedziePamiec = new Map();
+function krawedzieWspolne(rodzaj, cechy, pole) {
+  if (krawedziePamiec.has(rodzaj)) return krawedziePamiec.get(rodzaj);
+  const pk = (a) => a[0].toFixed(5) + "," + a[1].toFixed(5), m = new Map();
+  for (const f of cechy) for (const o of odcinkiZPamieci(rodzaj + ":" + f.properties[pole], f.geometry)) {
+    const p = pk(o[0]), q = pk(o[1]), k = p < q ? p + "|" + q : q + "|" + p, w = m.get(k);
+    if (w) w.kto.push(f.properties[pole]); else m.set(k, { o, kto: [f.properties[pole]] });
+  }
+  const wynik = [...m.values()];
+  krawedziePamiec.set(rodzaj, wynik);
+  return wynik;
+}
+function graniceNaDachach() {
+  if (!nowaMapa || !is3d) return [];
+  const pow = mapaPowiatow() && !!map.getLayer("pow-extrude"), stan = new Map();
+  if (pow) for (const [t, k] of powStanyMapy) { const [pkt, lvl] = k.split("|"); if (Number(pkt) > 0) stan.set(t, { h: Number(pkt) * POW_M_NA_PKT, lvl }); }
+  else for (const [v, k] of stanyMapy.voiv) {
+    let s = {}; try { s = JSON.parse(k); } catch {}
+    if (Number(s.score) > 0) stan.set(v, { h: Number(s.score) * (s.spill ? 7000 : 16000), lvl: s.level || "none" });
+  }
+  if (!stan.size) return [];
+  const grupy = new Map();
+  for (const { o, kto } of krawedzieWspolne(pow ? "p" : "w", (pow ? powGeo : voivGeo)?.features || [], pow ? "t" : "nazwa")) {
+    const s = kto.map(x => stan.get(x)).filter(Boolean).sort((a, b) => b.h - a.h)[0];
+    if (!s) continue;
+    const k = Math.round(s.h) + "|" + s.lvl;
+    if (!grupy.has(k)) grupy.set(k, { h: Math.round(s.h), lvl: s.lvl, odcinki: [] });
+    grupy.get(k).odcinki.push(o);
+  }
+  return [...grupy.values()];
+}
+let graniceDachKlucz = "";
+function odswiezGraniceNaDachach(mpp) {
+  const src = map.getSource("dach-granice");
+  if (!src) return;
+  const hw = Math.max(30, Math.round(DACH_GRANICA_PX / 2 * mpp / 30) * 30);
+  const pow = mapaPowiatow(), klucz = JSON.stringify([is3d, pow, hw, pow ? [...powStanyMapy] : [...stanyMapy.voiv]]);
+  if (klucz === graniceDachKlucz) return;
+  graniceDachKlucz = klucz;
+  src.setData({ type: "FeatureCollection", features: graniceNaDachach().map(g =>
+    ({ type: "Feature", properties: { h: g.h, lvl: g.lvl }, geometry: tasmaOdcinkow(g.odcinki, hw) })) });
+}
 function odswiezObrysNaDachu() {
   if (!mapReady || !map.getSource("moje-dach")) return;
   const cele = obrysyNaDachu();
   const mpp = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
+  odswiezGraniceNaDachach(mpp);
   const hw = Math.max(25, Math.round(OBRYS_DACH_PX / 2 * mpp / 25) * 25);   // m; zaokrąglone — mniej przebudów
   const klucz = JSON.stringify([cele.map(c => [c.k, Math.round(c.h), Math.round(c.g || 0)]), hw]);
   if (klucz === obrysDachKlucz) return;     // wołane przy każdym stanie — przebudowa tylko po zmianie
@@ -2152,7 +2224,7 @@ async function initMap() {
           ["match", ["coalesce", ["feature-state", "level"], "none"],
             "high", "#7d4f59", "elevated", "#7c6a45", nowaMapa ? "#35578f" : "#233252"],
           ["match", ["coalesce", ["feature-state", "level"], "none"],
-            "high", "#ff4d5e", "elevated", "#ffb020", nowaMapa ? "#35578f" : "#233252"]],
+            "high", kolorBryly("high", "#ff4d5e"), "elevated", kolorBryly("elevated", "#ffb020"), nowaMapa ? "#35578f" : "#233252"]],
         "fill-extrusion-height": wysBryly("voiv-extrude"),
         "fill-extrusion-base": 0,
         "fill-extrusion-opacity": nowaMapa ? kryciePelnychBryl() : 0.55,
@@ -2475,6 +2547,13 @@ async function initMap() {
       filter: ["==", ["get", "nazwa"], myVoiv() || "—"],
       paint: { "line-color": "#8ec0ff", "line-width": 2, "line-opacity": 0.9,
         "line-blur": 0.4 } });
+    if (nowaMapa) {                // granice powiatów (województw) na dachach brył — odswiezGraniceNaDachach
+      map.addSource("dach-granice", { type: "geojson", data: emptyFC() });
+      map.addLayer({ id: "dach-granice", type: "fill-extrusion", source: "dach-granice",
+        paint: { "fill-extrusion-color": ["match", ["get", "lvl"], "high", "#5c1220", "elevated", "#5e3f08", "#14264a"],
+          "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
+          "fill-extrusion-base": ["get", "h"], "fill-extrusion-height": ["+", ["get", "h"], DACH_GRANICA_M] } });
+    }
     // ten sam obrys w 3D: taśma na dachu bryły (odswiezObrysNaDachu)
     map.addSource("moje-dach", { type: "geojson", data: emptyFC() });
     map.addLayer({ id: "moje-dach", type: "fill-extrusion", source: "moje-dach",
@@ -2485,7 +2564,7 @@ async function initMap() {
         "fill-extrusion-height": ["coalesce", ["get", "g"], ["+", ["get", "h"], OBRYS_DACH_M]] } });
     map.on("zoomend", odswiezObrysNaDachu);
 
-    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.pilnujWidoku(map, ustawDane); nowaMapa.przyciskGrup(UI); nowaMapa.legenda(UI); nowaMapa.ikonyLicznika(); window.NowaLegenda?.zainstaluj(UI, nowaMapa); window.NoweEkrany?.zainstaluj(UI, nowaMapa); renderPanel(); }
+    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.pilnujWidoku(map, ustawDane); nowaMapa.przyciskGrup(UI); nowaMapa.legenda(UI, BRYLA_KOLOR); nowaMapa.ikonyLicznika(); window.NowaLegenda?.zainstaluj(UI, nowaMapa); window.NoweEkrany?.zainstaluj(UI, nowaMapa); renderPanel(); }
     czytelneNazwyMapy();   // nazwy nad wypełnieniami i bryłami, pod obiektami
     mapReady = true;
     // warstwa powiatów dokładana wyżej (zaraz po województwach); tu tylko widoczność po mapReady
