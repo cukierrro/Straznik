@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm29";
+  const WERSJA = "nm30";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -25,10 +25,10 @@
   // kolor grotu i kropki; pierwszy pasujący stan od góry (projekt C, wartosci.json)
   const KOLOR = { historia: "#c4a9ff", punkty: "#ff6574", niepewny: "#ffca68", stary: "#b3c2d5", swiezy: "#77e4df" };
   const CIEMNY = "#081321";
-  /* Samoloty mają brzoskwiniowe poszycie i grubszą ciemną obwódkę (wybór usera 18.12.2026: srebrne
+  /* Samoloty mają brzoskwiniowe poszycie (wybór usera 18.12.2026: srebrne
      zlewały się z jasnoniebieskimi powiatami). Szyby, linie paneli i silniki zostają w oryginalnej
      ciemnej szarości — barwa wchodzi dopiero powyżej jasności POSZYCIE[0], płynnie do POSZYCIE[1]. */
-  const SAMOLOT = [255, 200, 166], POSZYCIE = [0.52, 0.76], OBRYS = 0.046875, OBRYS_SAMOLOTU = 0.07;
+  const SAMOLOT = [255, 200, 166], POSZYCIE = [0.52, 0.76];
   const STARY_OD_MIN = 10;
 
   const tak = (v) => v === true || v === "true" || v === 1;
@@ -126,7 +126,7 @@
     s.drawImage(c, 0, 0);
     s.globalCompositeOperation = "source-in";
     s.fillStyle = CIEMNY; s.fillRect(0, 0, cien.width, cien.height);
-    const k = Math.max(1, (lata ? OBRYS_SAMOLOTU : OBRYS) * bok), l = x - bok / 2, t = y - bok / 2;
+    const k = Math.max(1, 0.046875 * bok), l = x - bok / 2, t = y - bok / 2;
     for (let i = 0; i < 16; i++) g.drawImage(cien, l + Math.cos(i * Math.PI / 8) * k, t + Math.sin(i * Math.PI / 8) * k);
     g.drawImage(c, l, t);
   }
@@ -166,7 +166,7 @@
   /* Osobne obrazki dla mapy: sylwetka i grot obracają się z kursem, plakietki stoją prosto. */
   const GESTOSC = 3;
   function obrazSylwetki(atlas, typ) {                 // bok 32 px ekranu w gęstości 4 = źródłowe 128 px
-    const c = plotno(152); rysujIkone(c.getContext("2d"), atlas, typ, 76, 76, 128); return c;
+    const c = plotno(148); rysujIkone(c.getContext("2d"), atlas, typ, 74, 74, 128); return c;
   }
   function obrazGrotu(kolor, R) {
     const n = 2 * (R + 7) * GESTOSC, c = plotno(n); rysujGrot(c.getContext("2d"), n / 2, n / 2 - R * GESTOSC, 0, kolor, GESTOSC); return c;
@@ -187,7 +187,7 @@
   function rysujZnacznik(atlas, s, samaIkona) {
     const c = plotno(128), g = c.getContext("2d");
     if (s.kropka) { g.drawImage(obrazKropki(KOLOR[s.kolor || s.stan]), 40, 40); return c; }
-    if (samaIkona) { rysujIkone(g, atlas, s.typ, 64, 64, IKONY.indexOf(s.typ) >= OBIEKTOW ? 108 : 116); return c; }
+    if (samaIkona) { rysujIkone(g, atlas, s.typ, 64, 64, 116); return c; }
     const st = { punkty: s.stan === "punkty", niepewny: s.stan === "niepewny", stary: s.stan === "stary", ...s };
     const { lista, R } = ulozPlakietki(st, D_REGION), k = 62 / (lista.some((p) => p.co === "pytajnik") ? 34 : R + 5);
     const kurs = s.kurs !== undefined ? s.kurs : s.kat || 0, rad = kurs * Math.PI / 180;

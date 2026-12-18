@@ -125,8 +125,8 @@ function uruchom(search, fetchAtrapa) {
   ok(/distance_text/.test(kg) && /ageAgoText\(x\.age_min\)/.test(kg) && /przybliz\(\)/.test(kg) && /esc2\(String\(a\)\)/.test(kg),
     'karta grupy: odległość, wiek meldunku i przycisk rozdzielenia; dane zewnętrzne przez esc2');
   ok(/counted: punktyObiektu\(t\.id, sigs\)\.daje\.length > 0/.test(app), 'w historii „!” według punktów z tamtej chwili');
-  ok(/const lata = n >= OBIEKTOW;/.test(modul) && /SAMOLOT = \[\d+, \d+, \d+\]/.test(modul) && /lata \? OBRYS_SAMOLOTU : OBRYS/.test(modul),
-    'samoloty mają własną barwę i grubszą obwódkę, drony i rakiety bez zmian');
+  ok(/const lata = n >= OBIEKTOW;/.test(modul) && /SAMOLOT = \[\d+, \d+, \d+\]/.test(modul) && /const k = Math\.max\(1, 0\.046875 \* bok\)/.test(modul),
+    'samoloty mają własną barwę, a obwódkę tak samo cienką jak drony i rakiety');
   {
     const stale = modul.match(/const SAMOLOT = [^;]+;/)[0], petla = modul.slice(modul.indexOf('for (let i = 0; i < d.length; i += 4) if (d[i + 3])'), modul.indexOf('q.putImageData'));
     const barwa = (r, g, b) => { const d = [r, g, b, 255]; new Function('d', stale + petla)(d); return d.slice(0, 3).map(Math.round); };
