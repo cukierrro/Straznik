@@ -84,7 +84,12 @@ ok(/vis\(id, moje\.length > 0 && !is3d\)/.test(cialoP), 'linie my-pow tylko w 2D
 ok(/vis\("moje-dach", is3d\)/.test(cialoP), 'taśma na dachu tylko w 3D');
 ok(/odswiezObrysNaDachu\(\);/.test(cialoP), 'applyPodzialMapy odświeża taśmę');
 ok(/ustawWysokosciBryl\(\);\s*applyPodzialMapy\(\);/.test(cialo), 'przełącznik 2D/3D przestawia też obrysy');
-const tasma = new Function(wytnij('tasmaObrysu') + '\nreturn tasmaObrysu;')();
+const O = new Function('powGeo', 'odcinkiPamiec',
+  ['odcinkiGeom', 'odcinkiZPamieci', 'brzegWojewodztwa', 'tasmaOdcinkow', 'tasmaObrysu', 'slupekObrysu'].map(wytnij).join('\n')
+  + '\nreturn { brzegWojewodztwa, tasmaObrysu, slupekObrysu };');
+const GEO = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'frontend', 'assets', 'powiaty-mapa-v1.geojson'), 'utf8'));
+const OB = O(GEO, new Map());
+const tasma = OB.tasmaObrysu;
 // kwadrat ~1 km przy 51° N: 4 boki → 4 taśmy, każda o szerokości 2·hw
 const kw = { type: 'Polygon', coordinates: [[[23, 51], [23.0143, 51], [23.0143, 51.009], [23, 51.009], [23, 51]]] };
 const tk = tasma(kw, 100);
@@ -96,6 +101,19 @@ ok(tk.coordinates.every((q) => q[0].length === 5 && q[0][0][0] === q[0][4][0] &&
   'każda taśma to zamknięty czworokąt');
 ok(tasma({ type: 'MultiPolygon', coordinates: [kw.coordinates, kw.coordinates] }, 100).coordinates.length === 8,
   'MultiPolygon: taśmy ze wszystkich części');
+
+
+console.log('6. Obrys województwa przy powiatach: każdy kawałek na dachu swojego powiatu');
+const { brzeg, styki } = OB.brzegWojewodztwa('lubelskie');
+const nBrzeg = Object.values(brzeg).reduce((a, x) => a + x.length, 0);
+ok(nBrzeg === 539, `lubelskie: 539 odcinków granicy województwa (${nBrzeg}) — reszta wspólna dla dwóch powiatów`);
+ok(Object.keys(brzeg).every((t) => t.startsWith('06')), 'tylko powiaty lubelskie');
+ok(!brzeg['0663'], 'Lublin (miasto w środku województwa) nie ma kawałka granicy');
+ok(styki.length >= 10 && styki.every((s) => s.t.length >= 2), `styki powiatów na granicy (${styki.length})`);
+const sl = OB.slupekObrysu([23, 51], 100).coordinates[0][0];
+ok(sl.length === 5 && Math.abs((sl[2][1] - sl[0][1]) * 110540 - 200) < 1, 'słupek na schodku: kwadrat 2·hw');
+ok(/"fill-extrusion-height": \["coalesce", \["get", "g"\]/.test(app), 'wierzch słupka z pola g, taśmy: dach + 300 m');
+ok(/const wojNaDachu = is3d;/.test(app), 'obrys województwa w 3D na dachach także przy powiatach');
 
 if (bledy) { console.log(`\n${bledy} błędów`); process.exit(1); }
 console.log('\nOK - bryły płaskie w 2D, wysokie w 3D');

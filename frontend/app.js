@@ -984,9 +984,9 @@ function applyPodzialMapy() {
     vis(id, moje.length > 0 && !is3d);   // w 3D obrys niesie taśma na dachu (odswiezObrysNaDachu)
   }
   // obrys całego województwa zostaje, gdy nie ma moich powiatów (strona, tor województw);
-  // w 3D na torze województw też przechodzi na dach — przy powiatach zostaje na ziemi, bo
-  // granica województwa biegnie wtedy po bryłach powiatów o różnej wysokości
-  const wojNaDachu = is3d && !pow;
+  // w 3D też przechodzi na dach; przy podziale na powiaty każdy kawałek granicy województwa
+  // leży na dachu swojego powiatu (brzegWojewodztwa), ze słupkami na schodkach
+  const wojNaDachu = is3d;
   vis("my-voiv", !moje.length && !wojNaDachu); vis("my-voiv-glow", !moje.length && !wojNaDachu);
   vis("moje-dach", is3d);
   odswiezObrysNaDachu();
@@ -1000,50 +1000,105 @@ function applyPodzialMapy() {
 const OBRYS_DACH_PX = 2.6;
 const OBRYS_DACH_M = 300;
 let obrysDachKlucz = "";
-function tasmaObrysu(geom, hw) {
+/* Odcinki granicy: [[a, b], …] ze wszystkich pierścieni wielokąta. Granice są stałe — w pamięci. */
+const odcinkiPamiec = new Map();
+function odcinkiGeom(geom) {
   const polys = geom?.type === "Polygon" ? [geom.coordinates] : geom?.type === "MultiPolygon" ? geom.coordinates : [];
   const out = [];
   for (const poly of polys) for (const ring of poly)
-    for (let i = 0; i + 1 < ring.length; i++) {
-      const [x1, y1] = ring[i], [x2, y2] = ring[i + 1];
-      const kx = 111320 * Math.cos((y1 + y2) / 2 * Math.PI / 180), ky = 110540;   // m na stopień
-      const dx = (x2 - x1) * kx, dy = (y2 - y1) * ky, L = Math.hypot(dx, dy);
-      if (!L) continue;
-      const ux = dx / L, uy = dy / L;
-      const ex = ux * hw / kx, ey = uy * hw / ky;      // wydłużenie odcinka: domyka styki
-      const nx = -uy * hw / kx, ny = ux * hw / ky;     // pół szerokości w poprzek
-      const a = [x1 - ex, y1 - ey], b = [x2 + ex, y2 + ey];
-      out.push([[[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny],
-                 [a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]]]);
+    for (let i = 0; i + 1 < ring.length; i++) out.push([ring[i], ring[i + 1]]);
+  return out;
+}
+function odcinkiZPamieci(klucz, geom) {
+  if (!odcinkiPamiec.has(klucz)) odcinkiPamiec.set(klucz, odcinkiGeom(geom));
+  return odcinkiPamiec.get(klucz);
+}
+/* Granica województwa pocięta na powiaty: {brzeg: {TERYT: odcinki}, styki: [{p, t: [TERYT…]}]}.
+   Plik granic powiatów jest spójny (lubelskie: 1000 odcinków wspólnych dla dwóch powiatów,
+   539 na granicy województwa) — odcinek, który w województwie ma tylko jeden powiat, leży na
+   jego granicy. Styki = punkty, w których granica przechodzi z jednego powiatu na drugi. */
+function brzegWojewodztwa(v) {
+  const kl = "brzeg:" + v;
+  if (odcinkiPamiec.has(kl)) return odcinkiPamiec.get(kl);
+  const pk = (a) => a[0].toFixed(5) + "," + a[1].toFixed(5);
+  const ok = (a, b) => { const p = pk(a), q = pk(b); return p < q ? p + "|" + q : q + "|" + p; };
+  const pow = (powGeo?.features || []).filter(f => f.properties.w === v);
+  const ile = new Map();
+  for (const f of pow) for (const [a, b] of odcinkiZPamieci("p:" + f.properties.t, f.geometry))
+    ile.set(ok(a, b), (ile.get(ok(a, b)) || 0) + 1);
+  const brzeg = {}, wezly = new Map();
+  for (const f of pow) {
+    const t = f.properties.t;
+    for (const [a, b] of odcinkiZPamieci("p:" + t, f.geometry)) {
+      if (ile.get(ok(a, b)) !== 1) continue;
+      (brzeg[t] = brzeg[t] || []).push([a, b]);
+      for (const x of [a, b]) { const kx = pk(x); if (!wezly.has(kx)) wezly.set(kx, { p: x, t: new Set() }); wezly.get(kx).t.add(t); }
     }
+  }
+  const wynik = { brzeg, styki: [...wezly.values()].filter(w => w.t.size > 1).map(w => ({ p: w.p, t: [...w.t] })) };
+  odcinkiPamiec.set(kl, wynik);
+  return wynik;
+}
+function tasmaOdcinkow(odcinki, hw) {
+  const out = [];
+  for (const [[x1, y1], [x2, y2]] of odcinki) {
+    const kx = 111320 * Math.cos((y1 + y2) / 2 * Math.PI / 180), ky = 110540;   // m na stopień
+    const dx = (x2 - x1) * kx, dy = (y2 - y1) * ky, L = Math.hypot(dx, dy);
+    if (!L) continue;
+    const ux = dx / L, uy = dy / L;
+    const ex = ux * hw / kx, ey = uy * hw / ky;      // wydłużenie odcinka: domyka styki
+    const nx = -uy * hw / kx, ny = ux * hw / ky;     // pół szerokości w poprzek
+    const a = [x1 - ex, y1 - ey], b = [x2 + ex, y2 + ey];
+    out.push([[[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny],
+               [a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]]]);
+  }
   return { type: "MultiPolygon", coordinates: out };
 }
-/* [klucz, geometria, wysokość dachu w m] dla obrysów na dachu; pusto w 2D i bez moich miejsc.
+function tasmaObrysu(geom, hw) { return tasmaOdcinkow(odcinkiGeom(geom), hw); }
+/* Pionowy słupek w punkcie styku dwóch dachów o różnej wysokości — obrys bez przerwy na schodku. */
+function slupekObrysu([x, y], hw) {
+  const dx = hw / (111320 * Math.cos(y * Math.PI / 180)), dy = hw / 110540;
+  return { type: "MultiPolygon", coordinates: [[[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]]] };
+}
+const wysPowiatu = (t) => (Number((powStanyMapy.get(t) || "0").split("|")[0]) || 0) * POW_M_NA_PKT;
+/* Co narysować na dachach: [{k, h (dach, m), g? (wierzch słupka), odcinki | slupek}]. Pusto w 2D.
    Wysokość z tego samego stanu co bryły: powStanyMapy („pkt|poziom”) i stanyMapy.voiv. */
 function obrysyNaDachu() {
   if (!is3d) return [];
   const pow = mapaPowiatow() && !!map.getLayer("pow-extrude");
   const moje = pow && IS_APP && typeof powiatyDoTematow === "function" ? powiatyDoTematow() : [];
   if (moje.length)
-    return moje.map(t => [t, powCecha(t)?.geometry,
-      (Number((powStanyMapy.get(t) || "0").split("|")[0]) || 0) * POW_M_NA_PKT]).filter(x => x[1]);
+    return moje.map(t => powCecha(t) && { k: t, h: wysPowiatu(t), odcinki: odcinkiZPamieci("p:" + t, powCecha(t).geometry) })
+      .filter(Boolean);
   const v = myVoiv();
-  const f = !pow && v && voivGeo?.features?.find(x => x.properties.nazwa === v);
+  if (!v) return [];
+  if (pow) {
+    // województwo przy podziale na powiaty: każdy kawałek granicy na dachu swojego powiatu
+    const { brzeg, styki } = brzegWojewodztwa(v);
+    const out = Object.entries(brzeg).map(([t, odcinki]) => ({ k: t, h: wysPowiatu(t), odcinki }));
+    styki.forEach((s, i) => {
+      const hs = s.t.map(wysPowiatu), lo = Math.min(...hs), hi = Math.max(...hs);
+      if (hi - lo > 1) out.push({ k: "s" + i, h: lo, g: hi + OBRYS_DACH_M, slupek: s.p });
+    });
+    return out;
+  }
+  const f = voivGeo?.features?.find(x => x.properties.nazwa === v);
   if (!f) return [];
   let st = {};
   try { st = JSON.parse(stanyMapy.voiv.get(v) || "{}"); } catch {}
-  return [[v, f.geometry, (Number(st.score) || 0) * (st.spill ? 7000 : 16000)]];
+  return [{ k: v, h: (Number(st.score) || 0) * (st.spill ? 7000 : 16000), odcinki: odcinkiZPamieci("w:" + v, f.geometry) }];
 }
 function odswiezObrysNaDachu() {
   if (!mapReady || !map.getSource("moje-dach")) return;
   const cele = obrysyNaDachu();
   const mpp = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
   const hw = Math.max(25, Math.round(OBRYS_DACH_PX / 2 * mpp / 25) * 25);   // m; zaokrąglone — mniej przebudów
-  const klucz = JSON.stringify([cele.map(c => [c[0], Math.round(c[2])]), hw]);
+  const klucz = JSON.stringify([cele.map(c => [c.k, Math.round(c.h), Math.round(c.g || 0)]), hw]);
   if (klucz === obrysDachKlucz) return;     // wołane przy każdym stanie — przebudowa tylko po zmianie
   obrysDachKlucz = klucz;
-  map.getSource("moje-dach").setData({ type: "FeatureCollection", features: cele.map(([k, g, h]) =>
-    ({ type: "Feature", properties: { k, h: Math.round(h) }, geometry: tasmaObrysu(g, hw) })) });
+  map.getSource("moje-dach").setData({ type: "FeatureCollection", features: cele.map(c =>
+    ({ type: "Feature", properties: { k: c.k, h: Math.round(c.h), ...(c.g ? { g: Math.round(c.g) } : {}) },
+       geometry: c.slupek ? slupekObrysu(c.slupek, hw) : tasmaOdcinkow(c.odcinki, hw) })) });
 }
 let granicePowiatow = null, granicePowiatowObietnica = null;
 function wczytajGranicePowiatow() {
@@ -1831,6 +1886,33 @@ const PODPIS_OD_ZOOMU = 9;        // niżej podpisy zderzają się ze sobą
 /* Etykiety mapy zgodne z językiem interfejsu. Kafelki OpenMapTiles niosą
    name:pl/name:en; gdy tłumaczenia brak, zachowujemy nazwę łacińską lub źródłową. */
 const OWN_LABEL_LAYERS = new Set(["threats", "threats-age", "threats-dist", "adsb", "adsb-label"]);
+/* Czytelne nazwy na mapie (zgłoszenie usera 18.12.2026): nazwy województw, obwodów i miejscowości
+   były ledwo widoczne, a przy obiektach nad miastem znikały. Trzy przyczyny:
+   1. Styl „dark” rysuje je szarością rgb(101,101,101) na granatowym tle, z cienką obwódką.
+   2. Nasze wypełnienia (kraje, Polska, bryły, obwody, strefy) dokładamy NAD stylem, więc
+      półprzezroczysty kolor przykrywał napisy. Przenosimy nazwy nad wypełnienia i granice,
+      ale POD ślady, drony, rakiety i samoloty (pierwsza warstwa obiektów: „trails”).
+   3. Ikony obiektów rezerwowały miejsce i MapLibre chował kolidujące nazwy — ikony mają teraz
+      icon-ignore-placement: nazwa zostaje, ikona rysuje się nad nią.
+   Hierarchia: kraje i miasta jaśniej, wsie i dzielnice ciemniej; wszędzie wyraźna obwódka. */
+const NAZWY_KOLOR = {
+  place_country_major: "#d3dcea", place_country_minor: "#c9d3e3", place_country_other: "#c9d3e3",
+  place_state: "#b9c6dc", place_city_large: "#e6ecf5", place_city: "#dbe3ef", place_town: "#c3cddd",
+  place_village: "#a6b1c4", place_suburb: "#a6b1c4", place_other: "#97a2b5",
+};
+function czytelneNazwyMapy() {
+  const nad = map.getLayer("trails") ? "trails" : undefined;
+  for (const lyr of map.getStyle().layers || []) {
+    if (lyr.type !== "symbol" || lyr["source-layer"] !== "place") continue;
+    try {
+      if (nad) map.moveLayer(lyr.id, nad);
+      if (NAZWY_KOLOR[lyr.id]) map.setPaintProperty(lyr.id, "text-color", NAZWY_KOLOR[lyr.id]);
+      map.setPaintProperty(lyr.id, "text-halo-color", "rgba(5,9,18,0.92)");
+      map.setPaintProperty(lyr.id, "text-halo-width", lyr.id.startsWith("place_country") ? 2 : 1.6);
+      map.setPaintProperty(lyr.id, "text-halo-blur", 0.4);
+    } catch {}
+  }
+}
 function localiseMapLabels() {
   const field = ["coalesce", ["get", UI.t("name:pl", "name:en", "name:uk")],
     ["get", "name:latin"], ["get", "name"]];
@@ -2171,7 +2253,8 @@ async function initMap() {
         "icon-size": ["interpolate", ["linear"], ["zoom"], 4, 0.375, 8, 0.64],
         "icon-rotate": ["case", ["==", ["get", "hdg_unknown"], true], 0, ["get", "heading"]],
         "icon-rotation-alignment": "map",
-        "icon-allow-overlap": true },
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true },   // ikona nie chowa nazw miejscowości (czytelneNazwyMapy)
       /* Wiek meldunku (17.09.2026): NEPTUN to zgłoszenia ludzi, nie radar — obiekt
          stoi w miejscu, dopóki ktoś go znowu nie zgłosi. Stary meldunek blednie,
          żeby nie wyglądał jak świeża, pewna pozycja. */
@@ -2276,7 +2359,7 @@ async function initMap() {
       layout: { "icon-image": ["case", ["==", ["get", "heli"], true], "heli", "plane"],
         "icon-size": 0.62,
         "icon-rotate": ["get", "track"], "icon-rotation-alignment": "map",
-        "icon-allow-overlap": true },
+        "icon-allow-overlap": true, "icon-ignore-placement": true },
       paint: { "icon-opacity": ["case", ["==", ["get", "niepewna"], true], 0.4,
         ["==", ["get", "historicalOnly"], true], 0.5, 1] },
     });
@@ -2346,9 +2429,12 @@ async function initMap() {
     map.addLayer({ id: "moje-dach", type: "fill-extrusion", source: "moje-dach",
       layout: { visibility: is3d ? "visible" : "none" },
       paint: { "fill-extrusion-color": "#8ec0ff", "fill-extrusion-opacity": 0.9,
-        "fill-extrusion-base": ["get", "h"], "fill-extrusion-height": ["+", ["get", "h"], OBRYS_DACH_M] } });
+        "fill-extrusion-base": ["get", "h"],
+        // słupek na schodku ma własny wierzch (g); taśma — dach + OBRYS_DACH_M
+        "fill-extrusion-height": ["coalesce", ["get", "g"], ["+", ["get", "h"], OBRYS_DACH_M]] } });
     map.on("zoomend", odswiezObrysNaDachu);
 
+    czytelneNazwyMapy();   // nazwy nad wypełnieniami i bryłami, pod obiektami
     mapReady = true;
     // warstwa powiatów dokładana wyżej (zaraz po województwach); tu tylko widoczność po mapReady
     applyPodzialMapy();
