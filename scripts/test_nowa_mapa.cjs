@@ -138,11 +138,21 @@ function uruchom(search, fetchAtrapa) {
   ok(uloz(trzy).length === 1 && uloz(trzy)[0].properties.nm_n === 3, 'trzy takie same obok siebie → jedna ikona z liczbą 3');
   ok(uloz(trzy, { zoom: 7.5 }).length === 3 && !uloz(trzy, { zoom: 7.5 }).some((f) => f.properties.nm_n), 'po przybliżeniu rozłączone');
   ok(!uloz(trzy, { grupuj: false }).some((f) => f.properties.nm_n) && ilu(uloz(trzy, { grupuj: false })) === 3, 'wyłącznik grupowania');
-  for (const [x, o] of [[{ nm_typ: 'uav' }, 'inny rodzaj'], [{ nm_stan: 'punkty' }, 'liczony do punktów'], [{ nm_stan: 'stary' }, 'stary meldunek'], [{ nm_stany: '0110k' }, 'inny drugi stan'], [{ nm_pl: true }, 'obiekt nad Polską']])
+  for (const [x, o] of [[{ nm_typ: 'uav' }, 'inny rodzaj'], [{ nm_stan: 'punkty' }, 'liczony do punktów'], [{ nm_stan: 'stary' }, 'stary meldunek'],  [{ nm_pl: true }, 'obiekt nad Polską']])
     ok(!uloz([trzy[0], ob('d', 25.05, 50.02, x)]).some((f) => f.properties.nm_n), `${o} nie łączy się z resztą`);
   const zKursem = (a, b) => uloz([ob('a', 25, 50, { nm_znak: 'grot', nm_kurs: a }), ob('b', 25.05, 50.02, { nm_znak: 'grot', nm_kurs: b })])[0].properties;
   ok(zKursem(80, 100).nm_znak === 'grot' && Math.round(zKursem(80, 100).nm_kurs) === 90 && zKursem(0, 180).nm_znak === '',
     'grupa dostaje grot tylko przy wspólnym kierunku, a przy różnych nie udaje „kursu nieznanego”');
+  // stany: pozycja 0 historia, 1 liczy się, 2 niepewna, 3 starszy, dalej k = kurs znany
+  const st = (id, dx, stany, stan) => ob(id, 25 + dx, 50, { nm_stany: stany, nm_stan: stan, nm_znak: stany.endsWith('k') ? 'grot' : 'pytajnik', nm_kurs: 90 });
+  const rozne = [st('a', 0, '0000k', 'swiezy'), st('b', 0.02, '0010k', 'niepewny')], blisko = [rozne[0], st('b', 0.002, '0010k', 'niepewny')];
+  ok(uloz(rozne).length === 1 && uloz(rozne)[0].properties.nm_stany === '0000k' && uloz(rozne)[0].properties.nm_stan === 'swiezy',
+    'z daleka grupa nie dzieli się według niewidocznych stanów i pokazuje tylko wspólne');
+  ok(!uloz(blisko, { zoom: 6.5 }).some((f) => f.properties.nm_n), 'z bliska różne stany zostają osobno');
+  ok(!uloz([rozne[0], st('p', 0.02, '0100k', 'punkty')]).some((f) => f.properties.nm_n), 'liczony do punktów nigdy nie ginie w grupie ze zwykłymi');
+  ok(uloz([rozne[0], st('c', 0.02, '0000-', 'swiezy')])[0].properties.nm_znak === '', 'część bez kursu — bez grotu i bez „?”');
+  const dwie = uloz([...trzy, ...['x', 'y'].map((i, n) => ob(i, 25.1 + n / 100, 50.06, { nm_typ: 'kab' }))]);
+  ok(ilu(dwie) === 5 && dwie.filter((f) => f.properties.nm_kropka && f.properties.nm_n === 2).length === 1, 'grupa bez miejsca = sama liczba, nic nie ginie');
   ok(rown(JSON.parse(uloz(trzy)[0].properties.nm_ids), ['a', 'b', 'c']), 'grupa pamięta swoje obiekty — karta pokazuje każdy z nich');
   ok(!uloz(trzy, { wybrany: 'b' }).some((f) => f.properties.tid === 'b' && (f.properties.nm_n || f.properties.nm_kropka))
     && uloz(trzy, { wybrany: 'b' }).some((f) => f.properties.tid === 'b'), 'zaznaczony obiekt zostaje osobno i z ikoną');
@@ -161,11 +171,11 @@ function uruchom(search, fetchAtrapa) {
     if (ilu(u) !== 150) calosc = false;
     if (!rown(u, uloz([...fala].reverse(), { zoom: z }))) powtorne = false;
     const px = ([lon, lat]) => [512 * 2 ** z * lon / 360, -512 * 2 ** z * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
-    const ik = u.filter((f) => !f.properties.nm_kropka && !f.properties.nm_n).map((f) => px(f.geometry.coordinates));
+    const ik = u.filter((f) => !f.properties.nm_kropka).map((f) => px(f.geometry.coordinates));
     ik.forEach((a, i) => ik.slice(i + 1).forEach((b) => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.84 * 2 * r(z)) kolizje++; }));
   }
   ok(calosc, 'fala 150 obiektów: przy każdym przybliżeniu ikony, liczby i kropki dają razem 150');
-  ok(kolizje === 0, 'ikony pojedynczych obiektów nie zachodzą na siebie');
+  ok(kolizje === 0, 'ikony — także grup — nie zachodzą na siebie');
   ok(powtorne, 'układ nie zależy od kolejności danych (nic nie skacze między stanami)');
   ok(JSON.stringify(fala) === kopia, 'surowe obiekty nietknięte');
 

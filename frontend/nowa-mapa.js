@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm20";
+  const WERSJA = "nm21";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -232,7 +232,9 @@
 
   /* ── Tłok przy oddaleniu (uwagi usera 18.12.2026) ────────────────────────────────
      Poniżej ROZLACZ_OD: 1) te same obiekty (rodzaj, przy samolotach też kod typu + WSZYSTKIE stany + strona granicy)
-     leżące obok siebie = jedna ikona z liczbą; liczony do punktów nigdy nie trafia do grupy ze zwykłym; 2) gdy zachodzą na siebie RÓŻNE, ważniejszy zostaje
+     leżące obok siebie = jedna ikona z liczbą; liczony do punktów nigdy nie trafia do grupy ze zwykłym.
+     Z daleka (bez plakietek ≈ i zegara) grupa nie dzieli się według stanów, których i tak nie
+     widać — przy dużym ataku cztery grupy dronów leżały na sobie (pomiar 18.12.2026: 8 par); 2) gdy zachodzą na siebie RÓŻNE, ważniejszy zostaje
      ikoną, a drugi jest kropką w swoim prawdziwym miejscu. Nic nie jest rozsuwane na boki —
      przy granicy ikona mogłaby stanąć po złej stronie. Nic też nie znika: kropki i liczby
      dają razem wszystkie obiekty. Liczniki i punkty liczą się z danych, nie stąd. */
@@ -258,7 +260,7 @@
   function ulozZnaczniki(features, w) {
     const { zoom, grupuj, wybrany, zajete = [], skala = 1 } = w;
     if (zoom >= ROZLACZ_OD) return { features, zajete: [] };
-    const rzut = rzutowanie(w), promien = promienPrzy(zoom) * skala;
+    const rzut = rzutowanie(w), promien = promienPrzy(zoom) * skala, zDala = bokPrzy(zoom) * skala < SZCZEGOLY_OD;
     const el = features.map((f) => {
       const p = f.properties, id = String(p.tid ?? p.hex ?? "");
       return { f, p, id, xy: rzut(f.geometry.coordinates), r: promien, sam: !!id && id === wybrany };
@@ -266,7 +268,8 @@
     const odl = (a, b) => Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]);
     const zbior = [];
     for (const e of el) {
-      const klucz = [e.p.nm_typ, e.p.nm_kod || "", e.p.nm_stany || e.p.nm_stan, e.p.nm_pl ? 1 : 0, e.p.foreign ? 1 : 0].join("|");
+      const stany = e.p.nm_stany || e.p.nm_stan;
+      const klucz = [e.p.nm_typ, e.p.nm_kod || "", zDala && e.p.nm_stany ? stany.slice(0, 2) : stany, e.p.nm_pl ? 1 : 0, e.p.foreign ? 1 : 0].join("|");
       const g = grupuj && !e.sam && zbior.find((x) => x.klucz === klucz && !x.sam && odl(x.lista[0], e) < zasieg(zoom) * e.r);
       if (g) g.lista.push(e); else zbior.push({ klucz, lista: [e], sam: e.sam });
     }
@@ -281,16 +284,21 @@
       const rozpietosc = Math.max(...g.lista.map((x) => odl(e, x)));
       let z = zoom;
       while (z < ROZLACZ_OD && rozpietosc * 2 ** (z - zoom) < zasieg(z) * promienPrzy(z) * skala) z += 0.25;
-      const kurs = e.p.nm_znak === "grot" ? wspolnyKurs(g.lista.map((x) => Number(x.p.nm_kurs) || 0)) : 0;
+      // grupa pokazuje tylko to, co wspólne WSZYSTKIM: stany, grot przy podobnym kierunku, „?” gdy nikt nie ma kursu
+      const znaki = new Set(g.lista.map((x) => x.p.nm_znak)), grot = znaki.size === 1 && znaki.has("grot");
+      const kurs = grot ? wspolnyKurs(g.lista.map((x) => Number(x.p.nm_kurs) || 0)) : 0;
+      const wazny = g.lista.reduce((a, x) => (WAGA[x.p.nm_stan] > WAGA[a.p.nm_stan] ? x : a), e).p;
+      const wspolne = e.p.nm_stany && [0, 1, 2, 3].map((i) => (g.lista.every((x) => x.p.nm_stany[i] === "1") ? 1 : 0)).join("") + (grot ? "k" : "-");
       g.out = { type: "Feature", geometry: { type: "Point", coordinates: sr }, properties: { ...e.p,
+        nm_stan: wazny.nm_stan, nm_kolor: wazny.nm_kolor, ...(wspolne ? { nm_stany: wspolne } : {}),
         tid: "grupa:" + e.id, ...(e.p.hex ? { hex: "grupa:" + e.id } : {}), age_label: "", nm_n: n, nm_zoom: Math.min(z, ROZLACZ_OD),
         nm_szer: rozpietosc * 2 ** -zoom, nm_ids: JSON.stringify(g.lista.map((x) => x.id)),
-        nm_znak: kurs === null ? "" : e.p.nm_znak, nm_kurs: kurs || 0, nm_kat: e.p.nm_typ === "unknown" ? 0 : kurs || 0 } };
+        nm_znak: kurs === null || znaki.size > 1 ? "" : e.p.nm_znak, nm_kurs: kurs || 0, nm_kat: e.p.nm_typ === "unknown" ? 0 : kurs || 0 } };
     }
     zbior.sort((a, b) => b.waga - a.waga || a.km - b.km || (a.lista[0].id < b.lista[0].id ? -1 : 1));
     const stoi = [...zajete], wynik = [];
     for (const g of zbior) {
-      const ciasno = !g.sam && g.lista.length === 1 && stoi.some((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.85 * (x.r + g.r));
+      const ciasno = !g.sam && stoi.some((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.85 * (x.r + g.r));
       if (ciasno) wynik.push({ ...g.out, properties: { ...g.out.properties, nm_kropka: true, nm_kat: 0 } });
       else { stoi.push({ xy: g.xy, r: g.r }); wynik.push(g.out); }
     }
@@ -324,6 +332,11 @@
     /* Nazwy obrazków dla gotowego układu: sylwetka, grot i plakietki przy D kraju albo regionu. */
     function ubierz(map, f, D) {
       const p = f.properties, kolor = KOLOR[p.nm_kolor];
+      // grupa, na którą brakuje miejsca: sama liczba w jej prawdziwym położeniu
+      if (p.nm_kropka && p.nm_n) {
+        const t = String(p.nm_n), el = { co: "liczba", x: 0, y: 0, w: 16 + (t.length - 1) * 7, h: 16, tekst: t };
+        return { ...f, properties: { ...p, nm_ikona: obraz(map, "nm|sama|" + t, () => obrazPlakietek([el]), GESTOSC) } };
+      }
       if (p.nm_kropka) return { ...f, properties: { ...p, nm_ikona: obraz(map, "nm|kropka|" + p.nm_kolor, () => obrazKropki(kolor), 3) } };
       const [, pkt, niep, st] = p.nm_stany, tlo = D >= SZCZEGOLY_OD ? D_REGION : D_KRAJ;
       const { lista, R } = ulozPlakietki({ punkty: pkt === "1", niepewny: niep === "1", stary: st === "1", liczba: p.nm_n, znak: p.nm_znak }, tlo);
@@ -489,8 +502,9 @@
       nieznany: [["Nieznany rodzaj obiektu", "Unknown object type", "Невідомий тип об'єкта"],
         ["źródło nie podało, co to jest", "the source did not say what it is", "джерело не повідомило, що це"]],
       liczba: [["Grupa", "Group", "Група"],
-        ["tyle obiektów tego samego rodzaju i w tym samym stanie; dotknij, żeby zobaczyć listę i je rozdzielić", "that many objects of the same type and status; tap to see the list and split them",
-          "стільки об'єктів одного типу й стану; торкніться, щоб побачити список і розділити їх"]],
+        ["tyle obiektów tego samego rodzaju; dotknij, żeby zobaczyć listę i je rozdzielić. Sama liczba, bez ikony, to grupa, na którą z daleka brakuje miejsca",
+          "that many objects of the same type; tap to see the list and split them. A number without an icon is a group with no room at this zoom",
+          "стільки об'єктів одного типу; торкніться, щоб побачити список і розділити їх. Саме число, без значка, — це група, якій здалеку бракує місця"]],
       kropka: [["Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"],
         ["osobny obiekt, na który z daleka brakuje miejsca — przybliż albo dotknij kropki", "a separate object with no room at this zoom — zoom in or tap the dot",
           "окремий об'єкт, якому здалеку бракує місця — наблизьте або торкніться крапки"]],
@@ -521,11 +535,12 @@
         kurs ? wiersz(znakURL(kurs), opisZnaku(kurs, UI)) : ""}${wiersz(znakURL("kropka"), opisZnaku("kropka", UI))}${wiersz(znakURL("liczba"), opisZnaku("liczba", UI))
         }<button type="button" class="chip nm-do-legendy">${UI.t("Wszystkie oznaczenia", "All map marks", "Усі позначки")}</button></section>`;
     }
-    /* Wspólne stany grupy — nagłówek karty grupy. */
-    function stanyGrupy(p, samolot, historia, UI) {
-      const s = opiszStan(p, samolot, historia), l = stanyObiektu(s);
-      if (s.znak === "pytajnik") l.push("pytajnik");
-      return l.map((id) => `<span class="nm-cecha"><img alt="" width="64" height="64" src="${znakURL(id)}">${opisZnaku(id, UI)[0]}</span>`).join("");
+    /* Karta grupy: stany wspólne wszystkim w nagłówku, a przy wierszu tylko to, co wyróżnia obiekt. */
+    function stanyGrupy(obiekty, samolot, historia, UI) {
+      const l = obiekty.map((p) => { const s = opiszStan(p, samolot, historia); return [...stanyObiektu(s), ...(s.znak === "pytajnik" ? ["pytajnik"] : [])]; });
+      const wspolne = (l[0] || []).filter((id) => l.every((x) => x.includes(id)));
+      return { naglowek: wspolne.map((id) => `<span class="nm-cecha"><img alt="" width="64" height="64" src="${znakURL(id)}">${opisZnaku(id, UI)[0]}</span>`).join(""),
+        wiersze: l.map((x) => x.filter((id) => !wspolne.includes(id)).map((id) => `<img alt="${opisZnaku(id, UI)[0]}" title="${opisZnaku(id, UI)[0]}" width="64" height="64" src="${znakURL(id)}">`).join("")) };
     }
     const kursNieznany = (p, samolot, historia) => opiszStan(p, samolot, historia).znak === "pytajnik";
     const wierszKursu = (UI) => `<span class="nm-cicho nm-kurs"><img alt="" width="64" height="64" src="${znakURL("pytajnik")}">${UI.t("kurs nieznany", "unknown heading", "курс невідомий")}</span>`;

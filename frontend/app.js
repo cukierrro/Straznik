@@ -3061,21 +3061,22 @@ function okregiWybranego(tid) {
    granicy i wiek meldunku, przy samolotach znak wywoławczy i wysokość. Wiersz otwiera kartę obiektu. */
 function kartaGrupy(zrodlo, p, obiekty, przybliz) {
   const sam = zrodlo === "adsb", maszyna = (x) => (histMode ? historyAdsbByHex : adsbByHex).get(x.hex) || x;
-  const wszystkie = sam ? obiekty.map(maszyna) : [...obiekty].sort((a, b) => (a.dist_km ?? 1e4) - (b.dist_km ?? 1e4));
+  const surowe = sam ? obiekty : [...obiekty].sort((a, b) => (a.dist_km ?? 1e4) - (b.dist_km ?? 1e4));
+  const wszystkie = sam ? surowe.map(maszyna) : surowe, stany = nowaMapa.stanyGrupy(surowe, sam, histMode, UI);
   const meta = TYPE_META[p.type] || { label: p.type };
   const nazwa = sam ? acName(wszystkie[0]?.type, wszystkie[0]?.desc) || UI.t("Samoloty", "Aircraft", "Літаки")
     : p.nm_typ === "jet" ? UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон") : UI.type(p.type, meta.label);
-  const wiersz = (x) => {
+  const wiersz = (x, i) => {
     const odl = x.distance_text ?? (x.dist_km != null ? x.dist_km + " km" : null);
     const [a, b] = sam ? [x.callsign || x.hex, x.alt != null ? Math.round(x.alt * 0.3048 / 100) * 100 + UI.t(" m", " m", " м") : ""]
       : [odl == null ? UI.t("odległość nieznana", "distance unknown", "відстань невідома")
         : odl === UI.t("nad Polską", "over Poland", "над Польщею") ? odl
         : odl.replace(/\s*\([^)]*\)\s*$/, "") + UI.t(" od granicy", " from the border", " від кордону"), ageAgoText(x.age_min)];
-    return `<button type="button" class="nm-grupa-wiersz"><b>${esc2(String(a))}</b><span>${esc2(String(b))}</span></button>`;
+    return `<button type="button" class="nm-grupa-wiersz"><b>${esc2(String(a))}</b>${stany.wiersze[i]}<span>${esc2(String(b))}</span></button>`;
   };
   showCard(`<div class="nm-grupa"><div class="zone-head"><img class="ne-ik" alt="" width="64" height="64" src="${nowaMapa.ikonaURL(p.nm_typ)}"><b data-ne-ik="grupa">${
     esc2(nazwa)}</b><span class="nm-ile" aria-label="${UI.t("Liczba obiektów w grupie", "Number of objects in the group", "Кількість об'єктів у групі")}: ${wszystkie.length}">${wszystkie.length}</span></div>
-    <div class="nm-cechy">${nowaMapa.stanyGrupy(p, sam, histMode, UI)}</div>
+    <div class="nm-cechy">${stany.naglowek}</div>
     <div class="nm-grupa-lista">${wszystkie.map(wiersz).join("")}</div>
     <button type="button" class="chip primary nm-rozdziel">${UI.t("Przybliż i rozdziel grupę", "Zoom in and split the group", "Наблизити й розділити групу")}</button></div>`);
   markSelected(null, null);

@@ -2517,6 +2517,7 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
 .nm-grupa-wiersz { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 4px; border: 0; border-top: 1px solid #324562; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .nm-grupa-wiersz b { flex: 1; }
 .nm-grupa-wiersz span { color: var(--muted); }
+#ac-card .nm-grupa-wiersz img { width: 20px; height: 20px; flex: none; }
 .nm-grupa-wiersz::after { content: "›"; color: var(--accent); font-size: 1.2rem; }
 #ac-card .nm-rozdziel { width: 100%; min-height: 48px; margin: 10px 0 0 !important; justify-content: center; }
 
