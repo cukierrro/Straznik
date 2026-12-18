@@ -302,6 +302,8 @@ const KARTY = `(async () => {
     b.scrollTop = gdzie; el(".nm-grupa-lista").scrollTop = gdzie; await P(60);
     const k = R(card), q = R(el(".nm-rozdziel"));
     if (q.top < k.top || q.bottom > k.bottom + 1) zle.push("grupa w historii z wykresem: przycisk rozdzielenia poza kartą");
+    const nad = [...document.querySelectorAll(".nm-grupa-wiersz")].some(x => R(x).top + R(x).height / 2 < q.top && R(x).top + R(x).height / 2 > k.top);
+    if (!nad) zle.push("grupa w historii z wykresem: nad przyciskiem nie widać żadnego obiektu");
   }
   hideCard(); exitHistory(); await P(300);
   return JSON.stringify(zle);

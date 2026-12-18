@@ -48,13 +48,19 @@
     }
   }
 
-  /* Karta grupy w małej przestrzeni (historia z wykresem): gdy nazwa, jeden wiersz i przycisk się nie
-     mieszczą, przewija się cała treść, a „Przybliż i rozdziel” zostaje przyklejone u dołu. */
+  /* Karta grupy w małej przestrzeni (historia z wykresem): najpierw znika opis znaczków — wiersze i tak
+     je pokazują — żeby lista została widoczna między nazwą a przyciskiem. Gdy i to za mało (mały ekran,
+     duży tekst), karta schodzi nad samo menu i na czas oglądania grupy zasłania panel historii.
+     W ostateczności przewija się cała treść, a „Przybliż i rozdziel” zostaje przyklejone u dołu. */
   function dopasujGrupe() {
     const g = document.querySelector("#ac-card .nm-grupa"), b = document.getElementById("ac-card-body");
+    const karta = document.getElementById("ac-card"), zaMalo = () => b.scrollHeight > b.clientHeight + 2;
+    karta?.classList.remove("nm-nisko");
     if (!g || !b) return;
-    g.classList.remove("ciasno");
-    g.classList.toggle("ciasno", b.scrollHeight > b.clientHeight + 2);
+    g.classList.remove("skrot", "ciasno");
+    if (zaMalo()) g.classList.add("skrot");
+    if (zaMalo()) { g.classList.remove("skrot"); karta.classList.add("nm-nisko"); }
+    for (const k of ["skrot", "ciasno"]) if (zaMalo()) g.classList.add(k);
   }
 
   /* Sygnały otwierają się niżej, z mapą nad panelem (decyzja usera); strzałka i przeciągnięcie
