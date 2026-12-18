@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm28";
+  const WERSJA = "nm29";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -25,10 +25,10 @@
   // kolor grotu i kropki; pierwszy pasujący stan od góry (projekt C, wartosci.json)
   const KOLOR = { historia: "#c4a9ff", punkty: "#ff6574", niepewny: "#ffca68", stary: "#b3c2d5", swiezy: "#77e4df" };
   const CIEMNY = "#081321";
-  /* Samoloty są jaśniejsze i mają grubszą ciemną obwódkę (uwaga usera 18.12.2026: srebrne zlewały się
-     z jasnoniebieskimi powiatami). Bardzo jasne wnętrze i ciemny brzeg widać na każdym tle mapy, także
-     na żółtym i czerwonym alarmie. Rysunek zostaje ten sam — zmienia się tylko barwa. */
-  const SAMOLOT = [255, 255, 255], OBRYS = 0.046875, OBRYS_SAMOLOTU = 0.08;
+  /* Samoloty mają brzoskwiniowe poszycie i grubszą ciemną obwódkę (wybór usera 18.12.2026: srebrne
+     zlewały się z jasnoniebieskimi powiatami). Szyby, linie paneli i silniki zostają w oryginalnej
+     ciemnej szarości — barwa wchodzi dopiero powyżej jasności POSZYCIE[0], płynnie do POSZYCIE[1]. */
+  const SAMOLOT = [255, 200, 166], POSZYCIE = [0.52, 0.76], OBRYS = 0.046875, OBRYS_SAMOLOTU = 0.07;
   const STARY_OD_MIN = 10;
 
   const tak = (v) => v === true || v === "true" || v === 1;
@@ -115,8 +115,10 @@
     if (lata) {
       const obraz = q.getImageData(0, 0, c.width, c.height), d = obraz.data;
       for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {
-        const j = (115 + 140 * Math.pow((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255, 0.75)) / 255;
-        for (let k = 0; k < 3; k++) d[i + k] = SAMOLOT[k] * j;
+        const j = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255, [od, do_] = POSZYCIE;
+        const u = Math.min(1, Math.max(0, (j - od) / (do_ - od))), t = u * u * (3 - 2 * u);
+        const swiatlo = 0.74 + 0.26 * Math.min(1, Math.max(0, (j - od) / (1 - od)));   // cieniowanie kadłuba
+        for (let k = 0; k < 3; k++) d[i + k] = d[i + k] * (1 - t) + SAMOLOT[k] * swiatlo * t;
       }
       q.putImageData(obraz, 0, 0);
     }

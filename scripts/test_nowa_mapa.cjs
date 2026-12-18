@@ -127,6 +127,13 @@ function uruchom(search, fetchAtrapa) {
   ok(/counted: punktyObiektu\(t\.id, sigs\)\.daje\.length > 0/.test(app), 'w historii „!” według punktów z tamtej chwili');
   ok(/const lata = n >= OBIEKTOW;/.test(modul) && /SAMOLOT = \[\d+, \d+, \d+\]/.test(modul) && /lata \? OBRYS_SAMOLOTU : OBRYS/.test(modul),
     'samoloty mają własną barwę i grubszą obwódkę, drony i rakiety bez zmian');
+  {
+    const stale = modul.match(/const SAMOLOT = [^;]+;/)[0], petla = modul.slice(modul.indexOf('for (let i = 0; i < d.length; i += 4) if (d[i + 3])'), modul.indexOf('q.putImageData'));
+    const barwa = (r, g, b) => { const d = [r, g, b, 255]; new Function('d', stale + petla)(d); return d.slice(0, 3).map(Math.round); };
+    ok(JSON.stringify(barwa(38, 56, 80)) === '[38,56,80]' && JSON.stringify(barwa(110, 125, 142)) === '[110,125,142]', 'szyby i linie paneli samolotu zostają w oryginalnej ciemnej szarości');
+    const [r1, g1, b1] = barwa(235, 240, 246);
+    ok(r1 > 230 && r1 - b1 > 70 && g1 > b1 && barwa(200, 208, 218)[0] < r1, 'jasne poszycie jest brzoskwiniowe i zachowuje cieniowanie');
+  }
   ok(!/KRAZEK|OBWODKA/.test(modul), 'żadnego krążka ani obwódki wokół obiektów');
   ok(zla.api.bokPrzy(4) === 25 && zla.api.bokPrzy(9) >= 40 && r(12) === r(9), `sylwetka 25 px w widoku kraju, z bliska ${zla.api.bokPrzy(9)} px, dalej nie rośnie`);
 

@@ -16,7 +16,7 @@ versionCode 153, versionName 1.8.22. Grudzień 2026. Wspólny numer dla Androida
 
 ## Mapa
 
-- Dron, Shahed, dron odrzutowy, rozpoznawczy i FPV, rakieta manewrująca i balistyczna, bomba KAB oraz MiG-31K mają osobne sylwetki. Samoloty i śmigłowce dzielą się na klasy, np. myśliwiec, transportowy, tankowiec, wczesne ostrzeganie.
+- Dron, Shahed, dron odrzutowy, rozpoznawczy i FPV, rakieta manewrująca i balistyczna, bomba KAB oraz MiG-31K mają osobne sylwetki. Samoloty i śmigłowce dzielą się na klasy, np. myśliwiec, transportowy, tankowiec, wczesne ostrzeganie. Na mapie są brzoskwiniowe, więc łatwo je odróżnić od srebrnych dronów.
 - Grot przy ikonie pokazuje kierunek lotu, a małe znaki mówią o stanie: „!” to obiekt liczony do punktów (pulsuje co kilka sekund; nie jest osobnym alarmem), „≈” to niepewna pozycja, zegar to meldunek od 10 minut, „?” to kierunek, którego źródło nie podało. Z daleka widać tylko „!”, liczbę i grot.
 - Przy oddaleniu obiekty tego samego rodzaju łączą się w jedną ikonę z liczbą. Dotknięcie otwiera listę z odległością od granicy i wiekiem meldunku oraz przycisk, który rozdziela grupę. Jeśli w grupie choć jeden obiekt liczy się do punktów, ikona ma „!”, a karta podaje, ile ich jest, np. „1 z 3”. Obiekt innego rodzaju, na który brakuje miejsca, jest kropką przy ikonie, a grupa liczbą z plusem, np. „+2”. Nic nie znika i nic nie jest przesuwane na boki. Grupowanie można wyłączyć przyciskiem „grupuj”.
 - Przyciski mapy (mój region, strefy, cała PL, grupuj) są pod jednym przyciskiem i stoją stale nad dolnym paskiem.
