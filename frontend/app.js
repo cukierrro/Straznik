@@ -951,6 +951,7 @@ function updatePowStates(pw, pkt) {
     nowe.set(t, k);
   }
   powStanyMapy = nowe;
+  odswiezObrysNaDachu();
 }
 /* Wgranie danych do warstwy tylko wtedy, gdy treść się zmieniła (pomiar 28.11.2026: nowy
    stan z serwera przebudowywał 7 warstw obiektów i samolotów także bez zmian — każde
@@ -980,10 +981,69 @@ function applyPodzialMapy() {
     if (!map.getLayer(id)) continue;
     const filtr = ["in", ["get", "t"], ["literal", moje.length ? moje : ["—"]]];
     if (JSON.stringify(map.getFilter(id)) !== JSON.stringify(filtr)) map.setFilter(id, filtr);
-    vis(id, moje.length > 0);
+    vis(id, moje.length > 0 && !is3d);   // w 3D obrys niesie taśma na dachu (odswiezObrysNaDachu)
   }
-  // obrys całego województwa zostaje, gdy nie ma moich powiatów (strona, tor województw)
-  vis("my-voiv", !moje.length); vis("my-voiv-glow", !moje.length);
+  // obrys całego województwa zostaje, gdy nie ma moich powiatów (strona, tor województw);
+  // w 3D na torze województw też przechodzi na dach — przy powiatach zostaje na ziemi, bo
+  // granica województwa biegnie wtedy po bryłach powiatów o różnej wysokości
+  const wojNaDachu = is3d && !pow;
+  vis("my-voiv", !moje.length && !wojNaDachu); vis("my-voiv-glow", !moje.length && !wojNaDachu);
+  vis("moje-dach", is3d);
+  odswiezObrysNaDachu();
+}
+/* Obrys MOICH powiatów (albo mojego województwa) na DACHU bryły — zgłoszenie usera 18.12.2026.
+   Obrys był linią na ziemi, a bryły mają po kilkadziesiąt km wysokości i są półprzezroczyste:
+   w pochyleniu linia biegła u podstawy, prześwitywała przez ściany i wyglądała na przesuniętą
+   względem bryły. MapLibre nie rysuje linii na wysokości, więc w 3D obrys to cienka taśma
+   (fill-extrusion) wzdłuż granicy, od dachu bryły do OBRYS_DACH_M wyżej. Szerokość taśmy
+   liczona z bieżącego przybliżenia (OBRYS_DACH_PX na ekranie), przeliczana po zmianie zoomu. */
+const OBRYS_DACH_PX = 2.6;
+const OBRYS_DACH_M = 300;
+let obrysDachKlucz = "";
+function tasmaObrysu(geom, hw) {
+  const polys = geom?.type === "Polygon" ? [geom.coordinates] : geom?.type === "MultiPolygon" ? geom.coordinates : [];
+  const out = [];
+  for (const poly of polys) for (const ring of poly)
+    for (let i = 0; i + 1 < ring.length; i++) {
+      const [x1, y1] = ring[i], [x2, y2] = ring[i + 1];
+      const kx = 111320 * Math.cos((y1 + y2) / 2 * Math.PI / 180), ky = 110540;   // m na stopień
+      const dx = (x2 - x1) * kx, dy = (y2 - y1) * ky, L = Math.hypot(dx, dy);
+      if (!L) continue;
+      const ux = dx / L, uy = dy / L;
+      const ex = ux * hw / kx, ey = uy * hw / ky;      // wydłużenie odcinka: domyka styki
+      const nx = -uy * hw / kx, ny = ux * hw / ky;     // pół szerokości w poprzek
+      const a = [x1 - ex, y1 - ey], b = [x2 + ex, y2 + ey];
+      out.push([[[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny],
+                 [a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]]]);
+    }
+  return { type: "MultiPolygon", coordinates: out };
+}
+/* [klucz, geometria, wysokość dachu w m] dla obrysów na dachu; pusto w 2D i bez moich miejsc.
+   Wysokość z tego samego stanu co bryły: powStanyMapy („pkt|poziom”) i stanyMapy.voiv. */
+function obrysyNaDachu() {
+  if (!is3d) return [];
+  const pow = mapaPowiatow() && !!map.getLayer("pow-extrude");
+  const moje = pow && IS_APP && typeof powiatyDoTematow === "function" ? powiatyDoTematow() : [];
+  if (moje.length)
+    return moje.map(t => [t, powCecha(t)?.geometry,
+      (Number((powStanyMapy.get(t) || "0").split("|")[0]) || 0) * POW_M_NA_PKT]).filter(x => x[1]);
+  const v = myVoiv();
+  const f = !pow && v && voivGeo?.features?.find(x => x.properties.nazwa === v);
+  if (!f) return [];
+  let st = {};
+  try { st = JSON.parse(stanyMapy.voiv.get(v) || "{}"); } catch {}
+  return [[v, f.geometry, (Number(st.score) || 0) * (st.spill ? 7000 : 16000)]];
+}
+function odswiezObrysNaDachu() {
+  if (!mapReady || !map.getSource("moje-dach")) return;
+  const cele = obrysyNaDachu();
+  const mpp = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
+  const hw = Math.max(25, Math.round(OBRYS_DACH_PX / 2 * mpp / 25) * 25);   // m; zaokrąglone — mniej przebudów
+  const klucz = JSON.stringify([cele.map(c => [c[0], Math.round(c[2])]), hw]);
+  if (klucz === obrysDachKlucz) return;     // wołane przy każdym stanie — przebudowa tylko po zmianie
+  obrysDachKlucz = klucz;
+  map.getSource("moje-dach").setData({ type: "FeatureCollection", features: cele.map(([k, g, h]) =>
+    ({ type: "Feature", properties: { k, h: Math.round(h) }, geometry: tasmaObrysu(g, hw) })) });
 }
 let granicePowiatow = null, granicePowiatowObietnica = null;
 function wczytajGranicePowiatow() {
@@ -2281,6 +2341,13 @@ async function initMap() {
       filter: ["==", ["get", "nazwa"], myVoiv() || "—"],
       paint: { "line-color": "#8ec0ff", "line-width": 2, "line-opacity": 0.9,
         "line-blur": 0.4 } });
+    // ten sam obrys w 3D: taśma na dachu bryły (odswiezObrysNaDachu)
+    map.addSource("moje-dach", { type: "geojson", data: emptyFC() });
+    map.addLayer({ id: "moje-dach", type: "fill-extrusion", source: "moje-dach",
+      layout: { visibility: is3d ? "visible" : "none" },
+      paint: { "fill-extrusion-color": "#8ec0ff", "fill-extrusion-opacity": 0.9,
+        "fill-extrusion-base": ["get", "h"], "fill-extrusion-height": ["+", ["get", "h"], OBRYS_DACH_M] } });
+    map.on("zoomend", odswiezObrysNaDachu);
 
     mapReady = true;
     // warstwa powiatów dokładana wyżej (zaraz po województwach); tu tylko widoczność po mapReady
@@ -9282,6 +9349,7 @@ document.getElementById("btn-3d").onclick = () => {
   try { localStorage.setItem("straznik_widok", is3d ? "3d" : "2d"); } catch {}
   map?.easeTo({ pitch: is3d ? 45 : 0, bearing: is3d ? -8 : 0, duration: 700 });
   ustawWysokosciBryl();
+  applyPodzialMapy();     // obrys moich miejsc: w 2D linia na ziemi, w 3D taśma na dachu
   pokazStan3d();
 };
 pokazStan3d();
