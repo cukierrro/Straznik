@@ -9123,6 +9123,13 @@ function renderNativeSound(s, jezyk = UI.lang) {
     box.closest("label")?.classList.toggle("wylaczone", !!s.redSilent);
   }
   renderPoziomSyreny(s);
+  const lat = document.getElementById("set-torch"), latBlok = document.getElementById("torch-row");
+  if (lat && latBlok) {
+    latBlok.hidden = !s.torchAvailable;    // starsza warstwa natywna i telefon bez lampy: brak opcji
+    lat.checked = !!s.torch;
+    lat.disabled = s.redMode === "zwykle";   // bez pełnego ekranu nie ma kiedy migać
+    lat.closest("label")?.classList.toggle("wylaczone", lat.disabled);
+  }
   if (!vol) return;
   const pct = s.alarmVolumeMax ? Math.round(100 * (s.alarmVolume || 0) / s.alarmVolumeMax) : null;
   const lines = [];
@@ -9410,6 +9417,22 @@ document.getElementById("set-force-volume")?.addEventListener("change", async (e
       ? (UI.t("🔊 Czerwony alarm zagra na pełnej głośności.", "🔊 Red alerts will play at full volume.", "🔊 Червона тривога звучатиме на повній гучності."))
       : (UI.t("Czerwony alarm użyje obecnej głośności „Alarmy”.", "Red alerts use your current “Alarms” volume.", "Червона тривога використає поточну гучність «Будильники».")));
   } catch (err) { e.target.checked = !want; toast("Błąd: " + err); }
+  refreshNativeSound();
+});
+document.getElementById("set-torch")?.addEventListener("change", async (e) => {
+  const want = e.target.checked;
+  try {
+    const r = await BG()?.setTorch?.({ enabled: want });
+    if (!r || r.torch !== want) throw new Error("brak potwierdzenia");
+    toast(want
+      ? UI.t("🔦 Latarka będzie migać przy czerwonym alarmie — teraz trzy błyski próby.", "🔦 The torch will flash on a red alert — three test flashes now.", "🔦 Ліхтарик блиматиме при червоній тривозі — зараз три пробні спалахи.")
+      : UI.t("Latarka nie będzie migać przy alarmie.", "The torch will not flash on alerts.", "Ліхтарик не блиматиме при тривозі."));
+  } catch (err) {
+    console.warn("latarka", err);
+    alert(UI.t("Nie udało się zmienić tego ustawienia. Spróbuj ponownie.",
+               "Could not change this setting. Please try again.",
+               "Не вдалося змінити це налаштування. Спробуйте ще раз."));
+  }
   refreshNativeSound();
 });
 document.getElementById("btn-sound-settings")?.addEventListener("click", () => BG()?.openSoundSettings?.());

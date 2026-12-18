@@ -68,6 +68,7 @@ public class AlarmActivity extends Activity {
 
     private MediaPlayer player;
     private Vibrator vibrator;
+    private Latarka latarka;
     private ValueAnimator blink;
     private PowerManager.WakeLock screenLock;
     private View root;
@@ -104,6 +105,7 @@ public class AlarmActivity extends Activity {
         wlaczSyrene();
         startVibration();
         startBlinking();
+        startLatarka();
         ustawLimit();
     }
 
@@ -445,6 +447,11 @@ public class AlarmActivity extends Activity {
         blink.start();
     }
 
+    /** Opcja z ustawień; działa też przy „tylko wibracja” i w godzinach ciszy. */
+    private void startLatarka() {
+        if (latarka == null && Alarms.latarka(this)) latarka = Latarka.start(this);
+    }
+
     private void startSiren() {
         // Opcja „tylko wibracja” (29.09.2026): pełny ekran, miganie i wibracja
         // zostają, milknie sam dźwięk. Bez tego warunku syrena i tak by zagrała,
@@ -502,6 +509,7 @@ public class AlarmActivity extends Activity {
             vibrator = null;
         }
         if (blink != null) { blink.cancel(); blink = null; }
+        if (latarka != null) { latarka.stop(); latarka = null; }
     }
 
     private void finishAlarm() {
@@ -534,6 +542,7 @@ public class AlarmActivity extends Activity {
         wlaczSyrene();
         if (vibrator == null) startVibration();
         startBlinking();
+        startLatarka();
         ustawLimit();
     }
 

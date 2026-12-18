@@ -115,6 +115,8 @@ class Alarms {
     /** Tryb czerwonego: „syrena” (domyślnie), „wibracja” albo „zwykle”. Zastępuje
      *  KEY_RED_SILENT, który zostaje odczytywany jako „wibracja” dla starszych zapisów. */
     static final String KEY_RED_MODE = "czerwony_tryb";
+    /** Miganie latarką na ekranie czerwonego alarmu — domyślnie wyłączone ({@link Latarka}). */
+    static final String KEY_TORCH = "czerwony_latarka";
     static final String RED_SIREN = "syrena", RED_VIBRATION = "wibracja", RED_NORMAL = "zwykle";
     /** Głośność syreny Strażnika 0–100 (1.8.19), względem suwaka „Alarmy”; domyślnie 100. */
     static final String KEY_SIREN_LEVEL = "syrena_poziom";
@@ -438,6 +440,11 @@ class Alarms {
         String v = p.getString(KEY_RED_MODE, null);
         if (RED_VIBRATION.equals(v) || RED_NORMAL.equals(v) || RED_SIREN.equals(v)) return v;
         return p.getBoolean(KEY_RED_SILENT, false) ? RED_VIBRATION : RED_SIREN;
+    }
+
+    /** Czy na ekranie czerwonego alarmu ma migać latarka. */
+    static boolean latarka(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_TORCH, false);
     }
 
     /** Czy czerwony alarm ma iść bez syreny (wibracja albo zwykłe powiadomienie) — TERAZ,

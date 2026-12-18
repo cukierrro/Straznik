@@ -1137,6 +1137,17 @@
         a opcja „zawsze na pełnej głośności” (domyślnie <b>wyłączona</b>) ustawia maksimum, także w nocy.
         W obu przypadkach poprzednia głośność wraca, gdy wyciszysz alarm. Żółty sygnał uwagi gra na zwykłej głośności powiadomień i ma własne ustawienie wyżej.</div>
       </details>
+      <!-- Latarka (18.12.2026): domyślnie wyłączona. Miga Latarka.java na ekranie alarmu;
+           app.js pokazuje blok tylko w telefonie z lampą. -->
+      <div id="torch-row" class="android-only" hidden>
+        <label class="set-switch" for="set-torch">
+          <span class="sw-text"><b id="tr-label">Miganie latarką przy czerwonym alarmie</b>
+            <span class="muted" id="tr-sub">Gdy telefon leży ekranem do dołu albo nie słyszysz syreny</span></span>
+          <input type="checkbox" role="switch" id="set-torch">
+          <span class="sw-track" aria-hidden="true"></span></label>
+        <details class="jak"><summary id="jak-torch">Kiedy miga latarka</summary>
+        <p class="fineprint" id="tr-note">Latarka miga raz na sekundę razem z alarmem na pełnym ekranie, czyli gdy telefon jest wygaszony lub zablokowany — także przy „Tylko wibracja” i w godzinach ciszy. Gaśnie po potwierdzeniu alarmu albo po 15 minutach. Przy „Zwykłym powiadomieniu” nie miga. Strażnik nie prosi o dostęp do aparatu i nie robi zdjęć.</p></details>
+      </div>
       <!-- Godziny ciszy (13.10.2026, prośba czytelnika po nocnym alarmie o 4:00):
            „w dzień chcę słyszeć, w nocy w domu wystarczy wibracja”. Tylko Android —
            na iPhonie dźwięk powiadomienia ustala serwer. Logika w Alarms.java
@@ -1347,7 +1358,7 @@
      Cloudflare, więc po każdym wydaniu wystarczy podbić ?v= i przeglądarki
      dostają nowe app.js/engine.js OD RAZU, bez ręcznego czyszczenia cache CF.
      Podbijaj ?v= razem z versionName w build.gradle. -->
-<script src="i18n.js?v=1.8.20a"></script>
+<script src="i18n.js?v=1.8.21b"></script>
 <!-- kontur Polski dla engine.js (audyt A2b, scripts/build_pl_outline.py) -->
 <script src="pl-outline.js?v=1.7.82"></script>
 <script src="voiv-outline.js?v=1.7.97"></script>
@@ -1369,7 +1380,7 @@
 <script src="nowa-mapa.js?v=nm15"></script>
 <script src="nowa-legenda.js?v=nm10"></script>
 <script src="nowe-ekrany.js?v=nm10"></script>
-<script src="app.js?v=1.8.21k"></script>
+<script src="app.js?v=1.8.21l"></script>
 <script src="panel-powiaty.js?v=1.8.15dn"></script>
 <script src="instrukcja.js?v=1.8.04a"></script>
 </body>
