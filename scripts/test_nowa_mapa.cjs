@@ -24,6 +24,12 @@ function uruchom(search, fetchAtrapa) {
 
 (async () => {
   console.log('1. Przełącznik');
+  const gradle = fs.readFileSync(path.join(__dirname, '..', 'android-app/android/app/build.gradle'), 'utf8');
+  ok(!/STRAZNIK_NOWA_MAPA/.test(html + app + fs.readFileSync(path.join(FRONT, 'wariant.js'), 'utf8')
+    + fs.readFileSync(path.join(__dirname, '..', 'android-app/android/app/src/play/assets/public/wariant.js'), 'utf8')),
+    'zwykłe wydania (strona, GitHub, Play) nie włączają nowego wyglądu');
+  ok(/if \(podglad\) \{\s*defaultConfig\.applicationIdSuffix "\.podglad"/.test(gradle) && /servicesJSON\.text && !podglad/.test(gradle),
+    'aplikacja podglądowa: osobny identyfikator i bez Firebase');
   for (const q of ['', '?mapa=stara', '?lekki=1']) {
     const u = uruchom(q);
     ok(!u.api.wlaczona && !u.klasy.size && await u.api.wczytaj() === null && !u.pobrane.length,

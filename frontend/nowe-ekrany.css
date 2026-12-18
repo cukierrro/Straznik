@@ -386,7 +386,8 @@ body.nowa-mapa #map-actions .map-btn[aria-pressed="true"] { border-color: #527ca
 body.nowa-mapa #tabbar { border: 1px solid #324562; border-radius: 17px; background: #101d31; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.nowa-mapa .tab-btn { color: #bbcae0; }
 body.nowa-mapa #tabbar > .tab-btn.active { background: #243d5e; color: #a6dfff; }
-body.nowa-mapa .tab-grota-pill { background: #98baff; box-shadow: none; }
+body.nowa-mapa .tab-grota-pill { background: #98baff; color: #0b1a33; box-shadow: none; }
+body.nowa-mapa .tab-grota-pill svg { color: #0b1a33; stroke: currentColor; }
 body.nowa-mapa #menu-badge, body.nowa-mapa #watch-badge.badge { background: var(--accent); color: #0e1e33; box-shadow: none; }
 body.nowa-mapa #status-row { width: 100%; }
 body.nowa-mapa #my-banner, body.nowa-mapa #my-banner.level-high { display: flex; flex: 1 1 100%; width: 100%; box-sizing: border-box; min-height: 34px; padding: 7px 11px; gap: 9px; border: 1px solid #3b5271; border-radius: 12px; background: #172439; color: var(--muted); font-size: 0.8267rem; line-height: 1.35; animation: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -429,11 +430,17 @@ body.nowa-mapa #mapa-laduje, body.nowa-mapa .mapa-blad-karta { border: 1px solid
 body.nowa-mapa #alarm-overlay { padding: 0; align-items: stretch; background: #110d16; -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
 body.nowa-mapa .alarm-box { display: flex; flex-direction: column; width: 100%; max-width: 572px; height: 100%; max-height: none; box-sizing: border-box;
   padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(14px + var(--safe-b)) calc(16px + var(--safe-l));
-  border: 0; border-top: 5px solid #ff576d; border-radius: 0; background: #191520; box-shadow: none; }
+  border: 0; border-top: 5px solid #ff576d; border-radius: 0; background: #191520; box-shadow: none; animation: ne-alarm 1.1s infinite; }
+/* Ekran miga jak dotąd — alarm ma być widoczny także bez dźwięku. Po wyciszeniu i przy
+   „ogranicz ruch” stoi w miejscu. Te same barwy ma natywny ekran (AlarmActivity.java). */
+@keyframes ne-alarm { 0%, 100% { background: #191520; } 50% { background: #5a1020; } }
+body.nowa-mapa #alarm-overlay.wyciszony .alarm-box { animation: none; }
+@media (prefers-reduced-motion: reduce) { body.nowa-mapa .alarm-box { animation: none; } }
 body.nowa-mapa .alarm-box > * { flex: none; }
 body.nowa-mapa .alarm-icon { height: 34px; font-size: 0; animation: none; background: #ff97a3; -webkit-mask: var(--ik-alarm) center / contain no-repeat; mask: var(--ik-alarm) center / contain no-repeat; }
 body.nowa-mapa .alarm-level { margin-top: 6px; color: #ff97a3; font-size: 1.0667rem; letter-spacing: .09em; }
-body.nowa-mapa .alarm-voiv { margin: 8px auto 4px; max-width: 22ch; font-size: 1.7333rem; font-weight: 650; line-height: 1.18; letter-spacing: -.02em; }
+body.nowa-mapa .alarm-voiv::first-letter { text-transform: uppercase; }
+body.nowa-mapa .alarm-voiv { text-transform: none; margin: 8px auto 4px; max-width: 22ch; font-size: 1.7333rem; font-weight: 650; line-height: 1.18; letter-spacing: -.02em; }
 body.nowa-mapa .alarm-score, body.nowa-mapa .alarm-time, body.nowa-mapa .alarm-wiecej { color: #d1c9da; font-size: 0.8667rem; }
 body.nowa-mapa .alarm-miejsca { font-size: 1rem; }
 body.nowa-mapa .alarm-miejsca div + div { color: #d1c9da; }
@@ -467,6 +474,7 @@ body.nowa-mapa .alarm-choice.primary { min-height: 58px; border-color: var(--acc
 @media (max-width: 480px) {
   html:not(.native-app) body.nowa-mapa.panel-open #licznik { opacity: 1; pointer-events: auto; }
   body.nowa-mapa .brand-host { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .native-app body.nowa-mapa .brand-host { flex-direction: column; align-items: flex-start; gap: 2px; }
   body.nowa-mapa .top-actions { width: 100%; justify-content: flex-start; }
   body.nowa-mapa.history-mode #licznik .lk-zegar { display: none; }   /* ta sama godzina stoi w panelu Historii */
   body.nowa-mapa .logo-dot { display: none; }

@@ -34,6 +34,14 @@ const metoda = (kod, naglowek) => {
   return kod.slice(a, b);
 };
 
+test("powiadomienia mają znak Strażnika, a nie systemowy trójkąt", () => {
+  assert.doesNotMatch(alarms, /android\.R\.drawable/);
+  assert.equal((alarms.match(/setSmallIcon\(R\.drawable\.ic_powiadomienie\)/g) || []).length, 5);
+  const ik = czytaj("android-app/android/app/src/main/res/drawable/ic_powiadomienie.xml");
+  assert.deepEqual([...new Set(ik.match(/#[0-9A-F]{6}/g))], ["#FFFFFF"], "pasek bierze sam kształt — jeden kolor");
+  assert.match(czytaj("frontend/sw.js"), /badge: "assets\/znaczek-96\.png"/);
+});
+
 test("ekran alarmu gra własną syrenę, nie tylko gdy kanał milczy", () => {
   const start = metoda(activity, "protected void onCreate(Bundle saved)");
   assert.match(start, /wlaczSyrene\(\);/);

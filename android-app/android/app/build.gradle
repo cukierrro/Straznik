@@ -21,6 +21,12 @@ if (keystorePropsFile.exists()) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 }
 
+/* Aplikacja PODGLĄDOWA (18.12.2026): `gradlew assembleGithubDebug -Ppodglad`.
+   Osobny identyfikator i nazwa — staje OBOK zwykłego Strażnika i go nie zastępuje.
+   Z nowym wyglądem (src/podglad/assets/public/wariant.js) i bez Firebase: nie zapisuje
+   się na żadne alarmy, te nadal przynosi zwykła aplikacja. Bez -Ppodglad nic się nie zmienia. */
+def podglad = project.hasProperty('podglad')
+
 android {
     // Opt-in instrumentation against the real release; no test code in app APK.
     if (project.hasProperty('securityTests')) {
@@ -47,6 +53,15 @@ android {
        sprawdzania aktualizacji i odnośników do zbiórki (src/play/assets/public/
        wariant.js). Rozdzielenie na warianty zamiast ręcznej edycji przed wysyłką:
        pomyłka tutaj kończy się zdjęciem aplikacji ze sklepu. */
+    if (podglad) {
+        defaultConfig.applicationIdSuffix ".podglad"
+        sourceSets {
+            debug {
+                res.srcDir 'src/podglad/res'
+                assets.srcDir 'src/podglad/assets'
+            }
+        }
+    }
     flavorDimensions "kanal"
     productFlavors {
         github { dimension "kanal" }
@@ -120,7 +135,7 @@ apply from: 'capacitor.build.gradle'
 
 try {
     def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
+    if (servicesJSON.text && !podglad) {
         apply plugin: 'com.google.gms.google-services'
     }
 } catch(Exception e) {

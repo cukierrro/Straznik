@@ -279,6 +279,11 @@ public class BackgroundPlugin extends Plugin {
     }
 
     private static void syncFcmSubscription(Context c, boolean forceAll, int retry) {
+        if (com.google.firebase.FirebaseApp.getApps(c).isEmpty()) {   // aplikacja podglądowa
+            c.getSharedPreferences("straznik_fcm", Context.MODE_PRIVATE).edit()
+                .putString("topics_error", "brak Firebase").apply();
+            return;
+        }
         final Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         final long gen = SYNC_GEN.incrementAndGet();
         final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);

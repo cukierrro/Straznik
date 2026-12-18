@@ -76,7 +76,7 @@ self.addEventListener("push", (e) => {
       ? [200, 200, 600, 600, 200, 200, 600, 600, 200, 200, 600]
       : [150, 150, 150, 150, 450, 450, 150, 150, 150, 150, 450],
     icon: "assets/icon-192.png",
-    badge: "assets/icon-192.png",
+    badge: "assets/znaczek-96.png",
   }));
 });
 self.addEventListener("notificationclick", (e) => {

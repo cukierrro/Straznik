@@ -9,9 +9,10 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm13";
+  const WERSJA = "nm15";
   const KATALOG = "assets/nowa-mapa/";
-  const wlaczona = new URLSearchParams(location.search).get("mapa") === "nowa";
+  // STRAZNIK_NOWA_MAPA ustawia wyłącznie aplikacja podglądowa (android: src/podglad)
+  const wlaczona = host.STRAZNIK_NOWA_MAPA === true || new URLSearchParams(location.search).get("mapa") === "nowa";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
 
   // kolejność pól w atlasie ikon (4 kolumny po 112 px)

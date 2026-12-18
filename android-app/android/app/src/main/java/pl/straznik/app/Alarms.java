@@ -627,7 +627,7 @@ class Alarms {
                                                : t(ctx, "android.potwierdzony", " — potwierdzony")))
                 .setContentText(Last.text(voiv))
                 .setStyle(new Notification.BigTextStyle().bigText(Last.text(voiv)))
-                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setSmallIcon(R.drawable.ic_powiadomienie)
                 .setContentIntent(openApp(ctx))
                 .setAutoCancel(true);
             nm.notify(notifId(voiv), b.build());
@@ -698,7 +698,7 @@ class Alarms {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(text))
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(R.drawable.ic_powiadomienie)
             .setContentIntent(openApp(ctx))
             .setAutoCancel(true);
         if (sentAtMs > 0) b.setWhen(sentAtMs).setShowWhen(true);
@@ -775,7 +775,7 @@ class Alarms {
         Notification.Builder b = builder(ctx, kanal)
             .setContentTitle(title).setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(text))
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(R.drawable.ic_powiadomienie)
             .setContentIntent(openApp(ctx))
             .setCategory(Notification.CATEGORY_ALARM)
             .setDeleteIntent(wycisz)
@@ -916,7 +916,7 @@ class Alarms {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(text))
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(R.drawable.ic_powiadomienie)
             .setContentIntent(openApp(ctx))
             .setOnlyAlertOnce(true)
             .setAutoCancel(true);
@@ -1008,7 +1008,9 @@ class Alarms {
         b.setContentTitle(title)
          .setContentText(firstLine)
          .setStyle(new Notification.BigTextStyle().bigText(body.toString()))
-         .setSmallIcon(android.R.drawable.ic_dialog_alert)
+         .setSmallIcon(R.drawable.ic_powiadomienie)
+         // kółko ikony w barwie poziomu; sam poziom i tak stoi słownie w tytule
+         .setColor(high ? 0xFFC81E30 : 0xFFB26A00)
          .setContentIntent(openApp(ctx))
          .setAutoCancel(true);
         // Zegarek w rogu powiadomienia też ma pokazywać czas WYSYŁKI. Bez tego

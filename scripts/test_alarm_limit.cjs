@@ -75,8 +75,12 @@ test("Android: limit 15 min w ekranie alarmu i w powiadomieniu", () => {
   assert.match(activity, /long zostalo = posted \+ Alarms\.ALARM_MAX_MS - System\.currentTimeMillis\(\);/,
     "ekran otwarty później liczy od wystawienia alarmu");
   assert.match(activity, /private void wyciszPoLimicie\(\) \{[^}]*?stopAlarmSignals\(\);/);
-  assert.ok(activity.indexOf('ack.setText("POTWIERDZAM') < activity.indexOf("new ScrollView(this)"),
-    "przyciski nad przewijaną częścią");
+  // 18.12.2026: „POTWIERDZAM” w stałym pasie poza przewijaną treścią — widoczne od razu
+  assert.match(activity, /przycisk\(Alarms\.t\(this, "android\.ekran_potwierdzam"/);
+  assert.match(activity, /pas\.addView\(ack, /);
+  assert.match(activity, /sc\.addView\(naSrodku\(info\)\);/);
+  assert.doesNotMatch(activity, /info\.addView\((ack|pas)\b/, "potwierdzenie nie może się przewijać");
+  assert.ok(activity.indexOf("info.addView(open") < activity.indexOf("info.addView(powody"), "mapa przed listą powodów");
 });
 
 test("Android i serwer: najwyżej 3 powody i jedna linia „co zrobić · źródło”", () => {

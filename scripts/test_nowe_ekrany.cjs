@@ -9,7 +9,7 @@ const czytaj = (p) => fs.readFileSync(path.join(FRONT, p), 'utf8').replace(/\r\n
 const css = czytaj('nowe-ekrany.css'), js = czytaj('nowe-ekrany.js'), app = czytaj('app.js'), html = czytaj('index.html'), mapa = czytaj('nowa-mapa.js');
 let bledy = 0;
 const ok = (w, o) => { console.log(w ? '  OK  ' : '  BŁĄD', o); if (!w) bledy++; };
-const bez = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("[^"]*"\)/g, 'url()');
+const bez = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+ \{(?:[^{}]*\{[^{}]*\})*\s*\}/g, '').replace(/url\("[^"]*"\)/g, 'url()');
 const reguly = [...bez.matchAll(/([^{};@]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]);
 const regula = (sel) => reguly.filter(([s]) => s.split(',').some((x) => x.trim() === sel)).map(([, t]) => t).join(';');
 
@@ -33,6 +33,9 @@ const ack = regula('body.nowa-mapa #alarm-ack');
 ok(/position: sticky/.test(ack) && /bottom: 0/.test(ack) && /min-height: 68px/.test(ack) && /background: #bf1634/.test(ack), '„POTWIERDZAM” przyklejone u dołu, duże, białe na czerwonym');
 ok(html.indexOf('id="alarm-ack"') < html.indexOf('id="alarm-signals"'), 'w dokumencie stoi przed listą sygnałów — czytnik trafia na nie od razu');
 ok(/@media \(max-height: 520px\)[\s\S]*#alarm-ack \{ position: fixed/.test(bez), 'telefon poziomo: przycisk stale widoczny po prawej');
+
+ok(/ne-alarm 1\.1s infinite/.test(regula('body.nowa-mapa .alarm-box')) && /animation: none/.test(regula('body.nowa-mapa #alarm-overlay.wyciszony .alarm-box')),
+  'ekran alarmu miga (widać go bez dźwięku), po wyciszeniu przestaje');
 
 console.log('4. Znaczenie kolorów');
 ok(/\.led \{ --green: #3ddc84; --red: #ff4d5e; \}/.test(css) && !/\.led\.(ok|err) i/.test(css), 'diody źródeł bez zmian: zielone i czerwone kółka');
