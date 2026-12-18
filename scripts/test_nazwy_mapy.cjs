@@ -45,8 +45,9 @@ const stałe = app.slice(app.indexOf('const NAZWY_KOLOR'), app.indexOf('};', app
 const nw = app.indexOf('function nazwyWojewodztw(pow)');
 const ciałoNW = app.slice(nw, app.indexOf('\n}', nw) + 2);
 const zoomNW = app.match(/const NAZWY_WOJ_DO_ZOOMU = [\d.]+;/)[0];
-const api = new Function('map', 'let filtrNazwWoj;\n' + zoomNW + '\n' + stałe + '\n' + ciało + '\n' + ciałoNW
-  + '\nczytelneNazwyMapy(); return { nazwyWojewodztw };')(map);
+const uruchomNazwy = (nowaMapa) => new Function('map', 'nowaMapa', 'let filtrNazwWoj;\n' + zoomNW + '\n' + stałe + '\n' + ciało + '\n' + ciałoNW
+  + '\nczytelneNazwyMapy(); return { nazwyWojewodztw };')(map, nowaMapa);
+const api = uruchomNazwy(null);             // dotychczasowy wygląd
 
 const poz = (id) => warstwy.findIndex((l) => l.id === id);
 ok(['place_village', 'place_city', 'place_state'].every((id) => poz(id) > poz('voiv-extrude') && poz(id) < poz('trails')),

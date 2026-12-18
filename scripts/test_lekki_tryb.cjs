@@ -54,7 +54,7 @@ ok(/antialias: !LEKKI/.test(app) && /\.\.\.\(LEKKI \? \{ pixelRatio: Math\.min\(
 ok(/if \(LEKKI\) \{\s*if \(!lekkiPierscien/.test(app), "stały pierścień zamiast pulsu");
 
 // 5. pomijanie powtórek (dla wszystkich, wygląd bez zmian)
-ok(/function ustawDane\(id, fc\) \{[\s\S]{0,200}if \(byl && byl\.src === src && byl\.k === k\) return;/.test(app), "setData tylko przy zmianie treści");
+ok(/function ustawDane\(id, fc\) \{(?:(?!\n\})[\s\S])*?if \(byl && byl\.src === src && byl\.k === k\) return;/.test(app), "setData tylko przy zmianie treści");
 ok(!/map\.getSource\("(threats|trails|course|uncertainty|adsb|adsb-course|adsb-trail)"\)\?\.setData\(/.test(app), "warstwy obiektów i samolotów tylko przez ustawDane");
 ok(/\(map\.getLayoutProperty\(id, "visibility"\) \?\? "visible"\) !== v/.test(app), "widoczność warstw tylko przy zmianie");
 ok(/JSON\.stringify\(map\.getFilter\(id\)\) !== JSON\.stringify\(filtr\)/.test(app), "filtr moich powiatów tylko przy zmianie");

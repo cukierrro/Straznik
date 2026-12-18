@@ -121,7 +121,7 @@ ok(/const POW_MAX_PKT = 5;/.test(app) && (app.match(/Math\.min\(Number\(p(?:\?\.
   'maksimum bryły powiatu 5 pkt (40 km) — przy poziomie i poniżej progu');
 ok(/"fill-extrusion-height": wysBryly\("pow-extrude"\),\s*\n\s*"fill-extrusion-base": 0,/.test(app) && !/pow-korona/.test(app),
   'bryła powiatu od ziemi do pełnej wysokości, bez dodatkowej warstwy na szczycie');
-ok(/\["interpolate", \["linear"\], \["coalesce", \["feature-state", "score"\], 0\],\s*\n\s*0, "#233252", 2\.5, "#3a5288"\]/.test(app),
+ok(/\["interpolate", \["linear"\], \["coalesce", \["feature-state", "score"\], 0\],\s*\n\s*0, (?:nowaMapa \? "#264377" : )?"#233252", 2\.5, (?:nowaMapa \? "#3d5fa3" : )?"#3a5288"\]/.test(app),
   'poniżej progu odcień jaśnieje z punktami (0 → jak dotąd #233252)');
 
 console.log('\n3. Przełącznik podziału');
