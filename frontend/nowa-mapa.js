@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm24";
+  const WERSJA = "nm28";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -25,6 +25,10 @@
   // kolor grotu i kropki; pierwszy pasujący stan od góry (projekt C, wartosci.json)
   const KOLOR = { historia: "#c4a9ff", punkty: "#ff6574", niepewny: "#ffca68", stary: "#b3c2d5", swiezy: "#77e4df" };
   const CIEMNY = "#081321";
+  /* Samoloty są jaśniejsze i mają grubszą ciemną obwódkę (uwaga usera 18.12.2026: srebrne zlewały się
+     z jasnoniebieskimi powiatami). Bardzo jasne wnętrze i ciemny brzeg widać na każdym tle mapy, także
+     na żółtym i czerwonym alarmie. Rysunek zostaje ten sam — zmienia się tylko barwa. */
+  const SAMOLOT = [255, 255, 255], OBRYS = 0.046875, OBRYS_SAMOLOTU = 0.08;
   const STARY_OD_MIN = 10;
 
   const tak = (v) => v === true || v === "true" || v === 1;
@@ -107,11 +111,20 @@
     const c = plotno(Math.ceil(bok)), q = c.getContext("2d");
     q.imageSmoothingQuality = "high";
     q.drawImage(atlas, zx, zy, POLE, POLE, 0, 0, bok, bok);
+    const lata = n >= OBIEKTOW;
+    if (lata) {
+      const obraz = q.getImageData(0, 0, c.width, c.height), d = obraz.data;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {
+        const j = (115 + 140 * Math.pow((0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255, 0.75)) / 255;
+        for (let k = 0; k < 3; k++) d[i + k] = SAMOLOT[k] * j;
+      }
+      q.putImageData(obraz, 0, 0);
+    }
     const cien = plotno(Math.ceil(bok)), s = cien.getContext("2d");
     s.drawImage(c, 0, 0);
     s.globalCompositeOperation = "source-in";
     s.fillStyle = CIEMNY; s.fillRect(0, 0, cien.width, cien.height);
-    const k = Math.max(1, 0.046875 * bok), l = x - bok / 2, t = y - bok / 2;
+    const k = Math.max(1, (lata ? OBRYS_SAMOLOTU : OBRYS) * bok), l = x - bok / 2, t = y - bok / 2;
     for (let i = 0; i < 16; i++) g.drawImage(cien, l + Math.cos(i * Math.PI / 8) * k, t + Math.sin(i * Math.PI / 8) * k);
     g.drawImage(c, l, t);
   }
@@ -151,7 +164,7 @@
   /* Osobne obrazki dla mapy: sylwetka i grot obracają się z kursem, plakietki stoją prosto. */
   const GESTOSC = 3;
   function obrazSylwetki(atlas, typ) {                 // bok 32 px ekranu w gęstości 4 = źródłowe 128 px
-    const c = plotno(148); rysujIkone(c.getContext("2d"), atlas, typ, 74, 74, 128); return c;
+    const c = plotno(152); rysujIkone(c.getContext("2d"), atlas, typ, 76, 76, 128); return c;
   }
   function obrazGrotu(kolor, R) {
     const n = 2 * (R + 7) * GESTOSC, c = plotno(n); rysujGrot(c.getContext("2d"), n / 2, n / 2 - R * GESTOSC, 0, kolor, GESTOSC); return c;
@@ -172,7 +185,7 @@
   function rysujZnacznik(atlas, s, samaIkona) {
     const c = plotno(128), g = c.getContext("2d");
     if (s.kropka) { g.drawImage(obrazKropki(KOLOR[s.kolor || s.stan]), 40, 40); return c; }
-    if (samaIkona) { rysujIkone(g, atlas, s.typ, 64, 64, 116); return c; }
+    if (samaIkona) { rysujIkone(g, atlas, s.typ, 64, 64, IKONY.indexOf(s.typ) >= OBIEKTOW ? 108 : 116); return c; }
     const st = { punkty: s.stan === "punkty", niepewny: s.stan === "niepewny", stary: s.stan === "stary", ...s };
     const { lista, R } = ulozPlakietki(st, D_REGION), k = 62 / (lista.some((p) => p.co === "pytajnik") ? 34 : R + 5);
     const kurs = s.kurs !== undefined ? s.kurs : s.kat || 0, rad = kurs * Math.PI / 180;
@@ -232,7 +245,10 @@
 
   /* ── Tłok przy oddaleniu (uwagi usera 18.12.2026) ────────────────────────────────
      Poniżej ROZLACZ_OD: 1) te same obiekty (rodzaj, przy samolotach też kod typu + WSZYSTKIE stany + strona granicy)
-     leżące obok siebie = jedna ikona z liczbą; liczony do punktów nigdy nie trafia do grupy ze zwykłym.
+     leżące obok siebie = jedna ikona z liczbą; liczony do punktów łączy się ze zwykłym dopiero wtedy,
+     gdy na dwie ikony nie ma miejsca — wtedy „!” zostaje, a karta podaje, ile z nich się liczy.
+     (18.12.2026, zgłoszenie usera: obok ikony liczonego drona stała sama „2” dwóch zwykłych i wyglądała
+     jak jej licznik, a po przybliżeniu były trzy.)
      Z daleka (bez plakietek ≈ i zegara) grupa nie dzieli się według stanów, których i tak nie
      widać — przy dużym ataku cztery grupy dronów leżały na sobie (pomiar 18.12.2026: 8 par); 2) gdy zachodzą na siebie RÓŻNE, ważniejszy zostaje
      ikoną, a drugi jest kropką w swoim prawdziwym miejscu. Nic nie jest rozsuwane na boki —
@@ -267,48 +283,67 @@
     }).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const odl = (a, b) => Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]);
     const zbior = [];
+    // co wolno połączyć, gdy brakuje miejsca: ten sam rodzaj po tej samej stronie granicy
+    const rodzaj = (p) => [p.nm_typ, p.nm_kod || "", p.nm_pl ? 1 : 0, p.foreign ? 1 : 0, String(p.nm_stany || "0")[0]].join("|");
     for (const e of el) {
       const stany = e.p.nm_stany || e.p.nm_stan;
       const klucz = [e.p.nm_typ, e.p.nm_kod || "", zDala && e.p.nm_stany ? stany.slice(0, 2) : stany, e.p.nm_pl ? 1 : 0, e.p.foreign ? 1 : 0].join("|");
       const g = grupuj && !e.sam && zbior.find((x) => x.klucz === klucz && !x.sam && odl(x.lista[0], e) < zasieg(zoom) * e.r);
-      if (g) g.lista.push(e); else zbior.push({ klucz, lista: [e], sam: e.sam });
+      if (g) g.lista.push(e); else zbior.push({ klucz, rodzaj: rodzaj(e.p), lista: [e], sam: e.sam });
     }
     for (const g of zbior) {
       const [e] = g.lista, n = g.lista.length;
       g.r = e.r; g.waga = (g.sam ? 100 : 0) + WAGA[e.p.nm_stan] + (n > 1 ? 5 : 0);
       g.km = Math.min(...g.lista.map((x) => (liczba(x.p.dist_km) ? Number(x.p.dist_km) : 1e4)));
-      if (n === 1) { g.xy = e.xy; g.out = e.f; continue; }
-      const sr = [0, 1].map((i) => g.lista.reduce((a, x) => a + x.f.geometry.coordinates[i], 0) / n);
-      g.xy = rzut(sr);
+      g.sr = n === 1 ? e.f.geometry.coordinates : [0, 1].map((i) => g.lista.reduce((a, x) => a + x.f.geometry.coordinates[i], 0) / n);
+      g.xy = n === 1 ? e.xy : rzut(g.sr);
+    }
+    /* Gotowy obiekt do narysowania: sam albo grupa z liczbą. */
+    const narysuj = (g) => {
+      const [e] = g.lista, n = g.lista.length, sr = g.sr;
+      if (n === 1) return e.f;
       // przybliżenie, przy którym ktoś już odpada od grupy — tam prowadzi dotknięcie
       const rozpietosc = Math.max(...g.lista.map((x) => odl(e, x)));
       let z = zoom;
       while (z < ROZLACZ_OD && rozpietosc * 2 ** (z - zoom) < zasieg(z) * promienPrzy(z) * skala) z += 0.25;
-      // grupa pokazuje tylko to, co wspólne WSZYSTKIM: stany, grot przy podobnym kierunku, „?” gdy nikt nie ma kursu
+      // grupa pokazuje tylko to, co wspólne WSZYSTKIM: stany, grot przy podobnym kierunku, „?” gdy nikt nie ma
+      // kursu; wyjątek to „!” — zostaje, gdy liczy się choć jeden, bo tego nie wolno przeoczyć
       const znaki = new Set(g.lista.map((x) => x.p.nm_znak)), grot = znaki.size === 1 && znaki.has("grot");
       const kurs = grot ? wspolnyKurs(g.lista.map((x) => Number(x.p.nm_kurs) || 0)) : 0;
       const wazny = g.lista.reduce((a, x) => (WAGA[x.p.nm_stan] > WAGA[a.p.nm_stan] ? x : a), e).p;
-      const wspolne = e.p.nm_stany && [0, 1, 2, 3].map((i) => (g.lista.every((x) => x.p.nm_stany[i] === "1") ? 1 : 0)).join("") + (grot ? "k" : "-");
-      g.out = { type: "Feature", geometry: { type: "Point", coordinates: sr }, properties: { ...e.p,
+      const wspolne = e.p.nm_stany && [0, 1, 2, 3].map((i) => (g.lista[i === 1 ? "some" : "every"]((x) => x.p.nm_stany[i] === "1") ? 1 : 0)).join("") + (grot ? "k" : "-");
+      return { type: "Feature", geometry: { type: "Point", coordinates: sr }, properties: { ...e.p,
+        ...(g.lista.some((x) => x.p.counted === true) ? { counted: true } : {}),
         nm_stan: wazny.nm_stan, nm_kolor: wazny.nm_kolor, ...(wspolne ? { nm_stany: wspolne } : {}),
         tid: "grupa:" + e.id, ...(e.p.hex ? { hex: "grupa:" + e.id } : {}), age_label: "", nm_n: n, nm_zoom: Math.min(z, ROZLACZ_OD),
         nm_szer: rozpietosc * 2 ** -zoom, nm_ids: JSON.stringify(g.lista.map((x) => x.id)),
         nm_znak: kurs === null || znaki.size > 1 ? "" : e.p.nm_znak, nm_kurs: kurs || 0, nm_kat: e.p.nm_typ === "unknown" ? 0 : kurs || 0 } };
-    }
+    };
     zbior.sort((a, b) => b.waga - a.waga || a.km - b.km || (a.lista[0].id < b.lista[0].id ? -1 : 1));
     const stoi = [...zajete], wynik = [];
+    const dal = (x, g) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]), styka = (x, g) => dal(x, g) < 0.85 * (x.r + g.r);
+    const osobne = [];
     for (const g of zbior) {
-      const ciasno = !g.sam && stoi.some((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.85 * (x.r + g.r));
-      if (ciasno) {
+      // bez miejsca na drugą ikonę TEGO SAMEGO rodzaju: wchodzi do sąsiedniej, która stoi dalej w swoim miejscu
+      const u = g.sam || !grupuj ? null : osobne.filter((x) => !x.kropka && !x.sam && x.rodzaj === g.rodzaj && styka(x, g))
+        .sort((a, b) => dal(a, g) - dal(b, g))[0];
+      if (u) { u.lista.push(...g.lista); continue; }
+      osobne.push(g);
+      g.kropka = !g.sam && stoi.some((x) => styka(x, g));
+      if (!g.kropka) stoi.push(g);
+    }
+    for (const g of osobne) {
+      const out = narysuj(g);
+      if (g.kropka) {
         // dwa obiekty w TYM SAMYM miejscu (np. środek miasta): kropka na środku zasłaniałaby ikonę,
         // więc staje przy jej brzegu — wciąż w obrębie tej samej ikony, kolejne w kolejnych rogach
         const pod = stoi.find((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.75 * x.r);
         const rog = pod ? (pod.rogi = Math.min((pod.rogi || 0) + 1, 3)) : 0;
-        wynik.push({ ...g.out, properties: { ...g.out.properties, nm_kropka: true, nm_kat: 0, ...(rog ? { nm_rog: rog } : {}) } });
+        wynik.push({ ...out, properties: { ...out.properties, nm_kropka: true, nm_kat: 0, ...(rog ? { nm_rog: rog } : {}) } });
       }
-      else { stoi.push({ xy: g.xy, r: g.r }); wynik.push(g.out); }
+      else wynik.push(out);
     }
-    return { features: wynik, zajete: stoi };
+    return { features: wynik, zajete: stoi.map(({ xy, r, rogi }) => ({ xy, r, ...(rogi ? { rogi } : {}) })) };
   }
 
   function kontroler(styl, atlas) {
@@ -338,9 +373,10 @@
     /* Nazwy obrazków dla gotowego układu: sylwetka, grot i plakietki przy D kraju albo regionu. */
     function ubierz(map, f, D) {
       const p = f.properties, kolor = KOLOR[p.nm_kolor];
-      // grupa, na którą brakuje miejsca: sama liczba w jej prawdziwym położeniu
+      // grupa, na którą brakuje miejsca (obok stoi inny rodzaj albo zaznaczony obiekt): sama liczba w jej
+      // prawdziwym położeniu, z plusem — bez niego wyglądała jak licznik sąsiedniej ikony
       if (p.nm_kropka && p.nm_n) {
-        const t = String(p.nm_n), el = { co: "liczba", x: 0, y: 0, w: 16 + (t.length - 1) * 7, h: 16, tekst: t };
+        const t = "+" + p.nm_n, el = { co: "liczba", x: 0, y: 0, w: 16 + (t.length - 1) * 7, h: 16, tekst: t };
         return { ...f, properties: { ...p, nm_ikona: obraz(map, "nm|sama|" + t, () => obrazPlakietek([el]), GESTOSC) } };
       }
       if (p.nm_kropka) return { ...f, properties: { ...p, nm_ikona: obraz(map, "nm|kropka|" + p.nm_kolor, () => obrazKropki(kolor), 3) } };
@@ -518,9 +554,9 @@
       nieznany: [["Nieznany rodzaj obiektu", "Unknown object type", "Невідомий тип об'єкта"],
         ["źródło nie podało, co to jest", "the source did not say what it is", "джерело не повідомило, що це"]],
       liczba: [["Grupa", "Group", "Група"],
-        ["tyle obiektów tego samego rodzaju; dotknij, żeby zobaczyć listę i je rozdzielić. Sama liczba, bez ikony, to grupa, na którą z daleka brakuje miejsca",
-          "that many objects of the same type; tap to see the list and split them. A number without an icon is a group with no room at this zoom",
-          "стільки об'єктів одного типу; торкніться, щоб побачити список і розділити їх. Саме число, без значка, — це група, якій здалеку бракує місця"]],
+        ["tyle obiektów tego samego rodzaju; dotknij, żeby zobaczyć listę i je rozdzielić. „!” przy grupie: liczy się co najmniej jeden z nich. Liczba z plusem, np. +2, to osobna grupa, na którą z daleka brakuje miejsca",
+          "that many objects of the same type; tap to see the list and split them. “!” on a group: at least one of them counts. A number with a plus, e.g. +2, is a separate group with no room at this zoom",
+          "стільки об'єктів одного типу; торкніться, щоб побачити список і розділити їх. «!» біля групи: враховується щонайменше один із них. Число з плюсом, напр. +2, — це окрема група, якій здалеку бракує місця"]],
       kropka: [["Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"],
         ["osobny obiekt, na który z daleka brakuje miejsca — przybliż albo dotknij kropki", "a separate object with no room at this zoom — zoom in or tap the dot",
           "окремий об'єкт, якому здалеку бракує місця — наблизьте або торкніться крапки"]],
@@ -555,7 +591,9 @@
     function stanyGrupy(obiekty, samolot, historia, UI) {
       const l = obiekty.map((p) => { const s = opiszStan(p, samolot, historia); return [...stanyObiektu(s), ...(s.znak === "pytajnik" ? ["pytajnik"] : [])]; });
       const wspolne = (l[0] || []).filter((id) => l.every((x) => x.includes(id)));
-      return { naglowek: wspolne.map((id) => `<span class="nm-cecha"><img alt="" width="64" height="64" src="${znakURL(id)}">${opisZnaku(id, UI)[0]}</span>`).join(""),
+      const licza = l.filter((x) => x.includes("punkty")).length;   // „!” na ikonie grupy: ile z nich się liczy
+      const czesc = licza && licza < l.length ? `<span class="nm-cecha"><img alt="" width="64" height="64" src="${znakURL("punkty")}">${opisZnaku("punkty", UI)[0]}: ${licza} ${UI.t("z", "of", "з")} ${l.length}</span>` : "";
+      return { naglowek: czesc + wspolne.map((id) => `<span class="nm-cecha"><img alt="" width="64" height="64" src="${znakURL(id)}">${opisZnaku(id, UI)[0]}</span>`).join(""),
         wiersze: l.map((x) => x.filter((id) => !wspolne.includes(id)).map((id) => `<img alt="${opisZnaku(id, UI)[0]}" title="${opisZnaku(id, UI)[0]}" width="64" height="64" src="${znakURL(id)}">`).join("")) };
     }
     const kursNieznany = (p, samolot, historia) => opiszStan(p, samolot, historia).znak === "pytajnik";

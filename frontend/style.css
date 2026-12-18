@@ -2527,6 +2527,7 @@ body.nowa-mapa #ac-card.nm-karta:not(.big) { max-height: min(260px, calc(100vh -
 .nm-grupa { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .nm-grupa > * { flex: none; }
 .nm-grupa > .nm-grupa-lista { flex: 1 1 auto; min-height: 48px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+body.nowa-mapa .zone-head .kropka { display: none; }   /* województwo stoi tam w osobnej linii */
 .nm-grupa.skrot > .nm-cechy { display: none; }
 body.nowa-mapa #ac-card.nm-lista.nm-nisko { --karta-dol: calc(var(--tabbar-h) + var(--safe-b) + 8px); }
 .nm-grupa.ciasno { display: block; flex: none; }

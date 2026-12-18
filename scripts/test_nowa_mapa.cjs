@@ -125,6 +125,8 @@ function uruchom(search, fetchAtrapa) {
   ok(/distance_text/.test(kg) && /ageAgoText\(x\.age_min\)/.test(kg) && /przybliz\(\)/.test(kg) && /esc2\(String\(a\)\)/.test(kg),
     'karta grupy: odległość, wiek meldunku i przycisk rozdzielenia; dane zewnętrzne przez esc2');
   ok(/counted: punktyObiektu\(t\.id, sigs\)\.daje\.length > 0/.test(app), 'w historii „!” według punktów z tamtej chwili');
+  ok(/const lata = n >= OBIEKTOW;/.test(modul) && /SAMOLOT = \[\d+, \d+, \d+\]/.test(modul) && /lata \? OBRYS_SAMOLOTU : OBRYS/.test(modul),
+    'samoloty mają własną barwę i grubszą obwódkę, drony i rakiety bez zmian');
   ok(!/KRAZEK|OBWODKA/.test(modul), 'żadnego krążka ani obwódki wokół obiektów');
   ok(zla.api.bokPrzy(4) === 25 && zla.api.bokPrzy(9) >= 40 && r(12) === r(9), `sylwetka 25 px w widoku kraju, z bliska ${zla.api.bokPrzy(9)} px, dalej nie rośnie`);
 
@@ -138,7 +140,7 @@ function uruchom(search, fetchAtrapa) {
   ok(uloz(trzy).length === 1 && uloz(trzy)[0].properties.nm_n === 3, 'trzy takie same obok siebie → jedna ikona z liczbą 3');
   ok(uloz(trzy, { zoom: 7.5 }).length === 3 && !uloz(trzy, { zoom: 7.5 }).some((f) => f.properties.nm_n), 'po przybliżeniu rozłączone');
   ok(!uloz(trzy, { grupuj: false }).some((f) => f.properties.nm_n) && ilu(uloz(trzy, { grupuj: false })) === 3, 'wyłącznik grupowania');
-  for (const [x, o] of [[{ nm_typ: 'uav' }, 'inny rodzaj'], [{ nm_stan: 'punkty' }, 'liczony do punktów'], [{ nm_stan: 'stary' }, 'stary meldunek'],  [{ nm_pl: true }, 'obiekt nad Polską']])
+  for (const [x, o] of [[{ nm_typ: 'uav' }, 'inny rodzaj'], [{ foreign: true }, 'obca maszyna'], [{ nm_pl: true }, 'obiekt nad Polską']])
     ok(!uloz([trzy[0], ob('d', 25.05, 50.02, x)]).some((f) => f.properties.nm_n), `${o} nie łączy się z resztą`);
   const zKursem = (a, b) => uloz([ob('a', 25, 50, { nm_znak: 'grot', nm_kurs: a }), ob('b', 25.05, 50.02, { nm_znak: 'grot', nm_kurs: b })])[0].properties;
   ok(zKursem(80, 100).nm_znak === 'grot' && Math.round(zKursem(80, 100).nm_kurs) === 90 && zKursem(0, 180).nm_znak === '',
@@ -148,8 +150,27 @@ function uruchom(search, fetchAtrapa) {
   const rozne = [st('a', 0, '0000k', 'swiezy'), st('b', 0.02, '0010k', 'niepewny')], blisko = [rozne[0], st('b', 0.002, '0010k', 'niepewny')];
   ok(uloz(rozne).length === 1 && uloz(rozne)[0].properties.nm_stany === '0000k' && uloz(rozne)[0].properties.nm_stan === 'swiezy',
     'z daleka grupa nie dzieli się według niewidocznych stanów i pokazuje tylko wspólne');
-  ok(!uloz(blisko, { zoom: 6.5 }).some((f) => f.properties.nm_n), 'z bliska różne stany zostają osobno');
-  ok(!uloz([rozne[0], st('p', 0.02, '0100k', 'punkty')]).some((f) => f.properties.nm_n), 'liczony do punktów nigdy nie ginie w grupie ze zwykłymi');
+  // 23 px < odstęp < 31 px przy zoomie 5: takie same łączą się już z wyprzedzeniem, różne stoją osobno
+  const obok = 0.6;
+  ok(uloz([rozne[0], st('b', obok, '0000k', 'swiezy')]).length === 1 && uloz([rozne[0], st('p', obok, '0100k', 'punkty')]).every((f) => !f.properties.nm_n && !f.properties.nm_kropka),
+    'póki jest miejsce na dwie ikony, liczony do punktów stoi osobno');
+  const zlaczone = uloz(blisko, { zoom: 6.5 });
+  ok(zlaczone.length === 1 && zlaczone[0].properties.nm_n === 2 && zlaczone[0].properties.nm_stany === '0000k', 'bez miejsca: ten sam rodzaj = jedna ikona z pełną liczbą i tylko wspólnymi znakami');
+  // zgłoszenie usera 18.12.2026: ikona liczonego drona, obok sama „2”, a po przybliżeniu trzy drony
+  const rowne = [st('p', 0, '0110-', 'punkty'), st('q', 0.15, '0010-', 'niepewny'), st('r', 0.3, '0010-', 'niepewny')];
+  rowne[0].properties.counted = true;
+  for (const zoom of [4, 5.2, 5.6]) {
+    const u = uloz(rowne, { zoom }), p = u[0].properties;
+    ok(u.length === 1 && p.nm_n === 3 && rown(JSON.parse(p.nm_ids).sort(), ['p', 'q', 'r']), `trzy drony przy Równem = jedna ikona z liczbą 3 (zoom ${zoom})`);
+    ok(p.nm_stany[1] === '1' && p.nm_stan === 'punkty' && p.counted === true && rown(u[0].geometry.coordinates, [25, 50]),
+      'liczony do punktów nie ginie w grupie: „!” zostaje, a ikona stoi w jego miejscu');
+  }
+  const wyb = uloz(rowne, { zoom: 5.2, wybrany: 'p' });
+  ok(wyb.length === 2 && wyb.some((f) => f.properties.tid === 'p' && !f.properties.nm_n) && wyb.some((f) => f.properties.nm_n === 2 && f.properties.nm_kropka),
+    'zaznaczony dron stoi sam, a pozostałe dwa są obok jako liczba');
+  ok(/const t = "\+" \+ p\.nm_n, el =/.test(modul), 'liczba bez ikony ma plus, żeby nie wyglądała na licznik sąsiedniej ikony');
+  ok(/licza && licza < l\.length/.test(modul), 'karta grupy podaje, ile obiektów z grupy liczy się do punktów');
+  ok(!uloz(rowne, { zoom: 5.2, grupuj: false }).some((f) => f.properties.nm_n), 'wyłączone grupowanie: nic się nie łączy także przy braku miejsca');
   ok(uloz([rozne[0], st('c', 0.02, '0000-', 'swiezy')])[0].properties.nm_znak === '', 'część bez kursu — bez grotu i bez „?”');
   const dwie = uloz([...trzy, ...['x', 'y'].map((i, n) => ob(i, 25.1 + n / 100, 50.06, { nm_typ: 'kab' }))]);
   ok(ilu(dwie) === 5 && dwie.filter((f) => f.properties.nm_kropka && f.properties.nm_n === 2).length === 1, 'grupa bez miejsca = sama liczba, nic nie ginie');

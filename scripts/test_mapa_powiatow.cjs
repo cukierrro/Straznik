@@ -57,7 +57,7 @@ function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = f
   const stany = new Map(), filtry = {};
   const surowa = { 'pow-extrude': 'none', 'pow-line': 'none', 'my-pow': 'none', 'my-pow-glow': 'none', 'moje-dach': 'none' };
   const widocznosc = new Proxy(surowa, { get: (o, k) => o[k] ?? 'visible' });
-  const wywolania = { layout: 0, filtr: 0 };
+  const wywolania = { layout: 0, filtr: 0, karta: 0 };
   const warstwy = new Set(['voiv-extrude', 'pow-extrude', 'pow-line', 'my-pow', 'my-pow-glow', 'my-voiv', 'my-voiv-glow', 'moje-dach']);
   const map = {
     getSource: id => (id === 'pow' ? {} : null),
@@ -73,18 +73,19 @@ function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = f
   const UI = { lang: 'pl', t(pl, en, uk) { return this.lang === 'en' ? en : this.lang === 'uk' ? uk : pl; } };
   const powGeoDane = geo ? mapa : null;
   // is3d: od 18.12.2026 obrys moich miejsc w 3D leży na dachu bryły (warstwa moje-dach), w 2D — linia
-  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI', 'is3d',
+  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI', 'is3d', 'odswiezKartePowiatu',
     `${blok}
      powGeo = powGeoStart;
      return { updatePowStates, applyPodzialMapy, podzialMapy, mapaPowiatow, nazwaPowiatuMapy,
               get powStanyMapy() { return powStanyMapy; } };`);
-  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki, is3d);
+  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki, is3d, () => { wywolania.karta++; });
   return { api, stany, widocznosc, filtry, UI, wywolania };
 }
 
 console.log('\n2. Stan brył powiatów');
 let s = srodowisko();
 s.api.updatePowStates({ '0663': { level: 'high', score: 5.2 }, '0604': { level: 'elevated', score: 11 } });
+ok(s.wywolania.karta === 1, 'zmiana stanu mapy odświeża też otwartą kartę powiatu (18.12.2026)');
 ok(s.stany.get('0663').level === 'high' && s.stany.get('0663').score === 5, 'Lublin czerwony, 5,2 pkt → wysokość jak przy 5 pkt');
 ok(s.stany.get('0604').score === 5, 'wysokość przycięta do 5 pkt (40 km; user 23.11.2026 — przy 8 pkt powiat był wieżą)');
 s.api.updatePowStates({ '0604': { level: 'elevated', score: 2.4 } });
@@ -330,7 +331,7 @@ ok(/<select id="set-podzial">\s*<option value="pow">Powiaty<\/option>\s*<option 
   'Ustawienia → Mapa: „Powiaty” pierwsze (domyślne), „Województwa”');
 ok(i18n.includes('["Counties", "Provinces"]') && i18n.includes('["Повіти", "Воєводства"]'), 'opcje po angielsku i ukraińsku');
 ok(i18n.includes('"Map division"') && i18n.includes('"Поділ мапи"'), 'nagłówek po angielsku i ukraińsku');
-ok(/map\.on\("click", "pow-extrude"/.test(app) && /function openPowCard\(terc\)/.test(app), 'dotknięcie powiatu otwiera jego kartę');
+ok(/map\.on\("click", "pow-extrude"/.test(app) && /function openPowCard\(terc[,)]/.test(app), 'dotknięcie powiatu otwiera jego kartę');
 ok(/const powBaner = histMode \? null : powiatyWStanie\(\);/.test(app), 'wiersz „mój region” z powiatów moich miejsc (tor powiatów)');
 
 if (bledy) { console.log(`\nBLEDY: ${bledy}`); process.exit(1); }

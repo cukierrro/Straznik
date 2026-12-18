@@ -961,6 +961,7 @@ function updatePowStates(pw, pkt) {
   powStanyMapy = nowe;
   tylkoBrylyZPunktami();
   odswiezObrysNaDachu();
+  odswiezKartePowiatu();
 }
 /* Nowy wygląd: bryły są PEŁNE, więc powiat albo województwo bez punktów nie może być rysowane
    jako płaska bryła — zakryłoby rzeki, drogi i granice pod spodem. Filtr zostawia tylko te
@@ -4061,7 +4062,14 @@ function przesunBanerPowiatu(d) {
 /* Karta powiatu (1.8.10): poziom i punkty powiatu, Twoje miejsca w nim i punktacja
    województwa z odnośnikiem do jego sygnałów. Powodów per powiat serwer nie publikuje —
    sygnały są te same co województwa, liczone z odległości do powiatu. */
-function openPowCard(terc) {
+let powKartaHtml = "";
+/* Otwarta karta powiatu idzie za mapą: po ruchu suwaka historii i po nowym stanie na żywo.
+   Bez tego mapa pokazywała już inną minutę niż karta (18.12.2026). */
+function odswiezKartePowiatu() {
+  const el = document.querySelector("#ac-card:not(.hidden) #ac-card-body [data-pow-karta]");
+  if (el) openPowCard(el.dataset.powKarta, true);
+}
+function openPowCard(terc, odswiez) {
   const f = powCecha(terc);
   if (!f) return;
   const woj = f.properties.w;
@@ -4091,9 +4099,9 @@ function openPowCard(terc) {
         "There is no county record for this moment — history stores counties from 21 November 2026.",
         "Для цього моменту немає запису повітів — історія зберігає їх від 21 листопада 2026 року.")}</span>`
     : "";
-  showCard(`
-    <div class="zone-head"><b style="color:${kolor}">${esc(nazwaPowiatuMapy(terc))}</b>
-      <span style="color:#8fa3c4">· ${UI.t("woj.", "province", "воєв.")} ${esc(UI.voiv(woj))}</span></div>
+  const html = `
+    <div class="zone-head" data-pow-karta="${esc(terc)}"><b style="color:${kolor}">${esc(nazwaPowiatuMapy(terc))}</b>
+      <span style="color:#8fa3c4"><span class="kropka">· </span>${UI.t("woj.", "province", "воєв.")} ${esc(UI.voiv(woj))}</span></div>
     <b style="color:${kolor}">${etykieta}</b>${pkt > 0 ? ` · ${pktTxt(pkt)} ${UI.t("pkt", "pts", "бал.")}` : ""}${brakZapisu}<br>
     ${moje.length ? `${UI.t("Twoje miejsca w tym powiecie", "Your places in this county", "Ваші місця в цьому повіті")}: ${moje.map(esc).join(", ")}<br>` : ""}
     ${wojLinia}<br>
@@ -4101,7 +4109,12 @@ function openPowCard(terc) {
     <span style="color:#9aa6be">${UI.t(
       "Poziom powiatu serwer liczy z tych samych sygnałów co województwa, mierząc odległość obiektów do tego powiatu. Z tego poziomu aplikacja wysyła alarmy dla powiatów zapisanych miejsc.",
       "The server calculates the county level from the same signals as the provinces, measuring how far objects are from this county. The app sends county alerts for saved places from this level.",
-      "Рівень повіту сервер рахує з тих самих сигналів, що й воєводства, вимірюючи відстань об'єктів до цього повіту. З цього рівня застосунок надсилає тривоги для повітів збережених місць.")}</span>`);
+      "Рівень повіту сервер рахує з тих самих сигналів, що й воєводства, вимірюючи відстань об'єктів до цього повіту. З цього рівня застосунок надсилає тривоги для повітів збережених місць.")}</span>`;
+  if (odswiez && html === powKartaHtml) return;          // bez zmian: nie ruszamy przewinięcia ani fokusu
+  const body = document.getElementById("ac-card-body"), gdzie = odswiez ? body.scrollTop : 0;
+  powKartaHtml = html;
+  showCard(html);
+  body.scrollTop = gdzie;
   document.getElementById("pow-karta-woj")?.addEventListener("click", () => openCard(woj));
 }
 

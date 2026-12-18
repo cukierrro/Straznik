@@ -305,7 +305,22 @@ const KARTY = `(async () => {
     const nad = [...document.querySelectorAll(".nm-grupa-wiersz")].some(x => R(x).top + R(x).height / 2 < q.top && R(x).top + R(x).height / 2 > k.top);
     if (!nad) zle.push("grupa w historii z wykresem: nad przyciskiem nie widać żadnego obiektu");
   }
-  hideCard(); exitHistory(); await P(300);
+  // karta powiatu idzie za suwakiem: nowe punkty na mapie = nowe punkty w otwartej karcie
+  const bylo = [powHistoria, powHistoriaPkt];
+  for (let i = 0; i < 40 && !powCecha("1007"); i++) await P(100);
+  powHistoria = {}; powHistoriaPkt = {}; updatePowStates({}, {});
+  openPowCard("1007"); await P(100);
+  const tekst = () => el("#ac-card-body").textContent, przed = tekst();
+  powHistoriaPkt = { "1007": 1.2 }; updatePowStates({}, powHistoriaPkt); await P(100);
+  if (!el("#ac-card-body [data-pow-karta]") || /1[.,]2/.test(przed) || !/1[.,]2/.test(tekst()))
+    zle.push("karta powiatu: po zmianie chwili w historii pokazuje stare punkty");
+  const wezel = el("#ac-card-body [data-pow-karta]");
+  updatePowStates({}, powHistoriaPkt);
+  if (wezel !== el("#ac-card-body [data-pow-karta]")) zle.push("karta powiatu: rysowana od nowa mimo braku zmian");
+  hideCard(); updatePowStates({}, {});
+  if (!card.classList.contains("hidden")) zle.push("karta powiatu: zamknięta wraca sama");
+  [powHistoria, powHistoriaPkt] = bylo;
+  exitHistory(); await P(300);
   return JSON.stringify(zle);
 })()`;
 
