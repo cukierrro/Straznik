@@ -50,15 +50,15 @@ const doK = app.indexOf('let granicePowiatow = null');
 ok(od > 0 && doK > od, 'blok mapy powiatów stoi przed granicePowiatow');
 const blok = app.slice(od, doK);
 
-function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = false, moje = [], lekki = false } = {}) {
+function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = false, moje = [], lekki = false, is3d = false } = {}) {
   // Początkowa widoczność jak w app.js: warstwy powiatów dodawane z visibility "none",
   // województw bez ustawienia (= widoczne). Od 28.11.2026 applyPodzialMapy ustawia tylko
   // zmiany, więc atrapa musi umieć oddać bieżącą wartość (getLayoutProperty, getFilter).
   const stany = new Map(), filtry = {};
-  const surowa = { 'pow-extrude': 'none', 'pow-line': 'none', 'my-pow': 'none', 'my-pow-glow': 'none' };
+  const surowa = { 'pow-extrude': 'none', 'pow-line': 'none', 'my-pow': 'none', 'my-pow-glow': 'none', 'moje-dach': 'none' };
   const widocznosc = new Proxy(surowa, { get: (o, k) => o[k] ?? 'visible' });
   const wywolania = { layout: 0, filtr: 0 };
-  const warstwy = new Set(['voiv-extrude', 'pow-extrude', 'pow-line', 'my-pow', 'my-pow-glow', 'my-voiv', 'my-voiv-glow']);
+  const warstwy = new Set(['voiv-extrude', 'pow-extrude', 'pow-line', 'my-pow', 'my-pow-glow', 'my-voiv', 'my-voiv-glow', 'moje-dach']);
   const map = {
     getSource: id => (id === 'pow' ? {} : null),
     getLayer: id => (warstwy.has(id) ? {} : null),
@@ -72,12 +72,13 @@ function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = f
   const localStorage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v) };
   const UI = { lang: 'pl', t(pl, en, uk) { return this.lang === 'en' ? en : this.lang === 'uk' ? uk : pl; } };
   const powGeoDane = geo ? mapa : null;
-  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI',
+  // is3d: od 18.12.2026 obrys moich miejsc w 3D leży na dachu bryły (warstwa moje-dach), w 2D — linia
+  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI', 'is3d',
     `${blok}
      powGeo = powGeoStart;
      return { updatePowStates, applyPodzialMapy, podzialMapy, mapaPowiatow, nazwaPowiatuMapy,
               get powStanyMapy() { return powStanyMapy; } };`);
-  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki);
+  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki, is3d);
   return { api, stany, widocznosc, filtry, UI, wywolania };
 }
 
@@ -159,6 +160,17 @@ ok(s.widocznosc['my-pow'] === 'visible' && s.widocznosc['my-voiv'] === 'none'
 s = srodowisko({ isApp: false });
 s.api.applyPodzialMapy();
 ok(s.widocznosc['my-pow'] === 'none' && s.widocznosc['my-voiv'] === 'visible', 'strona — obrys województwa jak dotąd');
+// 3D (18.12.2026): obrys niesie taśma na dachu bryły, linie na ziemi znikają
+s = srodowisko({ isApp: true, moje: ['0663'], is3d: true });
+s.api.applyPodzialMapy();
+ok(s.widocznosc['my-pow'] === 'none' && s.widocznosc['my-pow-glow'] === 'none' && s.widocznosc['moje-dach'] === 'visible',
+  '3D, aplikacja z powiatami miejsc — obrys na dachu zamiast linii na ziemi');
+s = srodowisko({ isApp: false, is3d: true });
+s.api.applyPodzialMapy();
+ok(s.widocznosc['my-voiv'] === 'none' && s.widocznosc['moje-dach'] === 'visible', '3D, strona — obrys województwa na dachach powiatów');
+s = srodowisko({ isApp: true, moje: ['0663'] });
+s.api.applyPodzialMapy();
+ok(s.widocznosc['moje-dach'] === 'none', '2D — taśma na dachu ukryta');
 
 console.log('\n4. Nazwy');
 s = srodowisko();
