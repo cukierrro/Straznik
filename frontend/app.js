@@ -990,6 +990,19 @@ function applyPodzialMapy() {
   vis("my-voiv", !moje.length && !wojNaDachu); vis("my-voiv-glow", !moje.length && !wojNaDachu);
   vis("moje-dach", is3d);
   odswiezObrysNaDachu();
+  nazwyWojewodztw(pow);
+}
+/* Nazwa „województwo lubelskie” na mapie powiatów leżała na bryle JEDNEGO powiatu i myliła
+   (user 18.12.2026: jakby ta bryła była województwem albo całe miało jej kolor). Przy podziale
+   na powiaty polskie województwa podpisujemy tylko na widoku ogólnym (zoom < NAZWY_WOJ_DO_ZOOMU);
+   nazwy obwodów UA/BY zostają. Pole `name` w kaflach to „województwo …” (sprawdzone 18.12). */
+const NAZWY_WOJ_DO_ZOOMU = 6;
+let filtrNazwWoj;               // oryginalny filtr warstwy place_state (czytelneNazwyMapy)
+function nazwyWojewodztw(pow) {
+  if (filtrNazwWoj === undefined || !map.getLayer("place_state")) return;
+  const f = pow ? ["all", ...(filtrNazwWoj ? [filtrNazwWoj] : []), ["any", ["<", ["zoom"], NAZWY_WOJ_DO_ZOOMU],
+    ["!", ["in", "województwo", ["get", "name"]]]]] : filtrNazwWoj;
+  if (JSON.stringify(map.getFilter("place_state")) !== JSON.stringify(f)) map.setFilter("place_state", f);
 }
 /* Obrys MOICH powiatów (albo mojego województwa) na DACHU bryły — zgłoszenie usera 18.12.2026.
    Obrys był linią na ziemi, a bryły mają po kilkadziesiąt km wysokości i są półprzezroczyste:
@@ -997,8 +1010,8 @@ function applyPodzialMapy() {
    względem bryły. MapLibre nie rysuje linii na wysokości, więc w 3D obrys to cienka taśma
    (fill-extrusion) wzdłuż granicy, od dachu bryły do OBRYS_DACH_M wyżej. Szerokość taśmy
    liczona z bieżącego przybliżenia (OBRYS_DACH_PX na ekranie), przeliczana po zmianie zoomu. */
-const OBRYS_DACH_PX = 2.6;
-const OBRYS_DACH_M = 300;
+const OBRYS_DACH_PX = 1.0;   // 2,6 px było za grube (user 18.12.2026 wybrał 1,0 z 2,6 / 1,5 / 1,0)
+const OBRYS_DACH_M = 60;
 let obrysDachKlucz = "";
 /* Odcinki granicy: [[a, b], …] ze wszystkich pierścieni wielokąta. Granice są stałe — w pamięci. */
 const odcinkiPamiec = new Map();
@@ -1905,6 +1918,7 @@ function czytelneNazwyMapy() {
   for (const lyr of map.getStyle().layers || []) {
     if (lyr.type !== "symbol" || lyr["source-layer"] !== "place") continue;
     try {
+      if (lyr.id === "place_state" && filtrNazwWoj === undefined) filtrNazwWoj = map.getFilter(lyr.id) ?? null;
       if (nad) map.moveLayer(lyr.id, nad);
       if (NAZWY_KOLOR[lyr.id]) map.setPaintProperty(lyr.id, "text-color", NAZWY_KOLOR[lyr.id]);
       map.setPaintProperty(lyr.id, "text-halo-color", "rgba(5,9,18,0.92)");

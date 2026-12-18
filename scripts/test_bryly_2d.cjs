@@ -112,7 +112,7 @@ ok(!brzeg['0663'], 'Lublin (miasto w środku województwa) nie ma kawałka grani
 ok(styki.length >= 10 && styki.every((s) => s.t.length >= 2), `styki powiatów na granicy (${styki.length})`);
 const sl = OB.slupekObrysu([23, 51], 100).coordinates[0][0];
 ok(sl.length === 5 && Math.abs((sl[2][1] - sl[0][1]) * 110540 - 200) < 1, 'słupek na schodku: kwadrat 2·hw');
-ok(/"fill-extrusion-height": \["coalesce", \["get", "g"\]/.test(app), 'wierzch słupka z pola g, taśmy: dach + 300 m');
+ok(/"fill-extrusion-height": \["coalesce", \["get", "g"\]/.test(app), 'wierzch słupka z pola g, taśmy: dach + OBRYS_DACH_M');
 ok(/const wojNaDachu = is3d;/.test(app), 'obrys województwa w 3D na dachach także przy powiatach');
 
 if (bledy) { console.log(`\n${bledy} błędów`); process.exit(1); }
