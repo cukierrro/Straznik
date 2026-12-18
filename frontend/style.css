@@ -2437,3 +2437,35 @@ body.panel-open:has(#panel.pp-szeroki) #map-actions { right: calc(720px + 22px);
 .pp-grupa-lista { padding: 2px 0 6px; }
 
 @media (prefers-reduced-motion: reduce) { .pp-strony, .pp-tor, .pp-kropki i, .pp-chev { transition: none; } }
+
+/* ── Nowy wygląd mapy — wersja testowa (?mapa=nowa, nowa-mapa.js), 18.12.2026 ──
+   Wszystko pod body.nowa-mapa: bez parametru w adresie żadna z tych reguł nie działa. */
+#map-actions .map-toggle .nm-suwaki { display: none; }
+/* Przyciski mapy całkiem schowane pod jednym (dotąd wystawał pasek z ikonami). */
+body.nowa-mapa #map-actions.schowane .map-btn { display: none; }
+body.nowa-mapa #map-actions.schowane .map-toggle svg { display: none; transform: none; }
+body.nowa-mapa #map-actions.schowane .map-toggle .nm-suwaki { display: block; width: 22px; height: 22px; stroke-width: 2; }
+
+/* Legenda: znacznik z krążkiem potrzebuje więcej miejsca niż sama ikona. */
+body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34px; height: 34px; }
+
+/* Mała karta: ilustracja i najważniejsze liczby; pełna treść po rozwinięciu. */
+#ac-card.big .nm-mala { display: none; }
+#ac-card.nm-karta:not(.big) { width: min(430px, calc(100vw - 16px - var(--safe-l) - var(--safe-r))); padding: 8px; }
+#ac-card.nm-karta:not(.big) #ac-card-body > :not(.nm-mala) { display: none; }
+#ac-card.nm-karta:not(.big) #ac-card-body { color: transparent; font-size: 0; line-height: 0; }
+.nm-mala { display: flex; gap: 12px; align-items: center; color: var(--text); font-size: 0.8667rem; line-height: 1.4; }
+.nm-powieksz { flex: 0 0 38%; max-width: 160px; padding: 0; border: 0; border-radius: 10px; overflow: hidden;
+  background: #0e1626; cursor: pointer; }
+#ac-card .nm-powieksz img { width: 100%; height: auto; border-radius: 10px; }
+.nm-opis { min-width: 0; flex: 1; }
+.nm-tytul { display: block; font-size: 1rem; line-height: 1.25; margin-bottom: 2px; padding-right: 58px; overflow-wrap: anywhere; }
+.nm-odl { font-size: 1rem; }
+.nm-cicho { color: var(--muted); }
+.nm-punkty { color: #ff8792; font-weight: 700; }
+.nm-niepewna { color: #ffcf70; }
+#ac-card .nm-ilustracja img { height: auto; max-height: none; }
+/* „W skrócie” nie jest tu pierwszym elementem karty, więc miejsce na przyciski osobno */
+#ac-card.nm-karta.big .karta-skrot::before { content: ""; float: right; width: 72px; height: 32px; }
+/* otwarta mała karta nie zasłania przycisku narzędzi mapy */
+@media (max-width: 759px) { body.nm-karta-otwarta #map-actions { bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--stack-h, 0px) + 136px); } }

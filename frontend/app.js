@@ -132,11 +132,11 @@ const MIL_ROLES = {
   K35R: "latający tankowiec (KC-135)", KC46: "latający tankowiec (Pegasus)",
   A332: "tankowiec / transport (MRTT)", A333: "tankowiec / transport (MRTT)",
   E3TF: "AWACS — wczesne ostrzeganie", E3CF: "AWACS — wczesne ostrzeganie",
-  E3: "AWACS — wczesne ostrzeganie", E7: "wczesne ostrzeganie (Wedgetail)",
+  E3: "AWACS — wczesne ostrzeganie", E7: "wczesne ostrzeganie (Wedgetail)", E737: "wczesne ostrzeganie (Wedgetail)",
   F16: "myśliwiec wielozadaniowy", F35: "myśliwiec 5. gen. (Lightning II)",
   F15: "myśliwiec przewagi powietrznej", F18: "myśliwiec wielozadaniowy",
   EUFI: "myśliwiec (Eurofighter Typhoon)", RFAL: "myśliwiec (Rafale)",
-  GRIP: "myśliwiec (Gripen)", MG29: "myśliwiec (MiG-29)", SU22: "myśliwsko-bombowy (Su-22)",
+  GRIP: "myśliwiec (Gripen)", SB39: "myśliwiec (Gripen)", MG29: "myśliwiec (MiG-29)", SU22: "myśliwsko-bombowy (Su-22)",
   P8: "patrolowy morski (Poseidon)", RQ4D: "dron rozpoznawczy (Phoenix)",
   Q4: "dron rozpoznawczy (Global Hawk)", MQ9: "dron rozpoznawczo-uderzeniowy (Reaper)",
   B350: "rozpoznanie / łącznikowy", BE20: "rozpoznanie / łącznikowy",
@@ -205,9 +205,9 @@ const MIL_NAMES = {
   A400: "A400M Atlas", C17: "C-17 Globemaster III", C5M: "C-5M Super Galaxy",
   IL76: "Ił-76", K35R: "KC-135R Stratotanker", KC46: "KC-46 Pegasus",
   A332: "A330 MRTT", A333: "A330 MRTT", E3TF: "E-3 Sentry", E3CF: "E-3 Sentry",
-  E3: "E-3 Sentry", E7: "E-7 Wedgetail", F16: "F-16 Fighting Falcon",
+  E3: "E-3 Sentry", E7: "E-7 Wedgetail", E737: "E-7 Wedgetail", F16: "F-16 Fighting Falcon",
   F35: "F-35A Lightning II", F15: "F-15 Eagle", F18: "F/A-18 Hornet",
-  EUFI: "Eurofighter Typhoon", RFAL: "Dassault Rafale", GRIP: "JAS 39 Gripen",
+  EUFI: "Eurofighter Typhoon", RFAL: "Dassault Rafale", GRIP: "JAS 39 Gripen", SB39: "JAS 39 Gripen",
   MG29: "MiG-29", SU22: "Su-22", P8: "P-8A Poseidon", RQ4D: "RQ-4D Phoenix",
   Q4: "RQ-4 Global Hawk", MQ9: "MQ-9 Reaper", B350: "King Air 350",
   BE20: "King Air 200", GLEX: "Bombardier Global (ARTEMIS)", CL60: "Challenger 600",
@@ -830,6 +830,7 @@ function podzialMapy() {
   return LEKKI ? "woj" : "pow";
 }
 let powGeo = null;              // GeoJSON powiatów do rysowania (wczytany przy starcie mapy)
+let nowaMapa = null;            // kontroler nowego wyglądu (nowa-mapa.js, ?mapa=nowa); null = dotychczasowy
 const POW_M_NA_PKT = 8000;      // wysokość bryły powiatu na punkt (województwa: 16 000)
 // Wyżej bryła nie rośnie (40 km). User 23.11.2026 po porównaniu: przy 8 pkt (64 km) powiat
 // stawał się smukłą wieżą; województwa przycinają do 8 pkt (128 km), ale są kilkanaście razy większe.
@@ -887,12 +888,13 @@ function dodajWarstwePowiatow() {
           // poniżej progu odcień jaśnieje z punktami — sąsiednie powiaty różnią się też kolorem
           "fill-extrusion-color": ["match", powPoziom, "high", "#ff4d5e", "elevated", "#ffb020",
             ["interpolate", ["linear"], ["coalesce", ["feature-state", "score"], 0],
-              0, "#233252", 2.5, "#3a5288"]],
+              0, nowaMapa ? "#264377" : "#233252", 2.5, nowaMapa ? "#3d5fa3" : "#3a5288"]],
           "fill-extrusion-height": wysBryly("pow-extrude"),
           "fill-extrusion-base": 0,
-          "fill-extrusion-opacity": 0.6,
+          "fill-extrusion-opacity": nowaMapa ? kryciePelnychBryl() : 0.6,
         },
       }, "voiv-line");
+      if (nowaMapa) dodajPoleDotyku("pow", (p) => { if (p?.t) openPowCard(p.t); });
       map.addLayer({
         id: "pow-line", type: "line", source: "pow", layout: { visibility: "none" },
         // cieńsze niż granice województw — te zostają nad nimi jako główny podział
@@ -951,7 +953,30 @@ function updatePowStates(pw, pkt) {
     nowe.set(t, k);
   }
   powStanyMapy = nowe;
+  tylkoBrylyZPunktami();
   odswiezObrysNaDachu();
+}
+/* Nowy wygląd: bryły są PEŁNE, więc powiat albo województwo bez punktów nie może być rysowane
+   jako płaska bryła — zakryłoby rzeki, drogi i granice pod spodem. Filtr zostawia tylko te
+   z punktami, a dotknięcie spokojnego obszaru łapie przezroczysta warstwa „…-dotyk”. */
+function kryciePelnychBryl() { return is3d ? 1 : 0.86; }
+function tylkoBrylyZPunktami() {
+  if (!nowaMapa || !mapReady) return;
+  const pow = [...powStanyMapy].filter(([, k]) => Number(k.split("|")[0]) > 0).map(([t]) => t).sort();
+  const woj = [...stanyMapy.voiv].filter(([, k]) => { try { return JSON.parse(k).score > 0; } catch { return false; } })
+    .map(([v]) => v).sort();
+  for (const [id, pole, lista] of [["pow-extrude", "t", pow], ["voiv-extrude", "nazwa", woj]]) {
+    const f = ["in", ["get", pole], ["literal", lista.length ? lista : ["—"]]];
+    if (map.getLayer(id) && JSON.stringify(map.getFilter(id)) !== JSON.stringify(f)) map.setFilter(id, f);
+  }
+}
+function dodajPoleDotyku(zrodlo, otworz) {
+  const bryla = zrodlo + "-extrude", dotyk = zrodlo + "-dotyk";
+  map.addLayer({ id: dotyk, type: "fill", source: zrodlo, paint: { "fill-color": "#000000", "fill-opacity": 0.001 } }, bryla);
+  map.on("click", dotyk, (e) => {
+    const nad = [bryla, "threats", "threats-glow", "adsb", "strefy-hit"].filter(l => map.getLayer(l));
+    if (!map.queryRenderedFeatures(e.point, { layers: nad }).length) otworz(e.features?.[0]?.properties);
+  });
 }
 /* Wgranie danych do warstwy tylko wtedy, gdy treść się zmieniła (pomiar 28.11.2026: nowy
    stan z serwera przebudowywał 7 warstw obiektów i samolotów także bez zmian — każde
@@ -962,6 +987,7 @@ const daneZrodel = new Map();
 function ustawDane(id, fc) {
   const src = map.getSource(id);
   if (!src) return;
+  if (nowaMapa && (id === "threats" || id === "adsb")) nowaMapa.ozdob(map, id, fc, histMode);
   const k = JSON.stringify(fc), byl = daneZrodel.get(id);
   if (byl && byl.src === src && byl.k === k) return;
   src.setData(fc);
@@ -976,6 +1002,8 @@ function applyPodzialMapy() {
   const vis = (id, on) => { const v = on ? "visible" : "none";
     if (map.getLayer(id) && (map.getLayoutProperty(id, "visibility") ?? "visible") !== v) map.setLayoutProperty(id, "visibility", v); };
   vis("pow-extrude", pow); vis("pow-line", pow); vis("voiv-extrude", !pow);
+  vis("pow-dotyk", pow); vis("voiv-dotyk", !pow);   // tylko nowy wygląd
+  tylkoBrylyZPunktami();
   const moje = pow && IS_APP && typeof powiatyDoTematow === "function" ? powiatyDoTematow() : [];
   for (const id of ["my-pow", "my-pow-glow"]) {
     if (!map.getLayer(id)) continue;
@@ -1210,6 +1238,7 @@ function ustawWysokosciBryl() {
     if (!map.getLayer(id)) continue;
     map.setPaintProperty(id, "fill-extrusion-height", wysBryly(id));
     map.setPaintProperty(id, "fill-extrusion-base", podstawaBryly(id));
+    if (nowaMapa && id !== "strefy-3d") map.setPaintProperty(id, "fill-extrusion-opacity", kryciePelnychBryl());
   }
 }
 
@@ -1920,6 +1949,7 @@ function czytelneNazwyMapy() {
     try {
       if (lyr.id === "place_state" && filtrNazwWoj === undefined) filtrNazwWoj = map.getFilter(lyr.id) ?? null;
       if (nad) map.moveLayer(lyr.id, nad);
+      if (nowaMapa) continue;          // nowy styl ma własne kolory i obwódki nazw
       if (NAZWY_KOLOR[lyr.id]) map.setPaintProperty(lyr.id, "text-color", NAZWY_KOLOR[lyr.id]);
       map.setPaintProperty(lyr.id, "text-halo-color", "rgba(5,9,18,0.92)");
       map.setPaintProperty(lyr.id, "text-halo-width", lyr.id.startsWith("place_country") ? 2 : 1.6);
@@ -1990,12 +2020,15 @@ function pokazNiewczytanaMape(box, blad) {
 
 async function initMap() {
   if (!webglDostepny()) { pokazBrakMapy(); return; }
+  const nowaMapaObietnica = window.NowaMapa?.wlaczona ? window.NowaMapa.wczytaj() : null;
   let style = FALLBACK_STYLE;
   for (const url of MAP_STYLES) {
     try { const r = await fetch(url, { method: "HEAD" }); if (r.ok) { style = url; break; } }
     catch {}
   }
 
+  nowaMapa = await nowaMapaObietnica;
+  if (nowaMapa && style !== FALLBACK_STYLE) style = nowaMapa.styl;   // bez kafelków zostaje styl zapasowy
   try {
     map = new maplibregl.Map({
       container: "map", style,
@@ -2007,6 +2040,7 @@ async function initMap() {
     // WebGL bywa zgłaszany jako dostępny, a kontekst i tak się nie tworzy (np. zablokowany GPU)
     pokazBrakMapy(e); return;
   }
+  nowaMapa?.przygotuj(map);
   const bledyMapy = [];
   map.on("error", (e) => {
     const m = e?.error?.message || e?.error?.status || e?.error || "błąd";
@@ -2116,12 +2150,12 @@ async function initMap() {
         // sąsiedztwa, nie alarm w tym województwie.
         "fill-extrusion-color": ["case", ["boolean", ["feature-state", "spill"], false],
           ["match", ["coalesce", ["feature-state", "level"], "none"],
-            "high", "#7d4f59", "elevated", "#7c6a45", "#233252"],
+            "high", "#7d4f59", "elevated", "#7c6a45", nowaMapa ? "#35578f" : "#233252"],
           ["match", ["coalesce", ["feature-state", "level"], "none"],
-            "high", "#ff4d5e", "elevated", "#ffb020", "#233252"]],
+            "high", "#ff4d5e", "elevated", "#ffb020", nowaMapa ? "#35578f" : "#233252"]],
         "fill-extrusion-height": wysBryly("voiv-extrude"),
         "fill-extrusion-base": 0,
-        "fill-extrusion-opacity": 0.55,
+        "fill-extrusion-opacity": nowaMapa ? kryciePelnychBryl() : 0.55,
       },
     });
     map.addLayer({
@@ -2294,7 +2328,9 @@ async function initMap() {
        dopiero od 10 — dlatego równo 9. */
     const _przyGranicy = ["<=", ["coalesce", ["get", "dist_km"], 9999], PODPIS_GRANICA_KM];
     const _stary = [">=", ["coalesce", ["get", "age_min"], 0], 5];
-    const _wiek = ["case", _stary, ["get", "age_label"], ""];
+    // nowy wygląd pisze „6 min temu” — samą liczbę czytano jak czas dolotu (user 18.12.2026)
+    const _wiek = ["case", _stary, nowaMapa ? ["concat", ["get", "age_label"], UI.t(" temu", " ago", " тому")]
+      : ["get", "age_label"], ""];
     const _wspolne = {
       "text-size": 11,
       "text-max-width": 30,                  // bez zawijania „od / granicy"
@@ -2386,6 +2422,7 @@ async function initMap() {
     map.on("click", "adsb", (e) => openPlanePopup(e.lngLat, e.features?.[0]?.properties));
     map.on("mouseenter", "adsb", () => map.getCanvas().style.cursor = "pointer");
     map.on("mouseleave", "adsb", () => map.getCanvas().style.cursor = "");
+    if (nowaMapa) dodajPoleDotyku("voiv", (p) => { if (p?.nazwa) openCard(p.nazwa); });
     map.on("click", "voiv-extrude", (e) => {
       // nie otwieraj karty województwa, gdy kliknięto obiekt
       const hit = map.queryRenderedFeatures(e.point,
@@ -2448,6 +2485,7 @@ async function initMap() {
         "fill-extrusion-height": ["coalesce", ["get", "g"], ["+", ["get", "h"], OBRYS_DACH_M]] } });
     map.on("zoomend", odswiezObrysNaDachu);
 
+    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.legenda(UI); }
     czytelneNazwyMapy();   // nazwy nad wypełnieniami i bryłami, pod obiektami
     mapReady = true;
     // warstwa powiatów dokładana wyżej (zaraz po województwach); tu tylko widoczność po mapReady
@@ -2942,12 +2980,17 @@ function showCard(html, opts) {
   body.innerHTML = html;
   const card = document.getElementById("ac-card");
   card.classList.remove("hidden");
+  const nmKarta = body.querySelector(".nm-mala");         // mała karta nowego wyglądu
+  card.classList.toggle("nm-karta", !!nmKarta);
+  document.body.classList.toggle("nm-karta-otwarta", !!nmKarta);
+  nmKarta?.querySelector(".nm-powieksz").addEventListener("click", () => document.getElementById("ac-card-zoom")?.click());
   card.scrollTop = 0;
   applyCardSize(opts && opts.big === true);
 }
 function hideCard() {
   const card = document.getElementById("ac-card");
   if (card) { card.classList.add("hidden"); card.dataset.forceBig = ""; }
+  document.body.classList.remove("nm-karta-otwarta");
   markSelected(null, null);
 }
 
@@ -3059,9 +3102,11 @@ function openThreatPopup(lngLat, p) {
   markSelected("threat", p.tid);
   const meta0 = TYPE_META[p.type] || { label: p.type, color: "#8a93a6" };
   const meta = { ...meta0, label: UI.type(p.type, meta0.label) };
+  const nmTyp = nowaMapa ? nowaMapa.opiszStan(p, false, histMode).typ : null;
+  if (nmTyp === "jet") Object.assign(meta, { label: UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон"), color: "#ff7a45" });
   const photo = THREAT_PHOTOS[p.type];
   const fallbackType = p.type === "cruise" ? "missile" : p.type;
-  const img = p.type ? (photo
+  const img = nowaMapa ? nowaMapa.ilustracja(nmTyp, UI) : p.type ? (photo
     ? `<div class="thr-photo" style="margin:-2px 0 6px"><img src="assets/threats/${esc2(photo.file)}"
         alt="${UI.t("Ilustracja AI", "AI illustration", "Ілюстрація ШІ")}: ${esc2(meta.label)} — ${UI.t("nie śledzony obiekt", "not the tracked object", "не відстежуваний об'єкт")}" loading="lazy">
         <div class="thr-photo-note"><strong>${UI.t("Ilustracja poglądowa wygenerowana przez AI.", "Reference illustration generated by AI.", "Оглядова ілюстрація, згенерована ШІ.")}</strong><br>
@@ -3071,7 +3116,7 @@ function openThreatPopup(lngLat, p) {
         <div class="thr-photo-note">${UI.t("grafika poglądowa typu — nie tego obiektu", "type reference — not this object", "оглядове зображення типу — не цього об'єкта")}</div></div>`)
     : "";
   // „W skrócie” nad zdjęciem: w małej karcie (domyślnej) zdjęcie zajmuje cały widok
-  showCard(`${skrotKartyHTML(p, meta.label)}${img}
+  showCard(`${nowaMapa ? malaKartaObiektu(p, meta.label, nmTyp) : ""}${skrotKartyHTML(p, meta.label)}${img}
       <b style="color:${meta.color}">◆ ${meta.label}</b><br>
       ${p.opis ? esc2(p.opis) + "<br>" : ""}
       ${p.pkt !== undefined ? kartaPozycjaHTML(p) : ""}
@@ -3088,6 +3133,24 @@ function openThreatPopup(lngLat, p) {
       ${maKursDomniemany(p) ? kartaDomniemanyHTML(p) : courseVerdictHTML(p) + (p.eta || "")}
       ${kartaPunktyHTML(p)}
       <span style="color:#9aa6be">${UI.t("Dane: NEPTUN — agregator OSINT, nie radar wojskowy", "Data: NEPTUN — OSINT aggregator, not military radar", "Дані: NEPTUN — агрегатор OSINT, а не військовий радар")}</span>`);
+}
+
+/* Mała karta nowego wyglądu: odległość od granicy i czas dolotu od razu, bez rozwijania.
+   Te same liczby co w pełnej karcie (distance_text, etaInfo) — tu tylko krócej. */
+function malaKartaObiektu(p, nazwa, typ) {
+  const jest = (v) => v === true || v === "true";
+  const smKm = p.sm_km == null || p.sm_km === "" ? null : Number(p.sm_km);
+  // bez dopisku „(szacunek rejonowy)” — mówi to wiersz „Pozycja niepewna”
+  const odl = (p.distance_text ?? (p.dist_km != null ? `${p.dist_km} km` : null))?.replace(/\s*\([^)]*\)\s*$/, "");
+  const nadPL = odl === UI.t("nad Polską", "over Poland", "над Польщею");
+  return nowaMapa.malaKarta(typ, esc2(nazwa), [
+    odl && `<b class="nm-odl">${esc2(odl)}</b>${nadPL ? "" : " " + UI.t("od granicy", "from the border", "від кордону")}`,
+    p.nm_eta && `${UI.t("dolot do granicy", "to the border in", "підліт до кордону")}: <b>${esc2(p.nm_eta)}</b>`,
+    smKm != null && p.sm_nazwa && `„${esc2(p.sm_nazwa)}”: ${smKm < 10 ? liczba1(smKm) : Math.round(smKm)} km`,
+    `<span class="nm-cicho">${UI.t("meldunek", "report", "повідомлення")} ${ageAgoText(p.age_min)}</span>`,
+    jest(p.counted) && !histMode && `<span class="nm-punkty">${UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах")}</span>`,
+    jest(p.apx) && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
+  ], UI);
 }
 
 /* Werdykt kursu w karcie obiektu. Bez tego karta podawała same stopnie („kurs
@@ -3328,7 +3391,12 @@ function openPlanePopup(lngLat, props) {
   const timeNote = histMode ? `<div class="hist-banner">${UI.t("PODGLĄD HISTORII", "HISTORY VIEW", "ПЕРЕГЛЯД ІСТОРІЇ")} — ${watchClock(historyAdsbTime)}<br>${p.historicalOnly
     ? (UI.t("Ostatnia obserwacja", "Last observation", "Останнє спостереження")) + " " + watchClock(p.observedAt) + (UI.t(" — brak pozycji w tej migawce", " — no position in this snapshot", " — немає позиції в цьому знімку"))
     : (UI.t("Pozycja zapisana w wybranej migawce", "Position recorded in the selected snapshot", "Позиція, збережена в обраному знімку"))}</div>` : "";
-  showCard(timeNote + planePopupHTML(p, heli, uid));
+  const nmMaszyna = nowaMapa ? nowaMapa.malaKarta(nowaMapa.kartaSamolotu(p.type, heli), esc2(p.callsign || p.hex || "?"), [
+    esc2(acName(p.type, p.desc)),
+    acRole(p.type, p.desc) && `<span class="nm-cicho">${esc2(roleText(acRole(p.type, p.desc)))}</span>`,
+    p.niepewna && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
+  ], UI) : "";
+  showCard(nmMaszyna + timeNote + planePopupHTML(p, heli, uid));
   if (histMode) document.querySelector("#ac-card .btn-follow")?.remove();
   document.querySelector("#ac-card .btn-follow")
     ?.addEventListener("click", () => { toggleFollow(p.hex); hideCard(); });
@@ -4197,6 +4265,12 @@ function punktyObiektu(tid, sygnaly) {
   daje.sort((a, b) => b.p - a.p);
   return { daje, zero };
 }
+/* Dodatki dla nowego wyglądu: napęd odrzutowy (osobna ikona) i czas dolotu do małej karty. */
+function nmProps(t) {
+  if (!nowaMapa) return {};
+  const e = etaInfo(t);
+  return { nm_jet: isJetDrone(t), nm_eta: e && e.border != null ? etaRangeTxt(e.borderLo, e.border) : null };
+}
 /* Właściwości znacznika: pozycja niepewna (ikona -apx, plakietka w karcie)
    i punkty obiektu jako tekst JSON — właściwości warstwy GL nie przenoszą tablic. */
 function pozycjaIPunkty(t, sygnaly) {
@@ -4207,10 +4281,34 @@ function pozycjaIPunkty(t, sygnaly) {
     pkt: JSON.stringify(punktyObiektu(t.id, sygnaly)),
   };
 }
+/* Nowy wygląd: obiekt, który WŁAŚNIE zaczął się liczyć do punktów, pulsuje trzy razy i dalej
+   ma stałą obwódkę. Obiekty liczone już przy otwarciu aplikacji nie pulsują. */
+const nmLiczone = new Map();        // tid → koniec pulsu (ms)
+let nmPierwszyStan = true, nmFiltrPulsu = "";
+function swiezoLiczone() {
+  if (!mapReady || histMode) return false;
+  const teraz = Date.now();
+  for (const id of nmLiczone.keys()) if (!countedTracks.has(id)) nmLiczone.delete(id);
+  for (const id of countedTracks) if (!nmLiczone.has(id)) nmLiczone.set(id, nmPierwszyStan || SPOKOJNY_RUCH ? 0 : teraz + 3 * PULSE_MS);
+  if (state) nmPierwszyStan = false;
+  const ids = [...nmLiczone].filter(([, do_]) => do_ > teraz).map(([id]) => id);
+  const klucz = ids.join(",");
+  if (klucz !== nmFiltrPulsu && map.getLayer("threats-pulse")) {
+    nmFiltrPulsu = klucz;
+    map.setFilter("threats-pulse", ["in", ["get", "tid"], ["literal", ids.length ? ids : ["—"]]]);
+  }
+  return ids.length > 0;
+}
+const SPOKOJNY_RUCH = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const PULSE_MS = 1600;
 let lastPulse = 0, pulseOff = false, lekkiPierscien = false;
 function pulseLoop(ts) {
   requestAnimationFrame(pulseLoop);
+  if (nowaMapa && !swiezoLiczone()) {   // nowy wygląd: stała obwódka, puls tylko na wejście do punktów
+    if (mapReady && !pulseOff) map.setPaintProperty("threats-pulse", "circle-stroke-opacity", 0);
+    pulseOff = true;
+    return;
+  }
   // ~20 kl./s wystarcza; w tle, w historii i bez liczonych obiektów nic nie robimy
   if (!mapReady || ts - lastPulse < 50) return;
   lastPulse = ts;
@@ -4321,7 +4419,7 @@ function animate(ts) {
     const zbProps = zb?.nieZbliza ? { zb_min: zb.min, zb_km: Math.round(zb.netKm * 10) / 10,
       zb_unc: zb.uncKm, zb_a: Math.round(zb.distA * 10) / 10, zb_b: zb.distB } : {};
     pts.push({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-      properties: { tid: String(t.id ?? ""),
+      properties: { tid: String(t.id ?? ""), ...nmProps(t),
         type: TYPE_META[t.type] ? t.type : "unknown", heading: shownHdg ?? 0,
         hdg_unknown: mh == null && (t.heading == null || t.pl_assessment?.heading_known === false
           || kursDomniemany(t)),
@@ -4426,7 +4524,8 @@ function updateAdsb() {
   ustawDane("adsb", { type: "FeatureCollection",
     features: planes.filter(p => p.lat != null).map(p => ({ type: "Feature",
       geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-      properties: { track: p.track ?? 0, hex: p.hex, heli: p.heli, foreign: !!p.foreign,
+      properties: { ...(nowaMapa ? { hdg_unknown: p.track == null } : {}),
+                    track: p.track ?? 0, hex: p.hex, heli: p.heli, foreign: !!p.foreign,
                     niepewna: !!p.niepewna } })) });
   drawFollowTrail();
   if (followHex && adsbByHex.has(followHex)) {
@@ -7502,7 +7601,7 @@ function showHistoryAt(idx) {
     ustawDane("threats", { type: "FeatureCollection",
       features: historyThreats.filter(t => t.lat != null).map(t => ({ type: "Feature",
         geometry: { type: "Point", coordinates: [t.lon, t.lat] },
-        properties: { tid: String(t.id ?? ""),
+        properties: { tid: String(t.id ?? ""), ...nmProps(t),
           type: TYPE_META[t.type] ? t.type : "unknown", heading: t.heading ?? 0,
           hdg_unknown: t.heading == null || t.pl_assessment?.heading_known === false || kursDomniemany(t),
           kurs_domn: kursDomniemany(t) ? Math.round(t.heading) : null,
@@ -7541,7 +7640,8 @@ function showHistoryAt(idx) {
     ustawDane("adsb", { type: "FeatureCollection",
       features: planes.map(p => ({ type: "Feature",
         geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-        properties: { track: p.track ?? 0, callsign: p.callsign, hex: p.hex,
+        properties: { ...(nowaMapa ? { hdg_unknown: p.track == null } : {}),
+          track: p.track ?? 0, callsign: p.callsign, hex: p.hex,
           actype: p.type, desc: p.desc, alt: p.alt, gs: p.gs, reg: p.reg,
           heli: isHeli(p.cat, p.type, p.desc), foreign: !!p.foreign,
           niepewna: !!p.niepewna, historicalOnly: !!p.historicalOnly } })) });
@@ -9584,16 +9684,19 @@ addEventListener("resize", () => requestAnimationFrame(dopasujNaglowekHistorii))
   const box = document.getElementById("map-actions");
   const btn = document.getElementById("btn-tiles");
   if (!box || !btn) return;
-  const ustaw = (schowane) => {
+  const ustaw = (schowane, zapisz = true) => {
     box.classList.toggle("schowane", schowane);
     btn.setAttribute("aria-expanded", String(!schowane));
     btn.title = schowane ? (UI.t("Pokaż przyciski mapy", "Show map buttons", "Показати кнопки мапи"))
                          : (UI.t("Schowaj przyciski mapy", "Hide map buttons", "Сховати кнопки мапи"));
-    try { localStorage.setItem("straznik_kafelki_schowane", schowane ? "1" : "0"); } catch {}
+    if (zapisz) try { localStorage.setItem(KLUCZ, schowane ? "1" : "0"); } catch {}
   };
-  let start = false;
-  try { start = localStorage.getItem("straznik_kafelki_schowane") === "1"; } catch {}
-  ustaw(start);
+  // nowy wygląd: na telefonie przyciski startują schowane pod jednym (osobny zapis wyboru)
+  const nowy = !!window.NowaMapa?.wlaczona;
+  const KLUCZ = nowy ? "straznik_narzedzia_nm" : "straznik_kafelki_schowane";
+  let start = nowy && innerWidth < 760;
+  try { const z = localStorage.getItem(KLUCZ); if (z !== null) start = z === "1"; } catch {}
+  ustaw(start, !nowy);      // nowy wygląd: domyślny stan zależy od ekranu, zapisujemy dopiero wybór
   btn.addEventListener("click", () => ustaw(!box.classList.contains("schowane")));
   // Schowany kafelek najpierw się wysuwa — dotknięcie paska nie może od razu przesunąć mapy.
   box.addEventListener("click", (e) => {
