@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '..');
 const code = fs.readFileSync(path.join(root, 'frontend/app.js'), 'utf8');
 const context = { esc2: value => String(value), CONF_PL: {}, compass: () => '',
   markSelected: () => {},            // podświetlenie na mapie — poza zakresem tego testu
+  nowaMapa: null, histMode: false,        // dotychczasowy wygląd (bez ?mapa=nowa)
   showCard: html => { context.html = html; } };
 context.window = {};
 vm.createContext(context);

@@ -9,7 +9,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm2";
+  const WERSJA = "nm3";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") === "nowa";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -26,6 +26,25 @@
   const tak = (v) => v === true || v === "true" || v === 1;
   const liczba = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
   const odZoomu = (a, b, c) => ["interpolate", ["linear"], ["zoom"], 4, a, 6, b, 9, c];
+
+  /* Rozmiar znacznika przy danym przybliżeniu — JEDNA tabela dla ikony, pierścienia
+     zaznaczenia, pulsu i podpisów. Przy widoku całego kraju krążek ma ok. 20 px, żeby
+     obiekty nie zasłaniały granicy i siebie nawzajem (uwaga usera 18.12.2026), z bliska 53 px. */
+  const ROZMIAR = [[3, 0.36], [4, 0.44], [5, 0.56], [6, 0.76], [7, 0.94], [9, 1.15]];
+  const PROMIEN = 23;                                 // krążek przy skali 1, w px ekranu
+  const PODPISY_OD = 5.5;                             // niżej „x min temu” tylko zaśmiecało mapę
+  const wgRozmiaru = (f) => ["interpolate", ["linear"], ["zoom"], ...ROZMIAR.flatMap(([z, s]) => [z, f(s, z)])];
+  // obiekt liczony do punktów przy oddaleniu odrobinę większy — ma się wyróżniać
+  const wyroznienie = (z) => z <= 5 ? 1.18 : z <= 6 ? 1.08 : 1;
+  function skalaPrzy(zoom) {
+    if (zoom <= ROZMIAR[0][0]) return ROZMIAR[0][1];
+    for (let i = 1; i < ROZMIAR.length; i++) {
+      const [z0, s0] = ROZMIAR[i - 1], [z1, s1] = ROZMIAR[i];
+      if (zoom <= z1) return s0 + (s1 - s0) * (zoom - z0) / (z1 - z0);
+    }
+    return ROZMIAR[ROZMIAR.length - 1][1];
+  }
+  const promienPrzy = (zoom) => PROMIEN * skalaPrzy(zoom);
 
   function ikonaTypu(p, samolot) {
     if (samolot) return tak(p.heli) ? "helicopter" : "aircraft";
@@ -170,29 +189,35 @@
       farba("voiv-line", "line-color", "rgba(136,169,215,.55)");
       farba("voiv-line", "line-width", odZoomu(0.6, 0.95, 1.5));
 
-      // znaczniki: średnica krążka ok. 36 / 44 / 52 px; samoloty o piątą część mniejsze
+      // samoloty o piątą część mniejsze od dronów i rakiet
       for (const [id, skala] of [["threats", 1], ["adsb", 0.8]]) {
         uklad(id, "icon-image", ["get", "nm_ikona"]);
-        uklad(id, "icon-size", odZoomu(0.8 * skala, 0.98 * skala, 1.15 * skala));
+        uklad(id, "icon-size", wgRozmiaru((s, z) => id === "adsb" ? s * skala
+          : ["case", ["==", ["get", "counted"], true], s * wyroznienie(z), s]));
         uklad(id, "icon-rotate", ["get", "nm_kat"]);
         uklad(id, "icon-pitch-alignment", "viewport");
         farba(id, "icon-opacity", 1);
       }
-      const promien = (plus, skala = 1) => odZoomu(18 * skala + plus, 22 * skala + plus, 26 * skala + plus);
+      // gdy ikony na siebie zachodzą: liczone do punktów na wierzchu, stare pod spodem
+      uklad("threats", "symbol-sort-key", ["case", ["==", ["get", "counted"], true], 2,
+        [">=", ["coalesce", ["get", "age_min"], 0], STARY_OD_MIN], 0, 1]);
+      const promien = (plus, skala = 1, min = 0) => wgRozmiaru((s) => Math.max(min, PROMIEN * s * skala + plus));
       for (const id of ["threats-glow", "threats-pulse", "threats-sel", "adsb-sel", "adsb-foreign"]) {
         farba(id, "circle-pitch-alignment", "viewport"); farba(id, "circle-pitch-scale", "viewport");
       }
       // poświata zostaje jako niewidoczne, większe pole dotyku
-      farba("threats-glow", "circle-radius", promien(2));
+      farba("threats-glow", "circle-radius", promien(2, 1, 16));
       farba("threats-glow", "circle-opacity", 0); farba("threats-glow", "circle-stroke-opacity", 0);
       farba("threats-sel", "circle-radius", promien(5)); farba("adsb-sel", "circle-radius", promien(5, 0.8));
       farba("adsb-foreign", "circle-radius", promien(3, 0.8));
       farba("uncertainty-line", "line-color", ["case", ["==", ["get", "apx"], true], OBWODKA.niepewny, ["get", "color"]]);
 
       for (const id of ["threats-age", "threats-dist"]) {
-        uklad(id, "text-offset", ["interpolate", ["linear"], ["zoom"], 4, ["literal", [0, 1.75]], 9, ["literal", [0, 2.5]]]);
+        uklad(id, "text-offset", wgRozmiaru((s) => ["literal", [0, (PROMIEN * s + 2) / 11]]));
         farba(id, "text-color", "#e6eefb"); farba(id, "text-halo-width", 2);
+        farba(id, "text-opacity", 1);
       }
+      if (map.getLayer("threats-age")) map.setLayerZoomRange("threats-age", PODPISY_OD, 24);
     }
 
     function ilustracja(klucz, UI) {
@@ -258,7 +283,7 @@
         puls.remove();
       }
     }
-    return { styl, przygotuj, ozdob, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, opiszStan };
+    return { styl, przygotuj, ozdob, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {
@@ -278,5 +303,5 @@
   }
 
   if (wlaczona && document.body) document.body.classList.add("nowa-mapa");
-  host.NowaMapa = { wlaczona, wczytaj, opiszStan, kartaSamolotu };
+  host.NowaMapa = { wlaczona, wczytaj, opiszStan, kartaSamolotu, promienPrzy };
 })(window);

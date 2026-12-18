@@ -257,7 +257,7 @@ test("panel: przypisanie wtórne mówi o odległości od TEGO województwa, w tr
   const pl = panel("pl")(WTORNY), en = panel("en")(WTORNY), uk = panel("uk")(WTORNY);
   assert.equal(pl.tytul, WTORNY.title, "PL: pełny tytuł z serwera, nie sama etykieta");
   assert.equal(en.tytul, "Drone / UAV 29.1 km from Subcarpathian province");
-  assert.equal(uk.tytul, "Дрон / БпЛА за 29,1 km від воєв. Підкарпатське");
+  assert.equal(uk.tytul, "Дрон / БпЛА за 29,1 км від воєв. Підкарпатське");
   for (const [j, w] of [["pl", pl], ["en", en], ["uk", uk]]) {
     // „[blisko granicy]” to znacznik podłogi przygranicznej, nie opis odległości
     assert.doesNotMatch((w.tytul + w.wiersz).replace("[blisko granicy]", ""), /granic|border|кордон/i,
@@ -283,12 +283,12 @@ test("panel: wpis główny bez zmian w EN/UK, w PL spolszczony stary tytuł", ()
   assert.equal(panel("pl")(GLOWNY).tytul,
     "Dron / BpSP w odległości 180,9 km od granicy PL [kurs domniemany — na cel] (woj. lubelskie, wiarygodność: wysoka, 3 potwierdzenia, ±10 km)");
   assert.equal(panel("en")(GLOWNY).tytul, "Drone / UAV 180.9 km from the Polish border");
-  assert.equal(panel("uk")(GLOWNY).tytul, "Дрон / БпЛА за 180,9 km від кордону Польщі");
+  assert.equal(panel("uk")(GLOWNY).tytul, "Дрон / БпЛА за 180,9 км від кордону Польщі");
   // kurs znany: opis zostaje
   const znany = { ...GLOWNY, title: "Dron / BpSP kursem na granicę PL, 180,9 km (woj. lubelskie, wiarygodność: wysoka, 3 potwierdzenia, ±10 km)",
     details: { ...GLOWNY.details, course: "known" } };
   assert.equal(panel("pl")(znany).tytul, znany.title);
   assert.equal(panel("en")(znany).tytul, "Drone / UAV heading towards the Polish border, 180.9 km");
-  assert.equal(panel("uk")(znany).tytul, "Дрон / БпЛА курсом на кордон Польщі, 180,9 km");
+  assert.equal(panel("uk")(znany).tytul, "Дрон / БпЛА курсом на кордон Польщі, 180,9 км");
   assert.match(panel("pl")(GLOWNY).wiersz, /180,9 km od granicy/);
 });

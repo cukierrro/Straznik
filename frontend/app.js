@@ -527,7 +527,7 @@ function threatDistanceText(t, km) {
   if (km == null) return "?";
   // A2b: odległość liczona do konturu kraju — 0 znaczy „już nad Polską”
   if (km === 0 || t?.pl_assessment?.inside_pl) return UI.t("nad Polską", "over Poland", "над Польщею");
-  if (!isApproxPosition(t)) return `${odleglosc(km)} km`;
+  if (!isApproxPosition(t)) return `${odleglosc(km)} ${UI.t("km", "km", "км")}`;
   if (km < 10) return UI.t("mniej niż 10 km (szacunek rejonowy)", "less than 10 km (area estimate)", "менш ніж 10 км (оцінка по району)");
   const rounded = Math.round(km / 10) * 10;
   return UI.t(`około ${rounded} km (szacunek rejonowy)`, `about ${rounded} km (area estimate)`, `близько ${rounded} км (оцінка по району)`);
@@ -650,9 +650,9 @@ const JET_ALARM_KMH = 450, JET_CRUISE_KMH = 350, JET_MAX_KMH = 600;
 const COLLECTIVE_DRONE_TYPES = new Set(["uav", "shahed"]);
 const isJetDrone = (t) => !!t?.straznik_jet
   || /реактивн/i.test(`${t?.title || ""} ${t?.explanationShort || ""}`);
-const etaTxt = (m) => m == null ? null : (m < 1 ? "<1 min" : `~${m} min`);
+const etaTxt = (m) => m == null ? null : (m < 1 ? `<1 ${UI.t("min", "min", "хв")}` : `~${m} ${UI.t("min", "min", "хв")}`);
 const etaRangeTxt = (lo, hi) => (lo == null || hi == null || lo >= hi) ? etaTxt(hi)
-  : `${lo}–${hi} min`;
+  : `${lo}–${hi} ${UI.t("min", "min", "хв")}`;
 /* ETA zapisane w sygnale starzeje się: sygnał sprzed 40 min pokazywał „~8 min”.
    Odejmujemy wiek sygnału, a po 15 min liczby nie pokazujemy wcale. */
 function agedEta(m, ts) {
@@ -3121,10 +3121,10 @@ function openThreatPopup(lngLat, p) {
       ${p.opis ? esc2(p.opis) + "<br>" : ""}
       ${p.pkt !== undefined ? kartaPozycjaHTML(p) : ""}
       ${UI.t("wiarygodność", "confidence", "достовірність")}: <b>${esc2(UI.confidence(p.confidence, CONF_PL[p.confidence] || p.confidence))}</b>
-        · ${UI.t("gdzie może być", "where it may be", "де може бути")}: <b>±${p.uncertainty} km</b>${
+        · ${UI.t("gdzie może być", "where it may be", "де може бути")}: <b>±${p.uncertainty} ${UI.t("km", "km", "км")}</b>${
           Number(p.unc_lot) > 0 && Number.isFinite(Number(p.uncertainty))
-            ? ` <span style="color:#95a1b7">(${Number(p.uncertainty) - Number(p.unc_lot)} km ${
-                UI.t("zgłoszenia", "report", "повідомлення")} + ${Number(p.unc_lot)} km ${
+            ? ` <span style="color:#95a1b7">(${Number(p.uncertainty) - Number(p.unc_lot)} ${UI.t("km", "km", "км")} ${
+                UI.t("zgłoszenia", "report", "повідомлення")} + ${Number(p.unc_lot)} ${UI.t("km", "km", "км")} ${
                 UI.t("lotu od meldunku", "flown since", "польоту відтоді")})</span>` : ""}<br>
       ${p.heading != null && !p.hdg_unknown ? `${p.heading_measured ? UI.t("kurs z ruchu", "heading from movement", "курс із руху") : UI.t("kurs", "heading", "курс")}: ${Math.round(p.heading)}° (${compass(p.heading)})${p.heading_measured && p.heading_source != null && Math.abs(((p.heading - p.heading_source) % 360 + 540) % 360 - 180) > 45 ? ` <span style="color:#95a1b7">(${UI.t("NEPTUN podaje", "NEPTUN reports", "NEPTUN повідомляє")} ${Math.round(p.heading_source)}°)</span>` : ""}${kursZRuchuNotkaHTML(p)} · ` : ""}
       ${UI.t("odległość od granicy PL", "distance from the Polish border", "відстань від кордону Польщі")}: <b>${p.distance_text ?? ((p.dist_km ?? "?") + " km")}</b><br>
@@ -3146,7 +3146,7 @@ function malaKartaObiektu(p, nazwa, typ) {
   return nowaMapa.malaKarta(typ, esc2(nazwa), [
     odl && `<b class="nm-odl">${esc2(odl)}</b>${nadPL ? "" : " " + UI.t("od granicy", "from the border", "від кордону")}`,
     p.nm_eta && `${UI.t("dolot do granicy", "to the border in", "підліт до кордону")}: <b>${esc2(p.nm_eta)}</b>`,
-    smKm != null && p.sm_nazwa && `„${esc2(p.sm_nazwa)}”: ${smKm < 10 ? liczba1(smKm) : Math.round(smKm)} km`,
+    smKm != null && p.sm_nazwa && `„${esc2(p.sm_nazwa)}”: ${smKm < 10 ? liczba1(smKm) : Math.round(smKm)} ${UI.t("km", "km", "км")}`,
     `<span class="nm-cicho">${UI.t("meldunek", "report", "повідомлення")} ${ageAgoText(p.age_min)}</span>`,
     jest(p.counted) && !histMode && `<span class="nm-punkty">${UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах")}</span>`,
     jest(p.apx) && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
@@ -4339,7 +4339,8 @@ function pulseLoop(ts) {
   // zamiast nowego wyrażenia „interpolate” 20×/s, które MapLibre musi za każdym
   // razem przetworzyć od nowa — wygląd ten sam
   const z = Math.min(1, Math.max(0, (map.getZoom() - 4) / 4));
-  map.setPaintProperty("threats-pulse", "circle-radius", (11 + 12 * k) + ((20 + 20 * k) - (11 + 12 * k)) * z);
+  map.setPaintProperty("threats-pulse", "circle-radius", nowaMapa ? nowaMapa.promienPrzy(map.getZoom()) * (1 + 0.7 * k)
+    : (11 + 12 * k) + ((20 + 20 * k) - (11 + 12 * k)) * z);
   map.setPaintProperty("threats-pulse", "circle-stroke-opacity", 0.9 * (1 - k));
 }
 requestAnimationFrame(pulseLoop);

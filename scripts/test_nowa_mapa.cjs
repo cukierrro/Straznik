@@ -60,6 +60,13 @@ function uruchom(search, fetchAtrapa) {
   ok(kartaSamolotu('E3TF') === 'awacs' && kartaSamolotu('SB39') === 'fighter' && kartaSamolotu('C17') === 'transport'
     && kartaSamolotu('XXXX') === 'aircraft' && kartaSamolotu('H60', true) === 'helicopter', 'ilustracja klasy maszyny');
 
+  console.log('2a. Rozmiar przy oddalaniu');
+  const r = zla.api.promienPrzy, srednica = (z) => 2 * r(z);
+  let rosnie = true; for (let z = 3; z < 9; z += 0.25) if (!(r(z + 0.25) > r(z))) rosnie = false;
+  ok(rosnie, 'znacznik maleje płynnie przy każdym oddaleniu, aż do widoku całego kraju');
+  ok(srednica(4) >= 18 && srednica(4) <= 24 && srednica(2) >= 16, `z daleka mały, ale czytelny (${srednica(4).toFixed(0)} px)`);
+  ok(srednica(9) >= 50 && r(12) === r(9), `z bliska pełny rozmiar (${srednica(9).toFixed(0)} px), dalej nie rośnie`);
+
   console.log('3. Pliki');
   const kat = path.join(FRONT, 'assets', 'nowa-mapa');
   const styl = JSON.parse(fs.readFileSync(path.join(kat, 'styl.json'), 'utf8'));
