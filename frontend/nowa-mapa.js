@@ -1,5 +1,6 @@
-/* Nowy wygląd mapy — WERSJA TESTOWA (18.12.2026), włączana adresem ?mapa=nowa.
-   Bez tego parametru aplikacja działa jak dotąd, a plik nie pobiera żadnych grafik.
+/* Nowy wygląd mapy — od 1.8.22 domyślny (klasa „nowa-mapa” jest na <body> od początku).
+   Poprzedni wygląd zostaje jako zabezpieczenie: wraca sam, gdy styl albo ikony się nie
+   wczytają, i na żądanie adresem ?mapa=stara (wtedy plik nie pobiera żadnych grafik).
 
    Wygląd: projekt „Midnight Plus” i ikony B+C v3 przygotowane dla Strażnika (styl, atlas
    ikon i ilustracje w assets/nowa-mapa/). Ustalenia z użytkownikiem z 18.12.2026:
@@ -9,10 +10,9 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm16";
+  const WERSJA = "nm18";
   const KATALOG = "assets/nowa-mapa/";
-  // STRAZNIK_NOWA_MAPA ustawia wyłącznie aplikacja podglądowa (android: src/podglad)
-  const wlaczona = host.STRAZNIK_NOWA_MAPA === true || new URLSearchParams(location.search).get("mapa") === "nowa";
+  const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
 
   // kolejność pól w atlasie ikon (4 kolumny po 112 px)
@@ -594,14 +594,6 @@
     }
   }
 
-  if (wlaczona && document.body) {
-    document.body.classList.add("nowa-mapa");
-    // arkusz nowych ekranów tylko przy włączonym nowym wyglądzie
-    if (document.head?.append) {
-      const l = document.createElement("link");
-      l.rel = "stylesheet"; l.href = `nowe-ekrany.css?v=${WERSJA}`;
-      document.head.append(l);
-    }
-  }
+  document.body?.classList[wlaczona ? "add" : "remove"]("nowa-mapa");
   host.NowaMapa = { wlaczona, wczytaj, opiszStan, kartaSamolotu, klasaSamolotu, promienPrzy, ulozZnaczniki };
 })(window);

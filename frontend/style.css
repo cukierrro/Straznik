@@ -2472,6 +2472,7 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
   background: #0e1626; cursor: pointer; }
 #ac-card .nm-powieksz img { width: 100%; height: auto; border-radius: 10px; }
 .nm-opis { min-width: 0; flex: 1; }
+@media (max-width: 340px) { .nm-powieksz { flex-basis: 28%; } .nm-mala { gap: 9px; } }
 .nm-tytul { display: block; font-size: 1rem; line-height: 1.25; margin-bottom: 2px; padding-right: 58px; overflow-wrap: anywhere; }
 .nm-odl { font-size: 1rem; }
 .nm-cicho { color: var(--muted); }
@@ -2533,6 +2534,8 @@ body.nowa-mapa #legend.nm-l-aktywna > :not(.nm-l), body.nowa-mapa #legend.nm-l-a
 .nm-l-kolo { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #22324c; }
 .nm-l-cofnij, .nm-l-lupa { background: none; }
 .nm-l-cofnij { margin-left: -8px; }
+/* „‹ Menu” jak w pozostałych oknach: z napisem, nie sama strzałka */
+.nm-l-cofnij.nm-l-zmenu { display: flex; align-items: center; gap: 2px; width: auto; padding: 0 8px 0 10px; border-radius: 12px; color: var(--accent); font-weight: 600; }
 .nm-l-pole { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid #3a5577; border-radius: 12px; background: #0c1626; color: #eef5ff; font: inherit; font-size: 1rem; }
 .nm-l-zakladki { display: flex; flex: none; padding: 0 6px; border-bottom: 1px solid #2b3c57; overflow-x: auto; scrollbar-width: none; }
 .nm-l-tab { flex: 1 0 auto; min-height: 44px; padding: 0 8px; border: 0; border-bottom: 3px solid transparent; background: none; white-space: nowrap; }

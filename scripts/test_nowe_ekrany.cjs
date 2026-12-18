@@ -1,4 +1,4 @@
-// Nowe ekrany (?mapa=nowa, 18.12.2026, projekt Codexa 01–32). Pilnuje: że nic z nich nie
+// Nowe ekrany (18.12.2026, projekt Codexa 01–32, od 1.8.22 domyślne). Pilnuje: że nic z nich nie
 // działa bez przełącznika, że żadna opcja nie znika, że „POTWIERDZAM” jest widoczne od razu
 // i że kolory zostają przy swoich znaczeniach.
 const fs = require('fs');
@@ -14,7 +14,8 @@ const reguly = [...bez.matchAll(/([^{};@]+)\{([^{}]*)\}/g)].map((m) => [m[1].tri
 const regula = (sel) => reguly.filter(([s]) => s.split(',').some((x) => x.trim() === sel)).map(([, t]) => t).join(';');
 
 console.log('1. Tylko za przełącznikiem');
-ok(!/nowe-ekrany\.css/.test(html) && /if \(wlaczona && document\.body\) \{[\s\S]{0,400}nowe-ekrany\.css/.test(mapa), 'arkusz dokłada się tylko przy ?mapa=nowa');
+ok(/<link rel="stylesheet" href="nowe-ekrany\.css\?v=/.test(html) && /classList\[wlaczona \? "add" : "remove"\]\("nowa-mapa"\)/.test(mapa),
+  'arkusz jest w stronie, a działa tylko pod klasą nowa-mapa');
 ok(reguly.length > 250 && reguly.every(([s]) => s.split(',').every((x) => /body\.nowa-mapa/.test(x))), `każda reguła pod body.nowa-mapa (${reguly.length})`);
 const uzycia = app.split('\n').filter((l) => /NoweEkrany/.test(l));
 ok(uzycia.length >= 8 && uzycia.every((l) => /nowaMapa/.test(l)), 'app.js sięga po nowe ikony wyłącznie przy włączonej nowej mapie');

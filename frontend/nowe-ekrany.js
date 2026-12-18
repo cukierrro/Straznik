@@ -1,4 +1,4 @@
-/* Nowe ekrany (wersja testowa, razem z ?mapa=nowa, 18.12.2026) — układ z projektu Codexa,
+/* Nowe ekrany (18.12.2026, od 1.8.22 domyślne; razem z nowa-mapa.js) — układ z projektu Codexa,
    pozycje 01–32. Wygląd siedzi w nowe-ekrany.css; tutaj tylko to, czego arkusz nie potrafi:
    ikony zamiast emoji, wysokość panelu Sygnałów i dwa przyciski Historii obok suwaka.
    Moduł niczego nie liczy i nie zmienia danych: teksty, progi i akcje zostają w app.js. */

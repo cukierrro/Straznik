@@ -1,4 +1,4 @@
-// Nowe Menu i legenda (?mapa=nowa, 18.12.2026). Pilnuje: kompletu tekstów PL/EN/UK i plików,
+// Nowe Menu i legenda (18.12.2026, od 1.8.22 domyślne). Pilnuje: kompletu tekstów PL/EN/UK i plików,
 // zgodności z klasami na mapie, zachowania wszystkich pozycji Menu, tekstów Regionów ze
 // starej legendy (bez drugiej kopii) i bezpiecznego składania treści.
 const fs = require('fs');
@@ -50,7 +50,7 @@ ok(/if \(teraz\) rysuj\(\); else podmien\(tresc\);/.test(leg), 'zamknięta legen
 const wstecz = app.slice(app.indexOf('window.straznikBack = function'), app.indexOf('\n};', app.indexOf('window.straznikBack = function')));
 ok(wstecz.indexOf('NowaLegenda?.wstecz()') > wstecz.indexOf('alarm-overlay') && wstecz.indexOf('NowaLegenda?.wstecz()') < wstecz.indexOf('getElementById("btn-legend").click()'),
   '„wstecz” najpierw cofa w legendzie, potem ją zamyka; alarm zawsze pierwszy');
-ok(/if \(nowaMapa\) \{[^\n]*NowaLegenda\?\.zainstaluj\(UI, nowaMapa\)/.test(app), 'bez ?mapa=nowa legenda zostaje dotychczasowa');
+ok(/if \(nowaMapa\) \{[^\n]*NowaLegenda\?\.zainstaluj\(UI, nowaMapa\)/.test(app), 'przy ?mapa=stara i po awarii legenda zostaje dotychczasowa');
 
 // wyszukiwarka: to samo uproszczenie po obu stronach
 const uprosc = new Function('return ' + leg.match(/const uprosc = (.*);/)[1])();

@@ -204,7 +204,7 @@ const POWROTY = `(async () => {
     document.getElementById("legend").classList.add("hidden"); };
   // przycisk powrotu: jeden widoczny, z etykietą, na górze okna, nie niżej niż „Zamknij”
   const sprawdz = (gdzie, root, etykieta, zamknij) => {
-    const b = [...root.querySelectorAll(".set-wstecz")].filter(vis);
+    const b = [...root.querySelectorAll(".set-wstecz, .nm-l-zmenu")].filter(vis);
     if (b.length !== 1) { zle.push(gdzie + ": widocznych przycisków powrotu " + b.length); return null; }
     const txt = b[0].innerText.trim();
     if (txt !== etykieta) zle.push(gdzie + ": etykieta «" + txt + "», oczekiwano «" + etykieta + "»");
@@ -235,7 +235,7 @@ const POWROTY = `(async () => {
   for (const [btn, id] of [["btn-about", "about"], ["btn-watch", "watch"], ["btn-legend", "legend"]]) {
     await zMenu(btn);
     const o = document.getElementById(id);
-    const b = sprawdz(id + " z Menu", o, MENU, id === "legend" ? document.getElementById("legend-x") : o.querySelector(".dlg-x"));
+    const b = sprawdz(id + " z Menu", o, MENU, id === "legend" ? [...document.querySelectorAll("#legend-x, #legend .nm-l-glowa .nm-l-kolo:last-child")].find(vis) : o.querySelector(".dlg-x"));
     if (b) { b.click(); await P(350);
       const nadal = id === "legend" ? !o.classList.contains("hidden") : o.open;
       if (!menu.open || nadal) zle.push(id + ": «‹ " + MENU + "» nie wraca do Menu"); }

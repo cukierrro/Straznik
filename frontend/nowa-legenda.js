@@ -1,4 +1,4 @@
-/* Nowa legenda (wersja testowa, razem z ?mapa=nowa, 18.12.2026). Układ z projektu MP2.2:
+/* Nowa legenda (18.12.2026, od 1.8.22 domyślne; razem z nowa-mapa.js). Układ z projektu MP2.2:
    zakładki Lotnictwo / Obiekty / Oznaczenia / Regiony, karty z ilustracjami albo lista
    zwarta, wyszukiwarka i karta modelu z powiększeniem.
 
@@ -110,6 +110,7 @@
       const zMenu = panel.classList.contains("z-menu");
       const cofnij = (w || zMenu) && przycisk("nm-l-kolo nm-l-cofnij",
         () => { if (!wstecz()) panel.querySelector(".lg-head .do-menu")?.click(); }, rysunek("wstecz"));
+      if (cofnij && !w) { cofnij.classList.add("nm-l-zmenu"); cofnij.append(el("span", "", UI.t("Menu", "Menu", "Меню"))); }
       if (cofnij) cofnij.setAttribute("aria-label", w ? UI.t("Wróć", "Back", "Назад") : UI.t("Wróć do Menu", "Back to the Menu", "Назад до меню"));
       const klasa = w && w.rodzaj === "model" ? wpisy.get("klasa:" + w.klasa) : w;
       const tytul = el("h3", "nm-l-tytul", w ? j(klasa.n) : UI.t("Legenda", "Legend", "Легенда"));

@@ -23,7 +23,7 @@ if (keystorePropsFile.exists()) {
 
 /* Aplikacja PODGLĄDOWA (18.12.2026): `gradlew assembleGithubDebug -Ppodglad`.
    Osobny identyfikator i nazwa — staje OBOK zwykłego Strażnika i go nie zastępuje.
-   Z nowym wyglądem (src/podglad/assets/public/wariant.js) i bez Firebase: nie zapisuje
+   Bez Firebase: nie zapisuje
    się na żadne alarmy, te nadal przynosi zwykła aplikacja. Bez -Ppodglad nic się nie zmienia. */
 def podglad = project.hasProperty('podglad')
 
@@ -38,8 +38,8 @@ android {
         applicationId "pl.straznik.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 152
-        versionName "1.8.21"
+        versionCode 153
+        versionName "1.8.22"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -58,7 +58,6 @@ android {
         sourceSets {
             debug {
                 res.srcDir 'src/podglad/res'
-                assets.srcDir 'src/podglad/assets'
             }
         }
     }

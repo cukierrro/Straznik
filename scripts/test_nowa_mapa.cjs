@@ -1,5 +1,5 @@
-// Nowy wygląd mapy (?mapa=nowa), wersja testowa z 18.12.2026.
-// Pilnuje: (1) bez parametru nic się nie włącza, (2) reguł stanu znacznika, (3) kompletu
+// Nowy wygląd mapy, od 1.8.22 domyślny.
+// Pilnuje: (1) włącza się sam, a ?mapa=stara i awaria oddają poprzedni wygląd, (2) reguł stanu znacznika, (3) kompletu
 // plików, (4) że pełne bryły nie zakrywają spokojnych powiatów, (5) zabezpieczeń na awarię.
 const fs = require('fs');
 const path = require('path');
@@ -25,12 +25,12 @@ function uruchom(search, fetchAtrapa) {
 (async () => {
   console.log('1. Przełącznik');
   const gradle = fs.readFileSync(path.join(__dirname, '..', 'android-app/android/app/build.gradle'), 'utf8');
-  ok(!/STRAZNIK_NOWA_MAPA/.test(html + app + fs.readFileSync(path.join(FRONT, 'wariant.js'), 'utf8')
-    + fs.readFileSync(path.join(__dirname, '..', 'android-app/android/app/src/play/assets/public/wariant.js'), 'utf8')),
-    'zwykłe wydania (strona, GitHub, Play) nie włączają nowego wyglądu');
+  ok(/<body class="nowa-mapa">/.test(html) && /<link rel="stylesheet" href="nowe-ekrany\.css\?v=/.test(html.slice(0, html.indexOf('</head>'))),
+    'klasa i arkusz są w stronie od początku — przy starcie nie miga poprzedni wygląd');
   ok(/if \(podglad\) \{\s*defaultConfig\.applicationIdSuffix "\.podglad"/.test(gradle) && /servicesJSON\.text && !podglad/.test(gradle),
     'aplikacja podglądowa: osobny identyfikator i bez Firebase');
-  for (const q of ['', '?mapa=stara', '?lekki=1']) {
+  for (const q of ['', '?lekki=1', '?mapa=nowa']) ok(uruchom(q).api.wlaczona, `„${q || 'bez parametru'}” — włączona`);
+  for (const q of ['?mapa=stara']) {
     const u = uruchom(q);
     ok(!u.api.wlaczona && !u.klasy.size && await u.api.wczytaj() === null && !u.pobrane.length,
       `„${q || 'bez parametru'}” — wyłączona, zero pobranych plików`);
