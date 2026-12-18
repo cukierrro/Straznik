@@ -2461,6 +2461,15 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
 #licznik .lk-ikona.nm-lk { width: 26px; height: 26px; filter: none; }
 #licznik-okno .lk-kafel .lk-ikona.nm-lk { width: 34px; height: 34px; }
 .nm-lk-pod { width: 22px; height: 22px; margin-right: 7px; vertical-align: -6px; }
+/* 320 px: opis rodzaju łamał się w trzy wiersze, gdy liczba była dwucyfrowa */
+@media (max-width: 340px) {
+  body.nowa-mapa #licznik-okno .lk-wiersz { gap: 8px; padding-left: 8px; padding-right: 8px; }
+  body.nowa-mapa #licznik-okno .lk-kafel { width: 32px; height: 32px; }
+  body.nowa-mapa #licznik-okno .lk-kafel .lk-ikona.nm-lk { width: 28px; height: 28px; }
+  body.nowa-mapa #licznik-okno .lk-podzial li { gap: 6px; }
+  body.nowa-mapa #licznik-okno .lk-podzial li.lk-pod { padding-left: 4px; }
+  .nm-lk-pod { width: 18px; height: 18px; margin-right: 4px; vertical-align: -4px; }
+}
 
 /* Mała karta: ilustracja i najważniejsze liczby; pełna treść po rozwinięciu. */
 #ac-card.big .nm-mala { display: none; }
