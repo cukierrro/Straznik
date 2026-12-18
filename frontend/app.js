@@ -4398,34 +4398,32 @@ function pozycjaIPunkty(t, sygnaly) {
     pkt: JSON.stringify(punktyObiektu(t.id, sygnaly)),
   };
 }
-/* Nowy wygląd: obiekt, który WŁAŚNIE zaczął się liczyć do punktów, pulsuje trzy razy i dalej
-   ma stałą obwódkę. Obiekty liczone już przy otwarciu aplikacji nie pulsują. */
-const nmLiczone = new Map();        // tid → koniec pulsu (ms)
-let nmPierwszyStan = true, nmFiltrPulsu = "";
-function swiezoLiczone() {
-  if (!mapReady || histMode) return false;
-  const teraz = Date.now();
-  for (const id of nmLiczone.keys()) if (!countedTracks.has(id)) nmLiczone.delete(id);
-  for (const id of countedTracks) if (!nmLiczone.has(id)) nmLiczone.set(id, nmPierwszyStan || SPOKOJNY_RUCH ? 0 : teraz + 3 * PULSE_MS);
-  if (state) nmPierwszyStan = false;
-  const ids = [...nmLiczone].filter(([, do_]) => do_ > teraz).map(([id]) => id);
-  const klucz = ids.join(",");
-  if (klucz !== nmFiltrPulsu && map.getLayer("threats-pulse")) {
-    nmFiltrPulsu = klucz;
-    map.setFilter("threats-pulse", ["in", ["get", "tid"], ["literal", ids.length ? ids : ["—"]]]);
+/* Nowy wygląd: pod znakiem „!” co 4 s rozchodzi się miękka poświata (user 18.12.2026: „etykieta
+   wykrzyknika mogłaby pulsować”). Jedno uderzenie, a nie ciągły ruch, bo każda klatka przerysowuje
+   całą mapę. Stoi w historii, w tle, podczas przesuwania mapy, w lekkim trybie i przy „ogranicz ruch”. */
+const PULS_CO_MS = 4000, PULS_TRWA_MS = 1200;
+function pulsWykrzyknika(ts) {
+  if (!mapReady || !map.getLayer("threats-pulse")) return;
+  const faza = ts % PULS_CO_MS;
+  if (faza > PULS_TRWA_MS || document.hidden || histMode || !countedTracks.size || SPOKOJNY_RUCH || LEKKI || map.isMoving()) {
+    if (!pulseOff) map.setPaintProperty("threats-pulse", "circle-opacity", 0);   // raz, nie co klatkę
+    pulseOff = true;
+    return;
   }
-  return ids.length > 0;
+  if (ts - lastPulse < 50) return;
+  lastPulse = ts;
+  const k = faza / PULS_TRWA_MS, bok = nowaMapa.bokPrzy(map.getZoom());
+  if (pulseOff) map.setPaintProperty("threats-pulse", "circle-translate", [0.375 * bok, 0.375 * bok]);   // środek „!”
+  pulseOff = false;
+  map.setPaintProperty("threats-pulse", "circle-radius", bok * (0.24 + 0.4 * k));
+  map.setPaintProperty("threats-pulse", "circle-opacity", 0.65 * (1 - k));
 }
 const SPOKOJNY_RUCH = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const PULSE_MS = 1600;
 let lastPulse = 0, pulseOff = false, lekkiPierscien = false;
 function pulseLoop(ts) {
   requestAnimationFrame(pulseLoop);
-  if (nowaMapa && !swiezoLiczone()) {   // nowy wygląd: stała obwódka, puls tylko na wejście do punktów
-    if (mapReady && !pulseOff) map.setPaintProperty("threats-pulse", "circle-stroke-opacity", 0);
-    pulseOff = true;
-    return;
-  }
+  if (nowaMapa) { pulsWykrzyknika(ts); return; }
   // ~20 kl./s wystarcza; w tle, w historii i bez liczonych obiektów nic nie robimy
   if (!mapReady || ts - lastPulse < 50) return;
   lastPulse = ts;
@@ -4456,8 +4454,7 @@ function pulseLoop(ts) {
   // zamiast nowego wyrażenia „interpolate” 20×/s, które MapLibre musi za każdym
   // razem przetworzyć od nowa — wygląd ten sam
   const z = Math.min(1, Math.max(0, (map.getZoom() - 4) / 4));
-  map.setPaintProperty("threats-pulse", "circle-radius", nowaMapa ? nowaMapa.promienPrzy(map.getZoom()) * (1 + 0.7 * k)
-    : (11 + 12 * k) + ((20 + 20 * k) - (11 + 12 * k)) * z);
+  map.setPaintProperty("threats-pulse", "circle-radius", (11 + 12 * k) + ((20 + 20 * k) - (11 + 12 * k)) * z);
   map.setPaintProperty("threats-pulse", "circle-stroke-opacity", 0.9 * (1 - k));
 }
 requestAnimationFrame(pulseLoop);

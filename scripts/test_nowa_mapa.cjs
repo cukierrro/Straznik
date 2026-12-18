@@ -179,6 +179,25 @@ function uruchom(search, fetchAtrapa) {
   ok(powtorne, 'układ nie zależy od kolejności danych (nic nie skacze między stanami)');
   ok(JSON.stringify(fala) === kopia, 'surowe obiekty nietknięte');
 
+  console.log('2d. Puls „!”');
+  {
+    const a = app.indexOf('const PULS_CO_MS'), kod = app.slice(a, app.indexOf('const SPOKOJNY_RUCH = ', a));
+    const puls = (x = {}) => {
+      const ust = []; const o = { hidden: false, histMode: false, ile: 1, ruch: false, lekki: false, jedzie: false, ...x };
+      const f = new Function('map', 'mapReady', 'document', 'histMode', 'countedTracks', 'SPOKOJNY_RUCH', 'LEKKI', 'nowaMapa',
+        'let pulseOff = false, lastPulse = -100;' + kod + 'return pulsWykrzyknika;')({ getLayer: () => ({}), getZoom: () => 6, isMoving: () => o.jedzie,
+        setPaintProperty: (id, k, v) => ust.push([k, v]) }, true, { hidden: o.hidden }, o.histMode, { size: o.ile }, o.ruch, o.lekki, { bokPrzy: () => 32 });
+      for (let t = 0; t < 8000; t += 16) f(t);
+      return ust;
+    };
+    const u = puls(), widac = u.filter(([k, v]) => k === 'circle-opacity' && v > 0).length;
+    ok(widac > 30 && widac <= 50, `jedno uderzenie co 4 s: ${widac} klatek z 500 w 8 s — mapa nie przerysowuje się bez przerwy`);
+    ok(u[u.length - 1][0] === 'circle-opacity' && u[u.length - 1][1] === 0, 'między uderzeniami poświata zgaszona');
+    for (const [x, opis] of [[{ histMode: true }, 'historia'], [{ hidden: true }, 'aplikacja w tle'], [{ ile: 0 }, 'nic się nie liczy'], [{ ruch: true }, '„ogranicz ruch”'],
+      [{ lekki: true }, 'lekki tryb'], [{ jedzie: true }, 'przesuwanie mapy']])
+      ok(puls(x).length === 1, `${opis}: bez pulsu i bez przerysowywania`);
+  }
+
   console.log('3. Pliki');
   const kat = path.join(FRONT, 'assets', 'nowa-mapa');
   const styl = JSON.parse(fs.readFileSync(path.join(kat, 'styl.json'), 'utf8'));

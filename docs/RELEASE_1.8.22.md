@@ -17,9 +17,8 @@ versionCode 153, versionName 1.8.22. Grudzień 2026. Wspólny numer dla Androida
 ## Mapa
 
 - Dron, Shahed, dron odrzutowy, rozpoznawczy i FPV, rakieta manewrująca i balistyczna, bomba KAB oraz MiG-31K mają osobne sylwetki. Samoloty i śmigłowce dzielą się na klasy, np. myśliwiec, transportowy, tankowiec, wczesne ostrzeganie.
-- Obwódka pokazuje stan: turkusowa to świeży meldunek, podwójna czerwona to obiekt liczony do punktów, przerywana bursztynowa to niepewna pozycja, szara to meldunek od 10 minut.
-- „?” przy ikonie oznacza, że źródło nie podało kierunku lotu.
-- Przy oddaleniu takie same obiekty łączą się w jedną ikonę z liczbą. Dotknięcie przybliża i je rozdziela. Obiekt, na który brakuje miejsca, jest kropką w swoim prawdziwym położeniu. Nic nie znika i nic nie jest przesuwane na boki. Grupowanie można wyłączyć przyciskiem „grupuj”.
+- Grot przy ikonie pokazuje kierunek lotu, a małe znaki mówią o stanie: „!” to obiekt liczony do punktów (pulsuje co kilka sekund; nie jest osobnym alarmem), „≈” to niepewna pozycja, zegar to meldunek od 10 minut, „?” to kierunek, którego źródło nie podało. Z daleka widać tylko „!”, liczbę i grot.
+- Przy oddaleniu obiekty tego samego rodzaju łączą się w jedną ikonę z liczbą. Dotknięcie otwiera listę z odległością od granicy i wiekiem meldunku oraz przycisk, który rozdziela grupę. Liczone do punktów są zawsze osobno. Obiekt, na który brakuje miejsca, jest kropką w swoim prawdziwym położeniu, a grupa samą liczbą. Nic nie znika i nic nie jest przesuwane na boki. Grupowanie można wyłączyć przyciskiem „grupuj”.
 - Przyciski mapy (mój region, strefy, cała PL, grupuj) są pod jednym przyciskiem i stoją stale nad dolnym paskiem.
 - Widok 3D: granice powiatów są narysowane na dachach brył, a granice i rzeki z ziemi nie przebijają przez ściany. Czerwień i bursztyn są spokojniejsze. Przy podziale na powiaty nazwy polskich województw widać tylko w widoku ogólnym.
 

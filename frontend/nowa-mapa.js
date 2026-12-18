@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm21";
+  const WERSJA = "nm22";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -466,6 +466,14 @@
       for (const id of ["threats-glow", "threats-pulse", "threats-sel", "adsb-sel", "adsb-foreign"]) {
         farba(id, "circle-pitch-alignment", "viewport"); farba(id, "circle-pitch-scale", "viewport");
       }
+      // puls „!” (app.js, pulsWykrzyknika): czerwona poświata między sylwetką a plakietką
+      farba("threats-pulse", "circle-color", "#ff4d5e"); farba("threats-pulse", "circle-opacity", 0);
+      farba("threats-pulse", "circle-stroke-width", 0); farba("threats-pulse", "circle-blur", 0.35);
+      farba("threats-pulse", "circle-translate-anchor", "viewport");
+      if (map.getLayer("threats-pulse")) {
+        map.setFilter("threats-pulse", ["all", ["==", ["get", "counted"], true], ["!", ["has", "nm_kropka"]]]);
+        map.moveLayer("threats-pulse", "nm-plak-threats");
+      }
       // poświata zostaje jako niewidoczne, większe pole dotyku
       farba("threats-glow", "circle-radius", promien(2, undefined, 16));
       farba("threats-glow", "circle-opacity", 0); farba("threats-glow", "circle-stroke-opacity", 0);
@@ -660,7 +668,7 @@
         heli.after(siatka);
       }
     }
-    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
+    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {
