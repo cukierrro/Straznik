@@ -200,6 +200,36 @@
     })();
   }
 
+  /* Tytuły sygnałów powiatu serwer składa po polsku (powiaty.py: _tytul_neptun, _tytul_ua, fala,
+     dziedzicz) i do 1.8.21 tak zostawały w wersji angielskiej i ukraińskiej. Tłumaczymy to, co piszemy
+     sami; cytaty (RCB, media) i nieznany układ tytułu zostają w oryginale. */
+  const RODZAJE = { "Dron / BpSP": "uav", "Dron Shahed": "shahed", "Dron FPV (lokalny)": "fpv", "Rakieta manewrująca": "cruise",
+    "Rakieta balistyczna": "ballistic", "Kierowana bomba lotnicza (KAB)": "kab", "MiG-31K (nosiciel)": "mig31k", "Dron rozpoznawczy": "recon", "Obiekt powietrzny": "unknown" };
+  function tytulSygnalu(t) {
+    if (!UI.isEn && !UI.isUk) return t;
+    // „od powiatu” albo — w mieście otoczonym powiatem — „od powiatu chełmskiego”
+    const gdzie = (km, przym) => {
+      const n = przym ? przym.replace(/(?:ego|m)$/, "") : "", N = n.charAt(0).toUpperCase() + n.slice(1);
+      const en = n ? `${N} County` : "the county", uk = n ? ` ${n}` : "";
+      return km === "nad" ? t3("", `over ${en}`, `над повітом${uk}`) : km === "granica" ? t3("", `at the border of ${en}`, `біля межі повіту${uk}`)
+        : t3("", `about ${km} km from ${en}`, `бл. ${km} км від повіту${uk}`);
+    };
+    let m = t.match(/^(\d+× )?(.+?) (?:ok\. (\d+) km od powiatu|(nad) powiatem)(?: ([a-ząćęłńóśźż]+))?(?:, dolot ok\. (\d+) min)?$/);
+    if (m && RODZAJE[m[2]]) return (m[1] || "") + UI.type(RODZAJE[m[2]], m[2]) + " " + gdzie(m[4] || m[3], m[5])
+      + (m[6] ? t3("", `, arrival in about ${m[6]} min`, `, підліт бл. ${m[6]} хв`) : "");
+    m = t.match(/^Alarm powietrzny w obwodzie ([a-ząćęłńóśźż]+) \(Ukraina, (?:ok\. (\d+) km od powiatu|przy (granicy) powiatu)(?: ([a-ząćęłńóśźż]+))?\)$/);
+    const obw = m && Object.keys(UA_OBLAST_PL_UI).find(k => UA_OBLAST_PL_UI[k] === m[1]);
+    if (obw) return t3("", `Air-raid alert in ${UA_OBLAST_EN[obw]} oblast (Ukraine, ${gdzie(m[3] ? "granica" : m[2], m[4])})`,
+      `Повітряна тривога: ${obw} область (Україна, ${gdzie(m[3] ? "granica" : m[2], m[4])})`);
+    m = t.match(/^Fala obiektów: (\d+) obiekt(?:y|ów) w (\d+) min bliżej niż (\d+) km od powiatu(?: ([a-ząćęłńóśźż]+))?(?: \(kurs ([^)]*)\))?$/);
+    if (!m) return t;
+    const kursy = (m[5] || "").replace(/domniemany/, t3("", "presumed", "припущений")).replace(/nieznany/, t3("", "unknown", "невідомий")).replace(/\bznany/, t3("", "known", "відомий"));
+    const j = m[1] % 10, c = m[1] % 100, uk = j === 1 && c !== 11 ? "об\u2019єкт" : j >= 2 && j <= 4 && !(c >= 12 && c <= 14) ? "об\u2019єкти" : "об\u2019єктів";
+    const p = m[4] ? " " + m[4].replace(/ego$/, "") : "", P = p.charAt(1).toUpperCase() + p.slice(2);
+    return t3("", `Wave of objects: ${m[1]} objects within ${m[3]} km of ${p ? P + " County" : "the county"} in ${m[2]} min`, `Хвиля об\u2019єктів: ${m[1]} ${uk} за ${m[2]} хв ближче ніж ${m[3]} км до повіту${p}`)
+      + (kursy ? t3("", ` (heading ${kursy})`, ` (курс ${kursy})`) : "");
+  }
+
   function sygnalyHTML(p) {
     if (histMode) return `<p class="fineprint">${t3("Sygnały powiatu są tylko na żywo. W historii zobaczysz sygnały województwa.", "County signals are only live. In history you can see the province signals.", "Сигнали повіту лише наживо. В історії видно сигнали воєводства.")}</p>`
       + przyciskWoj(p);
@@ -216,7 +246,7 @@
     const MAX = 5;
     const widoczne = r.s.slice(0, MAX);
     const reszta = r.s.length - widoczne.length + (r.wiecej || 0);
-    return `<ul class="pp-syg-lista">${widoczne.map(x => `<li class="pp-syg"><span class="pp-syg-t">${esc(x.t)}</span>
+    return `<ul class="pp-syg-lista">${widoczne.map(x => `<li class="pp-syg"><span class="pp-syg-t">${esc(tytulSygnalu(x.t))}</span>
         <span class="pp-syg-p">+${pktTxt(x.p)}</span></li>`).join("")}</ul>`
       + (reszta > 0 ? `<p class="fineprint">${t3(`i jeszcze ${reszta} o mniejszym wkładzie`, `and ${reszta} more with a smaller share`, `і ще ${reszta} з меншим внеском`)}</p>` : "")
       + przyciskWoj(p);

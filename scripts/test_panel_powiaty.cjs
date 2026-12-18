@@ -119,5 +119,36 @@ const wszystkie = [...mod.matchAll(/\bt3\(/g)].length;   // definicja „const t
 ok(t3 === wszystkie && t3 > 20, `każdy tekst w trzech językach (${t3}/${wszystkie})`);
 ok(!/[ąćęłńóśźż]/i.test(mod.match(/"Previous panel page"[^)]*/)?.[0] || ''), 'angielski bez polskich znaków (próbka)');
 
+console.log('\n5. Sygnały powiatu po angielsku i ukraińsku (19.12.2026, uwaga usera przy zrzutach do instrukcji)');
+{
+  const obwody = app.slice(app.indexOf('const UA_OBLAST_PL_UI'), app.indexOf('function sigHTML('));
+  const kod = mod.slice(mod.indexOf('const RODZAJE = {'), mod.indexOf('function sygnalyHTML('));
+  const NAZWY = { en: { uav: 'Drone / UAV', cruise: 'Cruise missile', kab: 'KAB guided bomb' }, uk: { uav: 'Дрон / БпЛА', cruise: 'Крилата ракета', kab: 'Керована авіабомба (КАБ)' } };
+  const dla = (j) => { const UI = { isEn: j === 'en', isUk: j === 'uk', type: (k, s) => NAZWY[j]?.[k] || s };
+    return new Function('UI', 't3', obwody + kod + 'return { tytulSygnalu, UA_OBLAST_PL_UI, UA_OBLAST_EN };')(UI, (pl, en, uk) => (j === 'en' ? en : j === 'uk' ? uk : pl)); };
+  const en = dla('en'), uk = dla('uk'), pl = dla('pl');
+  const pary = [
+    ['Dron / BpSP ok. 71 km od powiatu, dolot ok. 21 min', 'Drone / UAV about 71 km from the county, arrival in about 21 min', 'Дрон / БпЛА бл. 71 км від повіту, підліт бл. 21 хв'],
+    ['6× Dron / BpSP ok. 82 km od powiatu chełmskiego, dolot ok. 24 min', '6× Drone / UAV about 82 km from Chełmski County, arrival in about 24 min', '6× Дрон / БпЛА бл. 82 км від повіту chełmski, підліт бл. 24 хв'],
+    ['Rakieta manewrująca nad powiatem', 'Cruise missile over the county', 'Крилата ракета над повітом'],
+    ['Kierowana bomba lotnicza (KAB) nad powiatem lubelskim', 'KAB guided bomb over Lubelski County', 'Керована авіабомба (КАБ) над повітом lubelski'],
+    ['Alarm powietrzny w obwodzie wołyńskim (Ukraina, przy granicy powiatu)', 'Air-raid alert in Volyn oblast (Ukraine, at the border of the county)', 'Повітряна тривога: Волинська область (Україна, біля межі повіту)'],
+    ['Alarm powietrzny w obwodzie rówieńskim (Ukraina, ok. 120 km od powiatu zamojskiego)', 'Air-raid alert in Rivne oblast (Ukraine, about 120 km from Zamojski County)', 'Повітряна тривога: Рівненська область (Україна, бл. 120 км від повіту zamojski)'],
+    ['Fala obiektów: 6 obiektów w 15 min bliżej niż 150 km od powiatu (kurs domniemany: 5, nieznany: 1)', 'Wave of objects: 6 objects within 150 km of the county in 15 min (heading presumed: 5, unknown: 1)', 'Хвиля об\u2019єктів: 6 об\u2019єктів за 15 хв ближче ніж 150 км до повіту (курс припущений: 5, невідомий: 1)'],
+    ['Fala obiektów: 3 obiekty w 15 min bliżej niż 150 km od powiatu bialskiego (kurs znany: 2, domniemany: 1)', 'Wave of objects: 3 objects within 150 km of Bialski County in 15 min (heading known: 2, presumed: 1)', 'Хвиля об\u2019єктів: 3 об\u2019єкти за 15 хв ближче ніж 150 км до повіту bialski (курс відомий: 2, припущений: 1)'],
+  ];
+  for (const [p, e, u] of pary) {
+    ok(en.tytulSygnalu(p) === e, 'EN: ' + e + (en.tytulSygnalu(p) === e ? '' : ' ≠ ' + en.tytulSygnalu(p)));
+    ok(uk.tytulSygnalu(p) === u, 'UK: ' + u + (uk.tytulSygnalu(p) === u ? '' : ' ≠ ' + uk.tytulSygnalu(p)));
+  }
+  ok(pary.every(([p]) => pl.tytulSygnalu(p) === p), 'po polsku bez zmian');
+  const cytat = 'Alert RCB (RSO): „Uwaga! Zagrożenie atakiem z powietrza”';
+  ok(en.tytulSygnalu(cytat) === cytat && uk.tytulSygnalu('Media: „Dron ok. 20 km od powiatu”') === 'Media: „Dron ok. 20 km od powiatu”', 'cytaty z RCB i mediów zostają w oryginale');
+  ok(Object.keys(en.UA_OBLAST_PL_UI).every((k) => en.UA_OBLAST_EN[k]), 'każdy obwód ma nazwę angielską');
+  // serwer i aplikacja muszą znać te same rodzaje obiektów
+  const serwer = czytaj('backend', 'app', 'collectors', 'neptun.py'), et = serwer.slice(serwer.indexOf('THREAT_LABELS_PL = {'), serwer.indexOf('def threat_label_pl'));
+  ok([...et.matchAll(/": "([^"]+)"/g)].every((m) => kod.includes('"' + m[1] + '":')), 'każdy rodzaj obiektu z serwera ma tłumaczenie');
+}
+
 console.log(bledy ? `\nBLEDY: ${bledy}` : '\nWszystko OK');
 process.exit(bledy ? 1 : 0);
