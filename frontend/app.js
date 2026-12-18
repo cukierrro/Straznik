@@ -2491,11 +2491,11 @@ async function initMap() {
     });
 
     for (const layer of ["threats", "threats-glow"]) {
-      map.on("click", layer, (e) => nowaMapa?.rozdziel(map, e.features?.[0], powiedzOGrupie) || openThreatPopup(e.lngLat, e.features?.[0]?.properties));
+      map.on("click", layer, (e) => nowaMapa?.rozdziel(map, e.features?.[0], "threats", kartaGrupy) || openThreatPopup(e.lngLat, e.features?.[0]?.properties));
       map.on("mouseenter", layer, () => map.getCanvas().style.cursor = "pointer");
       map.on("mouseleave", layer, () => map.getCanvas().style.cursor = "");
     }
-    map.on("click", "adsb", (e) => nowaMapa?.rozdziel(map, e.features?.[0], powiedzOGrupie) || openPlanePopup(e.lngLat, e.features?.[0]?.properties));
+    map.on("click", "adsb", (e) => nowaMapa?.rozdziel(map, e.features?.[0], "adsb", kartaGrupy) || openPlanePopup(e.lngLat, e.features?.[0]?.properties));
     map.on("mouseenter", "adsb", () => map.getCanvas().style.cursor = "pointer");
     map.on("mouseleave", "adsb", () => map.getCanvas().style.cursor = "");
     if (nowaMapa) dodajPoleDotyku("voiv", (p) => { if (p?.nazwa) openCard(p.nazwa); });
@@ -3057,11 +3057,32 @@ function okregiWybranego(tid) {
     tid == null ? 1.6 : ["case", ten, 2.6, 1.2]);
 }
 
-/* Dotknięcie ikony z liczbą od razu mówi, czym ta liczba jest. */
-function powiedzOGrupie(n) {
-  toast(UI.t(`Liczba ${n} = tyle takich samych obiektów blisko siebie. Przybliżam, żeby je rozdzielić.`,
-    `${n} = that many identical objects close together. Zooming in to split them.`,
-    `Число ${n} = стільки однакових об'єктів поруч. Наближаю, щоб їх розділити.`), 5000);
+/* Karta grupy (ikona z liczbą): rodzaj, wspólne stany i każdy obiekt osobno — odległość od
+   granicy i wiek meldunku, przy samolotach znak wywoławczy i wysokość. Wiersz otwiera kartę obiektu. */
+function kartaGrupy(zrodlo, p, obiekty, przybliz) {
+  const sam = zrodlo === "adsb", maszyna = (x) => (histMode ? historyAdsbByHex : adsbByHex).get(x.hex) || x;
+  const wszystkie = sam ? obiekty.map(maszyna) : [...obiekty].sort((a, b) => (a.dist_km ?? 1e4) - (b.dist_km ?? 1e4));
+  const meta = TYPE_META[p.type] || { label: p.type };
+  const nazwa = sam ? acName(wszystkie[0]?.type, wszystkie[0]?.desc) || UI.t("Samoloty", "Aircraft", "Літаки")
+    : p.nm_typ === "jet" ? UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон") : UI.type(p.type, meta.label);
+  const wiersz = (x) => {
+    const odl = x.distance_text ?? (x.dist_km != null ? x.dist_km + " km" : null);
+    const [a, b] = sam ? [x.callsign || x.hex, x.alt != null ? Math.round(x.alt * 0.3048 / 100) * 100 + UI.t(" m", " m", " м") : ""]
+      : [odl == null ? UI.t("odległość nieznana", "distance unknown", "відстань невідома")
+        : odl === UI.t("nad Polską", "over Poland", "над Польщею") ? odl
+        : odl.replace(/\s*\([^)]*\)\s*$/, "") + UI.t(" od granicy", " from the border", " від кордону"), ageAgoText(x.age_min)];
+    return `<button type="button" class="nm-grupa-wiersz"><b>${esc2(String(a))}</b><span>${esc2(String(b))}</span></button>`;
+  };
+  showCard(`<div class="nm-grupa"><div class="zone-head"><img class="ne-ik" alt="" width="64" height="64" src="${nowaMapa.ikonaURL(p.nm_typ)}"><b data-ne-ik="grupa">${
+    esc2(nazwa)}</b><span class="nm-ile" aria-label="${UI.t("Liczba obiektów w grupie", "Number of objects in the group", "Кількість об'єктів у групі")}: ${wszystkie.length}">${wszystkie.length}</span></div>
+    <div class="nm-cechy">${nowaMapa.stanyGrupy(p, sam, histMode, UI)}</div>
+    <div class="nm-grupa-lista">${wszystkie.map(wiersz).join("")}</div>
+    <button type="button" class="chip primary nm-rozdziel">${UI.t("Przybliż i rozdziel grupę", "Zoom in and split the group", "Наблизити й розділити групу")}</button></div>`);
+  markSelected(null, null);
+  const karta = document.querySelector("#ac-card .nm-grupa");
+  karta.querySelector(".nm-rozdziel").addEventListener("click", () => { hideCard(); przybliz(); });
+  karta.querySelectorAll(".nm-grupa-wiersz").forEach((b, i) => b.addEventListener("click", () =>
+    sam ? openPlanePopup(null, { hex: wszystkie[i].hex }) : openThreatPopup(null, wszystkie[i])));
 }
 function showCard(html, opts) {
   const body = document.getElementById("ac-card-body");
@@ -3239,7 +3260,7 @@ function malaKartaObiektu(p, nazwa, typ) {
     p.nm_eta && `${UI.t("dolot do granicy", "to the border in", "підліт до кордону")}: <b>${esc2(p.nm_eta)}</b>`,
     smKm != null && p.sm_nazwa && `„${esc2(p.sm_nazwa)}”: ${smKm < 10 ? liczba1(smKm) : Math.round(smKm)} ${UI.t("km", "km", "км")}`,
     `<span class="nm-cicho">${UI.t("meldunek", "report", "повідомлення")} ${ageAgoText(p.age_min)}</span>`,
-    jest(p.counted) && !histMode && `<span class="nm-punkty">${UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах")}</span>`,
+    jest(p.counted) && `<span class="nm-punkty">${UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах")}</span>`,
     jest(p.apx) && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
     nowaMapa.kursNieznany(p, false, histMode) && nowaMapa.wierszKursu(UI),
   ], UI);
@@ -7712,6 +7733,8 @@ function showHistoryAt(idx) {
             : threatDesc(t),
           historicalOnly: !!t.historicalOnly, dist_km: t.pl_assessment?.dist_km,
           ...pozycjaIPunkty(t, sigs),
+          // nowy wygląd pokazuje „!” także w historii — według punktów z tamtej chwili
+          ...(nowaMapa ? { counted: punktyObiektu(t.id, sigs).daje.length > 0 } : {}),
           // wiek meldunku zapisany w migawce (starsze migawki go nie mają — wtedy 0,
           // czyli obiekt rysuje się jak świeży, bez podpisu z wiekiem)
           age_min: snapAgeMin(t), age_label: ageLabel(snapAgeMin(t)),

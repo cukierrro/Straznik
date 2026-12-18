@@ -49,19 +49,25 @@ function uruchom(search, fetchAtrapa) {
   ok(s({ ...uav, age_min: 9 }).stan === 'swiezy' && s({ ...uav, age_min: 10 }).stan === 'stary', 'stary od 10 minut');
   ok(s({ ...uav, age_min: null }).stan === 'swiezy', 'nieznany wiek nie robi z meldunku starego');
   ok(s({ ...uav, counted: true, age_min: 30 }).stan === 'punkty', 'liczony do punktów ma pierwszeństwo przed wiekiem');
-  const oba = s({ ...uav, counted: true, apx: true });
-  ok(oba.stan === 'punkty' && oba.podwojny, 'punkty + pozycja niepewna — obie informacje widoczne');
-  ok(s({ ...uav, apx: true }).stan === 'niepewny' && !s({ ...uav, apx: true }).podwojny, 'sama pozycja niepewna');
-  ok(s({ ...uav, counted: true }, false, true).stan === 'historia', 'w historii nie zostaje czerwona obwódka');
-  ok(s({ ...uav, historicalOnly: 'true' }).stan === 'historia', 'obiekt tylko z historii (wartość tekstowa z warstwy GL)');
+  const co = (st, D, x = {}) => zla.api.ulozPlakietki({ ...st, ...x }, D).lista.map((p) => p.co).join('+');
+  const oba = s({ ...uav, counted: true, apx: true, age_min: 30 });
+  ok(co(oba, 32) === 'punkty+niepewny', 'liczy się + pozycja niepewna — obie plakietki; przy ≈ nie ma już zegara');
+  ok(co(s({ ...uav, apx: true }), 32) === 'niepewny' && co(s({ ...uav, age_min: 30 }), 32) === 'stary' && co(s(uav), 32) === '',
+    'sama niepewna, sam starszy, świeży bez plakietki');
+  ok(co(oba, 25) === 'punkty' && co({ ...oba, znak: 'pytajnik' }, 25, { liczba: 3 }) === 'punkty+liczba', 'z daleka (25 px) zostają tylko „!” i liczba');
+  const hist = s({ ...uav, counted: true, apx: true }, false, true);
+  ok(hist.kolor === 'historia' && co(hist, 32) === 'punkty+niepewny', 'historia: fioletowy grot, a plakietki jak na żywo');
+  ok(s({ ...uav, historicalOnly: 'true' }).kolor === 'historia', 'obiekt tylko z historii (wartość tekstowa z warstwy GL)');
   ok(s({ type: 'uav', heading: 0 }).znak === 'grot' && s({ type: 'uav', heading: 0 }).kat === 0, 'kurs 0° to prawdziwy kurs');
   ok(s({ type: 'uav', heading: 0, hdg_unknown: true }).znak === 'pytajnik', 'kurs nieznany → „?”');
-  ok(s({ type: 'fpv', heading: null }).znak === '' && s({ type: 'unknown', heading: 50 }).znak === '', 'FPV i nieznany bez grotu i „?”');
+  ok(s({ type: 'fpv', heading: null }).znak === '' && s({ type: 'unknown', heading: null }).znak === '', 'symetryczny FPV i romb nie dostają drugiego „?”');
+  ok(s({ type: 'unknown', heading: 50 }).znak === 'grot' && s({ type: 'unknown', heading: 50 }).kat === 0 && s({ type: 'unknown', heading: 50 }).kurs === 50,
+    'romb zostaje pionowo, kurs pokazuje sam grot');
   ok(s({ type: 'uav', nm_jet: true, heading: 1 }).typ === 'jet' && s({ type: 'cruise', nm_jet: true, heading: 1 }).typ === 'cruise',
     'ikona odrzutowego tylko dla drona');
   ok(s({ type: 'missile', heading: 1 }).typ === 'cruise' && s({ type: 'cosnowego', heading: 1 }).typ === 'unknown', 'rakieta bez podtypu i typ nieznany');
   ok(s({ heli: true, track: 10 }, true).typ === 'helicopter' && s({ track: 10, counted: true }, true).stan === 'swiezy',
-    'samolot nigdy nie dostaje obwódki punktów');
+    'samolot nigdy nie dostaje „!”');
   ok(s({ track: 10, niepewna: true }, true).stan === 'niepewny', 'samolot o niepewnej pozycji');
   ok(kartaSamolotu('E3TF') === 'modele/e3' && kartaSamolotu('SB39') === 'modele/sb39' && kartaSamolotu('C17') === 'modele/c17'
     && kartaSamolotu('XXXX') === 'aircraft' && kartaSamolotu('EC35', true) === 'helicopter' && kartaSamolotu('constructor') === 'aircraft',
@@ -72,6 +78,30 @@ function uruchom(search, fetchAtrapa) {
   ok(klasa('', false, 'latający tankowiec') === 'tanker' && klasa(null, true, 'śmigłowiec szturmowy') === 'heli-attack'
     && klasa('ZZZZ', false, null) === 'aircraft' && klasa('ZZZZ', false, 'śmigłowiec szturmowy') === 'aircraft', 'bez kodu — klasa z roli, niczego nie zgadujemy');
   ok(s({ nm_klasa: 'awacs', track: 5 }, true).typ === 'awacs' && s({ nm_klasa: 'uav', track: 5 }, true).typ === 'aircraft', 'samolot nigdy nie dostaje ikony drona');
+
+  console.log('2. Plakietki i grot — liczby ze specyfikacji projektu C');
+  const R = (D, x) => zla.api.ulozPlakietki(x, D).R;
+  for (const [x, kraj, region] of [[{}, 19, 22], [{ punkty: 1 }, 29, 33], [{ punkty: 1, liczba: 3 }, 29, 35], [{ punkty: 1, liczba: 12 }, 35, 41]])
+    ok(R(25, x) === kraj && R(32, x) === region, `odległość grotu ${kraj}/${region} px (${JSON.stringify(x)})`);
+  const pyt = (x) => zla.api.ulozPlakietki({ ...x, znak: 'pytajnik' }, 32).lista.find((p) => p.co === 'pytajnik').y;
+  ok(pyt({}) === -25 && pyt({ liczba: 3 }) === -29, '„?” 25 px nad obiektem, 29 px nad grupą');
+  let najblizej = 99, najmniejsza = 99;
+  for (const D of [25, 28, 32, 42]) for (const punkty of [0, 1]) for (const niepewny of [0, 1]) for (const n of [0, 3, 12, 123]) {
+    const { lista, R: r0 } = zla.api.ulozPlakietki({ punkty, niepewny, liczba: n, znak: 'grot' }, D);
+    for (const p of lista) najmniejsza = Math.min(najmniejsza, p.h);
+    for (let k = 0; k < 360; k++) {                 // narożniki obróconego grotu kontra każda plakietka
+      const a = k * Math.PI / 180, cx = r0 * Math.sin(a), cy = -r0 * Math.cos(a);
+      for (const [gx, gy] of [[-5.2, -4.5], [5.2, -4.5], [5.2, 4.5], [-5.2, 4.5], [0, 4.5]]) {
+        const x = cx + gx * Math.cos(a) - gy * Math.sin(a), y = cy + gx * Math.sin(a) + gy * Math.cos(a);
+        for (const p of lista) najblizej = Math.min(najblizej, Math.max(Math.abs(x - p.x) - p.w / 2, Math.abs(y - p.y) - p.h / 2));
+      }
+    }
+  }
+  ok(najblizej > 0, `grot nie wchodzi na plakietkę przy żadnym kursie (najbliżej ${najblizej.toFixed(1)} px)`);
+  ok(najmniejsza >= 13, `plakietka na telefonie nie mniejsza niż 13 px (${najmniejsza})`);
+  const wk = zla.api.wspolnyKurs;
+  ok(Math.abs(wk([350, 10]) % 360) < 1e-6 || Math.abs(wk([350, 10]) - 360) < 1e-6, 'wspólny kurs grupy liczony przez północ');
+  ok(wk([0, 90]) === null && wk([0, 180]) === null, 'grupa lecąca w różne strony — bez grotu');
 
   console.log('2a. Rozmiar przy oddalaniu');
   const r = zla.api.promienPrzy, srednica = (z) => 2 * r(z);
@@ -88,9 +118,15 @@ function uruchom(search, fetchAtrapa) {
   ok(/--karta-dol: min\(calc\([^;]*var\(--nm-dok, 0px\)/.test(css) && /pilnujDoku\(\);/.test(modul), 'karta obiektu otwiera się nad przyciskami');
   ok((app.match(/nowaMapa\.znakiKarty\(/g) || []).length === 2 && (app.match(/nowaMapa\.kursNieznany\(/g) || []).length === 2,
     'karta drona i karta samolotu wyjaśniają „?” i pozostałe znaki');
-  ok(/function obrazZnaku\(s, rog\) \{[\s\S]{0,400}rysujZnacznik\(atlas, s\)/.test(modul), 'znaki w karcie rysuje ten sam kod co mapę');
-  ok(/rozdziel\(map, e\.features\?\.\[0\], powiedzOGrupie\)/.test(app), 'dotknięcie liczby mówi, co ona znaczy');
-  ok(srednica(9) >= 50 && r(12) === r(9), `z bliska pełny rozmiar (${srednica(9).toFixed(0)} px), dalej nie rośnie`);
+  ok(/rysujSamZnak[\s\S]{0,700}rysujPlakietke\(g/.test(modul) && /obrazPlakietek[\s\S]{0,500}rysujPlakietke\(g, p, GESTOSC\)/.test(modul), 'znaki w karcie rysuje ten sam kod co mapę');
+  ok(/rozdziel\(map, e\.features\?\.\[0\], "threats", kartaGrupy\)/.test(app) && /rozdziel\(map, e\.features\?\.\[0\], "adsb", kartaGrupy\)/.test(app),
+    'dotknięcie liczby otwiera listę obiektów grupy');
+  const kg = app.slice(app.indexOf('function kartaGrupy('), app.indexOf('function showCard('));
+  ok(/distance_text/.test(kg) && /ageAgoText\(x\.age_min\)/.test(kg) && /przybliz\(\)/.test(kg) && /esc2\(String\(a\)\)/.test(kg),
+    'karta grupy: odległość, wiek meldunku i przycisk rozdzielenia; dane zewnętrzne przez esc2');
+  ok(/counted: punktyObiektu\(t\.id, sigs\)\.daje\.length > 0/.test(app), 'w historii „!” według punktów z tamtej chwili');
+  ok(!/KRAZEK|OBWODKA/.test(modul), 'żadnego krążka ani obwódki wokół obiektów');
+  ok(zla.api.bokPrzy(4) === 25 && zla.api.bokPrzy(9) >= 40 && r(12) === r(9), `sylwetka 25 px w widoku kraju, z bliska ${zla.api.bokPrzy(9)} px, dalej nie rośnie`);
 
   console.log('2b. Tłok przy oddaleniu');
   const ob = (tid, lon, lat, x = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] },
@@ -102,8 +138,12 @@ function uruchom(search, fetchAtrapa) {
   ok(uloz(trzy).length === 1 && uloz(trzy)[0].properties.nm_n === 3, 'trzy takie same obok siebie → jedna ikona z liczbą 3');
   ok(uloz(trzy, { zoom: 7.5 }).length === 3 && !uloz(trzy, { zoom: 7.5 }).some((f) => f.properties.nm_n), 'po przybliżeniu rozłączone');
   ok(!uloz(trzy, { grupuj: false }).some((f) => f.properties.nm_n) && ilu(uloz(trzy, { grupuj: false })) === 3, 'wyłącznik grupowania');
-  for (const [x, o] of [[{ nm_typ: 'uav' }, 'inny rodzaj'], [{ nm_stan: 'punkty' }, 'liczony do punktów'], [{ nm_stan: 'stary' }, 'stary meldunek'], [{ nm_pl: true }, 'obiekt nad Polską']])
+  for (const [x, o] of [[{ nm_typ: 'uav' }, 'inny rodzaj'], [{ nm_stan: 'punkty' }, 'liczony do punktów'], [{ nm_stan: 'stary' }, 'stary meldunek'], [{ nm_stany: '0110k' }, 'inny drugi stan'], [{ nm_pl: true }, 'obiekt nad Polską']])
     ok(!uloz([trzy[0], ob('d', 25.05, 50.02, x)]).some((f) => f.properties.nm_n), `${o} nie łączy się z resztą`);
+  const zKursem = (a, b) => uloz([ob('a', 25, 50, { nm_znak: 'grot', nm_kurs: a }), ob('b', 25.05, 50.02, { nm_znak: 'grot', nm_kurs: b })])[0].properties;
+  ok(zKursem(80, 100).nm_znak === 'grot' && Math.round(zKursem(80, 100).nm_kurs) === 90 && zKursem(0, 180).nm_znak === '',
+    'grupa dostaje grot tylko przy wspólnym kierunku, a przy różnych nie udaje „kursu nieznanego”');
+  ok(rown(JSON.parse(uloz(trzy)[0].properties.nm_ids), ['a', 'b', 'c']), 'grupa pamięta swoje obiekty — karta pokazuje każdy z nich');
   ok(!uloz(trzy, { wybrany: 'b' }).some((f) => f.properties.tid === 'b' && (f.properties.nm_n || f.properties.nm_kropka))
     && uloz(trzy, { wybrany: 'b' }).some((f) => f.properties.tid === 'b'), 'zaznaczony obiekt zostaje osobno i z ikoną');
   const para = uloz([ob('a', 25, 50), ob('p', 25.1, 50, { nm_typ: 'cruise', nm_stan: 'punkty' })]);

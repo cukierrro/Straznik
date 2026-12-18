@@ -160,10 +160,10 @@
     }
     const wiersz = (znak, nazwa, opis) => el("div", "nm-l-wiersz", znak, el("span", "", el("b", "", nazwa), opis ? el("small", "", opis) : null));
     function oznaczenia() {
-      const z = (x) => {
-        const c = mapa.znacznik({ typ: "uav", stan: "swiezy", znak: "grot", kat: 0, ...x });
+      const znak = (id) => {
+        const c = mapa.samZnak(id);
         c.className = "nm-l-znak"; c.setAttribute("aria-hidden", "true");
-        return c;
+        return wiersz(c, ...mapa.opisZnaku(id, UI));
       };
       // okrąg i linia: rysunek i tekst z dotychczasowej legendy (już przetłumaczone)
       const zLegendy = (sel) => {
@@ -174,17 +174,11 @@
       };
       return [
         grupaWierszy(UI.t("Stan obiektu", "Object status", "Стан об'єкта"), "", [
-          wiersz(z({}), ...mapa.opisZnaku("swiezy", UI)),
-          wiersz(z({ stan: "punkty" }), ...mapa.opisZnaku("punkty", UI)),
-          wiersz(z({ stan: "niepewny" }), ...mapa.opisZnaku("niepewny", UI)),
-          wiersz(z({ stan: "stary" }), ...mapa.opisZnaku("stary", UI)),
-          wiersz(z({ stan: "historia" }), ...mapa.opisZnaku("historia", UI)),
+          ...["swiezy", "punkty", "niepewny", "stary", "historia"].map(znak),
         ]),
         grupaWierszy(UI.t("Grupy i kurs", "Groups and heading", "Групи й курс"), "", [
-          wiersz(z({ znak: "", liczba: 3 }), ...mapa.opisZnaku("liczba", UI)),
-          wiersz(z({ kropka: true }), ...mapa.opisZnaku("kropka", UI)),
-          wiersz(z({}), ...mapa.opisZnaku("grot", UI)),
-          wiersz(z({ znak: "pytajnik" }), ...mapa.opisZnaku("pytajnik", UI)),
+          ...["liczba", "kropka", "grot", "pytajnik", "nieznany"].map(znak),
+          el("p", "nm-l-uwaga", mapa.zDaleka(UI)),
         ]),
         grupaWierszy(UI.t("Trasy i obszary", "Tracks and areas", "Маршрути й області"), "", [zLegendy(".ring"), zLegendy(".trail")].filter(Boolean)),
       ];

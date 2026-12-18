@@ -4,13 +4,14 @@
 
    Wygląd: projekt „Midnight Plus” i ikony B+C v3 przygotowane dla Strażnika (styl, atlas
    ikon i ilustracje w assets/nowa-mapa/). Ustalenia z użytkownikiem z 18.12.2026:
-   — ikona zawsze pełna, na PÓŁPRZEZROCZYSTYM krążku; stan pokazuje obwódka, nie blaknięcie;
-   — podwójna czerwona obwódka = obiekt liczy się teraz do punktów (dotąd pulsowanie);
+   — sylwetka z góry BEZ krążka (projekt C, 18.12.2026: obwódki zasłaniały mapę); kierunek lotu
+     pokazuje osobny grot, stany — małe plakietki w stałych rogach, zawsze pionowe;
+   — „!” = obiekt liczy się teraz do punktów; to nie jest osobny alarm;
    — bryły pełne, przyciski mapy schowane pod jednym, mała karta z odległością i czasem dolotu.
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm19";
+  const WERSJA = "nm20";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -20,37 +21,34 @@
     "aircraft", "helicopter", "fighter", "tanker", "awacs", "heli-attack", "trainer", "transport-jet", "transport-prop4",
     "transport-prop2", "patrol", "bizjet", "airliner", "light-prop", "heli-tandem", "uav-hale"];
   const OBIEKTOW = 10;                                // tyle pierwszych pól to drony i rakiety, dalej lotnictwo
-  const POLE = 112, KOLUMNY = 4;
-  const OBWODKA = { swiezy: "#4ae0c5", punkty: "#ff5366", stary: "#a1b0c6", niepewny: "#ffc052", historia: "#c4a5ff" };
+  const POLE = 128, KOLUMNY = 4;
+  // kolor grotu i kropki; pierwszy pasujący stan od góry (projekt C, wartosci.json)
+  const KOLOR = { historia: "#c4a9ff", punkty: "#ff6574", niepewny: "#ffca68", stary: "#b3c2d5", swiezy: "#77e4df" };
+  const CIEMNY = "#081321";
   const STARY_OD_MIN = 10;
-  const BEZ_PRZODU = new Set(["fpv", "unknown"]);     // symetryczne — bez grotu kursu i bez „?”
-  const KRAZEK = "rgba(11,15,26,.48)";                // przez krążek widać mapę (wybór usera)
 
   const tak = (v) => v === true || v === "true" || v === 1;
   const liczba = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
   const odZoomu = (a, b, c) => ["interpolate", ["linear"], ["zoom"], 4, a, 6, b, 9, c];
 
-  /* Rozmiar znacznika przy danym przybliżeniu — JEDNA tabela dla ikony, pierścienia
-     zaznaczenia, pulsu i podpisów. Przy widoku całego kraju krążek ma ok. 25 px, z bliska
-     53 px. Pierwsza wersja (18 px) była na telefonie nieczytelna — samolotów prawie nie było
-     widać (uwaga usera 18.12.2026); tłok rozwiązuje grupowanie, a nie drobne ikony. */
-  const ROZMIAR = [[3, 0.48], [4, 0.53], [5, 0.63], [6, 0.78], [7, 0.94], [9, 1.15]];
+  /* Bok sylwetki D (px ekranu) przy danym przybliżeniu — JEDNA tabela dla sylwetki, grotu,
+     plakietek, zaznaczenia, pulsu i podpisów. Widok kraju 25 px, region ok. 32, z bliska 42.
+     Poniżej D = 28 zostają tylko „!”, liczba i grot — reszta plakietek dopiero po przybliżeniu. */
+  const ROZMIAR = [[3, 24], [4, 25], [5, 27], [6, 31], [7, 35], [9, 42]];
+  const SZCZEGOLY_OD = 28, D_REGION = 32, D_KRAJ = 25;
   // samoloty: z daleka tak duże jak drony, z bliska o piątą część mniejsze
   const skalaSamolotu = (z) => z <= 6 ? 1 : z >= 9 ? 0.8 : 1 - 0.2 * (z - 6) / 3;
-  const PROMIEN = 23;                                 // krążek przy skali 1, w px ekranu
   const PODPISY_OD = 5.5;                             // niżej „x min temu” tylko zaśmiecało mapę
-  const wgRozmiaru = (f) => ["interpolate", ["linear"], ["zoom"], ...ROZMIAR.flatMap(([z, s]) => [z, f(s, z)])];
-  // obiekt liczony do punktów przy oddaleniu odrobinę większy — ma się wyróżniać
-  const wyroznienie = (z) => z <= 5 ? 1.12 : z <= 6 ? 1.06 : 1;
-  function skalaPrzy(zoom) {
+  const wgRozmiaru = (f) => ["interpolate", ["linear"], ["zoom"], ...ROZMIAR.flatMap(([z, d]) => [z, f(d, z)])];
+  function bokPrzy(zoom) {
     if (zoom <= ROZMIAR[0][0]) return ROZMIAR[0][1];
     for (let i = 1; i < ROZMIAR.length; i++) {
-      const [z0, s0] = ROZMIAR[i - 1], [z1, s1] = ROZMIAR[i];
-      if (zoom <= z1) return s0 + (s1 - s0) * (zoom - z0) / (z1 - z0);
+      const [z0, d0] = ROZMIAR[i - 1], [z1, d1] = ROZMIAR[i];
+      if (zoom <= z1) return d0 + (d1 - d0) * (zoom - z0) / (z1 - z0);
     }
     return ROZMIAR[ROZMIAR.length - 1][1];
   }
-  const promienPrzy = (zoom) => PROMIEN * skalaPrzy(zoom);
+  const promienPrzy = (zoom) => 0.55 * bokPrzy(zoom);  // miejsce, które znacznik zajmuje na ekranie
 
   function ikonaTypu(p, samolot) {
     if (samolot) return IKONY.indexOf(p.nm_klasa) >= OBIEKTOW ? p.nm_klasa : tak(p.heli) ? "helicopter" : "aircraft";
@@ -58,22 +56,38 @@
     if (tak(p.nm_jet) && (p.type === "uav" || p.type === "shahed")) return "jet";
     return IKONY.indexOf(p.type) >= 0 && IKONY.indexOf(p.type) < OBIEKTOW ? p.type : "unknown";
   }
-  /* Stan znacznika. Kolejność ma znaczenie: historia → liczy się do punktów → pozycja
-     niepewna → stary → świeży. Niepewność przy dwóch pierwszych dostaje drugą, wewnętrzną
-     obwódkę, żeby nie znikała pod ważniejszym stanem. */
+  /* Stan znacznika. Stany są NIEZALEŻNE: obiekt może liczyć się do punktów i mieć niepewną
+     pozycję — widać wtedy obie plakietki. `stan` to pierwszy pasujący (kolor grotu i kropki). */
   function opiszStan(p, samolot, historia) {
     const typ = ikonaTypu(p, samolot);
-    const niepewny = tak(samolot ? p.niepewna : p.apx);
-    const stan = historia || tak(p.historicalOnly) ? "historia"
-      : !samolot && tak(p.counted) ? "punkty"
-      : niepewny ? "niepewny"
-      : liczba(p.age_min) && Number(p.age_min) >= STARY_OD_MIN ? "stary" : "swiezy";
+    const hist = !!historia || tak(p.historicalOnly);
+    const punkty = !samolot && tak(p.counted), niepewny = tak(samolot ? p.niepewna : p.apx);
+    const stary = liczba(p.age_min) && Number(p.age_min) >= STARY_OD_MIN;
     const kurs = samolot ? p.track : p.heading;
-    const znany = liczba(kurs) && !tak(p.hdg_unknown) && typ !== "unknown";
-    const znak = BEZ_PRZODU.has(typ) ? "" : znany ? "grot" : "pytajnik";
-    const podwojny = niepewny && (stan === "historia" || stan === "punkty");
-    return { typ, stan, znak, podwojny, kat: znany ? ((Number(kurs) % 360) + 360) % 360 : 0,
-      klucz: ["nm", typ, stan, znak || "-", podwojny ? 1 : 0].join("|") };
+    const znany = liczba(kurs) && !tak(p.hdg_unknown);
+    // romb ma już swój „?”, a FPV jest symetryczny i w żadną stronę nie celuje
+    const znak = znany ? "grot" : typ === "unknown" || typ === "fpv" ? "" : "pytajnik";
+    const kat = znany ? ((Number(kurs) % 360) + 360) % 360 : 0;
+    const stan = punkty ? "punkty" : niepewny ? "niepewny" : stary ? "stary" : "swiezy";
+    return { typ, historia: hist, punkty, niepewny, stary, znak, kat: typ === "unknown" ? 0 : kat, kurs: kat,
+      stan, kolor: hist ? "historia" : stan };
+  }
+  /* Plakietki przy boku D: [{co, x, y, w, h}] od środka ikony, i odległość grotu R.
+     Stałe rogi: „!” prawy dół, „≈” albo zegar lewy dół, liczba prawa góra, „?” nad ikoną.
+     Grot krąży dalej niż najdalszy narożnik plakietki, więc przy żadnym kursie na nią nie wchodzi. */
+  function ulozPlakietki(s, D) {
+    const x = 0.375 * D, b = Math.max(13, 0.4375 * D), l = Math.max(14, 0.5 * D), pelne = D >= SZCZEGOLY_OD, lista = [];
+    if (s.punkty) lista.push({ co: "punkty", x, y: x, w: b, h: b });
+    if (pelne && (s.niepewny || s.stary)) lista.push({ co: s.niepewny ? "niepewny" : "stary", x: -x, y: x, w: b, h: b });
+    if (s.liczba) {
+      const e = (String(s.liczba).length - 1) * Math.ceil(0.44 * l);
+      lista.push({ co: "liczba", x: x + e / 2, y: -x, w: l + e, h: l, tekst: String(s.liczba) });
+    }
+    const daleko = Math.max(0, ...lista.map((p) => Math.hypot(Math.abs(p.x) + p.w / 2, Math.abs(p.y) + p.h / 2)));
+    const R = Math.ceil(Math.max(D / 2, daleko) + 4.5 + 1.25);
+    if (pelne && s.znak === "pytajnik")
+      lista.push({ co: "pytajnik", x: 0, y: -Math.ceil(Math.max(D / 2, s.liczba ? x + l / 2 : 0) + b / 2 + 1.25), w: b, h: b });
+    return { lista, R };
   }
 
   function obrazek(plik) {
@@ -86,61 +100,97 @@
   }
   const plotno = (n) => { const c = document.createElement("canvas"); c.width = c.height = n; return c; };
 
-  /* Ikona z cienkim ciemnym konturem: na półprzezroczystym krążku jasna sylwetka ginęłaby
-     na żółtej i czerwonej bryle. Kontur = przyciemniona kopia odbita w 8 kierunkach. */
-  function rysujIkone(g, atlas, typ, srodek, bok, kontur) {
-    const n = IKONY.indexOf(typ), x = POLE * (n % KOLUMNY), y = POLE * Math.floor(n / KOLUMNY);
-    const c = plotno(bok), w = c.getContext("2d");
-    w.imageSmoothingQuality = "high";
-    w.drawImage(atlas, x, y, POLE, POLE, 0, 0, bok, bok);
-    const cien = plotno(bok), s = cien.getContext("2d");
+  /* Sylwetka z ciemnym konturem: srebrna ikona ma być czytelna na czerwonym, żółtym i niebieskim
+     dachu bryły. Kontur = ciemna kopia odbita w 16 kierunkach, pod ikoną. */
+  function rysujIkone(g, atlas, typ, x, y, bok) {
+    const n = Math.max(0, IKONY.indexOf(typ)), zx = POLE * (n % KOLUMNY), zy = POLE * Math.floor(n / KOLUMNY);
+    const c = plotno(Math.ceil(bok)), q = c.getContext("2d");
+    q.imageSmoothingQuality = "high";
+    q.drawImage(atlas, zx, zy, POLE, POLE, 0, 0, bok, bok);
+    const cien = plotno(Math.ceil(bok)), s = cien.getContext("2d");
     s.drawImage(c, 0, 0);
     s.globalCompositeOperation = "source-in";
-    s.fillStyle = "#0b0f1a"; s.fillRect(0, 0, bok, bok);
-    const o = srodek - bok / 2;
-    for (let i = 0; i < 8; i++)
-      g.drawImage(cien, o + Math.cos(i * Math.PI / 4) * kontur, o + Math.sin(i * Math.PI / 4) * kontur);
-    g.drawImage(c, o, o);
+    s.fillStyle = CIEMNY; s.fillRect(0, 0, cien.width, cien.height);
+    const k = Math.max(1, 0.046875 * bok), l = x - bok / 2, t = y - bok / 2;
+    for (let i = 0; i < 16; i++) g.drawImage(cien, l + Math.cos(i * Math.PI / 8) * k, t + Math.sin(i * Math.PI / 8) * k);
+    g.drawImage(c, l, t);
   }
+  const sciezka = (d) => new Path2D(d);
+  /* Grot: środek pola 10,4 × 9 w (x, y), obrócony o kąt kursu. */
+  function rysujGrot(g, x, y, kat, kolor, skala) {
+    g.save(); g.translate(x, y); g.rotate(kat * Math.PI / 180); g.scale(skala, skala); g.translate(-5.2, -4.5);
+    const p = sciezka("M5.2 .6 9.8 8.4 5.2 7 .6 8.4Z");
+    g.lineJoin = "round"; g.lineWidth = 1.2; g.strokeStyle = CIEMNY; g.fillStyle = kolor; g.fill(p); g.stroke(p);
+    g.restore();
+  }
+  const PLAKIETKA = { punkty: "#da2547", niepewny: "#ffca68", stary: "#b3c2d5", pytajnik: "#f3eaff", liczba: "#dfebf7" };
+  function rysujPlakietke(g, p, skala) {
+    g.save(); g.translate(p.x * skala, p.y * skala); g.scale(skala, skala);
+    const j = p.h / (p.co === "liczba" ? 16 : 14), w = p.w / j, h = p.h / j, o = 0.6, rr = p.co === "liczba" ? 4.8 : 4;
+    g.scale(j, j); g.translate(-w / 2, -h / 2);        // dalej współrzędne jak w plikach SVG projektu
+    g.beginPath();
+    g.moveTo(o + rr, o); g.arcTo(w - o, o, w - o, h - o, rr); g.arcTo(w - o, h - o, o, h - o, rr);
+    g.arcTo(o, h - o, o, o, rr); g.arcTo(o, o, w - o, o, rr); g.closePath();
+    g.fillStyle = PLAKIETKA[p.co]; g.fill(); g.lineWidth = 1.2; g.strokeStyle = CIEMNY; g.stroke();
+    g.lineCap = g.lineJoin = "round";
+    if (p.co === "punkty") {
+      g.fillStyle = "#fff"; g.fill(sciezka("M5.8 2.45h2.4L7.9 8H6.1Z")); g.beginPath(); g.arc(7, 10.25, 1.22, 0, 7); g.fill();
+    } else if (p.co === "niepewny") {
+      g.lineWidth = 1.6; g.stroke(sciezka("M3 5.65C5.7 2.7 8.3 7.7 11 4.65M3 9.3C5.7 6.35 8.3 11.35 11 8.3"));
+    } else if (p.co === "stary") {
+      g.lineWidth = 1.3; g.beginPath(); g.arc(7, 7, 4.25, 0, 7); g.stroke(); g.stroke(sciezka("M7 4.45V7L9 8.1"));
+    } else if (p.co === "pytajnik") {
+      g.lineWidth = 1.9; g.stroke(sciezka("M4.6 4.9C4.8 1.65 10.1 2.05 9.4 5.2 9.1 6.45 7 6.45 7 8.1"));
+      g.fillStyle = CIEMNY; g.beginPath(); g.arc(7, 10.65, 1.13, 0, 7); g.fill();
+    } else {
+      g.fillStyle = CIEMNY; g.font = "700 11px 'Segoe UI', system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(p.tekst, w / 2, h / 2 + 0.6);
+    }
+    g.restore();
+  }
+  /* Osobne obrazki dla mapy: sylwetka i grot obracają się z kursem, plakietki stoją prosto. */
+  const GESTOSC = 3;
+  function obrazSylwetki(atlas, typ) {                 // bok 32 px ekranu w gęstości 4 = źródłowe 128 px
+    const c = plotno(148); rysujIkone(c.getContext("2d"), atlas, typ, 74, 74, 128); return c;
+  }
+  function obrazGrotu(kolor, R) {
+    const n = 2 * (R + 7) * GESTOSC, c = plotno(n); rysujGrot(c.getContext("2d"), n / 2, n / 2 - R * GESTOSC, 0, kolor, GESTOSC); return c;
+  }
+  function obrazPlakietek(lista) {
+    const pol = Math.ceil(Math.max(...lista.map((p) => Math.max(Math.abs(p.x) + p.w / 2, Math.abs(p.y) + p.h / 2)))) + 1;
+    const c = plotno(2 * pol * GESTOSC), g = c.getContext("2d");
+    g.translate(pol * GESTOSC, pol * GESTOSC);
+    for (const p of lista) rysujPlakietke(g, p, GESTOSC);
+    return c;
+  }
+  function obrazKropki(kolor) {                        // obiekt ustępujący miejsca ważniejszemu
+    const c = plotno(48), g = c.getContext("2d");
+    g.beginPath(); g.arc(24, 24, 15, 0, 7); g.fillStyle = kolor; g.fill(); g.lineWidth = 6; g.strokeStyle = CIEMNY; g.stroke();
+    return c;
+  }
+  /* Cały znacznik na jednym płótnie — dla kart i legendy; ten sam kod co na mapie. */
   function rysujZnacznik(atlas, s, samaIkona) {
     const c = plotno(128), g = c.getContext("2d");
-    if (s.kropka) {                                  // obiekt ustępujący miejsca ważniejszemu
-      g.beginPath(); g.arc(64, 64, 19, 0, Math.PI * 2); g.fillStyle = OBWODKA[s.stan]; g.fill();
-      g.lineWidth = 8; g.strokeStyle = "#0b0f1a"; g.stroke();
-      return c;
-    }
-    if (samaIkona) { rysujIkone(g, atlas, s.typ, 64, 120, 2); return c; }
-    const okrag = (r, grubosc, kolor, kreski) => {
-      g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2);
-      g.setLineDash(kreski || []); g.lineWidth = grubosc; g.strokeStyle = kolor; g.stroke(); g.setLineDash([]);
-    };
-    const dziel = (r, ile, kreska) => [kreska, 2 * Math.PI * r / ile - kreska];
-    g.lineCap = "round";
-    g.fillStyle = KRAZEK; g.beginPath(); g.arc(64, 64, 46, 0, Math.PI * 2); g.fill();
-    okrag(44, 8, "rgba(11,15,26,.55)");             // ciemna podkładka pod kolorową obwódką
-    const kolor = OBWODKA[s.stan];
-    if (s.stan === "punkty") { okrag(44, 5.2, kolor); if (!s.podwojny) okrag(37.5, 2.2, kolor); }
-    else if (s.stan === "historia") okrag(44, 5, kolor, dziel(44, 22, 0.2));
-    else if (s.stan === "niepewny") okrag(44, 4.8, kolor, dziel(44, 14, 8));
-    else okrag(44, s.stan === "stary" ? 3 : 4.2, kolor);
-    if (s.podwojny) okrag(37.5, 3.6, OBWODKA.niepewny, dziel(37.5, 14, 6));
-    rysujIkone(g, atlas, s.typ, 64, 80, 1.8);
-    if (s.liczba) {                                  // tylko legenda; na mapie liczbę rysuje osobna warstwa
-      g.beginPath(); g.arc(99, 29, 21, 0, Math.PI * 2); g.fillStyle = "#f2f7ff"; g.fill();
-      g.lineWidth = 4; g.strokeStyle = "#0b0f1a"; g.stroke();
-      g.fillStyle = "#0b0f1a"; g.font = "bold 30px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(String(s.liczba), 99, 31);
-    }
-    if (s.znak === "grot") {
-      g.beginPath(); g.moveTo(64, 1.5); g.lineTo(73.5, 14.5); g.lineTo(54.5, 14.5); g.closePath();
-      g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = "#0b0f1a"; g.stroke();
-      g.fillStyle = s.stan === "punkty" ? kolor : "#eef5ff"; g.fill();
-    } else if (s.znak === "pytajnik") {
-      g.beginPath(); g.arc(99, 29, 14, 0, Math.PI * 2); g.fillStyle = "#0b0f1a"; g.fill();
-      g.lineWidth = 2; g.strokeStyle = "#eef5ff"; g.stroke();
-      g.fillStyle = "#fff"; g.font = "bold 21px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText("?", 99, 30);
-    }
+    if (s.kropka) { g.drawImage(obrazKropki(KOLOR[s.kolor || s.stan]), 40, 40); return c; }
+    if (samaIkona) { rysujIkone(g, atlas, s.typ, 64, 64, 116); return c; }
+    const st = { punkty: s.stan === "punkty", niepewny: s.stan === "niepewny", stary: s.stan === "stary", ...s };
+    const { lista, R } = ulozPlakietki(st, D_REGION), k = 62 / (lista.some((p) => p.co === "pytajnik") ? 34 : R + 5);
+    const kurs = s.kurs !== undefined ? s.kurs : s.kat || 0, rad = kurs * Math.PI / 180;
+    g.translate(64, 64);
+    g.save(); g.rotate((s.kat || 0) * Math.PI / 180); rysujIkone(g, atlas, s.typ, 0, 0, D_REGION * k); g.restore();
+    if (s.znak === "grot") rysujGrot(g, R * k * Math.sin(rad), -R * k * Math.cos(rad), kurs, KOLOR[s.kolor || s.stan], k);
+    for (const p of lista) rysujPlakietke(g, p, k);
+    return c;
+  }
+  /* Pojedynczy znak w powiększeniu (legenda, objaśnienie w karcie). */
+  function rysujSamZnak(atlas, id) {
+    const c = plotno(128), g = c.getContext("2d");
+    if (id === "kropka") g.drawImage(obrazKropki(KOLOR.swiezy), 28, 28, 72, 72);
+    else if (id === "nieznany") rysujIkone(g, atlas, "unknown", 64, 64, 100);
+    else if (PLAKIETKA[id]) {
+      const bok = id === "liczba" ? 16 : 14;
+      g.translate(64, 64); rysujPlakietke(g, { co: id, x: 0, y: 0, w: bok, h: bok, tekst: "3" }, 5.2);
+    } else rysujGrot(g, 64, 64, 45, KOLOR[id] || KOLOR.swiezy, 6.4);
     return c;
   }
 
@@ -181,15 +231,22 @@
   const KARTY = new Set([...IKONY, ...Object.values(MODEL).map((m) => "modele/" + m)]);
 
   /* ── Tłok przy oddaleniu (uwagi usera 18.12.2026) ────────────────────────────────
-     Poniżej ROZLACZ_OD: 1) te same obiekty (rodzaj, przy samolotach też kod typu + stan + strona granicy) leżące obok
-     siebie = jedna ikona z liczbą; 2) gdy zachodzą na siebie RÓŻNE, ważniejszy zostaje
+     Poniżej ROZLACZ_OD: 1) te same obiekty (rodzaj, przy samolotach też kod typu + WSZYSTKIE stany + strona granicy)
+     leżące obok siebie = jedna ikona z liczbą; liczony do punktów nigdy nie trafia do grupy ze zwykłym; 2) gdy zachodzą na siebie RÓŻNE, ważniejszy zostaje
      ikoną, a drugi jest kropką w swoim prawdziwym miejscu. Nic nie jest rozsuwane na boki —
      przy granicy ikona mogłaby stanąć po złej stronie. Nic też nie znika: kropki i liczby
      dają razem wszystkie obiekty. Liczniki i punkty liczą się z danych, nie stąd. */
   const ROZLACZ_OD = 7.5;
   // zasięg łączenia w promieniach krążka: z daleka chętnie, z bliska dopiero przy nachodzeniu
   const zasieg = (zoom) => Math.max(1.7, Math.min(2.3, 2.3 - 0.4 * (zoom - 5.5)));
-  const WAGA = { punkty: 50, swiezy: 30, niepewny: 20, historia: 15, stary: 10 };
+  const WAGA = { punkty: 50, swiezy: 30, niepewny: 20, stary: 10 };
+  /* Wspólny kierunek grupy: średnia, gdy wszyscy lecą podobnie (do 30° od niej). Inaczej null —
+     grupa nie dostaje wtedy ani grotu, ani „?” (kursy są znane, tylko różne). */
+  function wspolnyKurs(katy) {
+    const x = katy.reduce((a, k) => a + Math.sin(k * Math.PI / 180), 0), y = katy.reduce((a, k) => a + Math.cos(k * Math.PI / 180), 0);
+    const sr = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;
+    return katy.every((k) => Math.abs((k - sr + 540) % 360 - 180) <= 30) ? sr : null;
+  }
   function rzutowanie(w) {                            // położenie na ekranie bez przesunięcia mapy
     const n = 512 * 2 ** w.zoom, b = (w.bearing || 0) * Math.PI / 180, splaszcz = Math.cos((w.pitch || 0) * Math.PI / 180);
     return ([lon, lat]) => {
@@ -204,12 +261,12 @@
     const rzut = rzutowanie(w), promien = promienPrzy(zoom) * skala;
     const el = features.map((f) => {
       const p = f.properties, id = String(p.tid ?? p.hex ?? "");
-      return { f, p, id, xy: rzut(f.geometry.coordinates), r: promien * (p.nm_stan === "punkty" ? wyroznienie(zoom) : 1), sam: !!id && id === wybrany };
+      return { f, p, id, xy: rzut(f.geometry.coordinates), r: promien, sam: !!id && id === wybrany };
     }).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const odl = (a, b) => Math.hypot(a.xy[0] - b.xy[0], a.xy[1] - b.xy[1]);
     const zbior = [];
     for (const e of el) {
-      const klucz = [e.p.nm_typ, e.p.nm_kod || "", e.p.nm_stan, e.p.nm_pl ? 1 : 0, e.p.foreign ? 1 : 0].join("|");
+      const klucz = [e.p.nm_typ, e.p.nm_kod || "", e.p.nm_stany || e.p.nm_stan, e.p.nm_pl ? 1 : 0, e.p.foreign ? 1 : 0].join("|");
       const g = grupuj && !e.sam && zbior.find((x) => x.klucz === klucz && !x.sam && odl(x.lista[0], e) < zasieg(zoom) * e.r);
       if (g) g.lista.push(e); else zbior.push({ klucz, lista: [e], sam: e.sam });
     }
@@ -224,16 +281,17 @@
       const rozpietosc = Math.max(...g.lista.map((x) => odl(e, x)));
       let z = zoom;
       while (z < ROZLACZ_OD && rozpietosc * 2 ** (z - zoom) < zasieg(z) * promienPrzy(z) * skala) z += 0.25;
+      const kurs = e.p.nm_znak === "grot" ? wspolnyKurs(g.lista.map((x) => Number(x.p.nm_kurs) || 0)) : 0;
       g.out = { type: "Feature", geometry: { type: "Point", coordinates: sr }, properties: { ...e.p,
         tid: "grupa:" + e.id, ...(e.p.hex ? { hex: "grupa:" + e.id } : {}), age_label: "", nm_n: n, nm_zoom: Math.min(z, ROZLACZ_OD),
-        nm_szer: rozpietosc * 2 ** -zoom, nm_kat: 0,
-        nm_ikona: ["nm", e.p.nm_typ, e.p.nm_stan, "-", 0].join("|") } };
+        nm_szer: rozpietosc * 2 ** -zoom, nm_ids: JSON.stringify(g.lista.map((x) => x.id)),
+        nm_znak: kurs === null ? "" : e.p.nm_znak, nm_kurs: kurs || 0, nm_kat: e.p.nm_typ === "unknown" ? 0 : kurs || 0 } };
     }
     zbior.sort((a, b) => b.waga - a.waga || a.km - b.km || (a.lista[0].id < b.lista[0].id ? -1 : 1));
     const stoi = [...zajete], wynik = [];
     for (const g of zbior) {
       const ciasno = !g.sam && g.lista.length === 1 && stoi.some((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.85 * (x.r + g.r));
-      if (ciasno) wynik.push({ ...g.out, properties: { ...g.out.properties, nm_kropka: true, nm_kat: 0, nm_ikona: "nm|kropka|" + g.lista[0].p.nm_stan } });
+      if (ciasno) wynik.push({ ...g.out, properties: { ...g.out.properties, nm_kropka: true, nm_kat: 0 } });
       else { stoi.push({ xy: g.xy, r: g.r }); wynik.push(g.out); }
     }
     return { features: wynik, zajete: stoi };
@@ -244,20 +302,35 @@
     const kolorKraju = ["match", ["get", "iso"], ...Object.entries(kraje).flat(), "#192639"];
     const gotowe = new Set();
 
-    /* Dopisuje do obiektów GeoJSON (tworzonych tylko do rysowania) nazwę obrazka i kąt.
-       Obrazek zależy od typu i stanu, nie od obiektu — przy fali stu dronów powstaje kilka. */
-    function obraz(map, klucz, s) {
-      if (gotowe.has(klucz)) return;
-      if (!map.hasImage(klucz))
-        map.addImage(klucz, rysujZnacznik(atlas, s).getContext("2d").getImageData(0, 0, 128, 128), { pixelRatio: 2 });
-      gotowe.add(klucz);
+    /* Obrazek powstaje raz na kombinację (typ, kolor grotu, układ plakietek), nie na obiekt —
+       przy fali stu dronów jest ich kilka. */
+    function obraz(map, klucz, rysuj, gestosc) {
+      if (!gotowe.has(klucz)) {
+        if (!map.hasImage(klucz)) {
+          const c = rysuj();
+          map.addImage(klucz, c.getContext("2d").getImageData(0, 0, c.width, c.height), { pixelRatio: gestosc });
+        }
+        gotowe.add(klucz);
+      }
+      return klucz;
     }
-    function ozdob(map, zrodlo, fc, historia) {
+    function ozdob(zrodlo, fc, historia) {
       for (const f of fc.features) {
         const s = opiszStan(f.properties, zrodlo === "adsb", historia);
-        obraz(map, s.klucz, s);
-        Object.assign(f.properties, { nm_ikona: s.klucz, nm_kat: s.kat, nm_typ: s.typ, nm_stan: s.stan });
+        Object.assign(f.properties, { nm_typ: s.typ, nm_stan: s.stan, nm_kolor: s.kolor, nm_znak: s.znak, nm_kat: s.kat, nm_kurs: s.kurs,
+          nm_stany: [s.historia, s.punkty, s.niepewny, s.stary].map(Number).join("") + (s.znak === "grot" ? "k" : "-") });
       }
+    }
+    /* Nazwy obrazków dla gotowego układu: sylwetka, grot i plakietki przy D kraju albo regionu. */
+    function ubierz(map, f, D) {
+      const p = f.properties, kolor = KOLOR[p.nm_kolor];
+      if (p.nm_kropka) return { ...f, properties: { ...p, nm_ikona: obraz(map, "nm|kropka|" + p.nm_kolor, () => obrazKropki(kolor), 3) } };
+      const [, pkt, niep, st] = p.nm_stany, tlo = D >= SZCZEGOLY_OD ? D_REGION : D_KRAJ;
+      const { lista, R } = ulozPlakietki({ punkty: pkt === "1", niepewny: niep === "1", stary: st === "1", liczba: p.nm_n, znak: p.nm_znak }, tlo);
+      const x = { nm_ikona: obraz(map, "nm|" + p.nm_typ, () => obrazSylwetki(atlas, p.nm_typ), 4), nm_b: D_REGION / tlo };
+      if (p.nm_znak === "grot") x.nm_grot = obraz(map, ["nm|grot", p.nm_kolor, R].join("|"), () => obrazGrotu(kolor, R), GESTOSC);
+      if (lista.length) x.nm_plak = obraz(map, ["nm|plak", tlo, ...lista.map((q) => q.co + (q.tekst || ""))].join("|"), () => obrazPlakietek(lista), GESTOSC);
+      return { ...f, properties: { ...p, ...x } };
     }
 
     /* Układ znaczników dla bieżącego przybliżenia. Surowe dane zostają w `surowe`, żeby po
@@ -269,17 +342,16 @@
       pitch: Math.round(map.getPitch() / 10) * 10 });
     function uloz(map, zrodlo, fc, historia) {
       surowe.set(zrodlo, fc);
-      ozdob(map, zrodlo, fc, historia);
-      const w = stanWidoku(map);
-      if (w.zoom >= ROZLACZ_OD) { zajete.delete(zrodlo); return fc; }
-      const u = ulozZnaczniki(fc.features, { ...w, grupuj, wybrany, skala: zrodlo === "adsb" ? skalaSamolotu(w.zoom) : 1,
-        zajete: zrodlo === "adsb" ? zajete.get("threats") : [] });
-      zajete.set(zrodlo, u.zajete);
-      for (const f of u.features) {
-        const { nm_ikona: k, nm_typ: typ, nm_stan: stan, nm_kropka: kropka, nm_n: n } = f.properties;
-        if (kropka || n) obraz(map, k, { typ, stan, kropka, znak: "", podwojny: false });
+      ozdob(zrodlo, fc, historia);
+      const w = stanWidoku(map), skala = zrodlo === "adsb" ? skalaSamolotu(w.zoom) : 1;
+      let features = fc.features;
+      if (w.zoom >= ROZLACZ_OD) zajete.delete(zrodlo);
+      else {
+        const u = ulozZnaczniki(features, { ...w, grupuj, wybrany, skala, zajete: zrodlo === "adsb" ? zajete.get("threats") : [] });
+        zajete.set(zrodlo, u.zajete);
+        features = u.features;
       }
-      return { type: "FeatureCollection", features: u.features };
+      return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala)) };
     }
     let przelicz = () => {};
     function pilnujWidoku(map, ustaw) {
@@ -294,14 +366,19 @@
       const n = id == null ? null : String(id);
       if (n !== wybrany) { wybrany = n; przelicz(); }
     }
-    /* Dotknięcie ikony z liczbą: przybliżenie, przy którym grupa rozkłada się na ok. 80% ekranu
-       (nm_szer = promień grupy przy zoomie 0), najmniej tyle, żeby ktoś się oddzielił. */
-    function rozdziel(map, f, powiedz) {
-      if (!(Number(f?.properties?.nm_n) > 1)) return false;
-      const p = f.properties, ekran = map.getContainer(), bok = Math.min(ekran.clientWidth, ekran.clientHeight);
-      const caly = Math.log2(0.4 * bok / Math.max(Number(p.nm_szer), 1e-9));
-      powiedz?.(Number(p.nm_n));
-      map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(ROZLACZ_OD, Math.max(Number(p.nm_zoom), caly)) + 0.05, duration: 600 });
+    /* Dotknięcie ikony z liczbą: lista obiektów z grupy (kartę składa app.js) i przybliżenie, przy
+       którym grupa rozkłada się na ok. 80% ekranu (nm_szer = promień grupy przy zoomie 0),
+       najmniej tyle, żeby ktoś się oddzielił. */
+    function rozdziel(map, f, zrodlo, pokaz) {
+      const p = f?.properties;
+      if (!(Number(p?.nm_n) > 1)) return false;
+      const ids = new Set(JSON.parse(p.nm_ids)), srodek = f.geometry.coordinates;
+      const czlonkowie = (surowe.get(zrodlo)?.features || []).map((x) => x.properties).filter((x) => ids.has(String(x.tid ?? x.hex ?? "")));
+      pokaz(zrodlo, p, czlonkowie, () => {
+        const ekran = map.getContainer(), bok = Math.min(ekran.clientWidth, ekran.clientHeight);
+        const caly = Math.log2(0.4 * bok / Math.max(Number(p.nm_szer), 1e-9));
+        map.easeTo({ center: srodek, zoom: Math.min(ROZLACZ_OD, Math.max(Number(p.nm_zoom), caly)) + 0.05, duration: 600 });
+      });
       return true;
     }
     function przyciskGrup(UI) {
@@ -328,12 +405,6 @@
     // kropka przy nazwie miasta — rysowana tutaj, bo styl nie ma własnego zestawu obrazków
     function przygotuj(map) {
       map.on("styleimagemissing", (e) => {
-        if (e.id === "nm-liczba-tlo" && !map.hasImage(e.id)) {
-          const c = plotno(40), g = c.getContext("2d");
-          g.beginPath(); g.arc(20, 20, 17, 0, Math.PI * 2); g.fillStyle = "#f2f7ff"; g.fill();
-          g.lineWidth = 3; g.strokeStyle = "#0b0f1a"; g.stroke();
-          map.addImage(e.id, g.getImageData(0, 0, 40, 40), { pixelRatio: 2 });
-        }
         if (e.id !== "nm-kropka" || map.hasImage(e.id)) return;
         const c = plotno(16), g = c.getContext("2d");
         g.beginPath(); g.arc(8, 8, 5.5, 0, Math.PI * 2); g.fillStyle = "#dbe8f8"; g.fill();
@@ -361,18 +432,24 @@
 
       for (const id of ["threats", "adsb"]) {
         uklad(id, "icon-image", ["get", "nm_ikona"]);
-        uklad(id, "icon-size", wgRozmiaru((s, z) => id === "adsb" ? s * skalaSamolotu(z)
-          : ["case", ["==", ["get", "counted"], true], s * wyroznienie(z), s]));
+        const bok = (d, z) => d * (id === "adsb" ? skalaSamolotu(z) : 1) / D_REGION;
+        uklad(id, "icon-size", wgRozmiaru((d, z) => ["case", ["has", "nm_kropka"], 1, bok(d, z)]));
+        // grot (obraca się z kursem) i plakietki (zawsze prosto) — osobno nad sylwetką
+        for (const [w, pole, obrot] of [["nm-grot-", "nm_grot", ["get", "nm_kurs"]], ["nm-plak-", "nm_plak", 0]])
+          map.addLayer({ id: w + id, type: "symbol", source: id, filter: ["has", pole],
+            layout: { "icon-image": ["get", pole], "icon-rotate": obrot, "icon-rotation-alignment": obrot ? "map" : "viewport",
+              "icon-pitch-alignment": "viewport", "icon-allow-overlap": true, "icon-ignore-placement": true,
+              "icon-size": wgRozmiaru((d, z) => ["*", bok(d, z), ["coalesce", ["get", "nm_b"], 1]]) } });
         uklad(id, "icon-rotate", ["get", "nm_kat"]);
         uklad(id, "icon-pitch-alignment", "viewport");
-        farba(id, "icon-opacity", 1);
+        farba(id, "icon-opacity", ["case", ["==", ["get", "historicalOnly"], true], 0.6, 1]);
       }
       // gdy ikony na siebie zachodzą: liczone do punktów na wierzchu, stare pod spodem
       // kropka na samym wierzchu, inaczej ikona, której ustępuje, całkiem by ją zakryła
       uklad("adsb", "symbol-sort-key", ["case", ["has", "nm_kropka"], 3, 1]);
       uklad("threats", "symbol-sort-key", ["case", ["has", "nm_kropka"], 3, ["==", ["get", "counted"], true], 2,
         [">=", ["coalesce", ["get", "age_min"], 0], STARY_OD_MIN], 0, 1]);
-      const promien = (plus, skala = () => 1, min = 0) => wgRozmiaru((s, z) => Math.max(min, PROMIEN * s * skala(z) + plus));
+      const promien = (plus, skala = () => 1, min = 0) => wgRozmiaru((d, z) => Math.max(min, 0.55 * d * skala(z) + plus));
       for (const id of ["threats-glow", "threats-pulse", "threats-sel", "adsb-sel", "adsb-foreign"]) {
         farba(id, "circle-pitch-alignment", "viewport"); farba(id, "circle-pitch-scale", "viewport");
       }
@@ -381,10 +458,10 @@
       farba("threats-glow", "circle-opacity", 0); farba("threats-glow", "circle-stroke-opacity", 0);
       farba("threats-sel", "circle-radius", promien(5)); farba("adsb-sel", "circle-radius", promien(5, skalaSamolotu));
       farba("adsb-foreign", "circle-radius", promien(3, skalaSamolotu));
-      farba("uncertainty-line", "line-color", ["case", ["==", ["get", "apx"], true], OBWODKA.niepewny, ["get", "color"]]);
+      farba("uncertainty-line", "line-color", ["case", ["==", ["get", "apx"], true], KOLOR.niepewny, ["get", "color"]]);
 
       for (const id of ["threats-age", "threats-dist"]) {
-        uklad(id, "text-offset", wgRozmiaru((s) => ["literal", [0, (PROMIEN * s + 2) / 11]]));
+        uklad(id, "text-offset", wgRozmiaru((d) => ["literal", [0, (0.6 * d + 3) / 11]]));
         farba(id, "text-color", "#e6eefb"); farba(id, "text-halo-width", 2);
         farba(id, "text-opacity", 1);
       }
@@ -392,36 +469,28 @@
         map.setLayerZoomRange("threats-age", PODPISY_OD, 24);
         map.setFilter("threats-age", ["all", map.getFilter("threats-age"), ["!", ["has", "nm_kropka"]], ["!", ["has", "nm_n"]]]);
       }
-      // liczba przy ikonie grupy: prawy górny róg krążka, zawsze pionowo
-      for (const [id, skala] of [["threats", () => 1], ["adsb", skalaSamolotu]]) {
-        const rog = (s, z) => PROMIEN * s * skala(z) * 0.78 + 2;
-        map.addLayer({ id: "nm-liczba-" + id, type: "symbol", source: id, filter: ["has", "nm_n"],
-          layout: { "icon-image": "nm-liczba-tlo", "icon-offset": wgRozmiaru((s, z) => ["literal", [rog(s, z), -rog(s, z)]]),
-            "icon-allow-overlap": true, "icon-ignore-placement": true, "text-allow-overlap": true, "text-ignore-placement": true,
-            "text-field": ["to-string", ["get", "nm_n"]], "text-font": ["Noto Sans Bold"], "text-size": 12,
-            "text-offset": wgRozmiaru((s, z) => ["literal", [rog(s, z) / 12, -rog(s, z) / 12]]) },
-          paint: { "text-color": "#0b0f1a" } });
-      }
     }
 
     /* Znaczenie znaków — jedno źródło tekstów dla karty obiektu i legendy. */
     const ZNAKI = {
-      swiezy: [["Świeży meldunek", "Fresh report", "Свіже повідомлення"], ["turkusowa obwódka", "turquoise ring", "бірюзова обводка"]],
+      swiezy: [["Świeży meldunek", "Recent report", "Свіже повідомлення"], ["turkusowy grot wskazuje kierunek lotu", "the turquoise arrowhead shows the direction of flight", "бірюзова стрілка показує напрямок польоту"]],
       punkty: [["Liczy się do punktów", "Counts towards the score", "Враховується в балах"],
-        ["podwójna czerwona obwódka; nie jest osobnym alarmem", "double red ring; not an alert by itself", "подвійна червона обводка; це не окрема тривога"]],
+        ["obiekt wpływa na punktację; to nie jest osobny alarm", "this object affects the score; it is not an alert by itself", "об'єкт впливає на бали; це не окрема тривога"]],
       niepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
-        ["meldunek o kierunku lotu, nie namiar — liczy się słabiej", "a report of the flight direction, not a fix — counts less",
-          "повідомлення про напрямок польоту, а не координати — важить менше"]],
-      stary: [["Starszy meldunek", "Older report", "Давніше повідомлення"], ["od 10 minut", "10 minutes or more", "від 10 хвилин"]],
-      historia: [["Podgląd historii", "History view", "Перегляд історії"], ["stan z wybranej chwili", "as of the chosen moment", "стан на обраний момент"]],
+        ["okrąg pokazuje obszar możliwego położenia; obiekt liczy się słabiej", "the circle shows where the object might be; it counts less",
+          "коло показує, де може бути об'єкт; він важить менше"]],
+      stary: [["Starszy meldunek", "Older report", "Давніше повідомлення"], ["od 10 minut; przy niepewnej pozycji zamiast zegara jest ≈", "10 minutes or more; if the position is uncertain, ≈ replaces the clock", "від 10 хвилин; якщо позиція непевна, замість годинника є ≈"]],
+      historia: [["Podgląd historii", "History view", "Перегляд історії"], ["fioletowy grot; pozostałe znaki bez zmian", "purple arrowhead; other marks stay the same", "фіолетова стрілка; решта позначок без змін"]],
       grot: [["Kurs znany", "Known heading", "Курс відомий"],
-        ["grot na obwódce pokazuje kierunek lotu", "the arrow on the ring shows the direction of flight", "стрілка на обводці показує напрямок польоту"]],
+        ["grot przy ikonie pokazuje kierunek lotu", "the arrowhead next to the icon shows the direction of flight", "стрілка біля значка показує напрямок польоту"]],
       pytajnik: [["Kurs nieznany", "Unknown heading", "Курс невідомий"],
         ["źródło nie podało, dokąd obiekt leci; ułożenie ikony nic nie znaczy", "the source did not say where the object is heading; the way the icon points means nothing",
           "джерело не повідомило, куди летить об'єкт; положення значка нічого не означає"]],
-      liczba: [["Ikona z liczbą", "Icon with a number", "Значок із числом"],
-        ["tyle takich samych obiektów blisko siebie; dotknij, żeby rozdzielić", "that many identical objects close together; tap to split them",
-          "стільки однакових об'єктів поруч; торкніться, щоб розділити"]],
+      nieznany: [["Nieznany rodzaj obiektu", "Unknown object type", "Невідомий тип об'єкта"],
+        ["źródło nie podało, co to jest", "the source did not say what it is", "джерело не повідомило, що це"]],
+      liczba: [["Grupa", "Group", "Група"],
+        ["tyle obiektów tego samego rodzaju i w tym samym stanie; dotknij, żeby zobaczyć listę i je rozdzielić", "that many objects of the same type and status; tap to see the list and split them",
+          "стільки об'єктів одного типу й стану; торкніться, щоб побачити список і розділити їх"]],
       kropka: [["Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"],
         ["osobny obiekt, na który z daleka brakuje miejsca — przybliż albo dotknij kropki", "a separate object with no room at this zoom — zoom in or tap the dot",
           "окремий об'єкт, якому здалеку бракує місця — наблизьте або торкніться крапки"]],
@@ -430,38 +499,36 @@
           "сигнал положення літака ненадійний, напр. заглушений"]],
     };
     const opisZnaku = (id, UI) => ZNAKI[id].map((t) => UI.t(...t));
-    /* Rysunek znaku jako obraz do karty: dokładnie ten sam kod, który rysuje mapę.
-       `rog` = wycinek z samym „?” albo liczbą, żeby było widać, o który znak chodzi. */
+    const zDaleka = (UI) => UI.t("W widoku kraju widać tylko „!”, liczbę i grot. Przybliż, żeby zobaczyć pozostałe znaki.",
+      "The country view shows only “!”, the number and the arrowhead. Zoom in to see the other marks.",
+      "На мапі всієї країни видно лише «!», число та стрілку. Наблизьте, щоб побачити решту позначок.");
+    /* Rysunki do kart i list: dokładnie ten sam kod, który rysuje mapę. */
     const rysunki = new Map();
-    function obrazZnaku(s, rog) {
-      const k = [s.typ, s.stan, s.znak, s.podwojny, s.kropka, s.liczba, rog].join("|");
-      if (!rysunki.has(k)) {
-        let c = rysujZnacznik(atlas, s);
-        if (rog) {                                  // tylko samo kółko znaku, bez kawałka obwódki pod nim
-          const m = plotno(64), g = m.getContext("2d");
-          g.beginPath(); g.arc(32, 32, 31, 0, Math.PI * 2); g.clip();
-          g.drawImage(c, 83.5, 13.5, 31, 31, 0, 0, 64, 64); c = m;
-        }
-        rysunki.set(k, c.toDataURL("image/png"));
-      }
-      return rysunki.get(k);
-    }
-    const pytajnikURL = () => obrazZnaku({ typ: "uav", stan: "swiezy", znak: "pytajnik", podwojny: false }, true);
-    /* Karta obiektu: co znaczy jego własny znacznik, potem znaki, które stoją obok na mapie. */
+    const zPamieci = (k, rysuj) => { if (!rysunki.has(k)) rysunki.set(k, rysuj().toDataURL("image/png")); return rysunki.get(k); };
+    const samZnak = (id) => rysujSamZnak(atlas, id);
+    const znakURL = (id) => zPamieci("znak|" + id, () => samZnak(id));
+    const stanyObiektu = (s) => [s.punkty && "punkty", s.niepewny && "niepewny", s.stary && !s.niepewny && "stary"].filter(Boolean);
+    /* Karta obiektu: jego znacznik, każdy znak, który teraz ma, a potem kropka i grupa. */
     function znakiKarty(p, samolot, historia, UI) {
-      const s = opiszStan(p, samolot, historia), wzor = { typ: s.typ, stan: s.stan, znak: "", podwojny: false };
-      const wiersz = (src, id) => {
-        const [nazwa, opis] = opisZnaku(id, UI);
-        return `<div class="nm-znak"><img alt="" width="64" height="64" src="${src}"><span><b>${nazwa}</b><small>${opis}</small></span></div>`;
-      };
-      const stanId = s.stan === "niepewny" && samolot ? "samolotNiepewny" : s.stan;
+      const s = opiszStan(p, samolot, historia);
+      const wiersz = (src, [nazwa, opis]) => `<div class="nm-znak"><img alt="" width="64" height="64" src="${src}"><span><b>${nazwa}</b><small>${opis}</small></span></div>`;
+      const znaki = stanyObiektu(s), kurs = s.znak === "pytajnik" ? "pytajnik" : s.typ === "unknown" ? "nieznany" : "";
+      const ten = zPamieci(JSON.stringify(s), () => rysujZnacznik(atlas, s));
       return `<section class="nm-znaki"><h4>${UI.t("Co znaczą znaki na mapie", "What the map marks mean", "Що означають позначки на мапі")}</h4>${
-        wiersz(obrazZnaku(s), stanId)}${s.znak === "pytajnik" ? wiersz(pytajnikURL(), "pytajnik") : s.znak === "grot" ? wiersz(obrazZnaku(s), "grot") : ""}${
-        wiersz(obrazZnaku({ ...wzor, kropka: true }), "kropka")}${wiersz(obrazZnaku({ ...wzor, liczba: 3 }), "liczba")
+        wiersz(ten, [UI.t("Ten obiekt na mapie", "This object on the map", "Цей об'єкт на мапі"),
+          znaki.length || kurs ? UI.t("jego znaki są wyjaśnione niżej", "its marks are explained below", "його позначки пояснено нижче") : opisZnaku(s.historia ? "historia" : "swiezy", UI).join(" — ")])}${
+        znaki.map((id) => wiersz(znakURL(id), opisZnaku(id === "niepewny" && samolot ? "samolotNiepewny" : id, UI))).join("")}${
+        kurs ? wiersz(znakURL(kurs), opisZnaku(kurs, UI)) : ""}${wiersz(znakURL("kropka"), opisZnaku("kropka", UI))}${wiersz(znakURL("liczba"), opisZnaku("liczba", UI))
         }<button type="button" class="chip nm-do-legendy">${UI.t("Wszystkie oznaczenia", "All map marks", "Усі позначки")}</button></section>`;
     }
+    /* Wspólne stany grupy — nagłówek karty grupy. */
+    function stanyGrupy(p, samolot, historia, UI) {
+      const s = opiszStan(p, samolot, historia), l = stanyObiektu(s);
+      if (s.znak === "pytajnik") l.push("pytajnik");
+      return l.map((id) => `<span class="nm-cecha"><img alt="" width="64" height="64" src="${znakURL(id)}">${opisZnaku(id, UI)[0]}</span>`).join("");
+    }
     const kursNieznany = (p, samolot, historia) => opiszStan(p, samolot, historia).znak === "pytajnik";
-    const wierszKursu = (UI) => `<span class="nm-cicho nm-kurs"><img alt="" width="64" height="64" src="${pytajnikURL()}">${UI.t("kurs nieznany", "unknown heading", "курс невідомий")}</span>`;
+    const wierszKursu = (UI) => `<span class="nm-cicho nm-kurs"><img alt="" width="64" height="64" src="${znakURL("pytajnik")}">${UI.t("kurs nieznany", "unknown heading", "курс невідомий")}</span>`;
 
     /* Przyciski mapy stoją na stałe nad dolnym paskiem, a karta obiektu nad nimi (uwaga usera
        18.12.2026: „dokowane”, nie mają chodzić). Arkusz potrzebuje ich wysokości. */
@@ -549,8 +616,7 @@
         puls.before(
           wiersz(wzor, UI.t("Świeży meldunek", "Fresh report", "Свіже повідомлення")),
           wiersz({ ...wzor, stan: "punkty" }, UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах"),
-            UI.t("podwójna czerwona obwódka; nie jest osobnym alarmem", "double red ring; not an alert by itself",
-              "подвійна червона обводка; це не окрема тривога")),
+            opisZnaku("punkty", UI)[1]),
           wiersz({ ...wzor, stan: "stary" }, UI.t("Starszy meldunek", "Older report", "Давніше повідомлення"),
             UI.t(`od ${STARY_OD_MIN} minut`, `${STARY_OD_MIN} minutes or more`, `від ${STARY_OD_MIN} хвилин`)),
           wiersz({ ...wzor, stan: "historia" }, UI.t("Podgląd historii", "History view", "Перегляд історії")),
@@ -579,7 +645,7 @@
         heli.after(siatka);
       }
     }
-    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, opisZnaku, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
+    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {
@@ -599,5 +665,5 @@
   }
 
   document.body?.classList[wlaczona ? "add" : "remove"]("nowa-mapa");
-  host.NowaMapa = { wlaczona, wczytaj, opiszStan, kartaSamolotu, klasaSamolotu, promienPrzy, ulozZnaczniki };
+  host.NowaMapa = { wlaczona, wczytaj, opiszStan, ulozPlakietki, wspolnyKurs, kartaSamolotu, klasaSamolotu, bokPrzy, promienPrzy, ulozZnaczniki };
 })(window);

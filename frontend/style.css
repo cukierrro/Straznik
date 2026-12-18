@@ -2507,6 +2507,18 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
 #ac-card .nm-znak img { width: 42px; height: 42px; flex: none; }
 .nm-znak b, .nm-znak small { display: block; }
 .nm-znak small { color: var(--muted); font-size: 0.8rem; }
+#ac-card .nm-znaki h4 + .nm-znak img { width: 64px; height: 64px; margin: 0 -11px; }
+/* karta grupy */
+#ac-card .nm-grupa .zone-head .ne-ik { width: 34px; height: 34px; flex: none; }
+.nm-grupa .nm-ile { padding: 2px 9px; border-radius: 8px; background: #dfebf7; color: #081321; font-weight: 700; }
+.nm-cechy { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0 8px; }
+.nm-cecha { display: inline-flex; align-items: center; gap: 6px; }
+#ac-card .nm-cecha img { width: 20px; height: 20px; flex: none; }
+.nm-grupa-wiersz { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 4px; border: 0; border-top: 1px solid #324562; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.nm-grupa-wiersz b { flex: 1; }
+.nm-grupa-wiersz span { color: var(--muted); }
+.nm-grupa-wiersz::after { content: "›"; color: var(--accent); font-size: 1.2rem; }
+#ac-card .nm-rozdziel { width: 100%; min-height: 48px; margin: 10px 0 0 !important; justify-content: center; }
 
 /* ── Nowe Menu i legenda (układ z projektu MP2.2) — tylko body.nowa-mapa ──
    Oba panele kończą się NAD dolnym stosem: stan województwa i zastrzeżenie zostają widoczne. */
