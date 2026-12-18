@@ -89,6 +89,13 @@ function uruchom(search, fetchAtrapa) {
   ok(ustawien === 2, 'bez zmian — filtr nie ustawiany ponownie');
   ok(/dodajPoleDotyku\("pow"/.test(app) && /dodajPoleDotyku\("voiv"/.test(app), 'spokojny powiat i województwo nadal da się dotknąć');
 
+  console.log('4a. Licznik obiektów');
+  ok(['lk-drony', 'lk-rakiety', 'lk-o-drony', 'lk-o-rakiety'].every((id) => modul.includes(`"${id}"`) && html.includes(`id="${id}"`)),
+    'nowe sylwetki w liczniku u góry i w jego oknie');
+  ok((html.match(/class="lk-ikona/g) || []).length === 4 && /ikonyLicznika\(\)/.test(app), 'cztery ikony licznika do podmiany, żadna pominięta');
+  const podzial = app.slice(app.indexOf('function wypelnijOknoLicznika()'), app.indexOf('const oknoLicznika'));
+  ok(['uav', 'jet', 'recon', 'cruise', 'ballistic', 'kab'].every((t) => new RegExp(`(false|true), "${t}"\\]`).test(podzial)), 'ikona przy każdym wierszu podziału');
+
   console.log('5. Zakres zmian');
   const blok = css.slice(css.indexOf('Nowy wygląd mapy — wersja testowa'));
   const reguly = blok.slice(blok.indexOf('*/') + 2).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]*\{/g, '').match(/[^{}]+(?=\{)/g).map((r) => r.trim()).filter(Boolean);

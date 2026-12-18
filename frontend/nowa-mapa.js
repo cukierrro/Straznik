@@ -9,7 +9,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm1";
+  const WERSJA = "nm2";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") === "nowa";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -212,6 +212,18 @@
         wiersze.filter(Boolean).map((w) => `<div>${w}</div>`).join("")}</div></div>`;
     }
 
+    /* Sama sylwetka typu do interfejsu (licznik u góry i jego okno) — ten sam rysunek co na mapie. */
+    function malaIkona(typ, klasa) {
+      const c = rysujZnacznik(atlas, { typ }, true);
+      c.className = klasa; c.setAttribute("aria-hidden", "true");
+      return c;
+    }
+    function ikonyLicznika() {
+      for (const [id, typ] of [["lk-drony", "uav"], ["lk-rakiety", "cruise"], ["lk-o-drony", "uav"], ["lk-o-rakiety", "cruise"]]) {
+        const miejsce = document.getElementById(id)?.closest(".lk-poz, .lk-wiersz");
+        miejsce?.querySelector(".lk-ikona")?.replaceWith(malaIkona(typ, "lk-ikona nm-lk"));
+      }
+    }
     function legenda(UI) {
       const wiersz = (stan, nazwa, opis) => {
         const d = document.createElement("div"), i = document.createElement("i"), t = document.createElement("span");
@@ -246,7 +258,7 @@
         puls.remove();
       }
     }
-    return { styl, przygotuj, ozdob, zainstaluj, legenda, ilustracja, malaKarta, kartaSamolotu, opiszStan };
+    return { styl, przygotuj, ozdob, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, opiszStan };
   }
 
   async function wczytaj() {

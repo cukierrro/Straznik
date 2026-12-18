@@ -2449,6 +2449,11 @@ body.nowa-mapa #map-actions.schowane .map-toggle .nm-suwaki { display: block; wi
 /* Legenda: znacznik z krążkiem potrzebuje więcej miejsca niż sama ikona. */
 body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34px; height: 34px; }
 
+/* Licznik u góry i jego okno: te same sylwetki co na mapie. */
+#licznik .lk-ikona.nm-lk { width: 26px; height: 26px; filter: none; }
+#licznik-okno .lk-kafel .lk-ikona.nm-lk { width: 34px; height: 34px; }
+.nm-lk-pod { width: 22px; height: 22px; margin-right: 7px; vertical-align: -6px; }
+
 /* Mała karta: ilustracja i najważniejsze liczby; pełna treść po rozwinięciu. */
 #ac-card.big .nm-mala { display: none; }
 #ac-card.nm-karta:not(.big) { width: min(430px, calc(100vw - 16px - var(--safe-l) - var(--safe-r))); padding: 8px; }

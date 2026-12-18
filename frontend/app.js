@@ -2485,7 +2485,7 @@ async function initMap() {
         "fill-extrusion-height": ["coalesce", ["get", "g"], ["+", ["get", "h"], OBRYS_DACH_M]] } });
     map.on("zoomend", odswiezObrysNaDachu);
 
-    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.legenda(UI); }
+    if (nowaMapa) { nowaMapa.zainstaluj(map); nowaMapa.legenda(UI); nowaMapa.ikonyLicznika(); }
     czytelneNazwyMapy();   // nazwy nad wypełnieniami i bryłami, pod obiektami
     mapReady = true;
     // warstwa powiatów dokładana wyżej (zaraz po województwach); tu tylko widoczność po mapReady
@@ -4729,12 +4729,13 @@ function odswiezLicznik(l = licznikZObiektow(state?.neptun?.threats), chwila = n
 function podzialLicznika(id, wiersze) {
   const ul = document.getElementById(id);
   if (!ul) return;
-  ul.replaceChildren(...wiersze.map(([nazwa, n, podrzedny]) => {
+  ul.replaceChildren(...wiersze.map(([nazwa, n, podrzedny, typ]) => {
     const li = document.createElement("li");
     if (podrzedny) li.className = "lk-pod";
     if (!n) li.classList.add("zero");
     const a = document.createElement("span"), b = document.createElement("span");
     a.textContent = nazwa; b.textContent = String(n || 0); b.className = "lk-pod-n";
+    if (nowaMapa && typ) a.prepend(nowaMapa.malaIkona(typ, "nm-lk-pod"));
     li.append(a, b);
     return li;
   }));
@@ -4756,9 +4757,9 @@ function wypelnijOknoLicznika() {
      „w tym odrzutowe” tylko na żywo: migawki historii nie zapisują tej flagi, a zero
      w historii byłoby nieprawdą. */
   podzialLicznika("lk-o-drony-p", [
-    [UI.t("BpSP, w tym Shahedy", "UAVs, incl. Shaheds", "БпЛА, зокрема «шахеди»"), l.bsp],
-    ...(licznikChwila ? [] : [[UI.t("w tym odrzutowe", "of which jet-powered", "з них реактивні"), l.jet, true]]),
-    [UI.t("rozpoznawcze", "reconnaissance", "розвідувальні"), l.recon],
+    [UI.t("BpSP, w tym Shahedy", "UAVs, incl. Shaheds", "БпЛА, зокрема «шахеди»"), l.bsp, false, "uav"],
+    ...(licznikChwila ? [] : [[UI.t("w tym odrzutowe", "of which jet-powered", "з них реактивні"), l.jet, true, "jet"]]),
+    [UI.t("rozpoznawcze", "reconnaissance", "розвідувальні"), l.recon, false, "recon"],
   ]);
   ustaw("lk-o-drony-d", UI.t(
     "Źródło podaje zwykłe Shahedy razem z innymi dronami jako BpSP. Odrzutowe wyróżniamy, gdy źródło tak je opisze.",
@@ -4767,9 +4768,9 @@ function wypelnijOknoLicznika() {
   ustaw("lk-o-rakiety", l.rakiety);
   ustaw("lk-o-rakiety-t", UI.t("Rakiety i bomby KAB", "Missiles and KAB bombs", "Ракети й бомби KAB"));
   podzialLicznika("lk-o-rakiety-p", [
-    [UI.t("manewrujące", "cruise missiles", "крилаті ракети"), l.manewr],
-    [UI.t("balistyczne", "ballistic missiles", "балістичні ракети"), l.balist],
-    [UI.t("bomby szybujące KAB", "KAB glide bombs", "керовані авіабомби KAB"), l.kab],
+    [UI.t("manewrujące", "cruise missiles", "крилаті ракети"), l.manewr, false, "cruise"],
+    [UI.t("balistyczne", "ballistic missiles", "балістичні ракети"), l.balist, false, "ballistic"],
+    [UI.t("bomby szybujące KAB", "KAB glide bombs", "керовані авіабомби KAB"), l.kab, false, "kab"],
   ]);
   ustaw("lk-uwaga-h", UI.t("Dlaczego liczba skacze?", "Why does the number jump?", "Чому число стрибає?"));
   ustaw("lk-uwaga-p", UI.t(
