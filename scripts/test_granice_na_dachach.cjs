@@ -25,7 +25,7 @@ test('wspólna granica dwóch czerwonych powiatów jest narysowana dokładnie ra
   assert.ok(wspolne.length > 5, `powiaty sąsiadują (${wspolne.length} odcinków)`);
   for (const e of wspolne) assert.ok(k.includes(klucz(e.o)), 'granica MIĘDZY nimi jest na dachu');
 });
-test('na różnych wysokościach granica leży na wyższym dachu, w jego kolorze', () => {
+test('na różnych wysokościach granica leży na wyższym dachu', () => {
   const m = zbuduj({ '0603': '5|high', '0606': '2.6|elevated' });
   const wyz = m.graniceNaDachach().find((g) => g.lvl === 'high'), niz = m.graniceNaDachach().find((g) => g.lvl === 'elevated');
   assert.equal(wyz.h, 40000); assert.equal(niz.h, 20800);
@@ -44,6 +44,9 @@ test('cała Polska w alarmie liczy się szybko', () => {
   const ile = g.reduce((a, x) => a + x.odcinki.length, 0);
   console.log(`   ${ile} odcinków, ${ms.toFixed(1)} ms`);
   assert.ok(ile > 5000 && ms < 400);
+});
+test('wszystkie obrysy na dachach mają jeden kolor', () => {
+  assert.equal((app.match(/"fill-extrusion-color": OBRYS_KOLOR/g) || []).length, 2);
 });
 test('w 3D bryły leżą nad płaskimi liniami, w 2D pod granicami; przebudowa tylko po zmianie', () => {
   const u = wytnij('function ulozBrylyNadLiniami()', '/* Nazwa „woj');

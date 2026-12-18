@@ -902,9 +902,10 @@ function dodajWarstwePowiatow() {
       map.addLayer({
         id: "pow-line", type: "line", source: "pow", layout: { visibility: "none" },
         // cieńsze niż granice województw — te zostają nad nimi jako główny podział
-        // w 2D na kolorowym powiecie jasna kreska ginęła — tam jest ciemna (w 3D: dach-granice)
-        paint: { "line-color": nowaMapa ? ["match", powPoziom, "high", "#5c1220", "elevated", "#5e3f08", "rgba(125,150,205,.30)"] : "rgba(125,150,205,.30)",
-          "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.25, 8, 0.6, 10, 1] },
+        // w 2D na kolorowym powiecie przygaszona kreska ginęła — tam jest jasna jak na dachach w 3D
+        paint: { "line-color": nowaMapa ? ["match", powPoziom, ["high", "elevated"], "#a9cfff", "rgba(125,150,205,.30)"] : "rgba(125,150,205,.30)",
+          "line-width": nowaMapa ? ["interpolate", ["linear"], ["zoom"], 5, 0.4, 7, 1, 10, 1.6]
+            : ["interpolate", ["linear"], ["zoom"], 5, 0.25, 8, 0.6, 10, 1] },
       }, "voiv-line");
       // obrys powiatów moich miejsc — filtr i widoczność w applyPodzialMapy()
       map.addLayer({ id: "my-pow-glow", type: "line", source: "pow", layout: { visibility: "none" },
@@ -1063,7 +1064,9 @@ function nazwyWojewodztw(pow) {
    względem bryły. MapLibre nie rysuje linii na wysokości, więc w 3D obrys to cienka taśma
    (fill-extrusion) wzdłuż granicy, od dachu bryły do OBRYS_DACH_M wyżej. Szerokość taśmy
    liczona z bieżącego przybliżenia (OBRYS_DACH_PX na ekranie), przeliczana po zmianie zoomu. */
-const OBRYS_DACH_PX = 1.0;   // 2,6 px było za grube (user 18.12.2026 wybrał 1,0 z 2,6 / 1,5 / 1,0)
+const OBRYS_KOLOR = "#8ec0ff";
+// 2,6 px było za grube (user 18.12.2026 wybrał 1,0); od kiedy obrys ma każdy powiat, mój jest o ton grubszy
+const OBRYS_DACH_PX = 1.7;
 const OBRYS_DACH_M = 60;
 let obrysDachKlucz = "";
 /* Odcinki granicy: [[a, b], …] ze wszystkich pierścieni wielokąta. Granice są stałe — w pamięci. */
@@ -1155,9 +1158,10 @@ function obrysyNaDachu() {
   return [{ k: v, h: (Number(st.score) || 0) * (st.spill ? 7000 : 16000), odcinki: odcinkiZPamieci("w:" + v, f.geometry) }];
 }
 /* Granice na dachach (nowy wygląd, 3D): sąsiednie powiaty o tej samej wysokości i kolorze
-   zlewały się w jedną plamę. Każda granica jest rysowana raz, na WYŻSZYM z dwóch dachów,
-   ciemniejszym odcieniem jego koloru. Zwraca [{h, lvl, odcinki}], pogrupowane — mało obiektów. */
-const DACH_GRANICA_PX = 1.5, DACH_GRANICA_M = 40;      // niżej niż obrys moich miejsc (OBRYS_DACH_M)
+   zlewały się w jedną plamę. Każda granica jest rysowana raz, na WYŻSZYM z dwóch dachów.
+   Jeden jasny kolor dla wszystkich obrysów na dachach (user 18.12.2026: ciemne wewnątrz
+   i jasne na brzegu wyglądały niespójnie); moje miejsca wyróżnia grubość. Zwraca [{h, lvl, odcinki}], pogrupowane — mało obiektów. */
+const DACH_GRANICA_PX = 1.0, DACH_GRANICA_M = 40;      // niżej niż obrys moich miejsc (OBRYS_DACH_M)
 let krawedziePamiec = new Map();
 function krawedzieWspolne(rodzaj, cechy, pole) {
   if (krawedziePamiec.has(rodzaj)) return krawedziePamiec.get(rodzaj);
@@ -2550,15 +2554,14 @@ async function initMap() {
     if (nowaMapa) {                // granice powiatów (województw) na dachach brył — odswiezGraniceNaDachach
       map.addSource("dach-granice", { type: "geojson", data: emptyFC() });
       map.addLayer({ id: "dach-granice", type: "fill-extrusion", source: "dach-granice",
-        paint: { "fill-extrusion-color": ["match", ["get", "lvl"], "high", "#5c1220", "elevated", "#5e3f08", "#14264a"],
-          "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
+        paint: { "fill-extrusion-color": OBRYS_KOLOR, "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
           "fill-extrusion-base": ["get", "h"], "fill-extrusion-height": ["+", ["get", "h"], DACH_GRANICA_M] } });
     }
     // ten sam obrys w 3D: taśma na dachu bryły (odswiezObrysNaDachu)
     map.addSource("moje-dach", { type: "geojson", data: emptyFC() });
     map.addLayer({ id: "moje-dach", type: "fill-extrusion", source: "moje-dach",
       layout: { visibility: is3d ? "visible" : "none" },
-      paint: { "fill-extrusion-color": "#8ec0ff", "fill-extrusion-opacity": 0.9,
+      paint: { "fill-extrusion-color": OBRYS_KOLOR, "fill-extrusion-opacity": 0.9,
         "fill-extrusion-base": ["get", "h"],
         // słupek na schodku ma własny wierzch (g); taśma — dach + OBRYS_DACH_M
         "fill-extrusion-height": ["coalesce", ["get", "g"], ["+", ["get", "h"], OBRYS_DACH_M]] } });
