@@ -77,7 +77,19 @@ function uruchom(search, fetchAtrapa) {
   const r = zla.api.promienPrzy, srednica = (z) => 2 * r(z);
   let rosnie = true; for (let z = 3; z < 9; z += 0.25) if (!(r(z + 0.25) > r(z))) rosnie = false;
   ok(rosnie, 'znacznik maleje płynnie przy każdym oddaleniu, aż do widoku całego kraju');
-  ok(srednica(4) >= 16 && srednica(4) <= 22 && srednica(2) >= 14, `z daleka mały, ale czytelny (${srednica(4).toFixed(0)} px)`);
+  // 18.12.2026: przy 17 px user na telefonie prawie nie widział samolotów
+  ok(srednica(4) >= 24 && srednica(4) <= 30 && srednica(2) >= 22, `z daleka mały, ale czytelny na telefonie (${srednica(4).toFixed(0)} px)`);
+  const skalaSam = new Function('return ' + modul.match(/const skalaSamolotu = ([^;]+);/)[1])();
+  ok(skalaSam(3) === 1 && skalaSam(6) === 1 && Math.abs(skalaSam(9) - 0.8) < 1e-9 && skalaSam(7) < 1, 'samolot z daleka tak duży jak dron, dopiero z bliska mniejszy');
+
+  console.log('2c. Przyciski mapy i objaśnienie znaków');
+  ok(/body\.nowa-mapa #map-actions \{ bottom: calc\(var\(--tabbar-h\)/.test(css) && !/nm-karta-otwarta #map-actions/.test(css),
+    'przyciski mapy stoją nad dolnym paskiem i nie przesuwa ich otwarta karta');
+  ok(/--karta-dol: min\(calc\([^;]*var\(--nm-dok, 0px\)/.test(css) && /pilnujDoku\(\);/.test(modul), 'karta obiektu otwiera się nad przyciskami');
+  ok((app.match(/nowaMapa\.znakiKarty\(/g) || []).length === 2 && (app.match(/nowaMapa\.kursNieznany\(/g) || []).length === 2,
+    'karta drona i karta samolotu wyjaśniają „?” i pozostałe znaki');
+  ok(/function obrazZnaku\(s, rog\) \{[\s\S]{0,400}rysujZnacznik\(atlas, s\)/.test(modul), 'znaki w karcie rysuje ten sam kod co mapę');
+  ok(/rozdziel\(map, e\.features\?\.\[0\], powiedzOGrupie\)/.test(app), 'dotknięcie liczby mówi, co ona znaczy');
   ok(srednica(9) >= 50 && r(12) === r(9), `z bliska pełny rozmiar (${srednica(9).toFixed(0)} px), dalej nie rośnie`);
 
   console.log('2b. Tłok przy oddaleniu');

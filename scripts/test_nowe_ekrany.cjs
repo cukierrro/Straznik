@@ -22,7 +22,7 @@ ok(/if \(nowaMapa\) \{[^\n]*NoweEkrany\?\.zainstaluj\(UI, nowaMapa\); renderPane
 
 console.log('2. Nic nie znika');
 const ukryte = reguly.filter(([, t]) => /display:\s*none/.test(t)).map(([s]) => s.replace(/body\.nowa-mapa(\.[\w-]+)*\s*/g, ''));
-const wolno = [/^\.src-head i$/, /set-wstecz::before/, /about-logo::after/, /places-head \.eyebrow/, /places-actions > span/, /about-tab td:first-child:empty/, /#watch-h > span/,
+const wolno = [/^\.src-head i$/, /set-wstecz::before/, /#about \.about-logo::before/, /about-logo::after/, /places-head \.eyebrow/, /places-actions > span/, /about-tab td:first-child:empty/, /#watch-h > span/,
   /\.tb-mode \.tb-ico/, /data-act="(start|end)"/, /#ne-rozwin/, /#my-banner\.hidden/, /\.lk-zegar/, /\.logo-dot/, /alarm-signals:empty/, /ne-miesci/, /brand-host span/];
 const obce = ukryte.flatMap((s) => s.split(',')).map((x) => x.trim()).filter((x) => !wolno.some((re) => re.test(x)));
 ok(obce.length === 0, 'arkusz chowa tylko ozdoby i dublety' + (obce.length ? ': ' + obce.join(' | ') : ''));

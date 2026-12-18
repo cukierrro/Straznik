@@ -9,7 +9,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm15";
+  const WERSJA = "nm16";
   const KATALOG = "assets/nowa-mapa/";
   // STRAZNIK_NOWA_MAPA ustawia wyłącznie aplikacja podglądowa (android: src/podglad)
   const wlaczona = host.STRAZNIK_NOWA_MAPA === true || new URLSearchParams(location.search).get("mapa") === "nowa";
@@ -31,9 +31,12 @@
   const odZoomu = (a, b, c) => ["interpolate", ["linear"], ["zoom"], 4, a, 6, b, 9, c];
 
   /* Rozmiar znacznika przy danym przybliżeniu — JEDNA tabela dla ikony, pierścienia
-     zaznaczenia, pulsu i podpisów. Przy widoku całego kraju krążek ma ok. 18 px, żeby
-     obiekty nie zasłaniały granicy i siebie nawzajem (uwaga usera 18.12.2026), z bliska 53 px. */
-  const ROZMIAR = [[3, 0.32], [4, 0.38], [5, 0.48], [6, 0.7], [7, 0.92], [9, 1.15]];
+     zaznaczenia, pulsu i podpisów. Przy widoku całego kraju krążek ma ok. 25 px, z bliska
+     53 px. Pierwsza wersja (18 px) była na telefonie nieczytelna — samolotów prawie nie było
+     widać (uwaga usera 18.12.2026); tłok rozwiązuje grupowanie, a nie drobne ikony. */
+  const ROZMIAR = [[3, 0.48], [4, 0.53], [5, 0.63], [6, 0.78], [7, 0.94], [9, 1.15]];
+  // samoloty: z daleka tak duże jak drony, z bliska o piątą część mniejsze
+  const skalaSamolotu = (z) => z <= 6 ? 1 : z >= 9 ? 0.8 : 1 - 0.2 * (z - 6) / 3;
   const PROMIEN = 23;                                 // krążek przy skali 1, w px ekranu
   const PODPISY_OD = 5.5;                             // niżej „x min temu” tylko zaśmiecało mapę
   const wgRozmiaru = (f) => ["interpolate", ["linear"], ["zoom"], ...ROZMIAR.flatMap(([z, s]) => [z, f(s, z)])];
@@ -269,7 +272,7 @@
       ozdob(map, zrodlo, fc, historia);
       const w = stanWidoku(map);
       if (w.zoom >= ROZLACZ_OD) { zajete.delete(zrodlo); return fc; }
-      const u = ulozZnaczniki(fc.features, { ...w, grupuj, wybrany, skala: zrodlo === "adsb" ? 0.8 : 1,
+      const u = ulozZnaczniki(fc.features, { ...w, grupuj, wybrany, skala: zrodlo === "adsb" ? skalaSamolotu(w.zoom) : 1,
         zajete: zrodlo === "adsb" ? zajete.get("threats") : [] });
       zajete.set(zrodlo, u.zajete);
       for (const f of u.features) {
@@ -293,10 +296,11 @@
     }
     /* Dotknięcie ikony z liczbą: przybliżenie, przy którym grupa rozkłada się na ok. 80% ekranu
        (nm_szer = promień grupy przy zoomie 0), najmniej tyle, żeby ktoś się oddzielił. */
-    function rozdziel(map, f) {
+    function rozdziel(map, f, powiedz) {
       if (!(Number(f?.properties?.nm_n) > 1)) return false;
       const p = f.properties, ekran = map.getContainer(), bok = Math.min(ekran.clientWidth, ekran.clientHeight);
       const caly = Math.log2(0.4 * bok / Math.max(Number(p.nm_szer), 1e-9));
+      powiedz?.(Number(p.nm_n));
       map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(ROZLACZ_OD, Math.max(Number(p.nm_zoom), caly)) + 0.05, duration: 600 });
       return true;
     }
@@ -318,6 +322,7 @@
         opisz(); przelicz();
       });
       opisz(); box.append(b);
+      pilnujDoku();
     }
 
     // kropka przy nazwie miasta — rysowana tutaj, bo styl nie ma własnego zestawu obrazków
@@ -354,10 +359,9 @@
       farba("voiv-line", "line-color", "rgba(136,169,215,.55)");
       farba("voiv-line", "line-width", odZoomu(0.6, 0.95, 1.5));
 
-      // samoloty o piątą część mniejsze od dronów i rakiet
-      for (const [id, skala] of [["threats", 1], ["adsb", 0.8]]) {
+      for (const id of ["threats", "adsb"]) {
         uklad(id, "icon-image", ["get", "nm_ikona"]);
-        uklad(id, "icon-size", wgRozmiaru((s, z) => id === "adsb" ? s * skala
+        uklad(id, "icon-size", wgRozmiaru((s, z) => id === "adsb" ? s * skalaSamolotu(z)
           : ["case", ["==", ["get", "counted"], true], s * wyroznienie(z), s]));
         uklad(id, "icon-rotate", ["get", "nm_kat"]);
         uklad(id, "icon-pitch-alignment", "viewport");
@@ -368,15 +372,15 @@
       uklad("adsb", "symbol-sort-key", ["case", ["has", "nm_kropka"], 3, 1]);
       uklad("threats", "symbol-sort-key", ["case", ["has", "nm_kropka"], 3, ["==", ["get", "counted"], true], 2,
         [">=", ["coalesce", ["get", "age_min"], 0], STARY_OD_MIN], 0, 1]);
-      const promien = (plus, skala = 1, min = 0) => wgRozmiaru((s) => Math.max(min, PROMIEN * s * skala + plus));
+      const promien = (plus, skala = () => 1, min = 0) => wgRozmiaru((s, z) => Math.max(min, PROMIEN * s * skala(z) + plus));
       for (const id of ["threats-glow", "threats-pulse", "threats-sel", "adsb-sel", "adsb-foreign"]) {
         farba(id, "circle-pitch-alignment", "viewport"); farba(id, "circle-pitch-scale", "viewport");
       }
       // poświata zostaje jako niewidoczne, większe pole dotyku
-      farba("threats-glow", "circle-radius", promien(2, 1, 16));
+      farba("threats-glow", "circle-radius", promien(2, undefined, 16));
       farba("threats-glow", "circle-opacity", 0); farba("threats-glow", "circle-stroke-opacity", 0);
-      farba("threats-sel", "circle-radius", promien(5)); farba("adsb-sel", "circle-radius", promien(5, 0.8));
-      farba("adsb-foreign", "circle-radius", promien(3, 0.8));
+      farba("threats-sel", "circle-radius", promien(5)); farba("adsb-sel", "circle-radius", promien(5, skalaSamolotu));
+      farba("adsb-foreign", "circle-radius", promien(3, skalaSamolotu));
       farba("uncertainty-line", "line-color", ["case", ["==", ["get", "apx"], true], OBWODKA.niepewny, ["get", "color"]]);
 
       for (const id of ["threats-age", "threats-dist"]) {
@@ -389,15 +393,89 @@
         map.setFilter("threats-age", ["all", map.getFilter("threats-age"), ["!", ["has", "nm_kropka"]], ["!", ["has", "nm_n"]]]);
       }
       // liczba przy ikonie grupy: prawy górny róg krążka, zawsze pionowo
-      for (const [id, skala] of [["threats", 1], ["adsb", 0.8]]) {
-        const rog = (s) => PROMIEN * s * skala * 0.78 + 2;
+      for (const [id, skala] of [["threats", () => 1], ["adsb", skalaSamolotu]]) {
+        const rog = (s, z) => PROMIEN * s * skala(z) * 0.78 + 2;
         map.addLayer({ id: "nm-liczba-" + id, type: "symbol", source: id, filter: ["has", "nm_n"],
-          layout: { "icon-image": "nm-liczba-tlo", "icon-offset": wgRozmiaru((s) => ["literal", [rog(s), -rog(s)]]),
+          layout: { "icon-image": "nm-liczba-tlo", "icon-offset": wgRozmiaru((s, z) => ["literal", [rog(s, z), -rog(s, z)]]),
             "icon-allow-overlap": true, "icon-ignore-placement": true, "text-allow-overlap": true, "text-ignore-placement": true,
             "text-field": ["to-string", ["get", "nm_n"]], "text-font": ["Noto Sans Bold"], "text-size": 12,
-            "text-offset": wgRozmiaru((s) => ["literal", [rog(s) / 12, -rog(s) / 12]]) },
+            "text-offset": wgRozmiaru((s, z) => ["literal", [rog(s, z) / 12, -rog(s, z) / 12]]) },
           paint: { "text-color": "#0b0f1a" } });
       }
+    }
+
+    /* Znaczenie znaków — jedno źródło tekstów dla karty obiektu i legendy. */
+    const ZNAKI = {
+      swiezy: [["Świeży meldunek", "Fresh report", "Свіже повідомлення"], ["turkusowa obwódka", "turquoise ring", "бірюзова обводка"]],
+      punkty: [["Liczy się do punktów", "Counts towards the score", "Враховується в балах"],
+        ["podwójna czerwona obwódka; nie jest osobnym alarmem", "double red ring; not an alert by itself", "подвійна червона обводка; це не окрема тривога"]],
+      niepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
+        ["meldunek o kierunku lotu, nie namiar — liczy się słabiej", "a report of the flight direction, not a fix — counts less",
+          "повідомлення про напрямок польоту, а не координати — важить менше"]],
+      stary: [["Starszy meldunek", "Older report", "Давніше повідомлення"], ["od 10 minut", "10 minutes or more", "від 10 хвилин"]],
+      historia: [["Podgląd historii", "History view", "Перегляд історії"], ["stan z wybranej chwili", "as of the chosen moment", "стан на обраний момент"]],
+      grot: [["Kurs znany", "Known heading", "Курс відомий"],
+        ["grot na obwódce pokazuje kierunek lotu", "the arrow on the ring shows the direction of flight", "стрілка на обводці показує напрямок польоту"]],
+      pytajnik: [["Kurs nieznany", "Unknown heading", "Курс невідомий"],
+        ["źródło nie podało, dokąd obiekt leci; ułożenie ikony nic nie znaczy", "the source did not say where the object is heading; the way the icon points means nothing",
+          "джерело не повідомило, куди летить об'єкт; положення значка нічого не означає"]],
+      liczba: [["Ikona z liczbą", "Icon with a number", "Значок із числом"],
+        ["tyle takich samych obiektów blisko siebie; dotknij, żeby rozdzielić", "that many identical objects close together; tap to split them",
+          "стільки однакових об'єктів поруч; торкніться, щоб розділити"]],
+      kropka: [["Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"],
+        ["osobny obiekt, na który z daleka brakuje miejsca — przybliż albo dotknij kropki", "a separate object with no room at this zoom — zoom in or tap the dot",
+          "окремий об'єкт, якому здалеку бракує місця — наблизьте або торкніться крапки"]],
+      samolotNiepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
+        ["sygnał położenia samolotu jest niewiarygodny, np. zakłócony", "the aircraft's position signal is unreliable, e.g. jammed",
+          "сигнал положення літака ненадійний, напр. заглушений"]],
+    };
+    const opisZnaku = (id, UI) => ZNAKI[id].map((t) => UI.t(...t));
+    /* Rysunek znaku jako obraz do karty: dokładnie ten sam kod, który rysuje mapę.
+       `rog` = wycinek z samym „?” albo liczbą, żeby było widać, o który znak chodzi. */
+    const rysunki = new Map();
+    function obrazZnaku(s, rog) {
+      const k = [s.typ, s.stan, s.znak, s.podwojny, s.kropka, s.liczba, rog].join("|");
+      if (!rysunki.has(k)) {
+        let c = rysujZnacznik(atlas, s);
+        if (rog) {                                  // tylko samo kółko znaku, bez kawałka obwódki pod nim
+          const m = plotno(64), g = m.getContext("2d");
+          g.beginPath(); g.arc(32, 32, 31, 0, Math.PI * 2); g.clip();
+          g.drawImage(c, 83.5, 13.5, 31, 31, 0, 0, 64, 64); c = m;
+        }
+        rysunki.set(k, c.toDataURL("image/png"));
+      }
+      return rysunki.get(k);
+    }
+    const pytajnikURL = () => obrazZnaku({ typ: "uav", stan: "swiezy", znak: "pytajnik", podwojny: false }, true);
+    /* Karta obiektu: co znaczy jego własny znacznik, potem znaki, które stoją obok na mapie. */
+    function znakiKarty(p, samolot, historia, UI) {
+      const s = opiszStan(p, samolot, historia), wzor = { typ: s.typ, stan: s.stan, znak: "", podwojny: false };
+      const wiersz = (src, id) => {
+        const [nazwa, opis] = opisZnaku(id, UI);
+        return `<div class="nm-znak"><img alt="" width="64" height="64" src="${src}"><span><b>${nazwa}</b><small>${opis}</small></span></div>`;
+      };
+      const stanId = s.stan === "niepewny" && samolot ? "samolotNiepewny" : s.stan;
+      return `<section class="nm-znaki"><h4>${UI.t("Co znaczą znaki na mapie", "What the map marks mean", "Що означають позначки на мапі")}</h4>${
+        wiersz(obrazZnaku(s), stanId)}${s.znak === "pytajnik" ? wiersz(pytajnikURL(), "pytajnik") : s.znak === "grot" ? wiersz(obrazZnaku(s), "grot") : ""}${
+        wiersz(obrazZnaku({ ...wzor, kropka: true }), "kropka")}${wiersz(obrazZnaku({ ...wzor, liczba: 3 }), "liczba")
+        }<button type="button" class="chip nm-do-legendy">${UI.t("Wszystkie oznaczenia", "All map marks", "Усі позначки")}</button></section>`;
+    }
+    const kursNieznany = (p, samolot, historia) => opiszStan(p, samolot, historia).znak === "pytajnik";
+    const wierszKursu = (UI) => `<span class="nm-cicho nm-kurs"><img alt="" width="64" height="64" src="${pytajnikURL()}">${UI.t("kurs nieznany", "unknown heading", "курс невідомий")}</span>`;
+
+    /* Przyciski mapy stoją na stałe nad dolnym paskiem, a karta obiektu nad nimi (uwaga usera
+       18.12.2026: „dokowane”, nie mają chodzić). Arkusz potrzebuje ich wysokości. */
+    function pilnujDoku() {
+      const box = document.getElementById("map-actions");
+      if (!box) return;
+      let byla = -1;
+      const mierz = () => {
+        const h = box.classList.contains("no-room") ? 0 : Math.round(box.getBoundingClientRect().height);
+        if (h !== byla) { byla = h; document.documentElement.style.setProperty("--nm-dok", (h ? h + 8 : 0) + "px"); }
+      };
+      if (host.ResizeObserver) new ResizeObserver(mierz).observe(box);
+      new MutationObserver(mierz).observe(box, { attributes: true, attributeFilter: ["class"] });
+      mierz();
     }
 
     function ilustracja(klucz, UI) {
@@ -497,7 +575,7 @@
         heli.after(siatka);
       }
     }
-    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
+    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, opisZnaku, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {

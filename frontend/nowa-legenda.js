@@ -173,26 +173,17 @@
       };
       return [
         grupaWierszy(UI.t("Stan obiektu", "Object status", "Стан об'єкта"), "", [
-          wiersz(z({}), UI.t("Świeży meldunek", "Fresh report", "Свіже повідомлення"), UI.t("turkusowa obwódka", "turquoise ring", "бірюзова обводка")),
-          wiersz(z({ stan: "punkty" }), UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах"),
-            UI.t("podwójna czerwona obwódka; nie jest osobnym alarmem", "double red ring; not an alert by itself", "подвійна червона обводка; це не окрема тривога")),
-          wiersz(z({ stan: "niepewny" }), UI.t("Pozycja niepewna", "Uncertain position", "Непевна позиція"),
-            UI.t("meldunek o kierunku lotu, nie namiar — liczy się słabiej", "a report of the flight direction, not a fix — counts less",
-              "повідомлення про напрямок польоту, а не координати — важить менше")),
-          wiersz(z({ stan: "stary" }), UI.t("Starszy meldunek", "Older report", "Давніше повідомлення"), UI.t("od 10 minut", "10 minutes or more", "від 10 хвилин")),
-          wiersz(z({ stan: "historia" }), UI.t("Podgląd historii", "History view", "Перегляд історії"), UI.t("stan z wybranej chwili", "as of the chosen moment", "стан на обраний момент")),
+          wiersz(z({}), ...mapa.opisZnaku("swiezy", UI)),
+          wiersz(z({ stan: "punkty" }), ...mapa.opisZnaku("punkty", UI)),
+          wiersz(z({ stan: "niepewny" }), ...mapa.opisZnaku("niepewny", UI)),
+          wiersz(z({ stan: "stary" }), ...mapa.opisZnaku("stary", UI)),
+          wiersz(z({ stan: "historia" }), ...mapa.opisZnaku("historia", UI)),
         ]),
         grupaWierszy(UI.t("Grupy i kurs", "Groups and heading", "Групи й курс"), "", [
-          wiersz(z({ znak: "", liczba: 3 }), UI.t("Ikona z liczbą", "Icon with a number", "Значок із числом"),
-            UI.t("tyle takich samych obiektów; dotknij, żeby rozdzielić", "that many identical objects; tap to split them",
-              "стільки однакових об'єктів; торкніться, щоб розділити")),
-          wiersz(z({ kropka: true }), UI.t("Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"),
-            UI.t("osobny obiekt, na który z daleka brakuje miejsca — przybliż", "a separate object with no room at this zoom — zoom in",
-              "окремий об'єкт, якому здалеку бракує місця — наблизьте")),
-          wiersz(z({}), UI.t("Kurs znany", "Known heading", "Курс відомий"),
-            UI.t("grot na obwódce pokazuje kierunek lotu", "the arrow on the ring shows the direction of flight", "стрілка на обводці показує напрямок польоту")),
-          wiersz(z({ znak: "pytajnik" }), UI.t("Kurs nieznany", "Unknown heading", "Курс невідомий"),
-            UI.t("ikona nie jest obracana", "the icon is not rotated", "значок не повертається")),
+          wiersz(z({ znak: "", liczba: 3 }), ...mapa.opisZnaku("liczba", UI)),
+          wiersz(z({ kropka: true }), ...mapa.opisZnaku("kropka", UI)),
+          wiersz(z({}), ...mapa.opisZnaku("grot", UI)),
+          wiersz(z({ znak: "pytajnik" }), ...mapa.opisZnaku("pytajnik", UI)),
         ]),
         grupaWierszy(UI.t("Trasy i obszary", "Tracks and areas", "Маршрути й області"), "", [zLegendy(".ring"), zLegendy(".trail")].filter(Boolean)),
       ];
@@ -306,7 +297,12 @@
     };
     new MutationObserver(sprawdz).observe(panel, { attributes: true, attributeFilter: ["class"] });
     sprawdz();
-    return { wstecz };
+    /* Wejście z karty obiektu: legenda od razu na wybranej zakładce. */
+    function pokaz(id) {
+      if (panel.classList.contains("hidden")) document.getElementById("btn-legend")?.click();
+      sprawdz(); zakladka(id, true);
+    }
+    return { wstecz, pokaz };
   }
 
   let kontroler = null;
@@ -318,5 +314,5 @@
       kontroler = zamontuj(UI, mapa, await r.json());
     } catch (e) { console.warn("nowa legenda niedostępna, zostaje dotychczasowa:", e); }
   }
-  host.NowaLegenda = { zainstaluj, wstecz: () => !!kontroler?.wstecz() };
+  host.NowaLegenda = { zainstaluj, wstecz: () => !!kontroler?.wstecz(), pokaz: (id) => kontroler?.pokaz(id) };
 })(window);

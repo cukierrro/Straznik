@@ -38,7 +38,12 @@ ok(!/pkt z potwierdzeniem|ADHOC|suma punktów/.test(leg), 'progi i opisy stref n
 ok(!/innerHTML|insertAdjacentHTML|document\.write|eval\(/.test(leg), 'treść (także wpisana w szukaniu) składana z elementów, bez HTML');
 const wywolania = [...leg.matchAll(/UI\.t\(((?:"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|[^()"`]|\((?:[^()"`]|"(?:[^"\\]|\\.)*")*\))*)\)/g)].map((m) => m[1]);
 const czlony = (t) => { let n = 1, g = 0, c = null; for (let i = 0; i < t.length; i++) { const z = t[i]; if (c) { if (z === '\\') i++; else if (z === c) c = null; } else if ('"`'.includes(z)) c = z; else if ('([{'.includes(z)) g++; else if (')]}'.includes(z)) g--; else if (z === ',' && !g) n++; } return n; };
-ok(wywolania.length > 45 && wywolania.every((t) => czlony(t) === 3), `każdy napis w trzech językach (${wywolania.length})`);
+// 18.12.2026: opisy znaków (stan, kurs, liczba, kropka) są w nowa-mapa.js — wspólne z kartą obiektu
+const znaki = new Function('return ' + mapa.match(/const ZNAKI = (\{[\s\S]*?\n    \});/)[1])();
+const uzyte = [...leg.matchAll(/mapa\.opisZnaku\("(\w+)", UI\)/g)].map((m) => m[1]);
+ok(uzyte.length === 9 && uzyte.every((id) => znaki[id]) && Object.values(znaki).every((z) => z.length === 2 && z.every((t) => t.length === 3 && t.every((x) => x.trim()))),
+  `legenda i karta mają te same opisy znaków, w trzech językach (${Object.keys(znaki).length})`);
+ok(wywolania.length + 2 * uzyte.length > 45 && wywolania.every((t) => czlony(t) === 3), `każdy napis w trzech językach (${wywolania.length})`);
 ok(/localStorage\.getItem\(UKLAD_KEY\) === "lista"/.test(leg) && /let uklad = "karty"/.test(leg), 'domyślnie karty, zapamiętany wybór listy');
 ok(/role", "tablist"/.test(leg) && /aria-selected/.test(leg) && /ArrowRight/.test(leg) && /role", "status"/.test(leg), 'zakładki i wyniki szukania dla klawiatury i czytnika');
 ok(/if \(teraz\) rysuj\(\); else podmien\(tresc\);/.test(leg), 'zamknięta legenda nie trzyma ani nie pobiera ilustracji');

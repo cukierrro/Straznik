@@ -2480,8 +2480,23 @@ body.nowa-mapa .lg-row .nm-lg, body.nowa-mapa .lg-row .nm-lg canvas { width: 34p
 #ac-card .nm-ilustracja img { height: auto; max-height: none; }
 /* „W skrócie” nie jest tu pierwszym elementem karty, więc miejsce na przyciski osobno */
 #ac-card.nm-karta.big .karta-skrot::before { content: ""; float: right; width: 72px; height: 32px; }
-/* otwarta mała karta nie zasłania przycisku narzędzi mapy */
-@media (max-width: 759px) { body.nm-karta-otwarta #map-actions { bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--stack-h, 0px) + 136px); } }
+/* Telefon: przyciski mapy stoją na stałe tuż nad dolnym paskiem, a karta obiektu nad nimi.
+   --nm-dok = ich wysokość z odstępem (nowa-mapa.js), 0 gdy są ukryte. */
+@media (max-width: 759px) {
+  body.nowa-mapa #map-actions { bottom: calc(var(--tabbar-h) + var(--safe-b) + var(--stack-h, 0px) + 15px); min-height: 4.3rem; }
+  body.nowa-mapa #map-actions .map-btn { min-height: 4.3rem; box-sizing: border-box; }
+  body.nowa-mapa #ac-card, body.nowa-mapa #ac-card.big {
+    --karta-dol: min(calc(var(--tabbar-h) + var(--safe-b) + var(--stack-h, 0px) + 15px + var(--nm-dok, 0px)), calc(100vh - var(--safe-t) - 150px)); }
+}
+/* „?” w małej karcie i objaśnienie znaków w pełnej: te same rysunki co na mapie */
+.nm-kurs { display: flex; align-items: center; gap: 6px; }
+#ac-card .nm-kurs img { width: 22px; height: 22px; flex: none; }
+.nm-znaki { margin-top: 14px; padding-top: 12px; border-top: 1px solid #324562; }
+.nm-znaki h4 { margin: 0 0 8px; font-size: 0.9333rem; }
+.nm-znak { display: flex; align-items: center; gap: 12px; padding: 6px 0; line-height: 1.35; }
+#ac-card .nm-znak img { width: 42px; height: 42px; flex: none; }
+.nm-znak b, .nm-znak small { display: block; }
+.nm-znak small { color: var(--muted); font-size: 0.8rem; }
 
 /* ── Nowe Menu i legenda (układ z projektu MP2.2) — tylko body.nowa-mapa ──
    Oba panele kończą się NAD dolnym stosem: stan województwa i zastrzeżenie zostają widoczne. */

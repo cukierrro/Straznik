@@ -162,6 +162,8 @@ body.nowa-mapa #about.z-menu .about-body { margin-top: 60px; height: calc(100% -
 body.nowa-mapa #about .set-wstecz::before { display: none; }
 body.nowa-mapa #about .about-logo { width: 40px; height: 40px; border-radius: 12px; box-shadow: none; background: #213e5c; color: #99d9ff; }
 body.nowa-mapa .about-logo::after { display: none; }
+body.nowa-mapa #about .about-logo { background: url("assets/icon-192.png?v=b") center / cover no-repeat; }
+body.nowa-mapa #about .about-logo::before { display: none; }
 body.nowa-mapa .about-logo::before { content: ""; position: absolute; top: 8px; right: 8px; bottom: 8px; left: 8px; background: #99d9ff; -webkit-mask: var(--ik-tarcza) center / contain no-repeat; mask: var(--ik-tarcza) center / contain no-repeat; }
 body.nowa-mapa #onboard-bg .about-logo::before { -webkit-mask-image: var(--ik-alarmy); mask-image: var(--ik-alarmy); }
 body.nowa-mapa #fs-check .about-logo::before { -webkit-mask-image: var(--ik-screen); mask-image: var(--ik-screen); }

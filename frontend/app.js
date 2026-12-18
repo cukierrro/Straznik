@@ -2415,11 +2415,11 @@ async function initMap() {
     });
 
     for (const layer of ["threats", "threats-glow"]) {
-      map.on("click", layer, (e) => nowaMapa?.rozdziel(map, e.features?.[0]) || openThreatPopup(e.lngLat, e.features?.[0]?.properties));
+      map.on("click", layer, (e) => nowaMapa?.rozdziel(map, e.features?.[0], powiedzOGrupie) || openThreatPopup(e.lngLat, e.features?.[0]?.properties));
       map.on("mouseenter", layer, () => map.getCanvas().style.cursor = "pointer");
       map.on("mouseleave", layer, () => map.getCanvas().style.cursor = "");
     }
-    map.on("click", "adsb", (e) => nowaMapa?.rozdziel(map, e.features?.[0]) || openPlanePopup(e.lngLat, e.features?.[0]?.properties));
+    map.on("click", "adsb", (e) => nowaMapa?.rozdziel(map, e.features?.[0], powiedzOGrupie) || openPlanePopup(e.lngLat, e.features?.[0]?.properties));
     map.on("mouseenter", "adsb", () => map.getCanvas().style.cursor = "pointer");
     map.on("mouseleave", "adsb", () => map.getCanvas().style.cursor = "");
     if (nowaMapa) dodajPoleDotyku("voiv", (p) => { if (p?.nazwa) openCard(p.nazwa); });
@@ -2975,6 +2975,12 @@ function okregiWybranego(tid) {
     tid == null ? 1.6 : ["case", ten, 2.6, 1.2]);
 }
 
+/* Dotknięcie ikony z liczbą od razu mówi, czym ta liczba jest. */
+function powiedzOGrupie(n) {
+  toast(UI.t(`Liczba ${n} = tyle takich samych obiektów blisko siebie. Przybliżam, żeby je rozdzielić.`,
+    `${n} = that many identical objects close together. Zooming in to split them.`,
+    `Число ${n} = стільки однакових об'єктів поруч. Наближаю, щоб їх розділити.`), 5000);
+}
 function showCard(html, opts) {
   const body = document.getElementById("ac-card-body");
   if (!body) return;
@@ -2984,6 +2990,7 @@ function showCard(html, opts) {
   const nmKarta = body.querySelector(".nm-mala");         // mała karta nowego wyglądu
   card.classList.toggle("nm-karta", !!nmKarta);
   document.body.classList.toggle("nm-karta-otwarta", !!nmKarta);
+  body.querySelector(".nm-do-legendy")?.addEventListener("click", () => { hideCard(); window.NowaLegenda?.pokaz("oznaczenia"); });
   nmKarta?.querySelector(".nm-powieksz").addEventListener("click", () => document.getElementById("ac-card-zoom")?.click());
   card.scrollTop = 0;
   applyCardSize(opts && opts.big === true);
@@ -3134,7 +3141,7 @@ function openThreatPopup(lngLat, p) {
         ? ` <span style="color:#95a1b7">${UI.t("— rejon przestał już rosnąć, obiekt może być dalej", "— the area has stopped growing; the object may be further away", " — район уже перестав зростати, об'єкт може бути далі")}</span>` : ""}<br>
       ${maKursDomniemany(p) ? kartaDomniemanyHTML(p) : courseVerdictHTML(p) + (p.eta || "")}
       ${kartaPunktyHTML(p)}
-      <span style="color:#9aa6be">${UI.t("Dane: NEPTUN — agregator OSINT, nie radar wojskowy", "Data: NEPTUN — OSINT aggregator, not military radar", "Дані: NEPTUN — агрегатор OSINT, а не військовий радар")}</span>`);
+      <span style="color:#9aa6be">${UI.t("Dane: NEPTUN — agregator OSINT, nie radar wojskowy", "Data: NEPTUN — OSINT aggregator, not military radar", "Дані: NEPTUN — агрегатор OSINT, а не військовий радар")}</span>${nowaMapa ? nowaMapa.znakiKarty(p, false, histMode, UI) : ""}`);
 }
 
 /* Mała karta nowego wyglądu: odległość od granicy i czas dolotu od razu, bez rozwijania.
@@ -3152,6 +3159,7 @@ function malaKartaObiektu(p, nazwa, typ) {
     `<span class="nm-cicho">${UI.t("meldunek", "report", "повідомлення")} ${ageAgoText(p.age_min)}</span>`,
     jest(p.counted) && !histMode && `<span class="nm-punkty">${UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах")}</span>`,
     jest(p.apx) && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
+    nowaMapa.kursNieznany(p, false, histMode) && nowaMapa.wierszKursu(UI),
   ], UI);
 }
 
@@ -3397,8 +3405,10 @@ function openPlanePopup(lngLat, props) {
     esc2(acName(p.type, p.desc)),
     acRole(p.type, p.desc) && `<span class="nm-cicho">${esc2(roleText(acRole(p.type, p.desc)))}</span>`,
     p.niepewna && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
+    nowaMapa.kursNieznany(p, true, histMode) && nowaMapa.wierszKursu(UI),
   ], UI) : "";
-  showCard(nmMaszyna + timeNote + planePopupHTML(p, heli, uid));
+  const nmZnaki = nowaMapa ? nowaMapa.znakiKarty({ ...p, heli, nm_klasa: nowaMapa.klasaSamolotu(p.type, heli, acRole(p.type, p.desc)) }, true, histMode, UI) : "";
+  showCard(nmMaszyna + timeNote + planePopupHTML(p, heli, uid) + nmZnaki);
   if (histMode) document.querySelector("#ac-card .btn-follow")?.remove();
   document.querySelector("#ac-card .btn-follow")
     ?.addEventListener("click", () => { toggleFollow(p.hex); hideCard(); });
