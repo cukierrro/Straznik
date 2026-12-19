@@ -181,6 +181,9 @@ function uruchom(search, fetchAtrapa) {
   ok(uloz([rozne[0], st('c', 0.02, '0000-', 'swiezy')])[0].properties.nm_znak === '', 'część bez kursu — bez grotu i bez „?”');
   const dwie = uloz([...trzy, ...['x', 'y'].map((i, n) => ob(i, 25.1 + n / 100, 50.06, { nm_typ: 'kab' }))]);
   ok(ilu(dwie) === 5 && dwie.filter((f) => f.properties.nm_kropka && f.properties.nm_n === 2).length === 1, 'grupa bez miejsca = sama liczba, nic nie ginie');
+  ok(/KRYCIE = \["step", \["coalesce", \["get", "age_min"\], 0\], 1, STARY_OD_MIN, 0\.6, 20, 0\.35\]/.test(modul)
+    && /for \(const w of \["", "nm-grot-", "nm-plak-"\]\)\s*farba\(w \+ id, "icon-opacity"/.test(modul), 'stary meldunek blednie razem z grotem i plakietkami (od 10 i od 20 min)');
+  ok(uloz(trzy.map((f, i) => ({ ...f, properties: { ...f.properties, age_min: [25, 4, 12][i] } })))[0].properties.age_min === 4, 'grupa jest tak wyraźna jak jej najświeższy meldunek');
   ok(rown(JSON.parse(uloz(trzy)[0].properties.nm_ids), ['a', 'b', 'c']), 'grupa pamięta swoje obiekty — karta pokazuje każdy z nich');
   ok(!uloz(trzy, { wybrany: 'b' }).some((f) => f.properties.tid === 'b' && (f.properties.nm_n || f.properties.nm_kropka))
     && uloz(trzy, { wybrany: 'b' }).some((f) => f.properties.tid === 'b'), 'zaznaczony obiekt zostaje osobno i z ikoną');

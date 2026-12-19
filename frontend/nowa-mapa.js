@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm30";
+  const WERSJA = "nm32";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -30,6 +30,10 @@
      ciemnej szarości — barwa wchodzi dopiero powyżej jasności POSZYCIE[0], płynnie do POSZYCIE[1]. */
   const SAMOLOT = [255, 200, 166], POSZYCIE = [0.52, 0.76];
   const STARY_OD_MIN = 10;
+  /* Im starszy meldunek, tym bledsza ikona razem z grotem i plakietkami (uwaga usera 19.12.2026: „tylko
+     lekko szary kolor”). Nie znika, dopóki źródło ją podaje: z 24 obiektów bez meldunku przez 20 min
+     dziewięć dostało jeszcze nowy. Samoloty nie mają wieku meldunku — zostają w pełnym kolorze. */
+  const KRYCIE = ["step", ["coalesce", ["get", "age_min"], 0], 1, STARY_OD_MIN, 0.6, 20, 0.35];
 
   const tak = (v) => v === true || v === "true" || v === 1;
   const liczba = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
@@ -316,6 +320,8 @@
       const wspolne = e.p.nm_stany && [0, 1, 2, 3].map((i) => (g.lista[i === 1 ? "some" : "every"]((x) => x.p.nm_stany[i] === "1") ? 1 : 0)).join("") + (grot ? "k" : "-");
       return { type: "Feature", geometry: { type: "Point", coordinates: sr }, properties: { ...e.p,
         ...(g.lista.some((x) => x.p.counted === true) ? { counted: true } : {}),
+        // grupa jest tak wyraźna jak jej najświeższy meldunek
+        ...(e.p.age_min !== undefined ? { age_min: Math.min(...g.lista.map((x) => Number(x.p.age_min) || 0)) } : {}),
         nm_stan: wazny.nm_stan, nm_kolor: wazny.nm_kolor, ...(wspolne ? { nm_stany: wspolne } : {}),
         tid: "grupa:" + e.id, ...(e.p.hex ? { hex: "grupa:" + e.id } : {}), age_label: "", nm_n: n, nm_zoom: Math.min(z, ROZLACZ_OD),
         nm_szer: rozpietosc * 2 ** -zoom, nm_ids: JSON.stringify(g.lista.map((x) => x.id)),
@@ -500,7 +506,8 @@
               "icon-size": wgRozmiaru((d, z) => ["*", bok(d, z), ["coalesce", ["get", "nm_b"], 1]]) } });
         uklad(id, "icon-rotate", ["get", "nm_kat"]);
         uklad(id, "icon-pitch-alignment", "viewport");
-        farba(id, "icon-opacity", ["case", ["==", ["get", "historicalOnly"], true], 0.6, 1]);
+        for (const w of ["", "nm-grot-", "nm-plak-"])
+          farba(w + id, "icon-opacity", ["case", ["==", ["get", "historicalOnly"], true], 0.6, id === "threats" ? KRYCIE : 1]);
       }
       // gdy ikony na siebie zachodzą: liczone do punktów na wierzchu, stare pod spodem
       // kropka na samym wierzchu, inaczej ikona, której ustępuje, całkiem by ją zakryła
@@ -546,7 +553,7 @@
       niepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
         ["okrąg pokazuje obszar możliwego położenia; obiekt liczy się słabiej", "the circle shows where the object might be; it counts less",
           "коло показує, де може бути об'єкт; він важить менше"]],
-      stary: [["Starszy meldunek", "Older report", "Давніше повідомлення"], ["od 10 minut; przy niepewnej pozycji zamiast zegara jest ≈", "10 minutes or more; if the position is uncertain, ≈ replaces the clock", "від 10 хвилин; якщо позиція непевна, замість годинника є ≈"]],
+      stary: [["Starszy meldunek", "Older report", "Давніше повідомлення"], ["od 10 minut; ikona blednie, a od 20 minut jeszcze bardziej. Przy niepewnej pozycji zamiast zegara jest ≈", "10 minutes or more; the icon fades, and from 20 minutes even more. If the position is uncertain, ≈ replaces the clock", "від 10 хвилин; значок блідне, а від 20 хвилин ще більше. Якщо позиція непевна, замість годинника є ≈"]],
       historia: [["Podgląd historii", "History view", "Перегляд історії"], ["fioletowy grot; pozostałe znaki bez zmian", "purple arrowhead; other marks stay the same", "фіолетова стрілка; решта позначок без змін"]],
       grot: [["Kurs znany", "Known heading", "Курс відомий"],
         ["grot przy ikonie pokazuje kierunek lotu", "the arrowhead next to the icon shows the direction of flight", "стрілка біля значка показує напрямок польоту"]],

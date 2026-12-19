@@ -7299,6 +7299,33 @@ function snapyHistorii() {
   }
   return _snapyLokalne;
 }
+/* Historia pokazuje to, co było wtedy na mapie (decyzja usera 19.12.2026). Do tej pory dorysowywaliśmy
+   każdy obiekt, którego sygnał mieścił się w oknie 60 min, a którego w migawce już NIE było — w nocy
+   z 18 na 19.12 o 6:08 stało tak 16 takich obiektów przy 12 prawdziwych, z podpisem „56 min temu”.
+   Mechanizm (01.09.2026) uzupełniał luki między rzadkimi migawkami; dziś są co minutę i tej nocy każdy
+   z 45 obiektów z sygnałem był w migawkach. Zostaje tylko dla obiektu, który nie trafił do ŻADNEJ
+   migawki, i tylko przez 10 min. `poza` = ile obiektów z sygnałem z ostatniej godziny zniknęło z mapy. */
+const DUCH_MAX_MS = 10 * 60000;
+let _widziane = { snapy: null, ile: -1, id: new Set() };
+function widzianeWHistorii(snapy) {
+  if (_widziane.snapy !== snapy || _widziane.ile !== snapy.length) {
+    const id = new Set();
+    for (const sn of snapy) for (const t of sn.threats || []) if (t?.id != null) id.add(t.id);
+    _widziane = { snapy, ile: snapy.length, id };
+  }
+  return _widziane.id;
+}
+function duchyHistorii(sigs, obecne, widziane, kiedy) {
+  const ostatni = new Map();
+  for (const s of sigs) {
+    const d = s.details || {}, id = d.track_id;
+    if (s.source !== "neptun" || !id || obecne.has(id) || d.lat == null || d.lon == null) continue;
+    const prev = ostatni.get(id);
+    if (!prev || Date.parse(s.ts) > Date.parse(prev.ts)) ostatni.set(id, s);
+  }
+  return { poza: ostatni.size,
+    duchy: [...ostatni].filter(([id, s]) => !widziane.has(id) && kiedy - Date.parse(s.ts) <= DUCH_MAX_MS).map(([, s]) => s) };
+}
 /* [{t, drony, rakiety}] — po jednej migawce na minutę (bufor ma migawki serwera
    i własne aplikacji, czasem dwie w tej samej minucie). */
 function seriaDronow(snaps) {
@@ -7658,19 +7685,10 @@ function showHistoryAt(idx) {
   hideCard();
   updateWatchBadge(planes.filter(p => p.foreign).length);
   if (document.getElementById("watch")?.open) fillWatch();
-  // Obiekt może pojawić się i zniknąć między migawkami (co 1 min), mimo że jego
-  // sygnał pozostaje w oknie 60 min. Pokazujemy wtedy zapisaną pozycję jako
-  // półprzezroczysty ślad historyczny, a nie obiekt obecny w migawce.
-  const snapTrackIds = new Set(threats.map(t => t.id).filter(Boolean));
-  const ghostByTrack = new Map();
-  for (const s of sigs) {
-    const d = s.details || {}, id = d.track_id;
-    if (s.source !== "neptun" || !id || snapTrackIds.has(id)
-        || d.lat == null || d.lon == null) continue;
-    const prev = ghostByTrack.get(id);
-    if (!prev || Date.parse(s.ts) > Date.parse(prev.ts)) ghostByTrack.set(id, s);
-  }
-  const historyThreats = threats.concat([...ghostByTrack.values()].map(s => {
+  // Obiekt, który pojawił się i zniknął między migawkami, dostaje przez chwilę półprzezroczysty
+  // ślad — pozostałych nieobecnych w migawce nie dorysowujemy (duchyHistorii)
+  const { duchy, poza } = duchyHistorii(sigs, new Set(threats.map(t => t.id).filter(Boolean)), widzianeWHistorii(snapyHistorii()), when.getTime());
+  const historyThreats = threats.concat(duchy.map(s => {
     const d = s.details || {};
     return { id: d.track_id, type: d.type || "unknown", lat: d.lat, lon: d.lon,
       age_min: Math.max(0, Math.round((when.getTime() - Date.parse(s.ts)) / 60000)),
@@ -7726,7 +7744,9 @@ function showHistoryAt(idx) {
     + (planes.some(p => p.historicalOnly) ? ` + ${planes.filter(p => p.historicalOnly).length} ${UI.t("ostatnich obserwacji", "last observations", "останніх спостережень")}` : "") + " · "
     + (sigs.length
       ? `<button id="tb-sigs" class="linklike">${sigs.length} ${UI.t("sygnałów w oknie", "signals in the window", "сигналів у вікні")} ↗</button>`
-      : (UI.t("brak sygnałów w oknie", "no signals in the window", "у вікні немає сигналів")));
+      : (UI.t("brak sygnałów w oknie", "no signals in the window", "у вікні немає сигналів")))
+    // czerwony powiat przy pustej mapie to nie błąd: sygnał liczy się jeszcze po zniknięciu obiektu
+    + (poza ? ` · ${UI.t("z ostatniej godziny, już poza mapą", "from the last hour, already off the map", "за останню годину, вже не на мапі")}: ${poza}` : "");
   document.getElementById("tb-sigs")?.addEventListener("click", () => setPanel(true));
 
   if (mapReady) {   // dane lokalne (bufor w RAM) → mapę odświeżamy też podczas

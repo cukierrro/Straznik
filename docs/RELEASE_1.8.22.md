@@ -22,12 +22,18 @@ versionCode 153, versionName 1.8.22. Grudzień 2026. Wspólny numer dla Androida
 - Przyciski mapy (mój region, strefy, cała PL, grupuj) są pod jednym przyciskiem i stoją stale nad dolnym paskiem.
 - Widok 3D: granice powiatów są narysowane na dachach brył, a granice i rzeki z ziemi nie przebijają przez ściany. Czerwień i bursztyn są spokojniejsze. Przy podziale na powiaty nazwy polskich województw widać tylko w widoku ogólnym.
 
+## Historia
+
+- Podgląd historii pokazuje tylko te obiekty, które były wtedy na mapie. Wcześniej dorysowywał też te, które zniknęły nawet godzinę przed wybraną chwilą. Ich liczbę podaje teraz wiersz pod suwakiem.
+- Obiekt bez nowego meldunku blednie od 10 minut, a od 20 minut jeszcze bardziej — także na żywo.
+
 ## Karty i legenda
 
 - Karty mają własne ilustracje typów maszyn zamiast zdjęć konkretnych egzemplarzy. Ilustracja nie przedstawia śledzonego obiektu i nie służy do rozpoznania modelu.
 - Mała karta pokazuje od razu odległość od granicy, czas dolotu (gdy da się go oszacować) i wiek meldunku.
 - Rozwinięta karta ma na dole część „Co znaczą znaki na mapie”, z tymi samymi rysunkami co na mapie.
 - Legenda ma cztery zakładki i wyszukiwarkę.
+- Sygnały powiatu w panelu są przetłumaczone na angielski i ukraiński.
 
 ## Alarmy na Androidzie
 
