@@ -61,7 +61,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=b">
 <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=1.7.82">
 <link rel="stylesheet" href="style.css?v=1.8.23a">
-<link rel="stylesheet" href="nowe-ekrany.css?v=nm33">
+<link rel="stylesheet" href="nowe-ekrany.css?v=nm34">
 </head>
 <body class="nowa-mapa">
 
@@ -1194,19 +1194,19 @@
     <!-- Podział mapy (1.8.10, decyzja usera 21.11.2026): alarmy przychodzą dla powiatu,
          więc domyślnie mapa pokazuje powiaty. Napisy w trzech językach: i18n.js (trailSection
          i ukraiński blok), po id — nie po kolejności. -->
-    <!-- Lekki tryb (28.11.2026): tylko strona w przeglądarce (web-only). Tłumaczenia: i18n.js. -->
-    <h3 id="lekki-head" class="web-only">Lekki tryb</h3>
-    <label id="lekki-label" class="web-only">Dla słabszych urządzeń, np. telewizora
+    <!-- Lekki tryb (28.11.2026; w aplikacji od 1.8.23, bez opcji „Automatycznie”). Tłumaczenia: i18n.js. -->
+    <h3 id="lekki-head">Lekki tryb</h3>
+    <label id="lekki-label">Dla słabszych telefonów, komputerów i telewizorów
       <select id="set-lekki">
         <option value="auto">Automatycznie</option>
         <option value="1">Włączony</option>
         <option value="0">Wyłączony</option>
       </select>
     </label>
-    <div class="fineprint web-only" id="lekki-note">Płaska mapa, kolory województw, ikony przeskakują
-      od meldunku do meldunku zamiast płynnie jechać, bez pulsowania — mapa rysuje się rzadziej
-      i strona szybciej reaguje. „Automatycznie” włącza go tylko w przeglądarkach telewizorów.
-      Zmiana przeładowuje stronę.</div>
+    <div class="fineprint" id="lekki-note">Płaska mapa, kolory województw, ikony przeskakują
+      od meldunku do meldunku zamiast płynnie jechać, bez pulsowania. Mapa jest mniej ostra, ale rysuje się
+      szybciej. Alarmy działają bez zmian. <span class="web-only">„Automatycznie” włącza go tylko w przeglądarkach
+      telewizorów. Zmiana przeładowuje stronę.</span><span class="app-only">Zmiana przeładowuje aplikację.</span></div>
     <h3 id="podzial-head">Podział mapy</h3>
     <label id="podzial-label">Kolor i wysokość brył
       <select id="set-podzial">
@@ -1217,7 +1217,7 @@
     <div class="fineprint" id="podzial-note">Alarmy przychodzą dla <b>powiatu</b> zapisanego miejsca,
       więc domyślnie mapa pokazuje poziom powiatów. „Województwa” to widok punktacji województw
       jak do wersji 1.8.09. Punkty województw są zawsze w panelu Sygnały i w karcie powiatu.
-      Gdy mapa się zacina (słabszy telefon), pomaga „Województwa” i wyłączenie Menu → Widok 3D.</div>
+      Gdy mapa się zacina, pomaga „Lekki tryb” powyżej.</div>
     <h3 id="trail-head">Trasy obiektów</h3>
     <label id="trail-neptun-label">Drony i rakiety (NEPTUN)
       <select id="set-trail-neptun">
@@ -1359,7 +1359,7 @@
      Cloudflare, więc po każdym wydaniu wystarczy podbić ?v= i przeglądarki
      dostają nowe app.js/engine.js OD RAZU, bez ręcznego czyszczenia cache CF.
      Podbijaj ?v= razem z versionName w build.gradle. -->
-<script src="i18n.js?v=1.8.21b"></script>
+<script src="i18n.js?v=1.8.23a"></script>
 <!-- kontur Polski dla engine.js (audyt A2b, scripts/build_pl_outline.py) -->
 <script src="pl-outline.js?v=1.7.82"></script>
 <script src="voiv-outline.js?v=1.7.97"></script>
@@ -1378,10 +1378,10 @@
 <div id="a11y-alert" class="sr-only" role="status" aria-live="assertive" aria-atomic="true"></div>
 <div id="a11y-info" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="nowa-mapa.js?v=nm33"></script>
+<script src="nowa-mapa.js?v=nm34"></script>
 <script src="nowa-legenda.js?v=nm20"></script>
 <script src="nowe-ekrany.js?v=nm25"></script>
-<script src="app.js?v=1.8.23b"></script>
+<script src="app.js?v=1.8.23c"></script>
 <script src="panel-powiaty.js?v=1.8.22b"></script>
 <script src="instrukcja.js?v=1.8.04a"></script>
 </body>

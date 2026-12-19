@@ -804,7 +804,8 @@ function torTematow() {
    Tryb wbudowany (engine.js, bez serwera) liczy tylko województwa — wtedy mapa
    pokazuje województwa niezależnie od ustawienia. */
 /* Lekki tryb (28.11.2026) — słabsze przeglądarki, zwłaszcza w telewizorach (user 25.11:
-   „na TV strasznie zamula”). TYLKO strona w przeglądarce, nigdy aplikacja. Pomiar na
+   „na TV strasznie zamula”). Od 1.8.23 także w aplikacji, ale tam tylko z wyboru w Ustawieniach,
+   nigdy sam (decyzja usera 19.12.2026, po uwadze czytelnika ze słabym telefonem). Pomiar na
    odtworzeniu nalotu 20.11 (rysowanie bez GPU, procesor 4× wolniej): zwykły widok 1,6
    klatki/s i strona zajęta 55 s na 60; lekki 17 klatek/s i 44 s — mapa rysuje się tylko
    przy zmianie, a między zmianami strona reaguje. Lekki tryb: płaska mapa i województwa
@@ -820,7 +821,9 @@ try {
   const q = new URLSearchParams(location.search).get("lekki");
   if (!IS_APP && (q === "1" || q === "0")) localStorage.setItem(LEKKI_KEY, q);
 } catch {}
-const LEKKI = !IS_APP && (lekkiWybor() === "1" || (lekkiWybor() !== "0" && lekkiAuto()));
+const LEKKI = lekkiWybor() === "1" || (lekkiWybor() !== "0" && lekkiAuto());
+// w aplikacji 1,5×, nie 1×: telefon ma 2–3 punkty na piksel i przy 1× napisy na mapie się rozmywały
+const LEKKI_OSTROSC = IS_APP ? 1.5 : 1;
 const PODZIAL_KEY = "straznik_mapa_podzial";
 function podzialMapy() {
   try {
@@ -979,7 +982,9 @@ function tylkoBrylyZPunktami() {
 }
 function dodajPoleDotyku(zrodlo, otworz) {
   const bryla = zrodlo + "-extrude", dotyk = zrodlo + "-dotyk";
-  map.addLayer({ id: dotyk, type: "fill", source: zrodlo, paint: { "fill-color": "#000000", "fill-opacity": 0.001 } }, bryla);
+  // Krycie dokładnie 0: mapa tej warstwy nie rysuje, a dotyk nadal łapie. Przy 0,001 rysowała 380
+  // powiatów niewidocznie w każdej klatce (19.12.2026, słaby telefon: do 1/8 czasu klatki).
+  map.addLayer({ id: dotyk, type: "fill", source: zrodlo, paint: { "fill-color": "#000000", "fill-opacity": 0 } }, bryla);
   map.on("click", dotyk, (e) => {
     const nad = [bryla, "threats", "threats-glow", "adsb", "strefy-hit"].filter(l => map.getLayer(l));
     if (!map.queryRenderedFeatures(e.point, { layers: nad }).length) otworz(e.features?.[0]?.properties);
@@ -2111,7 +2116,7 @@ async function initMap() {
       container: "map", style,
       bounds: FIT_BOUNDS, fitBoundsOptions: { padding: FIT_PAD }, pitch: is3d ? 45 : 0, bearing: is3d ? -8 : 0,
       antialias: !LEKKI, attributionControl: false, maxPitch: 70,
-      ...(LEKKI ? { pixelRatio: Math.min(window.devicePixelRatio || 1, 1) } : {}),
+      ...(LEKKI ? { pixelRatio: Math.min(window.devicePixelRatio || 1, LEKKI_OSTROSC) } : {}),
     });
   } catch (e) {
     // WebGL bywa zgłaszany jako dostępny, a kontekst i tak się nie tworzy (np. zablokowany GPU)
@@ -2184,7 +2189,7 @@ async function initMap() {
     // Zdarzenie powietrzne u sąsiada z mediów: LT/LV/EE punktują ułamkami,
     // MD/RO/SK/CZ/SE/HU od 03.10.2026 na razie bez punktów (tryb cienia).
     map.addLayer({ id: "kraje-alert", type: "fill", source: "kraje",
-      paint: { "fill-color": "#ff4d5e",
+      paint: { "fill-color": "#ff4d5e", "fill-antialias": false,   // brzeg rysuje kraje-alert-line
         "fill-opacity": ["case", ["boolean", ["feature-state", "alert"], false], 0.22, 0] } });
     map.addLayer({ id: "kraje-alert-line", type: "line", source: "kraje",
       paint: { "line-color": "#ff4d5e", "line-width": 1.2, "line-dasharray": [2, 2],
@@ -2281,7 +2286,7 @@ async function initMap() {
       const lvl = ["coalesce", ["feature-state", "alert"], ""];
       const col = ["match", lvl, "red", "#ff4d5e", "#ffb020"];
       map.addLayer({ id: "rejony-alert-fill", type: "fill", source: "rejony",
-        paint: { "fill-color": col,
+        paint: { "fill-color": col, "fill-antialias": false,   // brzeg rysuje rejony-alert-line
           "fill-opacity": ["match", lvl, "red", 0.2, "yellow", 0.16, 0] } });
       map.addLayer({ id: "rejony-alert-line", type: "line", source: "rejony",
         paint: { "line-color": col, "line-width": 0.8,
@@ -9703,9 +9708,19 @@ for (const kind of ["neptun", "adsb"]) {
 {
   const sel = document.getElementById("set-lekki");
   if (sel) {
-    sel.value = lekkiWybor() === "1" ? "1" : lekkiWybor() === "0" ? "0" : "auto";
+    // „Automatycznie” rozpoznaje przeglądarki telewizorów — w aplikacji jest tylko włączony albo wyłączony
+    if (IS_APP) sel.querySelector('option[value="auto"]')?.remove();
+    sel.value = lekkiWybor() === "1" ? "1" : IS_APP || lekkiWybor() === "0" ? "0" : "auto";
     sel.addEventListener("change", () => {
-      try { if (sel.value === "auto") localStorage.removeItem(LEKKI_KEY); else localStorage.setItem(LEKKI_KEY, sel.value); } catch {}
+      try {
+        if (sel.value === "auto") localStorage.removeItem(LEKKI_KEY); else localStorage.setItem(LEKKI_KEY, sel.value);
+        // Dawny wybór „3D” albo „Powiaty” zostawiłby ciężką mapę mimo lekkiego trybu. Oba są domyślne
+        // w zwykłym widoku, więc po wyłączeniu wracają same; wybór zrobiony JUŻ w lekkim trybie zostaje.
+        if (sel.value === "1") {
+          if (localStorage.getItem("straznik_widok") === "3d") localStorage.removeItem("straznik_widok");
+          if (localStorage.getItem(PODZIAL_KEY) === "pow") localStorage.removeItem(PODZIAL_KEY);
+        }
+      } catch {}
       // rozdzielczość i wygładzanie ustawia się przy tworzeniu mapy — trzeba przeładować
       location.reload();
     });

@@ -532,3 +532,5 @@ html.tekst-duzy body.nowa-mapa .alarm-choice, html.tekst-duzy body.nowa-mapa #al
   html.native-app.tekst-duzy body.nowa-mapa .brand-name { font-size: .8rem; letter-spacing: .02em; }
   html.native-app.tekst-duzy body.nowa-mapa #status-leds { gap: 2px; margin-left: 4px; padding-left: 0; padding-right: 0; }
 }
+/* Te przyciski są nieprzezroczyste, więc rozmycia tła nie widać, a telefon liczył je przy każdej klatce mapy. */
+body.nowa-mapa .map-btn, body.nowa-mapa #attr-i { -webkit-backdrop-filter: none; backdrop-filter: none; }

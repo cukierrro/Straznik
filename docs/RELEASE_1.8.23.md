@@ -33,3 +33,11 @@ Dron zgłoszony tylko jako rejon albo cel nadal nie ma trasy: źródło nie poda
 ## Górna belka na węższych telefonach
 
 Zgłoszenie z 19 grudnia 2026: na węższym ekranie albo przy powiększonym obrazie licznik dronów i rakiet spadał do drugiego wiersza, a belka rosła prawie dwukrotnie i zasłaniała mapę. Teraz belka ma zawsze jeden wiersz, od szerokości 320 pikseli i także przy dużym tekście.
+
+## Lekki tryb w aplikacji
+
+Dla telefonów, na których mapa się zacina: Menu → Ustawienia → Mapa → Lekki tryb. Mapa jest płaska i mniej ostra, pokazuje województwa, a ikony przeskakują zamiast płynnie jechać. W pomiarze na spowolnionym procesorze przesuwanie mapy miało ok. 47 klatek na sekundę zamiast 35, a mapa w spoczynku zajmowała dwa razy mniej procesora. Domyślnie wyłączony. Alarmy działają bez zmian.
+
+## Szybsza mapa dla wszystkich
+
+Od 1.8.22 klatka mapy w widoku 2D rysowała się o 30–70% dłużej niż w 1.8.21. Najwięcej kosztowała niewidzialna warstwa, która tylko łapie dotyk powiatów, oraz lasy, zabudowa i linie nowego tła. Teraz warstwa dotyku nie jest rysowana, a tło rysuje się prościej.

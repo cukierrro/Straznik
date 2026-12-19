@@ -239,6 +239,12 @@ function uruchom(search, fetchAtrapa) {
   const idy = styl.layers.map((l) => l.id);
   ok(idy.includes('mp-woods') && idy.includes('place_state') && styl.metadata['straznik:country-colors'].POL, 'styl: kotwica, nazwy regionów, kolory państw');
   ok(idy.indexOf('place_state') < idy.indexOf('mp-main-cities'), 'nazwy regionów ustępują nazwom miast');
+  // Szybkość w 2D (19.12.2026, uwaga czytelnika ze słabym telefonem): klatka w 1.8.22 rysowała się o 30–70% dłużej niż w 1.8.21
+  const warstwa = (id) => styl.layers.find((l) => l.id === id);
+  ok(['mp-woods', 'mp-urban'].every((id) => warstwa(id).paint['fill-antialias'] === false), 'lasy i zabudowa bez wygładzania brzegów (połowa kosztu tych warstw)');
+  ok(styl.layers.filter((l) => l.type === 'line').every((l) => l.layout['line-join'] !== 'round' && l.layout['line-cap'] !== 'round'), 'linie tła bez zaokrąglanych łączeń');
+  ok(/id: dotyk, type: "fill"[^\n]*"fill-opacity": 0 \}/.test(app), 'warstwa dotyku ma krycie dokładnie 0 — mapa jej nie rysuje');
+  ok(['kraje-alert', 'rejony-alert-fill'].every((id) => new RegExp(`id: "${id}", type: "fill"[^}]*?"fill-antialias": false`).test(app.replace(/\r/g, ''))), 'wypełnienia alarmów bez drugiego rysowania brzegu');
   const zrodla = Object.values(styl.sources).map((z) => z.url || z.tiles?.[0]);
   ok(zrodla.every((u) => u.startsWith('https://tiles.openfreemap.org/')) && styl.glyphs.startsWith('https://tiles.openfreemap.org/'),
     'kafelki i czcionki wyłącznie z OpenFreeMap, jak dotąd');

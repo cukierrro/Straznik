@@ -315,17 +315,17 @@
   function trailSection(en) {
     const head = document.getElementById("trail-head");
     if (head) head.textContent = en ? "Object tracks" : "Trasy obiektów";
-    // Lekki tryb (28.11.2026) — tylko strona w przeglądarce
+    // Lekki tryb (28.11.2026; w aplikacji od 1.8.23). Opcje po WARTOŚCI: w aplikacji nie ma „Automatycznie”
     const lekkiHead = document.getElementById("lekki-head");
     if (lekkiHead) lekkiHead.textContent = en ? "Light mode" : "Lekki tryb";
     const lekkiLabel = document.getElementById("lekki-label");
-    if (lekkiLabel?.firstChild) lekkiLabel.firstChild.nodeValue = (en ? "For weaker devices, e.g. a TV" : "Dla słabszych urządzeń, np. telewizora") + " ";
-    const lekkiOpts = document.getElementById("set-lekki")?.options;
-    if (lekkiOpts) (en ? ["Automatic", "On", "Off"] : ["Automatycznie", "Włączony", "Wyłączony"]).forEach((v, i) => { if (lekkiOpts[i]) lekkiOpts[i].textContent = v; });
+    if (lekkiLabel?.firstChild) lekkiLabel.firstChild.nodeValue = (en ? "For weaker phones, computers and TVs" : "Dla słabszych telefonów, komputerów i telewizorów") + " ";
+    const lekkiNazwy = en ? { auto: "Automatic", 1: "On", 0: "Off" } : { auto: "Automatycznie", 1: "Włączony", 0: "Wyłączony" };
+    for (const o of document.getElementById("set-lekki")?.options || []) o.textContent = lekkiNazwy[o.value];
     const lekkiNote = document.getElementById("lekki-note");
-    if (lekkiNote) lekkiNote.textContent = en
-      ? "Flat map, province colours, icons jump from report to report instead of gliding, no pulsing — the map redraws less often and the page responds faster. “Automatic” turns it on only in TV browsers. Changing it reloads the page."
-      : "Płaska mapa, kolory województw, ikony przeskakują od meldunku do meldunku zamiast płynnie jechać, bez pulsowania — mapa rysuje się rzadziej i strona szybciej reaguje. „Automatycznie” włącza go tylko w przeglądarkach telewizorów. Zmiana przeładowuje stronę.";
+    if (lekkiNote) lekkiNote.innerHTML = en
+      ? "Flat map, province colours, icons jump from report to report instead of gliding, no pulsing. The map is less sharp but draws faster. Alerts work as before. <span class=\"web-only\">“Automatic” turns it on only in TV browsers. Changing it reloads the page.</span><span class=\"app-only\">Changing it reloads the app.</span>"
+      : "Płaska mapa, kolory województw, ikony przeskakują od meldunku do meldunku zamiast płynnie jechać, bez pulsowania. Mapa jest mniej ostra, ale rysuje się szybciej. Alarmy działają bez zmian. <span class=\"web-only\">„Automatycznie” włącza go tylko w przeglądarkach telewizorów. Zmiana przeładowuje stronę.</span><span class=\"app-only\">Zmiana przeładowuje aplikację.</span>";
     // Podział mapy (1.8.10) — na górze tej samej sekcji
     const podzialHead = document.getElementById("podzial-head");
     if (podzialHead) podzialHead.textContent = en ? "Map division" : "Podział mapy";
@@ -335,8 +335,8 @@
     if (podzialOpts) (en ? ["Counties", "Provinces"] : ["Powiaty", "Województwa"]).forEach((v, i) => { if (podzialOpts[i]) podzialOpts[i].textContent = v; });
     const podzialNote = document.getElementById("podzial-note");
     if (podzialNote) podzialNote.innerHTML = en
-      ? "Alerts arrive for the <b>county</b> of a saved place, so by default the map shows the county levels. “Provinces” is the province score view as it was up to version 1.8.09. Province points are always in the Signals panel and on the county card. If the map stutters (a weaker phone), choose “Provinces” and turn off Menu → 3D view."
-      : "Alarmy przychodzą dla <b>powiatu</b> zapisanego miejsca, więc domyślnie mapa pokazuje poziom powiatów. „Województwa” to widok punktacji województw jak do wersji 1.8.09. Punkty województw są zawsze w panelu Sygnały i w karcie powiatu. Gdy mapa się zacina (słabszy telefon), pomaga „Województwa” i wyłączenie Menu → Widok 3D.";
+      ? "Alerts arrive for the <b>county</b> of a saved place, so by default the map shows the county levels. “Provinces” is the province score view as it was up to version 1.8.09. Province points are always in the Signals panel and on the county card. If the map stutters, “Light mode” above helps."
+      : "Alarmy przychodzą dla <b>powiatu</b> zapisanego miejsca, więc domyślnie mapa pokazuje poziom powiatów. „Województwa” to widok punktacji województw jak do wersji 1.8.09. Punkty województw są zawsze w panelu Sygnały i w karcie powiatu. Gdy mapa się zacina, pomaga „Lekki tryb” powyżej.";
     // Etykieta listy to pierwszy węzeł tekstowy <label>, przed samym <select>.
     const lead = (id, pl, eng) => {
       const el = document.getElementById(id);
@@ -1488,13 +1488,12 @@
     const lekkiHeadUk = document.getElementById("lekki-head");
     if (lekkiHeadUk) lekkiHeadUk.textContent = "Легкий режим";
     const lekkiLUk = document.getElementById("lekki-label");
-    if (lekkiLUk?.firstChild) lekkiLUk.firstChild.nodeValue = "Для слабших пристроїв, напр. телевізора ";
-    const lekkiOUk = document.getElementById("set-lekki")?.options;
-    if (lekkiOUk) ["Автоматично", "Увімкнено", "Вимкнено"].forEach((v, i) => { if (lekkiOUk[i]) lekkiOUk[i].textContent = v; });
+    if (lekkiLUk?.firstChild) lekkiLUk.firstChild.nodeValue = "Для слабших телефонів, комп’ютерів і телевізорів ";
+    for (const o of document.getElementById("set-lekki")?.options || []) o.textContent = { auto: "Автоматично", 1: "Увімкнено", 0: "Вимкнено" }[o.value];
     const lekkiNUk = document.getElementById("lekki-note");
-    if (lekkiNUk) lekkiNUk.textContent = "Пласка мапа, кольори воєводств, значки перескакують від повідомлення до "
-      + "повідомлення замість плавного руху, без пульсування — мапа перемальовується рідше, і сторінка швидше "
-      + "реагує. «Автоматично» вмикає його лише в браузерах телевізорів. Зміна перезавантажує сторінку.";
+    if (lekkiNUk) lekkiNUk.innerHTML = "Пласка мапа, кольори воєводств, значки перескакують від повідомлення до "
+      + "повідомлення замість плавного руху, без пульсування. Мапа менш чітка, але малюється швидше. "
+      + "Тривоги працюють без змін. <span class=\"web-only\">«Автоматично» вмикає його лише в браузерах телевізорів. Зміна перезавантажує сторінку.</span><span class=\"app-only\">Зміна перезавантажує застосунок.</span>";
     // Podział mapy (1.8.10)
     const podzialHeadUk = document.getElementById("podzial-head");
     if (podzialHeadUk) podzialHeadUk.textContent = "Поділ мапи";
@@ -1505,8 +1504,8 @@
     const podzialNUk = document.getElementById("podzial-note");
     if (podzialNUk) podzialNUk.innerHTML = "Тривоги приходять для <b>повіту</b> збереженого місця, тому типово мапа "
       + "показує рівень повітів. «Воєводства» — це вигляд балів воєводств, як до версії 1.8.09. Бали воєводств "
-      + "завжди є в панелі «Сигнали» і в картці повіту. Якщо мапа підвисає (слабший телефон), допоможуть "
-      + "«Воєводства» і вимкнення Меню → Вигляд 3D.";
+      + "завжди є в панелі «Сигнали» і в картці повіту. Якщо мапа підвисає, допоможе "
+      + "«Легкий режим» вище.";
     const trailN = document.getElementById("trail-neptun-label");
     if (trailN?.firstChild) trailN.firstChild.nodeValue = "Дрони й ракети (NEPTUN) ";
     const trailA = document.getElementById("trail-adsb-label");
