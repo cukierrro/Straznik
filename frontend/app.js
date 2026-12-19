@@ -4633,8 +4633,13 @@ function updateAdsb() {
     // po otwarciu aplikacji zaczynamy od krótkiej historii z serwera
     let arr = adsbTrails.get(p.hex) || [];
     const srv = state?.adsb?.trails?.[p.hex];
-    if (srv && srv.length > arr.length)
+    if (srv && srv.length > arr.length) {
       arr = srv.map(q => ({ lat: q.lat, lon: q.lon, t: (q.t || 0) * 1000 }));
+      // Zapis od razu: ostatni punkt z serwera leży zwykle przy bieżącej pozycji, więc warunek
+      // 0,5 km niżej nie zachodził i ślad przepadał przy każdym odczycie — od 13.09 do 19.12.2026
+      // trasy samolotów (także „śledź trasę”) nie rysowały się wcale.
+      adsbTrails.set(p.hex, arr);
+    }
     const last = arr[arr.length - 1];
     if (!last || Math.hypot((p.lat - last.lat) * 110.57,
         (p.lon - last.lon) * 111.32 * Math.cos(p.lat * Math.PI / 180)) > 0.5) {
