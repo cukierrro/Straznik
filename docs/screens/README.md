@@ -239,7 +239,10 @@ It shows history at 15:11 with 2.2 points in Lublin province, not a current
 warning. Both guides retain its Polish UI and identify it as a historical
 example. The original file's contents must not be retouched.
 
-The shared link-preview image is `docs/share-panel-v2.jpg`, copied byte for
+Since 19 December 2026 the shared link-preview image is `share-straznik-v3.jpg` in `docs/` and
+`frontend/assets/`, built by `scripts/build_share_straznik.py`: no version, date or screenshot.
+
+The previous link-preview image was `docs/share-panel-v2.jpg`, copied byte for
 byte to `frontend/assets/share-panel-v2.jpg`. Its 1200 × 630 composition comes
 from rendering `docs/social-card.html`; the screen is `screens/share-app-2026-09-12.png`
 inside a CSS phone shell. Render it at twice the size and downscale, so the text
