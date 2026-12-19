@@ -1601,7 +1601,8 @@ dialog > .dlg-x:focus:not(:focus-visible) { outline: none; box-shadow: none; bor
   stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .tab-btn:hover { color: var(--text); }
 .tab-btn.active { color: var(--accent); background: rgba(91,140,255,.13); }
-.tab-btn .badge { position: absolute; top: 2px; right: 22%; }
+/* od środka przycisku, nie w % szerokości: na monitorze zakładka ma ponad 450 px i licznik odjeżdżał od ikony (19.12.2026) */
+.tab-btn .badge { position: absolute; top: 2px; left: calc(50% + 7px); }
 
 /* ── ikony w pasku górnym ── */
 .icon-btn {
@@ -1889,7 +1890,7 @@ dialog input, dialog select, #quiet-hours input[type="time"] {
 }
 .tab-grota-pill svg { width: 22px; height: 22px; }
 .tab-btn.tab-grota > span:last-child { color: var(--akcent-jasny); font-weight: 600; }
-#menu-badge { position: absolute; top: 2px; right: 22%; min-width: 18px; height: 18px; padding: 0 5px;
+#menu-badge { position: absolute; top: 2px; left: calc(50% + 7px); min-width: 18px; height: 18px; padding: 0 5px;
   border-radius: 9px; background: #d8344b; color: #fff; font-size: 0.75rem; font-weight: 700;
   line-height: 18px; text-align: center; box-shadow: 0 0 0 2px rgba(15, 20, 35, 0.9); }
 
