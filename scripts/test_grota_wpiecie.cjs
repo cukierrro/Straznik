@@ -59,7 +59,7 @@ sprawdz(/bezGps: true/.test(alarmowe.map(m => m[1]).join("")) && !/navigator\.ge
   "z alarmu bez automatycznego GPS (12.12.2026): zapisane miejsce albo wybór w GROCIE");
 // 21.10.2026: między syreną a wczytaniem GROTY stoi limit 15 min (ustawLimitAlarmu) —
 // sprawdzamy kolejność w showAlarm, nie sąsiedztwo linii.
-sprawdz(/airRaidSiren\(true\);[^\n]*\n(?:\s*[A-Za-z]+\(\);[^\n]*\n){0,3}\s*przygotujGrote\(\);/.test(js) &&
+sprawdz(/airRaidSiren\(true\);[^\n]*\n(?:\s*[A-Za-z]+\((?:true)?\);[^\n]*\n){0,3}\s*przygotujGrote\(\);/.test(js) &&
         /function przygotujGrote\(\) \{\s*\n\s*if \(!document\.documentElement\.classList\.contains\("native-app"\)[^\n]*\) return;/.test(js),
   "przy alarmie Grota tylko wczytuje się w tle (i tylko w aplikacji)");
 sprawdz(/alarmAck\.hidden = true;\s*\n\s*alarmWybor\.hidden = false;/.test(js),
