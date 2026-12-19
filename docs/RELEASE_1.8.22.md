@@ -1,6 +1,6 @@
 # Wydanie 1.8.22 — nowy wygląd, nowa ikona, latarka przy czerwonym alarmie
 
-versionCode 153, versionName 1.8.22. Grudzień 2026. Wspólny numer dla Androida i iPhone'a.
+versionCode 153, versionName 1.8.22. 19 grudnia 2026. Wspólny numer dla Androida i iPhone'a.
 
 <!-- zmiany -->
 - Nowy wygląd całej aplikacji: mapa, Sygnały, Historia, Menu, Ustawienia, karty i ekran alarmu.
