@@ -2,7 +2,7 @@
 
 `1822/*-{pl,en,uk}.jpg` — 38 screens in three languages, the complete set used by `docs/index.html`,
 `docs/en.html` and `docs/uk.html`. The older directories below are history: they stay in the repository
-because the iPhone guides and the changelog still use some of them.
+because the changelog still uses some of them. Since 19 December 2026 the iPhone guides use this series too, with a note that the frames come from Android.
 
 - Where: Pixel 7 emulator, Android 14, physical 1080 x 2400, 18 December 2026 23:46 to 19 December 00:07
   and 19 December 10:05 to 10:13 (Europe/Warsaw). Unchanged `screencap` frames, only encoded as JPEG (quality 88).
