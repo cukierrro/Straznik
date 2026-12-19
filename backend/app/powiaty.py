@@ -195,13 +195,22 @@ def odleglosci(lat: float, lon: float) -> dict[str, float]:
 # ── listy powiatów Alertu RCB ──────────────────────────────────────────────────
 _NAGLOWEK = re.compile(r"\b([A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ-]{4,}(?:KIEGO|SKIEGO))\s*:", re.U)
 _DOPELNIACZ = {fold(v) + "go": k for v, k in WOJ_KOD.items()}     # lubelskiego → 06
+# Lista w treści, po słowie „powiaty/powiatów”, do końca zdania. Dopisywana ręcznie, więc co alert inaczej:
+# „Dotyczy powiatów: …”, „dotyczy powiatów : …”, „Dotyczy powiatow: …”, „Dotyczy powiatów …”,
+# „Powiaty: …”, „województwa lubelskiego: powiaty- …”, „LUBELSKIE, powiaty:…”, „Lubelskie, powiaty: …”.
+# 19.12.2026 ostatni zapis nie był znany i czerwony z listą 5 powiatów poszedł do wszystkich 24.
+# 30.11.2026 stała przed kolejnym zdaniem, bez spacji („krasnostawski.Oczekuj”) — i ten powiat przepadł.
+_LISTA_W_TRESCI = re.compile(r"\bpowiat(?:y|ów|ow)\b\s*[:–-]?\s*([^.:;]+)", re.I | re.U)
 
 
 def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
     """Powiaty (TERYT) z treści komunikatu RSO. Formy (24.09–23.10.2026):
       „… województw: LUBELSKIEGO: puławski, …, Lublin, … PODKARPACKIEGO: … wysłano Alert RCB …”
-      „… Dotyczy powiatów: hrubieszowski, Zamość, …” (województwo z pola `provinces`)
-    Ten sam przymiotnik bywa w kilku województwach — rozstrzyga nagłówek listy."""
+      „… Dotyczy powiatów: hrubieszowski, Zamość, …” i inne zapisy listy
+      (_LISTA_W_TRESCI; województwo z pola `provinces`)
+    Ten sam przymiotnik bywa w kilku województwach — rozstrzyga nagłówek listy.
+    Taką listę bierzemy tylko, gdy znamy KAŻDĄ nazwę: literówka = brak listy = całe
+    województwo. Inaczej powiat z literówką nie dostałby alarmu."""
     sl = geometria()["slownik"]
     t = re.sub(r"\s+", " ", tekst or "")
     t = re.split(r"\bwysłano\b", t.split(" o treści:")[0])[0]
@@ -211,9 +220,13 @@ def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
         kod = _DOPELNIACZ.get(fold(m.group(1)))
         if kod:
             odc.append((kod, t[m.end():nag[i + 1].start() if i + 1 < len(nag) else len(t)]))
-    m = re.search(r"Dotyczy powiatów:\s*(.*)$", t)
-    if m:
-        odc += [(w, m.group(1)) for w in woj_kody]
+    for m in [] if odc else _LISTA_W_TRESCI.finditer(t):
+        nazwy = [fold(x.strip()) for x in re.split(r",|\s+i\s+|\s+oraz\s+", m.group(1)) if x.strip()]
+        znane = [{sl.get((w, n)) for w in woj_kody} - {None} for n in nazwy]
+        if znane and all(znane):
+            wynik.update(*znane)
+        elif len(nazwy) > 1:
+            return set()             # to lista, ale z nieznaną nazwą
     for kod, lista in odc:
         for tok in lista.split(","):
             terc = sl.get((kod, fold(tok.strip().strip("."))))
