@@ -45,8 +45,10 @@ test('cała Polska w alarmie liczy się szybko', () => {
   console.log(`   ${ile} odcinków, ${ms.toFixed(1)} ms`);
   assert.ok(ile > 5000 && ms < 400);
 });
-test('wszystkie obrysy na dachach mają jeden kolor', () => {
-  assert.equal((app.match(/"fill-extrusion-color": OBRYS_KOLOR/g) || []).length, 2);
+test('wszystkie obrysy na dachach mają z bliska jeden kolor', () => {
+  // 19.12.2026: przy oddalonej mapie granice powiatów (nie obrys moich miejsc) są spokojniejsze
+  assert.equal((app.match(/"fill-extrusion-color": OBRYS_KOLOR/g) || []).length, 1, 'obrys moich miejsc');
+  assert.match(app, /"fill-extrusion-color": \["interpolate", \["linear"\], \["zoom"\],\s*DACH_Z_BLADY, \["match"[^\n]*\],\s*DACH_Z_PELNY, OBRYS_KOLOR\]/, 'granice powiatów z bliska');
 });
 test('w 3D bryły leżą nad płaskimi liniami, w 2D pod granicami; przebudowa tylko po zmianie', () => {
   const u = wytnij('function ulozBrylyNadLiniami()', '/* Nazwa „woj');
