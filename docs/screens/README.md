@@ -1,4 +1,21 @@
-# Current user-guide screenshots
+# Guide screenshots — release 1.8.22 (current series)
+
+`1822/*-{pl,en,uk}.jpg` — 38 screens in three languages, the complete set used by `docs/index.html`,
+`docs/en.html` and `docs/uk.html`. The older directories below are history: they stay in the repository
+because the iPhone guides and the changelog still use some of them.
+
+- Where: Pixel 7 emulator, Android 14, physical 1080 x 2400, 18 December 2026 23:46 to 19 December 00:07
+  and 19 December 10:05 to 10:13 (Europe/Warsaw). Unchanged `screencap` frames, only encoded as JPEG (quality 88).
+- What: debug build of 1.8.22, the same code as the release. `set-alarmy` and `dziennik` come from the SIGNED APK,
+  because Firebase confirms the subscription only for a signed build (a debug build gets FIS_AUTH_ERROR).
+- Data: live server data, except `alarm`, `alarm2`, `mapa-powiaty`, `karta-powiatu`, `panel-powiaty`, `panel-powiat`
+  and `panel-woj`. Those show a server state replayed from 12 December 2026, 21:05, served from a local server
+  (one source indicator is red there). `history-panel` shows 18 December, 22:53.
+- The log entries come from one local alarm test on the emulator. Nobody received a notification; no production data was written.
+- Places Home/Dom, Work/Praca, Cabin/Działka and Parents/Rodzice are examples.
+- Live data changed between languages, so every language describes its own frame in the alt text.
+
+# Older series
 
 The Polish and English guides retain 12 real captures from Strażnik 1.7.16
 (version code 46), running on a Pixel 7 emulator with Android 14.

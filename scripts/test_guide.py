@@ -39,7 +39,10 @@ OTHER_IMAGES = {"mikrus-logo.svg": (86, 14)}
 #         Pixel_7, 1080×2400), +3: set-dzwiek3 (godziny ciszy zjechały niżej pod suwak);
 #         pliki 1795 zostają w repo
 SIZE = {f"screens/1818/attr-{lang}.jpg": (1080, 2340) for lang in ("pl", "en", "uk")}
-EXPECTED_SHOTS = 112
+# 1.8.22 (nowy wygląd): cała seria nowa — 38 ekranów × PL/EN/UK w docs/screens/1822, w tym trzy nowe
+#         (karta grupy, „Co znaczą znaki na mapie”, zakładka Oznaczenia); z dawnych serii w instrukcji nic
+#         nie zostało, 7 archiwalnych jest tylko w historii zmian. Stare pliki zostają w repo (iPhone).
+EXPECTED_SHOTS = 121
 
 
 class Page(HTMLParser):

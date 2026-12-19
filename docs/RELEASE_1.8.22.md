@@ -6,6 +6,7 @@ versionCode 153, versionName 1.8.22. Grudzień 2026. Wspólny numer dla Androida
 - Nowy wygląd całej aplikacji: mapa, Sygnały, Historia, Menu, Ustawienia, karty i ekran alarmu.
 - Mapa: osobne ikony dronów, rakiet, śmigłowców i klas samolotów. Takie same obiekty blisko siebie łączą się w jedną ikonę z liczbą.
 - Każdy znak na mapie jest wyjaśniony w karcie obiektu i w Menu → Legenda → Oznaczenia.
+- Historia pokazuje tylko obiekty, które były wtedy na mapie. Stare meldunki bledną.
 - Widok 3D: wyraźne granice między powiatami, linie nie przebijają już przez bryły.
 - Nowość: miganie latarką przy czerwonym alarmie. Domyślnie wyłączone, włączysz w Ustawienia → Dźwięk i godziny ciszy.
 - Ekran czerwonego alarmu: „POTWIERDZAM” zawsze widoczne na dole ekranu.
