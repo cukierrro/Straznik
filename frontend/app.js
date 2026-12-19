@@ -1170,9 +1170,9 @@ function obrysyNaDachu() {
 const DACH_GRANICA_PX = 1.0, DACH_GRANICA_M = 40;      // niżej niż obrys moich miejsc (OBRYS_DACH_M)
 /* Przy oddalonej mapie powiat ma kilkanaście pikseli i obrysy o stałej grubości zlewały się
    w jasną plamę na pół Polski (19.12.2026, wąski telefon zaraz po starcie). Od DACH_Z_PELNY w dół
-   są coraz cieńsze i ciemniejsze; z bliska bez zmian. */
-const DACH_Z_PELNY = 6.2, DACH_Z_BLADY = 4.6, DACH_PX_DALEKO = 0.4;
-const DACH_KOLOR_DALEKO = { high: "#a4667f", elevated: "#b59a62", none: "#5577b4" };
+   są coraz cieńsze i spokojniejsze; z bliska bez zmian. */
+const DACH_Z_PELNY = 6.2, DACH_Z_BLADY = 4.6, DACH_PX_DALEKO = 0.6;
+const DACH_KOLOR_DALEKO = { high: "#cf93ab", elevated: "#d2bb8c", none: "#6f97d6" };
 function dachGranicaPx(z) {
   const k = Math.max(0, Math.min(1, (z - DACH_Z_BLADY) / (DACH_Z_PELNY - DACH_Z_BLADY)));
   return DACH_PX_DALEKO + (DACH_GRANICA_PX - DACH_PX_DALEKO) * k;
@@ -2571,7 +2571,8 @@ async function initMap() {
       paint: { "line-color": "#8ec0ff", "line-width": 2, "line-opacity": 0.9,
         "line-blur": 0.4 } });
     if (nowaMapa) {                // granice powiatów (województw) na dachach brył — odswiezGraniceNaDachach
-      map.addSource("dach-granice", { type: "geojson", data: emptyFC() });
+      // tolerance: domyślne upraszczanie (0,375) wyrzucało taśmy cieńsze niż ok. 0,7 px i obrysy znikały przy oddaleniu
+      map.addSource("dach-granice", { type: "geojson", data: emptyFC(), tolerance: 0.05 });
       map.addLayer({ id: "dach-granice", type: "fill-extrusion", source: "dach-granice",
         paint: { "fill-extrusion-color": ["interpolate", ["linear"], ["zoom"],
             DACH_Z_BLADY, ["match", ["get", "lvl"], "high", DACH_KOLOR_DALEKO.high, "elevated", DACH_KOLOR_DALEKO.elevated, DACH_KOLOR_DALEKO.none],

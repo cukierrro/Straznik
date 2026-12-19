@@ -245,6 +245,14 @@ function uruchom(search, fetchAtrapa) {
   ok(styl.layers.filter((l) => l.type === 'line').every((l) => l.layout['line-join'] !== 'round' && l.layout['line-cap'] !== 'round'), 'linie tła bez zaokrąglanych łączeń');
   ok(/id: dotyk, type: "fill"[^\n]*"fill-opacity": 0 \}/.test(app), 'warstwa dotyku ma krycie dokładnie 0 — mapa jej nie rysuje');
   ok(['kraje-alert', 'rejony-alert-fill'].every((id) => new RegExp(`id: "${id}", type: "fill"[^}]*?"fill-antialias": false`).test(app.replace(/\r/g, ''))), 'wypełnienia alarmów bez drugiego rysowania brzegu');
+  // Obrysy na dachach przy oddalonej mapie (19.12.2026: zlewały się w jasną plamę na pół Polski)
+  {
+    const kod = app.replace(/\r/g, ''), px = new Function(kod.match(/const DACH_GRANICA_PX = [^\n]*/)[0] + '\n'
+      + kod.slice(kod.indexOf('const DACH_Z_PELNY'), kod.indexOf('let krawedziePamiec')) + '; return dachGranicaPx;')();
+    ok(px(6.2) === 1 && px(9) === 1, 'obrysy z bliska: grubość bez zmian');
+    ok(px(4) === 0.6 && px(5.4) > 0.6 && px(5.4) < 1, 'obrysy przy oddaleniu: cieńsze, płynnie');
+    ok(/addSource\("dach-granice", \{ type: "geojson", data: emptyFC\(\), tolerance: 0\.05 \}\)/.test(kod), 'cienkich obrysów mapa nie upraszcza (inaczej znikają)');
+  }
   const zrodla = Object.values(styl.sources).map((z) => z.url || z.tiles?.[0]);
   ok(zrodla.every((u) => u.startsWith('https://tiles.openfreemap.org/')) && styl.glyphs.startsWith('https://tiles.openfreemap.org/'),
     'kafelki i czcionki wyłącznie z OpenFreeMap, jak dotąd');

@@ -48,7 +48,7 @@ Zgłoszenie z 19 grudnia 2026, podczas prawdziwego alarmu: latarka migała tylko
 
 ## Obrysy powiatów przy oddalonej mapie
 
-W widoku 3D jasne obrysy powiatów zlewały się na oddalonej mapie w plamę na pół Polski. Teraz przy oddalaniu robią się cieńsze i ciemniejsze, a z bliska wyglądają jak dotąd.
+W widoku 3D jasne obrysy powiatów zlewały się na oddalonej mapie w plamę na pół Polski. Teraz przy oddalaniu robią się cieńsze i spokojniejsze, a z bliska wyglądają jak dotąd.
 
 ## Alert RCB tylko dla wymienionych powiatów (serwer)
 
