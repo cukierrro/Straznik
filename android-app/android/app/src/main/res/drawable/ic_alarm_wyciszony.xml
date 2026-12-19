@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ekran alarmu: wyciszono automatycznie. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M2 2l20 20M6 6Q4 8 5 14l-2 4h15M10 21h4M9 4a7 7 0 0 1 10 6v4"
+        android:strokeColor="#FFFFFF" android:strokeWidth="1.75"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

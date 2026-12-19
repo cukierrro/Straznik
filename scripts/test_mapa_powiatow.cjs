@@ -50,15 +50,15 @@ const doK = app.indexOf('let granicePowiatow = null');
 ok(od > 0 && doK > od, 'blok mapy powiatów stoi przed granicePowiatow');
 const blok = app.slice(od, doK);
 
-function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = false, moje = [], lekki = false } = {}) {
+function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = false, moje = [], lekki = false, is3d = false } = {}) {
   // Początkowa widoczność jak w app.js: warstwy powiatów dodawane z visibility "none",
   // województw bez ustawienia (= widoczne). Od 28.11.2026 applyPodzialMapy ustawia tylko
   // zmiany, więc atrapa musi umieć oddać bieżącą wartość (getLayoutProperty, getFilter).
   const stany = new Map(), filtry = {};
-  const surowa = { 'pow-extrude': 'none', 'pow-line': 'none', 'my-pow': 'none', 'my-pow-glow': 'none' };
+  const surowa = { 'pow-extrude': 'none', 'pow-line': 'none', 'my-pow': 'none', 'my-pow-glow': 'none', 'moje-dach': 'none' };
   const widocznosc = new Proxy(surowa, { get: (o, k) => o[k] ?? 'visible' });
-  const wywolania = { layout: 0, filtr: 0 };
-  const warstwy = new Set(['voiv-extrude', 'pow-extrude', 'pow-line', 'my-pow', 'my-pow-glow', 'my-voiv', 'my-voiv-glow']);
+  const wywolania = { layout: 0, filtr: 0, karta: 0 };
+  const warstwy = new Set(['voiv-extrude', 'pow-extrude', 'pow-line', 'my-pow', 'my-pow-glow', 'my-voiv', 'my-voiv-glow', 'moje-dach']);
   const map = {
     getSource: id => (id === 'pow' ? {} : null),
     getLayer: id => (warstwy.has(id) ? {} : null),
@@ -72,18 +72,20 @@ function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = f
   const localStorage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v) };
   const UI = { lang: 'pl', t(pl, en, uk) { return this.lang === 'en' ? en : this.lang === 'uk' ? uk : pl; } };
   const powGeoDane = geo ? mapa : null;
-  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI',
+  // is3d: od 18.12.2026 obrys moich miejsc w 3D leży na dachu bryły (warstwa moje-dach), w 2D — linia
+  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI', 'is3d', 'odswiezKartePowiatu',
     `${blok}
      powGeo = powGeoStart;
      return { updatePowStates, applyPodzialMapy, podzialMapy, mapaPowiatow, nazwaPowiatuMapy,
               get powStanyMapy() { return powStanyMapy; } };`);
-  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki);
+  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki, is3d, () => { wywolania.karta++; });
   return { api, stany, widocznosc, filtry, UI, wywolania };
 }
 
 console.log('\n2. Stan brył powiatów');
 let s = srodowisko();
 s.api.updatePowStates({ '0663': { level: 'high', score: 5.2 }, '0604': { level: 'elevated', score: 11 } });
+ok(s.wywolania.karta === 1, 'zmiana stanu mapy odświeża też otwartą kartę powiatu (18.12.2026)');
 ok(s.stany.get('0663').level === 'high' && s.stany.get('0663').score === 5, 'Lublin czerwony, 5,2 pkt → wysokość jak przy 5 pkt');
 ok(s.stany.get('0604').score === 5, 'wysokość przycięta do 5 pkt (40 km; user 23.11.2026 — przy 8 pkt powiat był wieżą)');
 s.api.updatePowStates({ '0604': { level: 'elevated', score: 2.4 } });
@@ -120,7 +122,7 @@ ok(/const POW_MAX_PKT = 5;/.test(app) && (app.match(/Math\.min\(Number\(p(?:\?\.
   'maksimum bryły powiatu 5 pkt (40 km) — przy poziomie i poniżej progu');
 ok(/"fill-extrusion-height": wysBryly\("pow-extrude"\),\s*\n\s*"fill-extrusion-base": 0,/.test(app) && !/pow-korona/.test(app),
   'bryła powiatu od ziemi do pełnej wysokości, bez dodatkowej warstwy na szczycie');
-ok(/\["interpolate", \["linear"\], \["coalesce", \["feature-state", "score"\], 0\],\s*\n\s*0, "#233252", 2\.5, "#3a5288"\]/.test(app),
+ok(/\["interpolate", \["linear"\], \["coalesce", \["feature-state", "score"\], 0\],\s*\n\s*0, (?:nowaMapa \? "#264377" : )?"#233252", 2\.5, (?:nowaMapa \? "#3d5fa3" : )?"#3a5288"\]/.test(app),
   'poniżej progu odcień jaśnieje z punktami (0 → jak dotąd #233252)');
 
 console.log('\n3. Przełącznik podziału');
@@ -159,6 +161,17 @@ ok(s.widocznosc['my-pow'] === 'visible' && s.widocznosc['my-voiv'] === 'none'
 s = srodowisko({ isApp: false });
 s.api.applyPodzialMapy();
 ok(s.widocznosc['my-pow'] === 'none' && s.widocznosc['my-voiv'] === 'visible', 'strona — obrys województwa jak dotąd');
+// 3D (18.12.2026): obrys niesie taśma na dachu bryły, linie na ziemi znikają
+s = srodowisko({ isApp: true, moje: ['0663'], is3d: true });
+s.api.applyPodzialMapy();
+ok(s.widocznosc['my-pow'] === 'none' && s.widocznosc['my-pow-glow'] === 'none' && s.widocznosc['moje-dach'] === 'visible',
+  '3D, aplikacja z powiatami miejsc — obrys na dachu zamiast linii na ziemi');
+s = srodowisko({ isApp: false, is3d: true });
+s.api.applyPodzialMapy();
+ok(s.widocznosc['my-voiv'] === 'none' && s.widocznosc['moje-dach'] === 'visible', '3D, strona — obrys województwa na dachach powiatów');
+s = srodowisko({ isApp: true, moje: ['0663'] });
+s.api.applyPodzialMapy();
+ok(s.widocznosc['moje-dach'] === 'none', '2D — taśma na dachu ukryta');
 
 console.log('\n4. Nazwy');
 s = srodowisko();
@@ -318,7 +331,7 @@ ok(/<select id="set-podzial">\s*<option value="pow">Powiaty<\/option>\s*<option 
   'Ustawienia → Mapa: „Powiaty” pierwsze (domyślne), „Województwa”');
 ok(i18n.includes('["Counties", "Provinces"]') && i18n.includes('["Повіти", "Воєводства"]'), 'opcje po angielsku i ukraińsku');
 ok(i18n.includes('"Map division"') && i18n.includes('"Поділ мапи"'), 'nagłówek po angielsku i ukraińsku');
-ok(/map\.on\("click", "pow-extrude"/.test(app) && /function openPowCard\(terc\)/.test(app), 'dotknięcie powiatu otwiera jego kartę');
+ok(/map\.on\("click", "pow-extrude"/.test(app) && /function openPowCard\(terc[,)]/.test(app), 'dotknięcie powiatu otwiera jego kartę');
 ok(/const powBaner = histMode \? null : powiatyWStanie\(\);/.test(app), 'wiersz „mój region” z powiatów moich miejsc (tor powiatów)');
 
 if (bledy) { console.log(`\nBLEDY: ${bledy}`); process.exit(1); }

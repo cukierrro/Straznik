@@ -24,7 +24,9 @@ sprawdz(k({ heading: 248, destination: true, heading_source: "reported" }) === f
 sprawdz(k({ heading: null, destination: true }) === false, "bez kursu to nie domniemany");
 
 // obie ścieżki rysowania (na żywo i historia) używają funkcji w hdg_unknown i dają kurs do karty
-const hdg = src.match(/hdg_unknown:[^\n]*(?:\n[^\n]*kursDomniemany\(t\)\),)?/g) || [];
+const hdg = (src.match(/hdg_unknown:[^\n]*(?:\n[^\n]*kursDomniemany\(t\)\),)?/g) || [])
+  // samoloty (nowa mapa: hdg_unknown z p.track) mają kurs z ADS-B — domniemany ich nie dotyczy
+  .filter(l => !/hdg_unknown: p\.track == null/.test(l));
 sprawdz(hdg.length >= 2 && hdg.every(l => l.includes("kursDomniemany(t)")),
   `hdg_unknown uwzględnia kurs domniemany w obu ścieżkach (${hdg.length})`);
 sprawdz((src.match(/kurs_domn:/g) || []).length >= 2, "karta dostaje kurs domniemany w obu ścieżkach");

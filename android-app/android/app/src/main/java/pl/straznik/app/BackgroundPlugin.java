@@ -279,6 +279,11 @@ public class BackgroundPlugin extends Plugin {
     }
 
     private static void syncFcmSubscription(Context c, boolean forceAll, int retry) {
+        if (com.google.firebase.FirebaseApp.getApps(c).isEmpty()) {   // aplikacja podglądowa
+            c.getSharedPreferences("straznik_fcm", Context.MODE_PRIVATE).edit()
+                .putString("topics_error", "brak Firebase").apply();
+            return;
+        }
         final Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         final long gen = SYNC_GEN.incrementAndGet();
         final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -475,6 +480,8 @@ public class BackgroundPlugin extends Plugin {
         ret.put("forceMaxVolume", Alarms.forceVolumeEnabled(c));
         ret.put("sirenLevel", Alarms.sirenLevel(c));
         ret.put("redChannelSound", Alarms.highChannelPlaysSound(c));
+        ret.put("torch", Alarms.latarka(c));
+        ret.put("torchAvailable", Latarka.dostepna(c));
         // ZAPISANY wybór, nie stan „teraz” — inaczej w godzinach ciszy ustawienia
         // pokazywałyby „masz tylko wibrację”, choć użytkownik wybrał syrenę
         ret.put("redSilent", !Alarms.RED_SIREN.equals(Alarms.redMode(c)));
@@ -572,6 +579,18 @@ public class BackgroundPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("sirenLevel", Alarms.sirenLevel(c));
         ret.put("channelLevel", GlosnoscAlarmu.poziomKanalu(level));
+        call.resolve(ret);
+    }
+
+    /** Miganie latarką na ekranie czerwonego alarmu; włączenie pokazuje trzy błyski. */
+    @PluginMethod
+    public void setTorch(PluginCall call) {
+        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        Context c = getContext();
+        Alarms.prefs(c).edit().putBoolean(Alarms.KEY_TORCH, enabled).apply();
+        if (enabled) Latarka.proba(c);
+        JSObject ret = new JSObject();
+        ret.put("torch", Alarms.latarka(c));
         call.resolve(ret);
     }
 

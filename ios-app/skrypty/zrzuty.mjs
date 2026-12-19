@@ -111,6 +111,25 @@ const azDo = async (expr, opis, limit = 25000) => {
 };
 
 await cdp("Page.enable"); await cdp("Runtime.enable");
+
+/* Nowy wygląd to tysiące linii kodu, których nie widać na zrzucie: błąd w konsoli
+   albo brakujący plik zostawia ekran, który WYGLĄDA dobrze i nie działa. Dlatego
+   zbieramy błędy i ostrzeżenia, a na koniec wypisujemy je razem z listą ujęć.
+   Niczego nie przerywamy — zrzuty i tak mają powstać, żeby było co obejrzeć. */
+const bledy = [];
+sluchacze.push((m) => {
+  if (m.method === "Runtime.exceptionThrown") {
+    const d = m.params?.exceptionDetails || {};
+    bledy.push("WYJĄTEK: " + (d.exception?.description || d.text || "?"));
+  } else if (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params?.type)) {
+    const tekst = (m.params.args || []).map((a) => a.description ?? a.value ?? a.type).join(" ");
+    bledy.push((m.params.type === "error" ? "BŁĄD: " : "UWAGA: ") + tekst);
+  } else if (m.method === "Log.entryAdded" && ["error", "warning"].includes(m.params?.entry?.level)) {
+    const e = m.params.entry;
+    bledy.push((e.level === "error" ? "SIEĆ/BŁĄD: " : "SIEĆ/UWAGA: ") + e.text + (e.url ? " — " + e.url : ""));
+  }
+});
+await cdp("Log.enable");
 await cdp("Emulation.setDeviceMetricsOverride",
   { width: SZER, height: WYS, deviceScaleFactor: DPR, mobile: true,
     screenOrientation: { type: "portraitPrimary", angle: 0 } });
@@ -272,6 +291,13 @@ for (const u of UJECIA) {
   console.log(`  zapisane: ios-app/zrzuty/${u.nazwa}.png`);
 }
 
+if (bledy.length) {
+  console.log("\nKONSOLA PRZEGLĄDARKI — " + bledy.length + " wpisów:");
+  const widziane = new Set();
+  for (const b of bledy) { const k = b.slice(0, 160); if (widziane.has(k)) continue; widziane.add(k); console.log("  • " + k); }
+} else {
+  console.log("\nKonsola przeglądarki: bez błędów i ostrzeżeń.");
+}
 ws.close(); chrome.kill(); serwer.close();
 console.log("Gotowe: ios-app/zrzuty/*.png — 1320x2868, bez kanału alfa.");
 process.exit(0);

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tło ikony adaptacyjnej: granat z ikony „Horyzont” (scripts/ikona/Straznik-B.svg, „night”). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:type="radial" android:centerX="0.41" android:centerY="0.28" android:gradientRadius="75%p"
+        android:startColor="#1D3453" android:centerColor="#0D1B33" android:endColor="#070E1C" />
+</shape>

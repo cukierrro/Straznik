@@ -415,6 +415,10 @@ RED_GATE_TYPES = ("ballistic", "mig31k", "cruise", "missile", "kab", "shahed", "
 # albo pozycja do 30 km. Przeliczenie 2.08-1.11: znika 12 z 57 czerwonych (zostaje żółty,
 # RCB najwyżej 1. stopnia), 2 opóźnione. Efektywnie tylko 19 dni danych i żaden alert
 # 3. stopnia w tym czasie. Rakiet to nie dotyczy: 1 meldunek bywa tam wszystkim, co jest.
+# Od 18.12.2026 ta sama reguła obejmuje kurs DOMNIEMANY (decyzja usera po czerwonym
+# 18.12 10:53). Przeliczenie 15.09–18.12 (45 czerwonych z kluczem wg dzisiejszych reguł):
+# znikają 2 (10.10 00:25 i 18.12 10:53 PL — po 1 meldunku, średnia wiarygodność, ruch od
+# Polski, nic bliżej niż 60 km), żaden nie jest opóźniony; 28.09 (2,5 km) zostaje.
 RED_GATE_BEZ_KURSU_TYPES = ("uav", "shahed")
 RED_GATE_BEZ_KURSU_KM = 30.0
 RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN = 2

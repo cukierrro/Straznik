@@ -33,7 +33,21 @@ public class TestReceiver extends BroadcastReceiver {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(AlarmActivity.EXTRA_VOIV, Alarms.VOIVS[voiv])
                 .putExtra(AlarmActivity.EXTRA_SCORE, score)
+                .putExtra(AlarmActivity.EXTRA_TEST, true)
+                // --ei min 20: ekran po automatycznym wyciszeniu (limit 15 min)
+                .putExtra(AlarmActivity.EXTRA_POSTED_AT, System.currentTimeMillis() - i.getIntExtra("min", 0) * 60000L)
                 .putExtra(AlarmActivity.EXTRA_BODY, "• [test] Rakieta kursem na granicę PL, 60 km"));
+            return;
+        }
+
+        // --ez przyklad true: treść jak z serwera (powiat, nagłówek, trzy powody, spóźnienie)
+        if (i.getBooleanExtra("przyklad", false)) {
+            List<String> p = new ArrayList<>();
+            p.add("• Dron / BpSP — 10,2 km od granicy, kurs na Polskę (+1.2 pkt)");
+            p.add("• Rakieta manewrująca — 82 km od granicy, dolot ok. 3 min (+1.7 pkt)");
+            p.add("• Fala obiektów: 6 w 15 min bliżej niż 150 km od woj. lubelskiego (+0.6 pkt)");
+            Alarms.postAlarm(ctx, voiv, level, 4.3, p, "Dron / BpSP 10,2 km od granicy, powiat chełmski",
+                System.currentTimeMillis() - i.getIntExtra("min", 0) * 60000L, true, "powiat chełmski, woj. lubelskie");
             return;
         }
 

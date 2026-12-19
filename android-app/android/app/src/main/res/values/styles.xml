@@ -17,6 +17,10 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <!-- dawniej biała plansza z logo Capacitora; teraz granat i ikona Strażnika -->
+        <item name="android:background">@color/tlo_startowe</item>
+        <item name="windowSplashScreenBackground">@color/tlo_startowe</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

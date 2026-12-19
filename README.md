@@ -6,6 +6,10 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.22: nowy wygląd całej aplikacji i nowa ikona, osobne ikony typów obiektów i klas samolotów,
+wyraźne granice powiatów w widoku 3D, miganie latarką przy czerwonym alarmie (Android, domyślnie wyłączone).
+Szczegóły: `docs/RELEASE_1.8.22.md`.
+
 Wersja 1.8.21: mapa 2D bez brył — kolor powiatu i województwa nie wychodzi przy przybliżeniu poza granice;
 siedem kamer z Bieszczadów przy granicy z Ukrainą. Szczegóły: `docs/RELEASE_1.8.21.md`.
 

@@ -101,8 +101,11 @@
       if (tekst && txt.length <= 32) {
         // prawdziwe linie: różne wysokości prostokątów tekstu (Range), nie wysokość pudełka
         const rg = document.createRange(); rg.selectNodeContents(el);
-        const gory = new Set([...rg.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top)));
-        const linie = gory.size;
+        // nowa linia = skok w dół o ponad pół wysokości pisma; pogrubiona, większa liczba w tym samym
+        // wierszu ma inny początek o 1–3 px i nie jest osobną linią (18.12.2026)
+        const gory = [...rg.getClientRects()].filter(q => q.width > 1).map(q => q.top).sort((a, b) => a - b);
+        const skok = parseFloat(getComputedStyle(el).fontSize) / 2;
+        const linie = gory.filter((g, i) => !i || g - gory[i - 1] > skok).length;
         if (linie >= 3)
           out.push({ t: "E krótki tekst w wielu liniach", el: opis(el), txt: txt.slice(0, 32), linie, szer: Math.round(r.width) });
       }

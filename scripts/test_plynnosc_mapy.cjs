@@ -82,7 +82,7 @@ test('ustawDane: ta sama treść nie trafia do mapy, inna treść i nowe źród�
   const fn = kod.match(/^[\s\S]*?function ustawDane\(id, fc\) \{[\s\S]*?\r?\n\}/)[0];
   const wgrane = [];
   let zrodlo = { setData: d => wgrane.push(d) };
-  const ctx = { Map, JSON, map: { getSource: () => zrodlo } };
+  const ctx = { Map, JSON, map: { getSource: () => zrodlo }, nowaMapa: null, histMode: false };
   vm.createContext(ctx);
   vm.runInContext(fn + '\nthis.ustawDane = ustawDane;', ctx);
   const fc = n => ({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { n }, geometry: { type: 'Point', coordinates: [24, 51] } }] });

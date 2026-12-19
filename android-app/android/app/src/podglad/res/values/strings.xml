@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tylko aplikacja podglądowa (-Ppodglad, patrz build.gradle). -->
+<resources>
+    <string name="app_name">Strażnik PODGLĄD</string>
+    <string name="title_activity_main">Strażnik PODGLĄD</string>
+</resources>

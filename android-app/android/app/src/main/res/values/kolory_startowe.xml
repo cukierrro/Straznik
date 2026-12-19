@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- tło ekranu startowego, zanim wczyta się aplikacja -->
+    <color name="tlo_startowe">#0B162A</color>
+</resources>

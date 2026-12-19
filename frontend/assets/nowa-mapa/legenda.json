@@ -1,0 +1,682 @@
+{
+"klasy": [
+{
+"id": "fighter",
+"n": [
+"Myśliwiec",
+"Fighter",
+"Винищувач"
+],
+"o": [
+"Wąski kadłub, skrzydło delta lub skośne.",
+"Slender body and delta or swept wings.",
+"Вузький фюзеляж, трикутне або стрілоподібне крило."
+]
+},
+{
+"id": "transport-jet",
+"n": [
+"Ciężki transportowy",
+"Heavy transport",
+"Важкий транспортний"
+],
+"o": [
+"Szeroki kadłub i cztery silniki pod wysoko osadzonymi skrzydłami.",
+"Wide fuselage and four engines under high-mounted wings.",
+"Широкий фюзеляж і чотири двигуни під високо розташованим крилом."
+]
+},
+{
+"id": "tanker",
+"n": [
+"Tankowiec",
+"Tanker",
+"Заправник"
+],
+"o": [
+"Wysięgnik do tankowania w powietrzu za ogonem.",
+"Aerial refuelling boom behind the tail.",
+"Штанга для дозаправлення в повітрі за хвостом."
+]
+},
+{
+"id": "awacs",
+"n": [
+"Wczesne ostrzeganie (AWACS)",
+"Early warning (AWACS)",
+"Раннє попередження (AWACS)"
+],
+"o": [
+"Dysk radaru jest symbolem klasy. E-7 ma zamiast niego podłużną antenę.",
+"The radar disc is the class symbol. The E-7 has a longitudinal antenna instead.",
+"Диск радара — символ класу. E-7 натомість має поздовжню антену."
+]
+},
+{
+"id": "heli-attack",
+"n": [
+"Śmigłowiec szturmowy",
+"Attack helicopter",
+"Ударний гелікоптер"
+],
+"o": [
+"Wąski kadłub i krótkie skrzydła z podwieszeniami.",
+"Narrow body and short wings with external stores.",
+"Вузький фюзеляж і короткі крила з підвісками."
+]
+},
+{
+"id": "heli-tandem",
+"n": [
+"Śmigłowiec dwuwirnikowy",
+"Tandem helicopter",
+"Двогвинтовий гелікоптер"
+],
+"o": [
+"Dwa wirniki nośne w układzie podłużnym.",
+"Two main rotors in tandem.",
+"Два несучі гвинти розташовані один за одним."
+]
+},
+{
+"id": "trainer",
+"n": [
+"Szkolny",
+"Trainer",
+"Навчальний"
+],
+"o": [
+"Proste skrzydła i wydłużona kabina dla dwóch osób.",
+"Straight wings and a long two-seat canopy.",
+"Пряме крило й подовжена двомісна кабіна."
+]
+},
+{
+"id": "patrol",
+"n": [
+"Patrolowy i rozpoznawczy",
+"Patrol and reconnaissance",
+"Патрульний і розвідувальний"
+],
+"o": [
+"Długi kadłub i anteny bez dysku radaru.",
+"Long fuselage with antennas and no radar disc.",
+"Довгий фюзеляж з антенами без диска радара."
+]
+},
+{
+"id": "transport-prop4",
+"n": [
+"Transportowy · 4 śmigła",
+"Four-prop transport",
+"Транспортний · 4 гвинти"
+],
+"o": [
+"Cztery zespoły śmigłowe na szerokim płacie.",
+"Four propellers on a broad wing.",
+"Чотири гвинти на широкому крилі."
+]
+},
+{
+"id": "transport-prop2",
+"n": [
+"Transportowy · 2 śmigła",
+"Twin-prop transport",
+"Транспортний · 2 гвинти"
+],
+"o": [
+"Dwa duże śmigła i prosty płat.",
+"Two large propellers and a straight wing.",
+"Два великі гвинти та пряме крило."
+]
+},
+{
+"id": "bizjet",
+"n": [
+"Dyspozycyjny",
+"Business jet",
+"Бізнес-джет"
+],
+"o": [
+"Smukły kadłub i silniki przy ogonie.",
+"Slender fuselage and rear-mounted engines.",
+"Вузький фюзеляж і двигуни біля хвоста."
+]
+},
+{
+"id": "airliner",
+"n": [
+"Pasażerski",
+"Airliner",
+"Пасажирський"
+],
+"o": [
+"Dwa silniki pod skośnymi skrzydłami.",
+"Two engines under swept wings.",
+"Два двигуни під стрілоподібним крилом."
+]
+},
+{
+"id": "light-prop",
+"n": [
+"Lekki śmigłowy",
+"Light propeller aircraft",
+"Легкий гвинтовий"
+],
+"o": [
+"Krótka kabina i smukłe skrzydła.",
+"Short cabin and slim wings.",
+"Коротка кабіна й вузькі крила."
+]
+},
+{
+"id": "uav-hale",
+"n": [
+"Duży dron",
+"Large drone",
+"Великий дрон"
+],
+"o": [
+"Długie, wąskie skrzydła; lata wysoko i wiele godzin.",
+"Long, narrow wings; flies high for many hours.",
+"Довгі вузькі крила; літає високо й багато годин."
+]
+},
+{
+"id": "aircraft",
+"n": [
+"Inny samolot",
+"Other aircraft",
+"Інший літак"
+],
+"o": [
+"Brak danych do ustalenia klasy samolotu.",
+"There is not enough information to determine the aircraft class.",
+"Недостатньо даних для визначення класу літака."
+]
+},
+{
+"id": "helicopter",
+"n": [
+"Śmigłowiec",
+"Helicopter",
+"Гелікоптер"
+],
+"o": [
+"Pozostałe śmigłowce, także o nieustalonym modelu.",
+"Other helicopters, including those of unknown model.",
+"Інші гелікоптери, зокрема невідомої моделі."
+]
+}
+],
+"modele": [
+{
+"id": "c17",
+"n": [
+"C-17 Globemaster III",
+"C-17 Globemaster III",
+"C-17 Globemaster III"
+],
+"o": [
+"Górnopłat, cztery turbofany, winglety i usterzenie T.",
+"High wing, four turbofans, winglets and a T-tail.",
+"Високе крило, чотири турбовентиляторні двигуни, вінглети й Т-подібне оперення."
+],
+"klasa": "transport-jet"
+},
+{
+"id": "c5m",
+"n": [
+"C-5M Super Galaxy",
+"C-5M Super Galaxy",
+"C-5M Super Galaxy"
+],
+"o": [
+"Bardzo długi szeroki kadłub, cztery silniki, wysoka kabina i usterzenie T.",
+"Very long and wide body, four engines, a raised cockpit and a T-tail.",
+"Дуже довгий широкий фюзеляж, чотири двигуни, висока кабіна й Т-подібне оперення."
+],
+"klasa": "transport-jet"
+},
+{
+"id": "il76",
+"n": [
+"Ił-76",
+"Il-76",
+"Іл-76"
+],
+"o": [
+"Przeszklona dolna część nosa, cztery silniki i stateczniki w układzie T.",
+"Glazed lower nose, four engines and a T-tail.",
+"Засклена нижня частина носа, чотири двигуни й Т-подібне оперення."
+],
+"klasa": "transport-jet"
+},
+{
+"id": "a400",
+"n": [
+"A400M Atlas",
+"A400M Atlas",
+"A400M Atlas"
+],
+"o": [
+"Cztery ośmiołopatowe śmigła, skośny górny płat, usterzenie T.",
+"Four eight-blade propellers, a high swept wing and a T-tail.",
+"Чотири восьмилопатеві гвинти, високе стрілоподібне крило й Т-подібне оперення."
+],
+"klasa": "transport-prop4"
+},
+{
+"id": "c130",
+"n": [
+"C-130 Hercules",
+"C-130 Hercules",
+"C-130 Hercules"
+],
+"o": [
+"Wariant H z czterema czterołopatowymi śmigłami i niskim usterzeniem poziomym.",
+"H variant with four four-blade propellers and a low horizontal tail.",
+"Варіант H із чотирма чотирилопатевими гвинтами й низьким горизонтальним оперенням."
+],
+"klasa": "transport-prop4"
+},
+{
+"id": "c295",
+"n": [
+"C-295M",
+"C-295M",
+"C-295M"
+],
+"o": [
+"Wydłużony kadłub, dwa śmigła po sześć łopat i wysokie skrzydło.",
+"Long fuselage, two six-blade propellers and a high wing.",
+"Подовжений фюзеляж, два шестилопатеві гвинти й високе крило."
+],
+"klasa": "transport-prop2"
+},
+{
+"id": "c27j",
+"n": [
+"C-27J Spartan",
+"C-27J Spartan",
+"C-27J Spartan"
+],
+"o": [
+"Szeroki krótki kadłub, dwa sześciołopatowe śmigła i boczne owiewki.",
+"Short wide fuselage, two six-blade propellers and side fairings.",
+"Короткий широкий фюзеляж, два шестилопатеві гвинти й бічні обтічники."
+],
+"klasa": "transport-prop2"
+},
+{
+"id": "m28",
+"n": [
+"M28 Bryza",
+"M28 Bryza",
+"M28 Bryza"
+],
+"o": [
+"Wersja z dwoma pięciołopatowymi śmigłami, podwójny statecznik, stałe podwozie.",
+"Variant with two five-blade propellers, twin fins and fixed landing gear.",
+"Варіант із двома п’ятилопатевими гвинтами, двома кілями й фіксованим шасі."
+],
+"klasa": "transport-prop2"
+},
+{
+"id": "k35r",
+"n": [
+"KC-135R Stratotanker",
+"KC-135R Stratotanker",
+"KC-135R Stratotanker"
+],
+"o": [
+"Cztery silniki pod skrzydłami, klasyczne usterzenie, wysięgnik.",
+"Four underwing engines, conventional tail and refuelling boom.",
+"Чотири двигуни під крилом, класичне оперення й штанга дозаправлення."
+],
+"klasa": "tanker"
+},
+{
+"id": "a332",
+"n": [
+"A330 MRTT",
+"A330 MRTT",
+"A330 MRTT"
+],
+"o": [
+"Dwa duże silniki i wysięgnik do tankowania.",
+"Two large engines and a refuelling boom.",
+"Два великі двигуни й штанга дозаправлення."
+],
+"klasa": "tanker"
+},
+{
+"id": "e3",
+"n": [
+"E-3 Sentry",
+"E-3 Sentry",
+"E-3 Sentry"
+],
+"o": [
+"Duży dysk nad kadłubem, cztery silniki i skrzydła skośne.",
+"Large disc above the fuselage, four engines and swept wings.",
+"Великий диск над фюзеляжем, чотири двигуни й стрілоподібне крило."
+],
+"klasa": "awacs"
+},
+{
+"id": "e737",
+"n": [
+"E-7 Wedgetail",
+"E-7 Wedgetail",
+"E-7 Wedgetail"
+],
+"o": [
+"Wzdłużna antena grzbietowa MESA i dwa silniki pod skrzydłami.",
+"Longitudinal dorsal MESA antenna and two underwing engines.",
+"Поздовжня антена MESA над фюзеляжем і два двигуни під крилом."
+],
+"klasa": "awacs"
+},
+{
+"id": "r135",
+"n": [
+"RC-135 Rivet Joint",
+"RC-135 Rivet Joint",
+"RC-135 Rivet Joint"
+],
+"o": [
+"Cztery silniki, wydłużony nos, boczne owiewki i anteny.",
+"Four engines, elongated nose, side fairings and antennas.",
+"Чотири двигуни, подовжений ніс, бічні обтічники й антени."
+],
+"klasa": "patrol"
+},
+{
+"id": "p8",
+"n": [
+"P-8A Poseidon",
+"P-8A Poseidon",
+"P-8A Poseidon"
+],
+"o": [
+"Dwa silniki, skośne końcówki skrzydeł i kadłub z małą liczbą okien.",
+"Two engines, raked wingtips and few cabin windows.",
+"Два двигуни, скошені закінцівки крила й небагато ілюмінаторів."
+],
+"klasa": "patrol"
+},
+{
+"id": "glf5",
+"n": [
+"Gulfstream V",
+"Gulfstream V",
+"Gulfstream V"
+],
+"o": [
+"Sześć owalnych okien na burcie, dwa silniki z tyłu i usterzenie T.",
+"Six oval windows on each side, two rear engines and a T-tail.",
+"Шість овальних ілюмінаторів із кожного боку, два задні двигуни й Т-подібне оперення."
+],
+"klasa": "bizjet"
+},
+{
+"id": "eufi",
+"n": [
+"Eurofighter Typhoon",
+"Eurofighter Typhoon",
+"Eurofighter Typhoon"
+],
+"o": [
+"Delta, przednie usterzenie, wlot pod kadłubem i dwa silniki.",
+"Delta wing, canards, a ventral intake and two engines.",
+"Трикутне крило, переднє оперення, повітрозабірник під фюзеляжем і два двигуни."
+],
+"klasa": "fighter"
+},
+{
+"id": "f16",
+"n": [
+"F-16 Fighting Falcon",
+"F-16 Fighting Falcon",
+"F-16 Fighting Falcon"
+],
+"o": [
+"Jeden silnik, wlot pod kadłubem i jeden statecznik pionowy.",
+"One engine, an intake under the fuselage and a single vertical fin.",
+"Один двигун, повітрозабірник під фюзеляжем і один кіль."
+],
+"klasa": "fighter"
+},
+{
+"id": "f35",
+"n": [
+"F-35A Lightning II",
+"F-35A Lightning II",
+"F-35A Lightning II"
+],
+"o": [
+"Dwa pochylone stateczniki, boczne wloty i jeden silnik.",
+"Two canted vertical fins, side intakes and one engine.",
+"Два нахилені кілі, бічні повітрозабірники й один двигун."
+],
+"klasa": "fighter"
+},
+{
+"id": "sb39",
+"n": [
+"JAS 39 Gripen",
+"JAS 39 Gripen",
+"JAS 39 Gripen"
+],
+"o": [
+"Delta, przednie usterzenie, boczne wloty i jeden silnik.",
+"Delta wing, canards, side intakes and one engine.",
+"Трикутне крило, переднє оперення, бічні повітрозабірники й один двигун."
+],
+"klasa": "fighter"
+},
+{
+"id": "h60",
+"n": [
+"UH-60 Black Hawk",
+"UH-60 Black Hawk",
+"UH-60 Black Hawk"
+],
+"o": [
+"Dwa silniki na dachu, czterołopatowy wirnik główny i ogonowy.",
+"Two engines on top and four blades on both the main and tail rotors.",
+"Два двигуни зверху й по чотири лопаті на несучому та хвостовому гвинтах."
+],
+"klasa": "helicopter"
+},
+{
+"id": "h64",
+"n": [
+"AH-64 Apache",
+"AH-64 Apache",
+"AH-64 Apache"
+],
+"o": [
+"Kabina tandemowa, boczne podwieszenia, dwa silniki i po cztery łopaty w obu wirnikach.",
+"Tandem cockpit, stub wings, two engines and two four-blade rotors.",
+"Кабіна тандемного типу, короткі крила, два двигуни й два чотирилопатеві гвинти."
+],
+"klasa": "heli-attack"
+},
+{
+"id": "h47",
+"n": [
+"CH-47 Chinook",
+"CH-47 Chinook",
+"CH-47 Chinook"
+],
+"o": [
+"Dwa trójłopatowe wirniki w układzie tandemowym i dwa silniki z tyłu.",
+"Two three-blade rotors in tandem and two engines at the rear.",
+"Два трилопатеві гвинти тандемної схеми та два двигуни ззаду."
+],
+"klasa": "heli-tandem"
+},
+{
+"id": "mi8",
+"n": [
+"Mi-8",
+"Mi-8",
+"Мі-8"
+],
+"o": [
+"Oszklony zaokrąglony przód, dwa silniki, pięć łopat głównych i trzy ogonowe.",
+"Rounded glazed nose, two engines, five main rotor blades and three tail rotor blades.",
+"Заокруглений засклений ніс, два двигуни, п’ять лопатей несучого й три лопаті хвостового гвинта."
+],
+"klasa": "helicopter"
+},
+{
+"id": "w3",
+"n": [
+"W-3 Sokół",
+"W-3 Sokół",
+"W-3 Sokół"
+],
+"o": [
+"Podwozie kołowe, dwa silniki, cztery łopaty główne i trzy ogonowe.",
+"Wheeled landing gear, two engines, four main rotor blades and three tail rotor blades.",
+"Колісне шасі, два двигуни, чотири лопаті несучого й три лопаті хвостового гвинта."
+],
+"klasa": "helicopter"
+}
+],
+"obiekty": [
+{
+"id": "uav",
+"n": [
+"Dron / BpSP",
+"Drone / UAV",
+"Дрон / БпЛА"
+],
+"o": [
+"Ogólne oznaczenie drona. Źródło zwykle nie odróżnia tu Shahedów od innych.",
+"General drone symbol. The source usually does not tell Shaheds from other drones here.",
+"Загальне позначення дрона. Джерело зазвичай не відрізняє тут «шахеди» від інших."
+]
+},
+{
+"id": "shahed",
+"n": [
+"Dron Shahed",
+"Shahed drone",
+"Дрон Shahed"
+],
+"o": [
+"Trójkątny obrys skrzydeł i wąski kadłub.",
+"Delta-shaped wings and a narrow fuselage.",
+"Трикутні крила й вузький фюзеляж."
+]
+},
+{
+"id": "jet",
+"n": [
+"Dron odrzutowy",
+"Jet drone",
+"Реактивний дрон"
+],
+"o": [
+"Silnik odrzutowy na grzbiecie; szybszy od zwykłego Shaheda. Tylko gdy źródło tak go oznaczy.",
+"Jet engine on top; faster than an ordinary Shahed. Only when the source marks it so.",
+"Реактивний двигун зверху; швидший за звичайний «шахед». Лише коли джерело так його позначить."
+]
+},
+{
+"id": "recon",
+"n": [
+"Dron rozpoznawczy",
+"Reconnaissance drone",
+"Розвідувальний дрон"
+],
+"o": [
+"Długie skrzydła i smukły kadłub.",
+"Long wings and slender fuselage.",
+"Довгі крила й вузький фюзеляж."
+]
+},
+{
+"id": "fpv",
+"n": [
+"Dron FPV",
+"FPV drone",
+"FPV-дрон"
+],
+"o": [
+"Mały dron z czterema wirnikami, krótkiego zasięgu.",
+"Small four-rotor drone with a short range.",
+"Малий дрон із чотирма гвинтами, малої дальності."
+]
+},
+{
+"id": "cruise",
+"n": [
+"Rakieta manewrująca",
+"Cruise missile",
+"Крилата ракета"
+],
+"o": [
+"Smukły korpus z bocznymi skrzydłami.",
+"Slender body with side wings.",
+"Вузький корпус із бічними крилами."
+]
+},
+{
+"id": "ballistic",
+"n": [
+"Rakieta balistyczna",
+"Ballistic missile",
+"Балістична ракета"
+],
+"o": [
+"Wydłużony korpus z krótkimi statecznikami u podstawy.",
+"Long body with short fins at the base.",
+"Подовжений корпус із короткими стабілізаторами біля основи."
+]
+},
+{
+"id": "kab",
+"n": [
+"Bomba kierowana KAB",
+"KAB guided bomb",
+"Керована авіабомба КАБ"
+],
+"o": [
+"Bomba kierowana z rozkładanymi skrzydłami.",
+"Guided bomb with folding wings.",
+"Керована бомба зі складаними крилами."
+]
+},
+{
+"id": "mig31k",
+"n": [
+"MiG-31K",
+"MiG-31K",
+"МіГ-31К"
+],
+"o": [
+"Samolot, który przenosi rakiety — nosiciel.",
+"Aircraft that carries missiles — a carrier.",
+"Літак, що несе ракети, — носій."
+]
+},
+{
+"id": "unknown",
+"n": [
+"Obiekt nierozpoznany",
+"Unidentified object",
+"Невпізнаний об’єкт"
+],
+"o": [
+"Źródło nie podało rodzaju obiektu.",
+"The source did not give the object type.",
+"Джерело не вказало тип об’єкта."
+]
+}
+]
+}

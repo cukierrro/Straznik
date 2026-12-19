@@ -1,6 +1,6 @@
 # Wydanie 1.8.21 — płaska mapa 2D, kamery z Bieszczadów
 
-versionCode 152, versionName 1.8.21. Grudzień 2026. Wspólny numer dla Androida i iPhone'a.
+versionCode 152, versionName 1.8.21. 18 grudnia 2026. Wspólny numer dla Androida i iPhone'a.
 
 <!-- zmiany -->
 - Mapa 2D: po wyłączeniu widoku 3D kolor powiatu lub województwa leży w jego granicach i nie wychodzi przy przybliżeniu na sąsiednie obszary.

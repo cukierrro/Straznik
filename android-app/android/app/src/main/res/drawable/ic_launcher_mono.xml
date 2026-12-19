@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikona jednobarwna dla motywów Androida 13+ (system sam dobiera kolor). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.1335" android:scaleY="0.1335" android:translateX="19.8" android:translateY="19.8">
+        <path android:pathData="M256,44Q271,44 290,49L404,79Q430,86 430,111V228C430,337 370,409 268,464Q256,471 244,464C142,409 82,337 82,228V111Q82,86 108,79L222,49Q241,44 256,44Z"
+            android:strokeColor="#FFFFFF" android:strokeWidth="34" android:strokeLineJoin="round" />
+        <path android:pathData="M149,206A140,140 0 0,1 363,206M196,254A78,78 0 0,1 316,254"
+            android:strokeColor="#FFFFFF" android:strokeWidth="30" android:strokeLineCap="round" />
+        <path android:pathData="M256,274a32,32 0 1,0 0.1,0Z" android:fillColor="#FFFFFF" />
+    </group>
+</vector>

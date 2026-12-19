@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aplikacja podglądowa: fioletowe tło, żeby nie pomylić jej ze zwykłym Strażnikiem. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:type="radial" android:centerX="0.41" android:centerY="0.28" android:gradientRadius="75%p"
+        android:startColor="#7A55D6" android:centerColor="#5B3FA8" android:endColor="#35206E" />
+</shape>

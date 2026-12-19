@@ -511,6 +511,10 @@
     button("ns-label", "Czerwony alarm zawsze na pełnej głośności",
       "Red alert always at full volume");
     button("rm-head", "Czerwony alarm", "Red alert");
+    button("tr-label", "Miganie latarką przy czerwonym alarmie", "Flash the torch on a red alert");
+    button("tr-sub", "Gdy telefon leży ekranem do dołu albo nie słyszysz syreny", "When the phone lies face down or you cannot hear the siren");
+    button("jak-torch", "Kiedy miga latarka", "When the torch flashes");
+    button("tr-note", "Latarka miga raz na sekundę razem z alarmem na pełnym ekranie, czyli gdy telefon jest wygaszony lub zablokowany — także przy „Tylko wibracja” i w godzinach ciszy. Gaśnie po potwierdzeniu alarmu albo po 15 minutach. Przy „Zwykłym powiadomieniu” nie miga. Strażnik nie prosi o dostęp do aparatu i nie robi zdjęć.", "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.");
     button("qh-label", "Godziny ciszy", "Quiet hours");
     button("qh-sub", "Np. w nocy: żółty bez dźwięku, czerwony tylko wibracją", "E.g. at night: yellow without sound, red vibration only");
     button("qh-od-l", "Od", "From");
@@ -861,6 +865,10 @@
     "▶ Feel: red (A)": "▶ Відчути: червоний (A)",
     "The vibration patterns are not a choice: yellow always vibrates “U”, red always “A”. The buttons only play them so you can recognise them.": "Ритм вібрації не обирається: жовта завжди вібрує «U», червона — завжди «A». Кнопки лише відтворюють його, щоб ви його впізнали.",
     "On iPhone “Silent” mutes yellow even with the app closed: the banner and vibration stay. This setting never affects the red alert. For silence on red as well, turn off Critical Alerts in iPhone Settings → Strażnik → Notifications.": "На iPhone «Без звуку» вимикає звук жовтого навіть за закритого застосунку: банер і вібрація залишаються. На червону тривогу це налаштування ніколи не впливає. Щоб вимкнути звук і для червоного, вимкніть критичні сповіщення в Параметрах iPhone → Strażnik → Сповіщення.",
+    "Flash the torch on a red alert": "Блимати ліхтариком при червоній тривозі",
+    "When the phone lies face down or you cannot hear the siren": "Коли телефон лежить екраном донизу або ви не чуєте сирени",
+    "When the torch flashes": "Коли блимає ліхтарик",
+    "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.": "Ліхтарик блимає раз на секунду разом із тривогою на весь екран, тобто коли екран телефона вимкнено або заблоковано — також у режимі «Лише вібрація» та в години тиші. Гасне після підтвердження тривоги або через 15 хвилин. У режимі «Звичайне сповіщення» не блимає. Strażnik не просить доступу до камери й не робить знімків.",
     "Quiet hours": "Години тиші",
     "E.g. at night: yellow without sound, red vibration only": "Напр. уночі: жовтий без звуку, червоний лише вібрацією",
     "From": "Від",
@@ -1242,6 +1250,10 @@
     set("#btn-dnd-access", "Alert despite Do Not Disturb");
     set("#rm-head", "Red alert");
     set("#rm-syrena", "Siren");
+    set("#tr-label", "Flash the torch on a red alert");
+    set("#tr-sub", "When the phone lies face down or you cannot hear the siren");
+    set("#jak-torch", "When the torch flashes");
+    set("#tr-note", "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.");
     set("#qh-label", "Quiet hours");
     set("#qh-sub", "E.g. at night: yellow without sound, red vibration only");
     set("#qh-od-l", "From");

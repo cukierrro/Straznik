@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikona Strażnika na pasku powiadomień: obrys tarczy z falami radaru, kształt z ikony
+     aplikacji. Android bierze z niej sam kształt (jeden kolor), więc bez wypełnień. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="1" android:scaleY="1">
+        <path android:pathData="M256,44Q271,44 290,49L404,79Q430,86 430,111V228C430,337 370,409 268,464Q256,471 244,464C142,409 82,337 82,228V111Q82,86 108,79L222,49Q241,44 256,44Z"
+            android:strokeColor="#FFFFFF" android:strokeWidth="42" android:strokeLineJoin="round" />
+        <path android:pathData="M149,206A140,140 0 0,1 363,206M196,254A78,78 0 0,1 316,254"
+            android:strokeColor="#FFFFFF" android:strokeWidth="38" android:strokeLineCap="round" />
+        <path android:pathData="M256,274a32,32 0 1,0 0.1,0Z" android:fillColor="#FFFFFF" />
+    </group>
+</vector>

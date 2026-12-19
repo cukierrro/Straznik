@@ -1172,7 +1172,11 @@ def red_key(signals: list[dict], ref: datetime | None = None) -> dict | None:
             continue
         eta, km = d.get("eta_border_min"), d.get("dist_km")
         # B' (decyzja usera 1.11.2026): słaby meldunek o dronie bez kursu nie budzi syreną.
-        if (d.get("course") == "unknown"
+        # Od 18.12.2026 także z kursem DOMNIEMANYM (wyliczonym z celu, nie z meldunku):
+        # 18.12 10:53 i 10.10 00:25 PL czerwony otworzył 1 meldunek o średniej wiarygodności,
+        # 36–48 km od granicy, z ruchem od Polski. Pozycja do 30 km albo wysoka wiarygodność
+        # z ≥2 zgłoszeniami nadal daje klucz (28.09: dron 18,5 km → 2,5 km od granicy).
+        if ((d.get("course") == "unknown" or "presumptive" in (d.get("course"), d.get("heading_source")))
                 and (d.get("type") or "").lower() in config.RED_GATE_BEZ_KURSU_TYPES
                 and not (d.get("confidence") == "high"
                          and (d.get("source_count") or 0) >= config.RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN)

@@ -5,6 +5,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.media.AudioAttributes;
@@ -57,14 +58,17 @@ public class AlarmActivity extends Activity {
     /** Tekst o spóźnieniu alarmu albo null (decyzja usera 2.11.2026). */
     static final String EXTRA_NOTKA = "notka";
 
-    // barwy i tempo migania przepisane z #alarm-overlay / @keyframes alarmflash
-    // w frontend/style.css, żeby alarm w tle wyglądał jak w otwartej aplikacji
-    private static final int FLASH_DARK = Color.parseColor("#140004");
-    private static final int FLASH_BRIGHT = Color.parseColor("#50060e");
+    // Układ i barwy z nowych ekranów (18.12.2026, frontend/nowe-ekrany.css, sekcja „Ekran
+    // alarmu”), żeby alarm w tle wyglądał jak w otwartej aplikacji. Miga tło pod treścią;
+    // pas z „POTWIERDZAM” stoi w miejscu i w jednym kolorze.
+    private static final int FLASH_DARK = Color.parseColor("#191520");
+    private static final int FLASH_BRIGHT = Color.parseColor("#5a1020");
+    private static final int PASEK = Color.parseColor("#211621");
     private static final long FLASH_HALF_CYCLE_MS = 550;
 
     private MediaPlayer player;
     private Vibrator vibrator;
+    private Latarka latarka;
     private ValueAnimator blink;
     private PowerManager.WakeLock screenLock;
     private View root;
@@ -101,6 +105,7 @@ public class AlarmActivity extends Activity {
         wlaczSyrene();
         startVibration();
         startBlinking();
+        startLatarka();
         ustawLimit();
     }
 
@@ -157,7 +162,7 @@ public class AlarmActivity extends Activity {
         zakonczone = true;
         stopAlarmSignals();
         if (root != null) root.setBackgroundColor(FLASH_DARK);
-        if (autoNote != null) autoNote.setVisibility(View.VISIBLE);
+        if (autoNote != null) ((View) autoNote.getParent()).setVisibility(View.VISIBLE);
         // ekran może już zgasnąć — tylko komunikat zostaje nad blokadą
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (screenLock != null && screenLock.isHeld()) {
@@ -202,72 +207,71 @@ public class AlarmActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+    /**
+     * Układ (18.12.2026): przewija się tylko treść, a „POTWIERDZAM” stoi na stałe u dołu —
+     * widoczne od razu na małym ekranie i przy największej czcionce; telefon poziomo: po
+     * prawej. Kolejność treści: co się dzieje i gdzie, co zrobić, mapa, powody.
+     */
     private View buildUi() {
         Intent in = getIntent();
         String title = in != null ? in.getStringExtra(EXTRA_TITLE) : null;
         String body = in != null ? in.getStringExtra(EXTRA_BODY) : null;
         String voiv = in != null ? in.getStringExtra(EXTRA_VOIV) : null;
         double score = in != null ? in.getDoubleExtra(EXTRA_SCORE, 0) : 0;
+        boolean test = in != null && in.getBooleanExtra(EXTRA_TEST, false);
+        Configuration ekran = getResources().getConfiguration();
+        boolean poziomo = ekran.screenWidthDp >= 560 && ekran.screenHeightDp <= 520;
 
-        // tło migające (jak #alarm-overlay w aplikacji) + karta o stałym tle w środku
         LinearLayout back = new LinearLayout(this);
         back.setOrientation(LinearLayout.VERTICAL);
-        back.setGravity(Gravity.CENTER);
         back.setBackgroundColor(FLASH_DARK);
-        back.setPadding(dp(14), dp(14), dp(14), dp(14));
         root = back;
+        View gora = new View(this);
+        gora.setBackgroundColor(Color.parseColor("#ff576d"));
+        back.addView(gora, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(5)));
 
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable();
-        card.setColor(Color.parseColor("#16111a"));
-        card.setCornerRadius(dp(16));
-        card.setStroke(dp(2), Color.parseColor("#ff4d5e"));
-        box.setBackground(card);
-        int pad = dp(20);
-        box.setPadding(pad, dp(24), pad, dp(20));
-        back.addView(box, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout uklad = new LinearLayout(this);
+        uklad.setOrientation(poziomo ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        back.addView(uklad, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        box.addView(text("⚠", 64, Color.parseColor("#ff4d5e"), true), lp(dp(8)));
-        boolean test = in != null && in.getBooleanExtra(EXTRA_TEST, false);
-        box.addView(text((test ? Alarms.t(this, "test", "TEST — ") : "") + Alarms.poziom(this, true), 26,
-            Color.parseColor("#ff4d5e"), true), lp(dp(4)));
+        // ── przewijana treść ──
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(dp(16), dp(16), dp(16), dp(18));
+
+        TextView poziom = text((test ? Alarms.t(this, "test", "TEST — ") : "") + Alarms.poziom(this, true), 16,
+            Color.parseColor("#ff97a3"), true);
+        poziom.setLetterSpacing(0.09f);
+        ikona(poziom, R.drawable.ic_alarm_trojkat, 30);
+        info.addView(poziom, srodek(dp(8)));
+
         String miejsce = in != null ? in.getStringExtra(EXTRA_MIEJSCE) : null;
-        box.addView(text(miejsce != null && !miejsce.isEmpty() ? Alarms.miejsce(this, miejsce)
-                : (voiv != null ? Alarms.miejsce(this, "woj. " + voiv) : ""),
-            22, Color.WHITE, true), lp(dp(2)));
+        TextView gdzie = text(zDuzej(miejsce != null && !miejsce.isEmpty() ? Alarms.miejsce(this, miejsce)
+                : (voiv != null ? Alarms.miejsce(this, "woj. " + voiv) : "")),
+            26, Color.WHITE, true);
+        gdzie.setId(View.generateViewId());
+        info.addView(gdzie, lp(dp(4)));
+
         String czas = Alarms.godzina(in != null ? in.getLongExtra(EXTRA_SENT_AT, 0L) : 0L);
-        String podpis = (score > 0 ? score + " " + Alarms.t(this, "pkt", "pkt") : "")
+        String podpis = (score > 0 ? punkty(score) + " " + Alarms.t(this, "pkt", "pkt") : "")
             + (czas.isEmpty() ? "" : (score > 0 ? " · " : "")
                + Alarms.t(this, "android.ekran_godz", "godz. {godz}", "godz", czas));
-        box.addView(text(podpis, 16, Color.parseColor("#a9b4cc"), false), lp(dp(14)));
+        if (!podpis.isEmpty()) info.addView(text(podpis, 15, Color.parseColor("#d1c9da"), false), lp(dp(12)));
         String notka = in != null ? in.getStringExtra(EXTRA_NOTKA) : null;
-        if (notka != null) box.addView(text(notka, 16, Color.parseColor("#ffd98a"), true), lp(dp(12)));
+        if (notka != null) info.addView(text(notka, 16, Color.parseColor("#ffd98a"), true), lp(dp(12)));
 
-        // 21.10.2026 (user): przyciski zaraz pod nagłówkiem — przy długiej liście
-        // powodów trzeba było przewijać do „POTWIERDZAM”. Informacje są niżej.
-        Button ack = new Button(this);
-        ack.setText(Alarms.t(this, "android.ekran_potwierdzam", "POTWIERDZAM — wycisz alarm"));
-        ack.setAllCaps(false);
-        ack.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        ack.setTypeface(Typeface.DEFAULT_BOLD);
-        ack.setTextColor(Color.WHITE);
-        ack.setBackgroundColor(Color.parseColor("#c81e30"));   // kontrast z bielą ≥ 4,5:1 (audyt C11)
-        ack.setPadding(dp(16), dp(18), dp(16), dp(18));
-        ack.setOnClickListener(v -> finishAlarm());
-        LinearLayout.LayoutParams ackp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        ackp.bottomMargin = dp(10);
-        box.addView(ack, ackp);
+        // Audyt B10: człowiek wybudzony w nocy ma wiedzieć, co zrobić — krótko.
+        TextView todo = text(Alarms.t(this, "android.ekran_co_zrobic", "Co zrobić: przejdź do miejsca "
+            + "schronienia albo pomieszczenia bez okien i śledź komunikaty RCB."), 15, Color.parseColor("#fff4f5"), true);
+        todo.setGravity(Gravity.START);
+        todo.setPadding(dp(14), dp(12), dp(14), dp(12));
+        todo.setBackground(ramka("#381d29", "#764152", 12));
+        todo.setId(View.generateViewId());
+        info.addView(todo, lp(dp(10)));
 
-        Button open = new Button(this);
-        open.setText(Alarms.t(this, "android.ekran_otworz", "Otwórz mapę i szczegóły"));
-        open.setAllCaps(false);
-        open.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        open.setTextColor(Color.parseColor("#cfe0ff"));
-        open.setBackgroundColor(Color.parseColor("#1a2338"));
+        Button open = przycisk(Alarms.t(this, "android.ekran_otworz", "Otwórz mapę i szczegóły"),
+            15, "#e6f2ff", "#1a2e49", "#3c5371", 50);
         open.setOnClickListener(v -> {
             zakonczone = true;
             stopAlarmSignals();
@@ -276,45 +280,161 @@ public class AlarmActivity extends Activity {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
             finish();
         });
-        box.addView(open, lp(dp(8)));
+        info.addView(open, lp(dp(14)));
 
-        autoNote = text(Alarms.t(this, "android.ekran_wyciszono_auto", "Wyciszono automatycznie po 15 min"), 15, Color.parseColor("#ffd98a"), true);
-        autoNote.setVisibility(View.GONE);
-        box.addView(autoNote, lp(dp(8)));
-
-        // Reszta przewija się pod przyciskami: co zrobić, nagłówek, najwyżej
-        // Alarms.POWODY_MAX powodów (pełna lista w aplikacji) i notka o źródle.
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-
-        // Audyt B10: człowiek wybudzony w nocy ma wiedzieć, co zrobić — krótko.
-        TextView todo = text(Alarms.t(this, "android.ekran_co_zrobic", "Co zrobić: przejdź do miejsca "
-            + "schronienia albo pomieszczenia bez okien i śledź komunikaty RCB."), 15, Color.WHITE, true);
-        todo.setPadding(dp(12), dp(10), dp(12), dp(10));
-        todo.setBackgroundColor(Color.parseColor("#2a1016"));
-        info.addView(todo, lp(dp(12)));
-
-        if (title != null && !title.isEmpty())
-            info.addView(text(title, 15, Color.parseColor("#e8edf7"), false), lp(dp(8)));
-
-        TextView reasons = text(body != null ? body : "", 14, Color.parseColor("#c9d3e8"), false);
-        reasons.setGravity(Gravity.START);
-        info.addView(reasons, lp(dp(6)));
-        info.addView(text(Alarms.t(this, "android.ekran_pelna_lista", "Pełna lista sygnałów w aplikacji."), 13, Color.parseColor("#a9b4cc"), false), lp(dp(12)));
-
+        if (title != null && !title.isEmpty()) {
+            TextView naglowek = text(title, 15, Color.WHITE, true);
+            naglowek.setGravity(Gravity.START);
+            info.addView(naglowek, lp(dp(8)));
+        }
+        // najwyżej Alarms.POWODY_MAX powodów, każdy w osobnym wierszu karty
+        LinearLayout powody = new LinearLayout(this);
+        powody.setOrientation(LinearLayout.VERTICAL);
+        powody.setBackground(ramka("#142137", "#324562", 15));
+        for (String linia : (body != null ? body : "").split("\n")) {
+            String l = linia.trim();
+            if (l.startsWith("•")) l = l.substring(1).trim();
+            if (l.isEmpty()) continue;
+            if (powody.getChildCount() > 0) {
+                View kreska = new View(this);
+                kreska.setBackgroundColor(Color.parseColor("#324562"));
+                powody.addView(kreska, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
+            }
+            TextView wiersz = text(l, 14, Color.parseColor("#e6edf8"), false);
+            wiersz.setGravity(Gravity.START);
+            wiersz.setPadding(dp(14), dp(11), dp(14), dp(11));
+            powody.addView(wiersz, lp(0));
+        }
+        if (powody.getChildCount() > 0) info.addView(powody, lp(dp(10)));
+        info.addView(text(Alarms.t(this, "android.ekran_pelna_lista", "Pełna lista sygnałów w aplikacji."), 13, Color.parseColor("#d1c9da"), false), lp(dp(10)));
+        View linia = new View(this);
+        linia.setBackgroundColor(Color.parseColor("#6b4453"));
+        info.addView(linia, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
         TextView warn = text(Alarms.t(this, "android.ekran_nieoficjalny", "To sygnał NIEOFICJALNY. "
-            + "Sprawdź syreny, RCB i RSO — one są źródłem rozstrzygającym."), 13, Color.parseColor("#ffd98a"), false);
-        warn.setPadding(dp(14), dp(12), dp(14), dp(12));
-        warn.setBackgroundColor(Color.parseColor("#3a2a10"));
+            + "Sprawdź syreny, RCB i RSO — one są źródłem rozstrzygającym."), 13, Color.parseColor("#e6dfec"), false);
+        warn.setPadding(0, dp(12), 0, 0);
         info.addView(warn, lp(0));
 
         ScrollView sc = new ScrollView(this);
-        sc.addView(info);
-        LinearLayout.LayoutParams scp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        box.addView(sc, scp);
+        sc.addView(naSrodku(info));
+        uklad.addView(sc, poziomo
+            ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 58f)
+            : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        return back;   // migające tło jest korzeniem; karta siedzi w środku
+        // ── stały pas z potwierdzeniem ──
+        LinearLayout pas = new LinearLayout(this);
+        pas.setOrientation(LinearLayout.VERTICAL);
+        pas.setGravity(Gravity.CENTER);
+        // tablet: pasek aplikacji systemu potrafi wejść na dół ekranu — przycisk stoi wyżej
+        pas.setPadding(dp(14), dp(12), dp(14), dp(ekran.smallestScreenWidthDp >= 600 ? 88 : 14));
+        LinearLayout wyciszono = new LinearLayout(this);
+        wyciszono.setGravity(Gravity.CENTER);
+        wyciszono.setVisibility(View.GONE);
+        autoNote = text(Alarms.t(this, "android.ekran_wyciszono_auto", "Wyciszono automatycznie po 15 min"), 15, Color.WHITE, true);
+        ikona(autoNote, R.drawable.ic_alarm_wyciszony, 20);
+        wyciszono.addView(autoNote, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        wyciszono.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        pas.addView(wyciszono, lp(dp(10)));
+
+        Button ack = przycisk(Alarms.t(this, "android.ekran_potwierdzam", "POTWIERDZAM — wycisz alarm"),
+            18, "#ffffff", "#bf1634", "#ff7488", 68);   // kontrast z bielą ≥ 4,5:1 (audyt C11)
+        ack.setTypeface(Typeface.DEFAULT_BOLD);
+        ack.setOnClickListener(v -> finishAlarm());
+        // czytnik ekranu: zaraz po miejscu alarmu, przed resztą treści
+        ack.setAccessibilityTraversalAfter(gdzie.getId());
+        ack.setAccessibilityTraversalBefore(todo.getId());
+        pas.addView(ack, lp(0));
+
+        View zPasem = naSrodku(pas);
+        zPasem.setBackgroundColor(PASEK);
+        uklad.addView(zPasem, poziomo
+            ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 42f)
+            : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // tło sięga pod wycięcie aparatu, treść nie: odstęp dają wcięcia poniżej
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams okno = getWindow().getAttributes();
+            okno.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(okno);
+        }
+        getWindow().setNavigationBarColor(PASEK);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PASEK));
+        back.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets i = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+            } else {
+                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
+        return back;   // migające tło jest korzeniem
+    }
+
+    /** Na tablecie treść i przycisk nie rozciągają się na całą szerokość. */
+    private View naSrodku(LinearLayout tresc) {
+        final int max = dp(572);
+        LinearLayout ramka = new LinearLayout(this) {
+            @Override
+            protected void onMeasure(int w, int h) {
+                int szer = View.MeasureSpec.getSize(w);
+                View v = getChildAt(0);
+                v.getLayoutParams().width = szer > max ? max : LinearLayout.LayoutParams.MATCH_PARENT;
+                super.onMeasure(w, h);
+            }
+        };
+        ramka.setGravity(Gravity.CENTER);
+        ramka.addView(tresc, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return ramka;
+    }
+
+    private Button przycisk(String napis, int sp, String kolor, String tlo, String obrys, int wysokosc) {
+        Button b = new Button(this);
+        b.setText(napis);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        b.setTextColor(Color.parseColor(kolor));
+        b.setStateListAnimator(null);
+        b.setMinHeight(dp(wysokosc));
+        b.setMinimumHeight(dp(wysokosc));
+        b.setPadding(dp(14), dp(10), dp(14), dp(10));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.parseColor("#55ffffff")), ramka(tlo, obrys, 12), null));
+        return b;
+    }
+
+    private android.graphics.drawable.GradientDrawable ramka(String tlo, String obrys, int promien) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(Color.parseColor(tlo));
+        g.setCornerRadius(dp(promien));
+        g.setStroke(Math.max(1, dp(1)), Color.parseColor(obrys));
+        return g;
+    }
+
+    /** Znak przed napisem; brak rysunku nie może zatrzymać ekranu alarmu. */
+    private void ikona(TextView t, int rysunek, int bok) {
+        try {
+            android.graphics.drawable.Drawable d = getDrawable(rysunek);
+            if (d == null) return;
+            d.setBounds(0, 0, dp(bok), dp(bok));
+            t.setCompoundDrawablesRelative(d, null, null, null);
+            t.setCompoundDrawablePadding(dp(8));
+        } catch (Exception ignored) {}
+    }
+
+    private static String zDuzej(String s) {
+        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.substring(1);
+    }
+
+    /** 4,3 po polsku i ukraińsku, 4.3 po angielsku — jak w aplikacji. */
+    private String punkty(double score) {
+        String s = String.valueOf(score);
+        return "en".equals(Alarms.jezyk(this)) ? s : s.replace('.', ',');
     }
 
     /** Miganie całego ekranu — alarm musi zwrócić uwagę też bez dźwięku (tryb cichy). */
@@ -325,6 +445,11 @@ public class AlarmActivity extends Activity {
         blink.setRepeatCount(ValueAnimator.INFINITE);
         blink.setRepeatMode(ValueAnimator.REVERSE);
         blink.start();
+    }
+
+    /** Opcja z ustawień; działa też przy „tylko wibracja” i w godzinach ciszy. */
+    private void startLatarka() {
+        if (latarka == null && Alarms.latarka(this)) latarka = Latarka.start(this);
     }
 
     private void startSiren() {
@@ -384,6 +509,7 @@ public class AlarmActivity extends Activity {
             vibrator = null;
         }
         if (blink != null) { blink.cancel(); blink = null; }
+        if (latarka != null) { latarka.stop(); latarka = null; }
     }
 
     private void finishAlarm() {
@@ -416,6 +542,7 @@ public class AlarmActivity extends Activity {
         wlaczSyrene();
         if (vibrator == null) startVibration();
         startBlinking();
+        startLatarka();
         ustawLimit();
     }
 
@@ -450,6 +577,15 @@ public class AlarmActivity extends Activity {
     private LinearLayout.LayoutParams lp(int bottomMargin) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.bottomMargin = bottomMargin;
+        return p;
+    }
+
+    /** Szerokość według napisu — znak stoi tuż przy nim, a nie przy krawędzi ekranu. */
+    private LinearLayout.LayoutParams srodek(int bottomMargin) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.gravity = Gravity.CENTER_HORIZONTAL;
         p.bottomMargin = bottomMargin;
         return p;
     }

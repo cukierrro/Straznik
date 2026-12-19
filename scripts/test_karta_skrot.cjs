@@ -124,6 +124,7 @@ test("najbliższe z kilku miejsc; nazwa miejsca jest escapowana", () => {
 });
 
 test("karta zaczyna się od zdania (nad zdjęciem); znacznik na żywo niesie dane miejsca", () => {
-  assert.match(APP, /showCard\(`\$\{skrotKartyHTML\(p, meta\.label\)\}\$\{img\}/);
+  // w nowym wyglądzie (?mapa=nowa) przed „W skrócie” stoi jeszcze mała karta; bez niego pusty napis
+  assert.match(APP, /showCard\(`(?:\$\{nowaMapa \? malaKartaObiektu\([^}]*\) : ""\})?\$\{skrotKartyHTML\(p, meta\.label\)\}\$\{img\}/);
   assert.match(APP, /\.\.\.zbProps,\s*\.\.\.skrotMiejscaProps\(t\),\s*eta: etaHtml\(t\)/);
 });
