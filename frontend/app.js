@@ -1168,6 +1168,15 @@ function obrysyNaDachu() {
    Jeden jasny kolor dla wszystkich obrysów na dachach (user 18.12.2026: ciemne wewnątrz
    i jasne na brzegu wyglądały niespójnie); moje miejsca wyróżnia grubość. Zwraca [{h, lvl, odcinki}], pogrupowane — mało obiektów. */
 const DACH_GRANICA_PX = 1.0, DACH_GRANICA_M = 40;      // niżej niż obrys moich miejsc (OBRYS_DACH_M)
+/* Przy oddalonej mapie powiat ma kilkanaście pikseli i obrysy o stałej grubości zlewały się
+   w jasną plamę na pół Polski (19.12.2026, wąski telefon zaraz po starcie). Od DACH_Z_PELNY w dół
+   są coraz cieńsze i ciemniejsze; z bliska bez zmian. */
+const DACH_Z_PELNY = 6.2, DACH_Z_BLADY = 4.6, DACH_PX_DALEKO = 0.4;
+const DACH_KOLOR_DALEKO = { high: "#a4667f", elevated: "#b59a62", none: "#5577b4" };
+function dachGranicaPx(z) {
+  const k = Math.max(0, Math.min(1, (z - DACH_Z_BLADY) / (DACH_Z_PELNY - DACH_Z_BLADY)));
+  return DACH_PX_DALEKO + (DACH_GRANICA_PX - DACH_PX_DALEKO) * k;
+}
 let krawedziePamiec = new Map();
 function krawedzieWspolne(rodzaj, cechy, pole) {
   if (krawedziePamiec.has(rodzaj)) return krawedziePamiec.get(rodzaj);
@@ -1203,7 +1212,7 @@ let graniceDachKlucz = "";
 function odswiezGraniceNaDachach(mpp) {
   const src = map.getSource("dach-granice");
   if (!src) return;
-  const hw = Math.max(30, Math.round(DACH_GRANICA_PX / 2 * mpp / 30) * 30);
+  const hw = Math.max(30, Math.round(dachGranicaPx(map.getZoom()) / 2 * mpp / 30) * 30);
   const pow = mapaPowiatow(), klucz = JSON.stringify([is3d, pow, hw, pow ? [...powStanyMapy] : [...stanyMapy.voiv]]);
   if (klucz === graniceDachKlucz) return;
   graniceDachKlucz = klucz;
@@ -2564,7 +2573,9 @@ async function initMap() {
     if (nowaMapa) {                // granice powiatów (województw) na dachach brył — odswiezGraniceNaDachach
       map.addSource("dach-granice", { type: "geojson", data: emptyFC() });
       map.addLayer({ id: "dach-granice", type: "fill-extrusion", source: "dach-granice",
-        paint: { "fill-extrusion-color": OBRYS_KOLOR, "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
+        paint: { "fill-extrusion-color": ["interpolate", ["linear"], ["zoom"],
+            DACH_Z_BLADY, ["match", ["get", "lvl"], "high", DACH_KOLOR_DALEKO.high, "elevated", DACH_KOLOR_DALEKO.elevated, DACH_KOLOR_DALEKO.none],
+            DACH_Z_PELNY, OBRYS_KOLOR], "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
           "fill-extrusion-base": ["get", "h"], "fill-extrusion-height": ["+", ["get", "h"], DACH_GRANICA_M] } });
     }
     // ten sam obrys w 3D: taśma na dachu bryły (odswiezObrysNaDachu)
@@ -6276,6 +6287,7 @@ function showAlarm(voiv, st, gdzie = "", terc = null, potwierdzony = false) {
   alarmFokus();                // czytnik przechodzi na treść alarmu, nie na mapę pod spodem
   if (potwierdzony) { przygotujGrote(); alarmAck.onclick(); return; }
   airRaidSiren(true);          // ciągła — milknie po potwierdzeniu albo po ALARM_MAX_MIN
+  latarkaAlarmu(true);
   ustawLimitAlarmu();
   przygotujGrote();            // tylko wczytanie w tle; ekranu nie przejmuje
 }
@@ -6678,7 +6690,19 @@ function airRaidSiren(continuous = true, mimoCiszy = false) {
   } catch {}
 }
 
+/* Miganie latarką w otwartej aplikacji (19.12.2026: działało tylko na ekranie nad blokadą).
+   Czy opcja jest włączona, wie część natywna. Błąd nie może zatrzymać alarmu. */
+function latarkaAlarmu(on) {
+  if (!IS_APP || IS_IOS) return;
+  try { BG()?.torchAlarm?.({ on })?.catch?.(() => {}); } catch {}
+}
+document.addEventListener("visibilitychange", () => {   // wyjście z aplikacji gasi latarkę (MainActivity.onStop)
+  if (!document.hidden && !alarmOverlay.classList.contains("hidden") && !alarmOverlay.classList.contains("wyciszony"))
+    latarkaAlarmu(true);
+});
+
 function stopSiren() {
+  latarkaAlarmu(false);
   if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
   if (vibrateTimer) { clearInterval(vibrateTimer); vibrateTimer = null; }
   if (navigator.vibrate) { try { navigator.vibrate(0); } catch {} }

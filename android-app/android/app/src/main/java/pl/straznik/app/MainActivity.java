@@ -64,4 +64,17 @@ public class MainActivity extends BridgeActivity {
         return false;
     }
     @Override public void onPause() { FOREGROUND = false; super.onPause(); }
+
+    /** Przejście do innej aplikacji gasi latarkę (uśpiony proces zostawiłby ją zapaloną); po powrocie
+     *  strona włącza ją znowu. Samo wygaszenie ekranu jej nie gasi. */
+    @Override public void onStop() {
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        if (pm == null || pm.isInteractive()) Latarka.koniec(Latarka.APLIKACJA);
+        super.onStop();
+    }
+
+    @Override public void onDestroy() {
+        Latarka.koniec(Latarka.APLIKACJA);
+        super.onDestroy();
+    }
 }

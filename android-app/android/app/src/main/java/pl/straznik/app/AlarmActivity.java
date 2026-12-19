@@ -72,7 +72,6 @@ public class AlarmActivity extends Activity {
 
     private MediaPlayer player;
     private Vibrator vibrator;
-    private Latarka latarka;
     private ValueAnimator blink;
     private PowerManager.WakeLock screenLock;
     private View root;
@@ -470,7 +469,7 @@ public class AlarmActivity extends Activity {
 
     /** Opcja z ustawień; działa też przy „tylko wibracja” i w godzinach ciszy. */
     private void startLatarka() {
-        if (latarka == null && Alarms.latarka(this)) latarka = Latarka.start(this);
+        Latarka.alarm(this, Latarka.EKRAN, Alarms.ALARM_MAX_MS);
     }
 
     private void startSiren() {
@@ -530,7 +529,7 @@ public class AlarmActivity extends Activity {
             vibrator = null;
         }
         if (blink != null) { blink.cancel(); blink = null; }
-        if (latarka != null) { latarka.stop(); latarka = null; }
+        Latarka.koniec(Latarka.EKRAN);
     }
 
     private void finishAlarm() {

@@ -620,6 +620,7 @@ class Alarms {
 
     /** @param auto wyciszenie po ALARM_MAX_MS, a nie przez użytkownika */
     static void silence(Context ctx, int voiv, boolean auto) {
+        Latarka.koniec(Latarka.POWIADOMIENIE);
         try { prefs(ctx).edit().remove(KEY_POSTED_PREFIX + voiv).apply(); } catch (Exception ignored) {}
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
@@ -1071,6 +1072,9 @@ class Alarms {
             stanPrzyAlarmie(ctx, nm, high ? highChannel(ctx) : infoChannel(ctx)));
         if (pelnyAlarm && !test) zaplanujAutoWyciszenie(ctx, voiv, postedAt);
 
+        // Na używanym telefonie system nie otwiera ekranu alarmu, tylko pokazuje powiadomienie —
+        // latarka miga wtedy krótko. Nad blokadą przejmuje ją AlarmActivity.
+        if (pelnyAlarm) Latarka.alarm(ctx, Latarka.POWIADOMIENIE, Latarka.POWIADOMIENIE_MS);
         if (pelnyAlarm) ensureAlarmIsSeen(ctx, nm);
     }
 

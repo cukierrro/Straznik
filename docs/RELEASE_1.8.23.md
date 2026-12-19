@@ -41,3 +41,15 @@ Dla telefonów, na których mapa się zacina: Menu → Ustawienia → Mapa → L
 ## Szybsza mapa dla wszystkich
 
 Od 1.8.22 klatka mapy w widoku 2D rysowała się o 30–70% dłużej niż w 1.8.21. Najwięcej kosztowała niewidzialna warstwa, która tylko łapie dotyk powiatów, oraz lasy, zabudowa i linie nowego tła. Teraz warstwa dotyku nie jest rysowana, a tło rysuje się prościej.
+
+## Latarka także w otwartej aplikacji (Android)
+
+Zgłoszenie z 19 grudnia 2026, podczas prawdziwego alarmu: latarka migała tylko na ekranie nad blokadą. Teraz miga też w otwartej aplikacji, do potwierdzenia alarmu, a gdy telefon jest w użyciu i alarm przychodzi jako powiadomienie — przez 8 sekund. Opcja nadal jest domyślnie wyłączona.
+
+## Obrysy powiatów przy oddalonej mapie
+
+W widoku 3D jasne obrysy powiatów zlewały się na oddalonej mapie w plamę na pół Polski. Teraz przy oddalaniu robią się cieńsze i ciemniejsze, a z bliska wyglądają jak dotąd.
+
+## Alert RCB tylko dla wymienionych powiatów (serwer)
+
+19 grudnia 2026 alert RCB „Znajdź bezpieczne miejsce” wymieniał pięć powiatów, a czerwony alarm dostało całe lubelskie, bo lista była zapisana inaczej niż dotąd. Serwer rozpoznaje teraz różne zapisy listy. Gdy nie zna choć jednej nazwy, alarm obejmuje całe województwo.

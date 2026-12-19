@@ -607,6 +607,15 @@ public class BackgroundPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Czerwony alarm w OTWARTEJ aplikacji: start i koniec migania (opcja z ustawień decyduje tutaj). */
+    @PluginMethod
+    public void torchAlarm(PluginCall call) {
+        if (Boolean.TRUE.equals(call.getBoolean("on", false)))
+            Latarka.alarm(getContext(), Latarka.APLIKACJA, Alarms.ALARM_MAX_MS);
+        else Latarka.koniec(Latarka.APLIKACJA);
+        call.resolve();
+    }
+
     /** Opcja „czerwony alarm zawsze na pełnej głośności” — tylko po świadomym włączeniu. */
     @PluginMethod
     public void setForceMaxVolume(PluginCall call) {

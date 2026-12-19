@@ -514,7 +514,7 @@
     button("tr-label", "Miganie latarką przy czerwonym alarmie", "Flash the torch on a red alert");
     button("tr-sub", "Gdy telefon leży ekranem do dołu albo nie słyszysz syreny", "When the phone lies face down or you cannot hear the siren");
     button("jak-torch", "Kiedy miga latarka", "When the torch flashes");
-    button("tr-note", "Latarka miga raz na sekundę razem z alarmem na pełnym ekranie, czyli gdy telefon jest wygaszony lub zablokowany — także przy „Tylko wibracja” i w godzinach ciszy. Gaśnie po potwierdzeniu alarmu albo po 15 minutach. Przy „Zwykłym powiadomieniu” nie miga. Strażnik nie prosi o dostęp do aparatu i nie robi zdjęć.", "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.");
+    button("tr-note", "Latarka miga raz na sekundę razem z czerwonym alarmem: na ekranie nad blokadą i w otwartej aplikacji, do potwierdzenia albo przez 15 minut. Gdy telefon jest w użyciu i alarm przychodzi jako powiadomienie, miga przez 8 sekund. Działa też przy „Tylko wibracja” i w godzinach ciszy, ale nie przy „Zwykłym powiadomieniu”. Strażnik nie prosi o dostęp do aparatu i nie robi zdjęć.", "The torch flashes once a second with the red alert: on the screen over the lock and in the open app, until you acknowledge it or for 15 minutes. When the phone is in use and the alert arrives as a notification, it flashes for 8 seconds. It also works with “Vibration only” and during quiet hours, but not with “Regular notification”. Strażnik does not ask for camera access and takes no photos.");
     button("qh-label", "Godziny ciszy", "Quiet hours");
     button("qh-sub", "Np. w nocy: żółty bez dźwięku, czerwony tylko wibracją", "E.g. at night: yellow without sound, red vibration only");
     button("qh-od-l", "Od", "From");
@@ -868,7 +868,7 @@
     "Flash the torch on a red alert": "Блимати ліхтариком при червоній тривозі",
     "When the phone lies face down or you cannot hear the siren": "Коли телефон лежить екраном донизу або ви не чуєте сирени",
     "When the torch flashes": "Коли блимає ліхтарик",
-    "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.": "Ліхтарик блимає раз на секунду разом із тривогою на весь екран, тобто коли екран телефона вимкнено або заблоковано — також у режимі «Лише вібрація» та в години тиші. Гасне після підтвердження тривоги або через 15 хвилин. У режимі «Звичайне сповіщення» не блимає. Strażnik не просить доступу до камери й не робить знімків.",
+    "The torch flashes once a second with the red alert: on the screen over the lock and in the open app, until you acknowledge it or for 15 minutes. When the phone is in use and the alert arrives as a notification, it flashes for 8 seconds. It also works with “Vibration only” and during quiet hours, but not with “Regular notification”. Strażnik does not ask for camera access and takes no photos.": "Ліхтарик блимає раз на секунду разом із червоною тривогою: на екрані над блокуванням і у відкритому застосунку, до підтвердження або протягом 15 хвилин. Коли телефон використовується і тривога приходить як сповіщення, він блимає 8 секунд. Працює також у режимі «Лише вібрація» та в години тиші, але не зі «Звичайним сповіщенням». Strażnik не просить доступу до камери й не робить знімків.",
     "Quiet hours": "Години тиші",
     "E.g. at night: yellow without sound, red vibration only": "Напр. уночі: жовтий без звуку, червоний лише вібрацією",
     "From": "Від",
@@ -1253,7 +1253,7 @@
     set("#tr-label", "Flash the torch on a red alert");
     set("#tr-sub", "When the phone lies face down or you cannot hear the siren");
     set("#jak-torch", "When the torch flashes");
-    set("#tr-note", "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.");
+    set("#tr-note", "The torch flashes once a second with the red alert: on the screen over the lock and in the open app, until you acknowledge it or for 15 minutes. When the phone is in use and the alert arrives as a notification, it flashes for 8 seconds. It also works with “Vibration only” and during quiet hours, but not with “Regular notification”. Strażnik does not ask for camera access and takes no photos.");
     set("#qh-label", "Quiet hours");
     set("#qh-sub", "E.g. at night: yellow without sound, red vibration only");
     set("#qh-od-l", "From");
