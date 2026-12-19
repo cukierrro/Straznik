@@ -52,6 +52,14 @@ PORT = int(os.getenv("PORT", "8600"))
 NEPTUN_BASE = "https://neptun.in.ua"
 NEPTUN_WS_URL = "wss://neptun.in.ua/api/v1/stream"
 NEPTUN_REST_URL = f"{NEPTUN_BASE}/api/v1/threats"
+# Ślad „ostatni meldunek” (decyzja usera 19.12.2026): sześć dronów przy Rawie Ruskiej i Lwowie zniknęło
+# ze źródła minutę przed alertem RCB i czerwony świecił nad pustą mapą. Obiekt, który przestał być
+# podawany blisko Polski, zostaje na mapie jako blada ikona z godziną. Bez wpływu na punkty i alarmy.
+SLAD_KM = 100                      # najdalej od granicy
+SLAD_MIN = 10                      # po tylu minutach znika
+SLAD_MAX_NIEPEWNOSC_KM = 25        # „gdzieś w obwodzie” nie jest miejscem, w którym obiekt był
+SLAD_BLISKO_KM = 25                # ten sam rodzaj obiektu tak blisko = zapewne ten sam pod nowym numerem
+SLAD_MAX = 40
 NEPTUN_REST_INTERVAL = 10          # s; REST tylko jako fallback gdy WS padnie
 # 17.11.2026: przy zmasowanym nalocie gniazdo NEPTUN-a dawało 503 wszystkim, a REST
 # (za pamięcią Cloudflare) działał. Alarmy obwodów są też w REST — bez nich dioda

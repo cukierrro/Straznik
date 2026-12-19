@@ -53,3 +53,7 @@ W widoku 3D jasne obrysy powiatów zlewały się na oddalonej mapie w plamę na 
 ## Alert RCB tylko dla wymienionych powiatów (serwer)
 
 19 grudnia 2026 alert RCB „Znajdź bezpieczne miejsce” wymieniał pięć powiatów, a czerwony alarm dostało całe lubelskie, bo lista była zapisana inaczej niż dotąd. Serwer rozpoznaje teraz różne zapisy listy. Gdy nie zna choć jednej nazwy, alarm obejmuje całe województwo.
+
+## Ślad „ostatni meldunek”
+
+19 grudnia 2026 sześć dronów przy granicy zniknęło ze źródła minutę przed alertem RCB i czerwony alarm świecił nad pustą mapą. Teraz w miejscu, w którym obiekt był, zostaje przez 10 minut jego blada ikona w przerywanym okręgu, z godziną zniknięcia. Dotyczy obiektów do 100 km od granicy Polski. Ślad nie dodaje punktów i nie wpływa na alarmy.

@@ -919,7 +919,7 @@ function dodajWarstwePowiatow() {
         paint: { "line-color": "#8ec0ff", "line-width": 2, "line-opacity": 0.9, "line-blur": 0.4 } });
       map.on("click", "pow-extrude", (e) => {
         const hit = map.queryRenderedFeatures(e.point,
-          { layers: ["threats", "threats-glow", "adsb", "strefy-hit"] });
+          { layers: ["threats", "threats-glow", "slady", "adsb", "strefy-hit"] });
         if (hit.length) return;
         const t = e.features?.[0]?.properties?.t;
         if (t) openPowCard(t);
@@ -986,7 +986,7 @@ function dodajPoleDotyku(zrodlo, otworz) {
   // powiatów niewidocznie w każdej klatce (19.12.2026, słaby telefon: do 1/8 czasu klatki).
   map.addLayer({ id: dotyk, type: "fill", source: zrodlo, paint: { "fill-color": "#000000", "fill-opacity": 0 } }, bryla);
   map.on("click", dotyk, (e) => {
-    const nad = [bryla, "threats", "threats-glow", "adsb", "strefy-hit"].filter(l => map.getLayer(l));
+    const nad = [bryla, "threats", "threats-glow", "slady", "adsb", "strefy-hit"].filter(l => map.getLayer(l));
     if (!map.queryRenderedFeatures(e.point, { layers: nad }).length) otworz(e.features?.[0]?.properties);
   });
 }
@@ -2205,7 +2205,7 @@ async function initMap() {
         "line-opacity": ["case", ["boolean", ["feature-state", "alert"], false], 0.7, 0] } });
     map.on("click", "kraje-alert", (e) => {
       const hit = map.queryRenderedFeatures(e.point,
-        { layers: ["threats", "threats-glow", "adsb", "strefy-hit"].filter(l => map.getLayer(l)) });
+        { layers: ["threats", "threats-glow", "slady", "adsb", "strefy-hit"].filter(l => map.getLayer(l)) });
       if (hit.length) return;   // obiekt albo strefa w tym kraju ma pierwszeństwo
       const iso = e.features?.[0]?.properties?.iso;
       if (countryAlerts.has(iso)) openCountryAlert(countryAlerts.get(iso));
@@ -2302,7 +2302,7 @@ async function initMap() {
           "line-opacity": ["match", lvl, "red", 0.45, "yellow", 0.4, 0] } });
       map.on("click", "rejony-alert-fill", (e) => {
         const hit = map.queryRenderedFeatures(e.point,
-          { layers: ["threats", "threats-glow", "adsb", "obwody-fill"].filter(l => map.getLayer(l)) })
+          { layers: ["threats", "threats-glow", "slady", "adsb", "obwody-fill"].filter(l => map.getLayer(l)) })
           // obwody-fill ma geometrię zawsze — ustępujemy tylko obwodowi z punktowanym alarmem
           .filter(f => f.layer.id !== "obwody-fill" || oblastInfo.has(f.properties?.oblast));
         if (hit.length) return;
@@ -2322,7 +2322,7 @@ async function initMap() {
         paint: { "line-color": OBLAST_COLOR, "line-width": 1.4, "line-dasharray": [3, 2],
           "line-opacity": ["case", on, ["+", 0.35, ["*", 0.4, w]], 0] } });
       map.on("click", "obwody-fill", (e) => {
-        const hit = map.queryRenderedFeatures(e.point, { layers: ["threats", "threats-glow", "adsb"] });
+        const hit = map.queryRenderedFeatures(e.point, { layers: ["threats", "threats-glow", "slady", "adsb"] });
         if (hit.length) return;
         const p = e.features?.[0]?.properties;
         if (p && oblastInfo.has(p.oblast)) openOblastCard(p);
@@ -2400,6 +2400,19 @@ async function initMap() {
       paint: { "icon-opacity": ["case", ["==", ["get", "historicalOnly"], true], 0.48,
         ["interpolate", ["linear"], ["coalesce", ["get", "age_min"], 0], 10, 1, 60, 0.4]] },
     });
+    // Ślad „ostatni meldunek” — pod aktywnymi obiektami (rysujSlady)
+    map.addSource("slady", { type: "geojson", data: emptyFC() });
+    map.addLayer({ id: "slady", type: "symbol", source: "slady",
+      layout: { "icon-image": ["get", "ikona"], "icon-rotate": ["get", "kat"], "icon-rotation-alignment": "map",
+        "icon-pitch-alignment": "viewport", "icon-allow-overlap": true, "icon-ignore-placement": true,
+        "text-field": ["get", "godz"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-anchor": "top",
+        "text-optional": true, ...(nowaMapa ? nowaMapa.ukladSladu : { "icon-size": 0.5, "text-offset": [0, 1.3] }) },
+      paint: { "icon-opacity": nowaMapa ? 1 : 0.4, "text-color": "#d6e2f5", "text-halo-color": "#0b1526", "text-halo-width": 1.8 } }, "threats-glow");
+    map.on("click", "slady", (e) => {
+      if (!map.queryRenderedFeatures(e.point, { layers: ["threats", "threats-glow"] }).length) openSladCard(e.features?.[0]?.properties?.sid);
+    });
+    map.on("mouseenter", "slady", () => map.getCanvas().style.cursor = "pointer");
+    map.on("mouseleave", "slady", () => map.getCanvas().style.cursor = "");
     /* Podpis pod ikoną. Dwie rzeczy naraz, bo miejsce jest jedno:
        — wiek meldunku, gdy zrobił się stary (jak dotąd, od 5 minut);
        — ODLEGŁOŚĆ OD GRANICY dla obiektu przygranicznego (nowe w 1.7.84).
@@ -2521,7 +2534,7 @@ async function initMap() {
     map.on("click", "voiv-extrude", (e) => {
       // nie otwieraj karty województwa, gdy kliknięto obiekt
       const hit = map.queryRenderedFeatures(e.point,
-        { layers: ["threats", "threats-glow", "adsb", "strefy-hit"] });
+        { layers: ["threats", "threats-glow", "slady", "adsb", "strefy-hit"] });
       if (hit.length) return;
       const name = e.features?.[0]?.properties?.nazwa;
       if (name) { openCard(name); }
@@ -2548,7 +2561,7 @@ async function initMap() {
        Otwieramy NAJMNIEJSZĄ pod palcem, a pozostałe podajemy w karcie. */
     map.on("click", "strefy-hit", (e) => {
       const hit = map.queryRenderedFeatures(e.point,
-        { layers: ["threats", "threats-glow", "adsb"] });
+        { layers: ["threats", "threats-glow", "slady", "adsb"] });
       if (hit.length) return;
       const names = [...new Set((e.features || []).map(f => f.properties?.designator).filter(Boolean))];
       const full = names.map(n => (aktywneStrefy()?.features || []).find(x => x.properties?.designator === n))
@@ -4624,6 +4637,44 @@ function animate(ts) {
   ustawDane("trails", { type: "FeatureCollection", features: trails });
   ustawDane("course", { type: "FeatureCollection", features: course });
   ustawDane("uncertainty", { type: "FeatureCollection", features: unc });
+  rysujSlady(now);
+}
+/* Ślad „ostatni meldunek” (user 19.12.2026): obiekt, którego źródło przestało podawać blisko Polski,
+   zostaje przez SLAD_MIN minut jako blada ikona w przerywanym okręgu, z godziną. Czerwony nad pustą
+   mapą wyglądał na błąd. Tylko rysunek: bez punktów, licznika, grup i alarmów. */
+const SLAD_MIN = 10;
+function sladyTeraz(now = Date.now()) {
+  return (state?.neptun?.slady || []).filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)
+    && now - Date.parse(s.znikl) < SLAD_MIN * 60000);
+}
+function rysujSlady(now) {
+  ustawDane("slady", { type: "FeatureCollection", features: sladyTeraz(now).map(s => {
+    const p = { type: TYPE_META[s.type] ? s.type : "unknown", nm_jet: !!s.jet };
+    return { type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] },
+      properties: { sid: String(s.id), kat: s.heading ?? 0, godz: godzinaSladu(s.znikl),
+        ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk` } };
+  }) });
+}
+function godzinaSladu(iso) {
+  return new Date(iso).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+}
+function openSladCard(sid) {
+  const s = sladyTeraz().find(x => String(x.id) === sid);
+  if (!s) return;
+  markSelected("threat", "__none__");
+  const typ = TYPE_META[s.type] ? s.type : "unknown", gdzie = s.locality ? placeName(s.locality) : "";
+  const nazwa = s.jet ? UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон") : UI.type(typ, TYPE_META[typ].label);
+  const km = s.inside_pl ? UI.t("nad Polską", "over Poland", "над Польщею")
+    : UI.t(`około ${Math.round(s.dist_km)} km od granicy PL`, `about ${Math.round(s.dist_km)} km from the Polish border`, `близько ${Math.round(s.dist_km)} км від кордону Польщі`);
+  const g = godzinaSladu(s.znikl), temu = ageAgoText(Math.floor((Date.now() - Date.parse(s.znikl)) / 60000));
+  showCard(`<b>◇ ${esc2(nazwa)} — ${UI.t("ostatni meldunek", "last report", "останнє повідомлення")}</b><br>
+    ${gdzie ? esc2(gdzie) + " · " : ""}${km}<br>
+    ${UI.t(`Źródło przestało podawać ten obiekt o <b>${g}</b> (${temu}). <b>Nie wiadomo, gdzie jest teraz.</b>`,
+      `The source stopped reporting this object at <b>${g}</b> (${temu}). <b>Its current position is unknown.</b>`,
+      `Джерело перестало повідомляти про цей об'єкт о <b>${g}</b> (${temu}). <b>Де він зараз, невідомо.</b>`)}<br>
+    <span style="color:#9aa6be">${UI.t(`Blada ikona znika po ${SLAD_MIN} minutach. Nie dodaje punktów i nie wpływa na alarmy.`,
+      `The pale icon disappears after ${SLAD_MIN} minutes. It adds no points and does not affect alerts.`,
+      `Бліда іконка зникає через ${SLAD_MIN} хвилин. Вона не додає балів і не впливає на тривоги.`)}</span>`);
 }
 
 function updateAdsb() {
@@ -7839,6 +7890,7 @@ function showHistoryAt(idx) {
                     // przewijania; scrubTo dławi do jednej klatki (rAF), więc płynnie
     // Never leave a live followed-aircraft track over historical positions.
     ustawDane("adsb-trail", emptyFC());
+    ustawDane("slady", emptyFC());             // ślady „ostatni meldunek” są tylko na żywo
     // migawka nie zawiera śladów — rysujemy pozycje historyczne bez animacji
     ustawDane("threats", { type: "FeatureCollection",
       features: historyThreats.filter(t => t.lat != null).map(t => ({ type: "Feature",

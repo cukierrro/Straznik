@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm34";
+  const WERSJA = "nm35";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -172,6 +172,22 @@
   function obrazSylwetki(atlas, typ) {                 // bok 32 px ekranu w gęstości 4 = źródłowe 128 px
     const c = plotno(148); rysujIkone(c.getContext("2d"), atlas, typ, 74, 74, 128); return c;
   }
+  /* Ślad „ostatni meldunek”: ta sama sylwetka, wyblakła i w przerywanym okręgu — tu obiekt był,
+     źródło już go nie podaje. Okrąg odróżnia ją od zwykłego starszego meldunku (samo blednięcie). */
+  const SLAD_R = 25;                                   // promień okręgu w px ekranu przy ikonie 32 px
+  function rysujSlad(g, atlas, typ, x, y, skala) {
+    const bok = 32 * skala, ikona = plotno(Math.ceil(bok)), q = ikona.getContext("2d");
+    rysujIkone(q, atlas, typ, bok / 2, bok / 2, bok);
+    const o = q.getImageData(0, 0, ikona.width, ikona.height), d = o.data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {   // bez barwy (ctx.filter nie działa w Safari)
+      const j = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      for (let k = 0; k < 3; k++) d[i + k] = Math.round(d[i + k] * 0.25 + j * 0.75);
+      d[i + 3] = Math.round(d[i + 3] * 0.55);
+    }
+    q.putImageData(o, 0, 0); g.drawImage(ikona, x - bok / 2, y - bok / 2);
+    g.save(); g.beginPath(); g.arc(x, y, SLAD_R * skala, 0, 2 * Math.PI); g.setLineDash([4.2 * skala, 3.2 * skala]);
+    g.lineWidth = 1.7 * skala; g.strokeStyle = "rgba(214, 226, 245, .88)"; g.stroke(); g.restore();
+  }
   function obrazGrotu(kolor, R) {
     const n = 2 * (R + 7) * GESTOSC, c = plotno(n); rysujGrot(c.getContext("2d"), n / 2, n / 2 - R * GESTOSC, 0, kolor, GESTOSC); return c;
   }
@@ -206,6 +222,7 @@
     const c = plotno(128), g = c.getContext("2d");
     if (id === "kropka") g.drawImage(obrazKropki(KOLOR.swiezy), 28, 28, 72, 72);
     else if (id === "nieznany") rysujIkone(g, atlas, "unknown", 64, 64, 100);
+    else if (id === "slad") rysujSlad(g, atlas, "uav", 64, 64, 2.35);
     else if (PLAKIETKA[id]) {
       const bok = id === "liczba" ? 16 : 14;
       g.translate(64, 64); rysujPlakietke(g, { co: id, x: 0, y: 0, w: bok, h: bok, tekst: "3" }, 5.2);
@@ -416,6 +433,10 @@
       }
       return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala)) };
     }
+    const obrazSladu = (map, p) => { const typ = ikonaTypu(p, false);
+      return obraz(map, "nm|slad|" + typ, () => { const c = plotno(216); rysujSlad(c.getContext("2d"), atlas, typ, 108, 108, 4); return c; }, 4); };
+    const ukladSladu = { "icon-size": wgRozmiaru((d) => d / D_REGION),
+      "text-offset": wgRozmiaru((d) => ["literal", [0, (SLAD_R * d / D_REGION + 2) / 12]]) };
     let przelicz = () => {};
     function pilnujWidoku(map, ustaw) {
       przelicz = () => { for (const id of ["threats", "adsb"]) if (surowe.has(id)) ustaw(id, surowe.get(id)); };
@@ -569,6 +590,10 @@
       kropka: [["Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"],
         ["osobny obiekt, na który z daleka brakuje miejsca — przybliż albo dotknij kropki", "a separate object with no room at this zoom — zoom in or tap the dot",
           "окремий об'єкт, якому здалеку бракує місця — наблизьте або торкніться крапки"]],
+      slad: [["Ostatni meldunek", "Last report", "Останнє повідомлення"],
+        ["blada ikona w przerywanym okręgu: obiekt tu był, ale źródło już go nie podaje; pod spodem godzina. Tylko do 100 km od granicy Polski, przez 10 minut, bez wpływu na punkty",
+          "a pale icon in a dashed circle: the object was here, but the source no longer reports it; the time is below. Only within 100 km of the Polish border, for 10 minutes, with no effect on the score",
+          "бліда іконка в пунктирному колі: об'єкт був тут, але джерело вже про нього не повідомляє; під ним час. Лише до 100 км від кордону Польщі, протягом 10 хвилин, без впливу на бали"]],
       samolotNiepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
         ["sygnał położenia samolotu jest niewiarygodny, np. zakłócony", "the aircraft's position signal is unreliable, e.g. jammed",
           "сигнал положення літака ненадійний, напр. заглушений"]],
@@ -723,7 +748,7 @@
         heli.after(siatka);
       }
     }
-    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
+    return { styl, obrazSladu, ukladSladu, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {

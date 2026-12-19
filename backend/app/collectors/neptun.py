@@ -44,6 +44,8 @@ tracks: dict[str, dict] = {}
 # fusion.lost_weight. Po restarcie pusto, więc stare sygnały liczą się jak dotąd.
 _zgubione: dict[str, tuple[float, float | None]] = {}
 _ZGUBIONE_TTL_S = (config.FUSION_WINDOW_MIN + 10) * 60
+# Ślady „ostatni meldunek” dla mapy: track_id -> (chwila zniknięcia, dane ikony). Patrz config.SLAD_KM.
+_slady: dict[str, tuple[float, dict]] = {}
 status = {"connected": False, "mode": "ws", "last_msg": None, "error": None,
           # ostatnie potwierdzenie z REST, że cisza na gnieździe to brak zdarzeń, nie awaria
           "last_alive": None, "silence_probe": None,
@@ -1144,6 +1146,7 @@ async def _handle_threats(threats: list[dict], replace: bool, *,
             tracks[t.get("id")] = t
             weryfikator.obserwuj(t)
             _zgubione.pop(t.get("id"), None)       # wrócił do feedu
+            _slady.pop(t.get("id"), None)
             if config.SHADOW_NEPTUN_TURNAWAY:
                 _turnaway_shadow(t)
             if config.SHADOW_BY_ENTRY:
@@ -1173,6 +1176,40 @@ def _zgub(t: dict | None, now: float | None = None) -> None:
     _zgubione[t["id"]] = (now, km if isinstance(km, (int, float)) else None)
     for tid in [k for k, (at, _) in _zgubione.items() if now - at > _ZGUBIONE_TTL_S]:
         _zgubione.pop(tid, None)
+    try:
+        _zapisz_slad(t, now)
+    except Exception as exc:                       # noqa: BLE001 — to tylko rysunek
+        log.warning("ślad obiektu %s: %r", t.get("id"), exc)
+
+
+def _zapisz_slad(t: dict, now: float) -> None:
+    a = t.get("pl_assessment") or {}
+    km, lat, lon = a.get("dist_km"), t.get("lat"), t.get("lon")
+    if not all(isinstance(x, (int, float)) for x in (km, lat, lon)) or km > config.SLAD_KM:
+        return
+    if t.get("areaOnly") is True or float(t.get("uncertaintyKm") or 0) > config.SLAD_MAX_NIEPEWNOSC_KM:
+        return
+    kurs = t.get("heading") if a.get("heading_known") and t.get("presumptiveCourse") is not True else None
+    _slady[t["id"]] = (now, {
+        "id": t["id"], "type": t.get("type"), "lat": round(lat, 4), "lon": round(lon, 4),
+        "heading": kurs, "jet": bool((t.get("straznik_speed") or {}).get("jet")),
+        "locality": t.get("locality") or "", "dist_km": round(km, 1),
+        "inside_pl": a.get("inside_pl") is True,
+        "znikl": datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds"),
+    })
+
+
+def slady(now: float | None = None) -> list[dict]:
+    """Obiekty, których źródło niedawno przestało podawać — tylko do narysowania."""
+    now = now or time.time()
+    for tid in [k for k, (at, _) in _slady.items() if now - at > config.SLAD_MIN * 60]:
+        _slady.pop(tid, None)
+    zywe = [(t.get("type"), t["lat"], t["lon"]) for t in tracks.values()
+            if isinstance(t.get("lat"), (int, float)) and isinstance(t.get("lon"), (int, float))]
+    wynik = [s for _, s in sorted(_slady.values(), key=lambda x: -x[0])
+             if not any(typ == s["type"] and geo.haversine_km(s["lat"], s["lon"], la, lo) <= config.SLAD_BLISKO_KM
+                        for typ, la, lo in zywe)]
+    return wynik[:config.SLAD_MAX]
 
 
 def zgubiony(track_id) -> tuple[float, float | None] | None:
@@ -1370,9 +1407,13 @@ async def run():
 
 def public_state() -> dict:
     """Stan dla frontendu: wszystkie aktywne tracki + ocena PL."""
-    return {
+    stan = {
         "status": {k: status[k] for k in ("connected", "mode", "last_msg")},
         "threats": list(tracks.values()),
         "alert_oblasts": sorted(alert_oblasts),
         "alert_areas": alert_areas,
     }
+    sl = slady()
+    if sl:                       # pole tylko, gdy jest co pokazać; starsze wydania je pomijają
+        stan["slady"] = sl
+    return stan
