@@ -257,7 +257,8 @@ for bez_listy in ("UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne mi
 czerw = sig(81, "lubelskie", "rcb", 4.5, "rso_alert", ts="2026-10-23T16:00:00+00:00", rso_id="5551", rcb_level=3)
 powiaty.zapisz_rso({"id": "5551", "content": f"UWAGA! UWAGA! UWAGA! Znajdź bezpieczne miejsce.\r\nLubelskie, powiaty: {NAZWY5}.",
                     "provinces": {"0": {"name": "Lubelskie"}}})
-w5, _ = powiaty.oblicz([czerw], datetime.fromisoformat(REF2))
+w5, _ = powiaty.oblicz([czerw], datetime.fromisoformat(REF2),
+                       powiaty.Listy(db.rcb_listy_pow_since("2026-10-22T00:00:00+00:00")))
 ok({t for t, w in w5.items() if w["level"] == "high"} == PIEC, "czerwony tylko w pięciu powiatach z listy")
 rso_wpis = [{"ts": "2026-10-23T15:59:00+00:00", "zrodlo": "rso", "rso_id": "555", "woj": None,
              "powiaty": sorted(lista_rso), "odwolanie": False}]
