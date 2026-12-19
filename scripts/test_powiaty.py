@@ -233,6 +233,32 @@ ok(lista_rso == {HRUBIESZOWSKI, terc("powiat Zamość", "lubelskie"), terc("powi
 ok(powiaty.powiaty_z_tresci("UWAGA! Dotyczy powiatów: opolski, tomaszowski", ["06"])
    == {terc("powiat opolski", "lubelskie"), terc("powiat tomaszowski", "lubelskie")},
    "„Dotyczy powiatów” — województwo z pola provinces (opolski lubelski, nie opolskie)")
+# Prawdziwe zakończenia komunikatów RSO (archiwum 15.10–19.12.2026); lista jest wpisywana ręcznie.
+# 19.12.2026: ostatni zapis nie był znany i czerwony z listą 5 powiatów poszedł do całego lubelskiego.
+PIEC = {terc(f"powiat {n}", "lubelskie") for n in ("hrubieszowski", "Zamość", "zamojski", "tomaszowski", "biłgorajski")}
+NAZWY5 = "hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski"
+for koniec in (f"Dotyczy powiatów: {NAZWY5}", f"dotyczy powiatów : {NAZWY5}.", f"Dotyczy powiatow: {NAZWY5}.",
+               f"Dotyczy powiatów {NAZWY5}.", f"Powiaty: {NAZWY5}", f"Na terenie województwa lubelskiego: powiaty- {NAZWY5}",
+               f"LUBELSKIE, powiaty:{NAZWY5}", f"Lubelskie, powiaty: {NAZWY5}.", f"Lubelskie, powiaty: {NAZWY5}. ",
+               "Lubelskie, powiaty: hrubieszowski, Zamość, zamojski, tomaszowski i biłgorajski."):
+    tresc5 = "UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce.\r\nOczekuj dalszych komunikatów. " + koniec
+    ok(powiaty.powiaty_z_tresci(tresc5, ["06"]) == PIEC, "lista na końcu: „" + koniec[:42] + "…”")
+ok(powiaty.powiaty_z_tresci(f"UWAGA! Sytuacja jest monitorowana. Dotyczy powiatów: {NAZWY5}.Oczekuj dalszych komunikatów.", ["06"]) == PIEC,
+   "lista przed kolejnym zdaniem, bez spacji — ostatni powiat nie przepada (30.11.2026)")
+ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: hrubieszowski, ubieszowski, Zamość.", ["06"]) == set(),
+   "literówka w nazwie — brak listy, alarm dla całego województwa")
+ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: dębicki, Zamość.", ["06"]) == set(),
+   "powiat spoza województwa — brak listy, alarm dla całego województwa")
+for bez_listy in ("UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce.",
+                  "Alert dla powiatów przygranicznych. Oczekuj dalszych komunikatów.",
+                  "ĆWICZENIA: na terenie powiatu lubelskiego odbędzie się trening."):
+    ok(powiaty.powiaty_z_tresci(bez_listy, ["06"]) == set(), "bez listy: „" + bez_listy[:38] + "…”")
+# cała droga: czerwony alert z listą nie wychodzi poza pięć powiatów
+czerw = sig(81, "lubelskie", "rcb", 4.5, "rso_alert", ts="2026-10-23T16:00:00+00:00", rso_id="5551", rcb_level=3)
+powiaty.zapisz_rso({"id": "5551", "content": f"UWAGA! UWAGA! UWAGA! Znajdź bezpieczne miejsce.\r\nLubelskie, powiaty: {NAZWY5}.",
+                    "provinces": {"0": {"name": "Lubelskie"}}})
+w5, _ = powiaty.oblicz([czerw], datetime.fromisoformat(REF2))
+ok({t for t, w in w5.items() if w["level"] == "high"} == PIEC, "czerwony tylko w pięciu powiatach z listy")
 rso_wpis = [{"ts": "2026-10-23T15:59:00+00:00", "zrodlo": "rso", "rso_id": "555", "woj": None,
              "powiaty": sorted(lista_rso), "odwolanie": False}]
 z_rso = {c["voivodeship"][1:] for c in powiaty.na_powiaty(alert, powiaty.Listy(rso_wpis), REF2)}
