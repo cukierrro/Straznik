@@ -128,6 +128,15 @@ sprawdz(poz("alarm-overlay") >= 0 && poz("dialog[open]") > poz("alarm-overlay") 
 sprawdz(/if \(!window\.Grota\.wstecz\?\.\(\)\) ukryjGrote\(\);\s*\n\s*return true;/.test(wstecz),
   "Grota najpierw cofa sama, przy false wracamy do Strażnika; starszy moduł bez wstecz() też się zamyka");
 
+console.log("6. Lista najbliższych punktów");
+/* 19.12.2026: wiersz listy ma też klasę opt-open, a ta ma margines -8px (dla wyboru w jednym rzędzie).
+   Wiersze nachodziły na siebie od 4.10 — widać to było dopiero na zrzucie do App Store. */
+const stylGroty = fs.readFileSync(path.join(__dirname, "..", "grota/grota.css"), "utf8");
+const reguly = (k) => [...stylGroty.matchAll(new RegExp(`#grota-widok \\.${k} \\{([^}]*)\\}`, "g"))];
+const wiersz = reguly("lista-poz")[0], wspolna = reguly("opt-open")[0];
+sprawdz(wiersz && wspolna && /margin:\s*0\s*;/.test(wiersz[1]) && wiersz.index > wspolna.index,
+  "wiersze nie dziedziczą ujemnego marginesu i nie nachodzą na siebie");
+
 console.log();
 if (bledy) { console.log("BŁĘDY:", bledy); process.exit(1); }
 console.log("OK: Grota tylko z kliknięcia, ta sama tarcza, tylko w aplikacji, ładowana na żądanie.");

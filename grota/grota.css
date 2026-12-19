@@ -359,7 +359,7 @@
 /* Lista najbliższych punktów (ekran Mapa) — dla czytnika ekranu i klawiatury. */
 #grota-widok .lista-punktow { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 #grota-widok .lista-punktow > li { margin: 0; }
-#grota-widok .lista-poz { width: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+#grota-widok .lista-poz { width: 100%; margin: 0; text-align: left; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
 #grota-widok .lista-poz:hover { border-color: #4f6197; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 #grota-widok .badge.bwatpliwe { color: #ff6b78; border-color: rgba(255, 107, 120, .5); border-color: color-mix(in srgb, #ff6b78 50%, transparent); }
 #grota-widok .badge.buwaga { color: #f0a63a; border-color: rgba(240, 166, 58, .5); border-color: color-mix(in srgb, #f0a63a 50%, transparent); }

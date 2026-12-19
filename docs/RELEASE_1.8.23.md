@@ -5,6 +5,7 @@ versionCode 154, versionName 1.8.23. Grudzień 2026. Wspólny numer dla Androida
 <!-- zmiany -->
 - Czerwony alarm na zablokowanym telefonie: po „POTWIERDZAM” można od razu wybrać „Gdzie się schronić”, „Obserwuj mapę” albo „Jestem w bezpiecznym miejscu”.
 - Po potwierdzeniu alarmu i przejściu do aplikacji syrena nie włącza się drugi raz.
+- GROTA: wiersze na liście „Najbliższe punkty” nie nachodzą już na siebie.
 <!-- /zmiany -->
 
 ## Czerwony alarm na zablokowanym telefonie (Android)
