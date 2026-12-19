@@ -1189,14 +1189,9 @@ def _zapisz_slad(t: dict, now: float) -> None:
         return
     if t.get("areaOnly") is True or float(t.get("uncertaintyKm") or 0) > config.SLAD_MAX_NIEPEWNOSC_KM:
         return
-    kurs = t.get("heading") if a.get("heading_known") and t.get("presumptiveCourse") is not True else None
-    _slady[t["id"]] = (now, {
-        "id": t["id"], "type": t.get("type"), "lat": round(lat, 4), "lon": round(lon, 4),
-        "heading": kurs, "jet": bool((t.get("straznik_speed") or {}).get("jet")),
-        "locality": t.get("locality") or "", "dist_km": round(km, 1),
-        "inside_pl": a.get("inside_pl") is True,
-        "znikl": datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds"),
-    })
+    # cały ostatni meldunek, żeby dotknięcie śladu otwierało tę samą kartę co żywy obiekt
+    _slady[t["id"]] = (now, {**{k: v for k, v in t.items() if k not in ("_receipt", "source_metadata")},
+                             "znikl": datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds")})
 
 
 def slady(now: float | None = None) -> list[dict]:

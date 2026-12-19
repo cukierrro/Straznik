@@ -11,7 +11,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm35";
+  const WERSJA = "nm36";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -172,21 +172,28 @@
   function obrazSylwetki(atlas, typ) {                 // bok 32 px ekranu w gęstości 4 = źródłowe 128 px
     const c = plotno(148); rysujIkone(c.getContext("2d"), atlas, typ, 74, 74, 128); return c;
   }
-  /* Ślad „ostatni meldunek”: ta sama sylwetka, wyblakła i w przerywanym okręgu — tu obiekt był,
-     źródło już go nie podaje. Okrąg odróżnia ją od zwykłego starszego meldunku (samo blednięcie). */
-  const SLAD_R = 25;                                   // promień okręgu w px ekranu przy ikonie 32 px
-  function rysujSlad(g, atlas, typ, x, y, skala) {
-    const bok = 32 * skala, ikona = plotno(Math.ceil(bok)), q = ikona.getContext("2d");
+  /* Ślad „ostatni meldunek”: ta sama sylwetka, wyblakła, ze znakiem przekreślonego oka (wybór usera
+     19.12.2026, bez okręgu) — tu obiekt był, źródło już go nie podaje. Oko stoi prosto w prawym dolnym
+     rogu, na miejscu „!”, które przy śladzie nie występuje. */
+  const OKO = { x: 14, y: 12, r: 9 };                  // px ekranu przy ikonie 32 px
+  function rysujWyblakla(g, atlas, typ, x, y, bok) {
+    const ikona = plotno(Math.ceil(bok)), q = ikona.getContext("2d");
     rysujIkone(q, atlas, typ, bok / 2, bok / 2, bok);
     const o = q.getImageData(0, 0, ikona.width, ikona.height), d = o.data;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {   // bez barwy (ctx.filter nie działa w Safari)
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {   // bez barwy (filtr płótna nie działa w Safari)
       const j = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
       for (let k = 0; k < 3; k++) d[i + k] = Math.round(d[i + k] * 0.25 + j * 0.75);
-      d[i + 3] = Math.round(d[i + 3] * 0.55);
+      d[i + 3] = Math.round(d[i + 3] * 0.6);
     }
     q.putImageData(o, 0, 0); g.drawImage(ikona, x - bok / 2, y - bok / 2);
-    g.save(); g.beginPath(); g.arc(x, y, SLAD_R * skala, 0, 2 * Math.PI); g.setLineDash([4.2 * skala, 3.2 * skala]);
-    g.lineWidth = 1.7 * skala; g.strokeStyle = "rgba(214, 226, 245, .88)"; g.stroke(); g.restore();
+  }
+  function rysujOko(g, x, y, skala) {
+    g.save(); g.translate(x, y); g.scale(skala, skala); g.lineCap = g.lineJoin = "round";
+    g.beginPath(); g.arc(0, 0, OKO.r, 0, 7); g.fillStyle = "#e9eef8"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = CIEMNY; g.stroke();
+    g.strokeStyle = g.fillStyle = "#22324e"; g.lineWidth = 1.6; g.stroke(sciezka("M-6 0Q0 -6.4 6 0Q0 6.4 -6 0Z"));
+    g.beginPath(); g.arc(0, 0, 1.9, 0, 7); g.fill();
+    g.strokeStyle = "#e9eef8"; g.lineWidth = 3.6; g.stroke(sciezka("M-4.3 4.7L4.3 -4.7"));
+    g.strokeStyle = "#c2263a"; g.lineWidth = 1.9; g.stroke(sciezka("M-4.7 5.1L4.7 -5.1")); g.restore();
   }
   function obrazGrotu(kolor, R) {
     const n = 2 * (R + 7) * GESTOSC, c = plotno(n); rysujGrot(c.getContext("2d"), n / 2, n / 2 - R * GESTOSC, 0, kolor, GESTOSC); return c;
@@ -222,7 +229,7 @@
     const c = plotno(128), g = c.getContext("2d");
     if (id === "kropka") g.drawImage(obrazKropki(KOLOR.swiezy), 28, 28, 72, 72);
     else if (id === "nieznany") rysujIkone(g, atlas, "unknown", 64, 64, 100);
-    else if (id === "slad") rysujSlad(g, atlas, "uav", 64, 64, 2.35);
+    else if (id === "slad") { rysujWyblakla(g, atlas, "uav", 56, 56, 104); rysujOko(g, 56 + OKO.x * 3, 56 + OKO.y * 3.2, 3.1); }
     else if (PLAKIETKA[id]) {
       const bok = id === "liczba" ? 16 : 14;
       g.translate(64, 64); rysujPlakietke(g, { co: id, x: 0, y: 0, w: bok, h: bok, tekst: "3" }, 5.2);
@@ -434,9 +441,13 @@
       return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala)) };
     }
     const obrazSladu = (map, p) => { const typ = ikonaTypu(p, false);
-      return obraz(map, "nm|slad|" + typ, () => { const c = plotno(216); rysujSlad(c.getContext("2d"), atlas, typ, 108, 108, 4); return c; }, 4); };
+      return obraz(map, "nm|slad|" + typ, () => { const c = plotno(148); rysujWyblakla(c.getContext("2d"), atlas, typ, 74, 74, 128); return c; }, 4); };
+    const obrazOka = (map) => obraz(map, "nm|oko", () => { const n = 2 * (OKO.r + 2) * 4, c = plotno(n); rysujOko(c.getContext("2d"), n / 2, n / 2, 4); return c; }, 4);
     const ukladSladu = { "icon-size": wgRozmiaru((d) => d / D_REGION),
-      "text-offset": wgRozmiaru((d) => ["literal", [0, (SLAD_R * d / D_REGION + 2) / 12]]) };
+      "text-offset": wgRozmiaru((d) => ["literal", [0, ((OKO.y + OKO.r) * d / D_REGION + 2) / 12]]) };
+    // przesunięcie ikony MapLibre mnoży przez icon-size, więc oko trzyma się rogu przy każdym przybliżeniu
+    const ukladOka = { "icon-image": ["get", "oko"], "icon-size": ukladSladu["icon-size"], "icon-offset": [OKO.x, OKO.y],
+      "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport", "icon-allow-overlap": true, "icon-ignore-placement": true };
     let przelicz = () => {};
     function pilnujWidoku(map, ustaw) {
       przelicz = () => { for (const id of ["threats", "adsb"]) if (surowe.has(id)) ustaw(id, surowe.get(id)); };
@@ -591,9 +602,9 @@
         ["osobny obiekt, na który z daleka brakuje miejsca — przybliż albo dotknij kropki", "a separate object with no room at this zoom — zoom in or tap the dot",
           "окремий об'єкт, якому здалеку бракує місця — наблизьте або торкніться крапки"]],
       slad: [["Ostatni meldunek", "Last report", "Останнє повідомлення"],
-        ["blada ikona w przerywanym okręgu: obiekt tu był, ale źródło już go nie podaje; pod spodem godzina. Tylko do 100 km od granicy Polski, przez 10 minut, bez wpływu na punkty",
-          "a pale icon in a dashed circle: the object was here, but the source no longer reports it; the time is below. Only within 100 km of the Polish border, for 10 minutes, with no effect on the score",
-          "бліда іконка в пунктирному колі: об'єкт був тут, але джерело вже про нього не повідомляє; під ним час. Лише до 100 км від кордону Польщі, протягом 10 хвилин, без впливу на бали"]],
+        ["blada ikona z przekreślonym okiem: obiekt tu był, ale źródło już go nie podaje; pod spodem godzina. Tylko do 100 km od granicy Polski, przez 10 minut, bez wpływu na punkty",
+          "a pale icon with a crossed-out eye: the object was here, but the source no longer reports it; the time is below. Only within 100 km of the Polish border, for 10 minutes, with no effect on the score",
+          "бліда іконка з перекресленим оком: об'єкт був тут, але джерело вже про нього не повідомляє; під ним час. Лише до 100 км від кордону Польщі, протягом 10 хвилин, без впливу на бали"]],
       samolotNiepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
         ["sygnał położenia samolotu jest niewiarygodny, np. zakłócony", "the aircraft's position signal is unreliable, e.g. jammed",
           "сигнал положення літака ненадійний, напр. заглушений"]],
@@ -612,7 +623,7 @@
     function znakiKarty(p, samolot, historia, UI) {
       const s = opiszStan(p, samolot, historia);
       const wiersz = (src, [nazwa, opis]) => `<div class="nm-znak"><img alt="" width="64" height="64" src="${src}"><span><b>${nazwa}</b><small>${opis}</small></span></div>`;
-      const znaki = stanyObiektu(s), kurs = s.znak === "pytajnik" ? "pytajnik" : s.typ === "unknown" ? "nieznany" : "";
+      const znaki = [...(p.znikl ? ["slad"] : []), ...stanyObiektu(s)], kurs = s.znak === "pytajnik" ? "pytajnik" : s.typ === "unknown" ? "nieznany" : "";
       const ten = zPamieci(JSON.stringify(s), () => rysujZnacznik(atlas, s));
       return `<section class="nm-znaki"><h4>${UI.t("Co znaczą znaki na mapie", "What the map marks mean", "Що означають позначки на мапі")}</h4>${
         wiersz(ten, [UI.t("Ten obiekt na mapie", "This object on the map", "Цей об'єкт на мапі"),
@@ -748,7 +759,7 @@
         heli.after(siatka);
       }
     }
-    return { styl, obrazSladu, ukladSladu, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
+    return { styl, obrazSladu, obrazOka, ukladSladu, ukladOka, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {

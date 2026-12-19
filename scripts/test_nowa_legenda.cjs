@@ -41,7 +41,7 @@ const czlony = (t) => { let n = 1, g = 0, c = null; for (let i = 0; i < t.length
 // 18.12.2026: opisy znaków (stan, kurs, liczba, kropka) są w nowa-mapa.js — wspólne z kartą obiektu
 const znaki = new Function('return ' + mapa.match(/const ZNAKI = (\{[\s\S]*?\n    \});/)[1])();
 const uzyte = [...leg.matchAll(/\.\.\.\[((?:"\w+"(?:, )?)+)\]\.map\(znak\)/g)].flatMap((m) => m[1].match(/\w+/g));
-ok(uzyte.length === 10 && new Set(uzyte).size === 10 && /mapa\.samZnak\(id\)/.test(leg) && uzyte.every((id) => znaki[id]) && Object.values(znaki).every((z) => z.length === 2 && z.every((t) => t.length === 3 && t.every((x) => x.trim()))),
+ok(uzyte.length === 11 && new Set(uzyte).size === 11 && /mapa\.samZnak\(id\)/.test(leg) && uzyte.every((id) => znaki[id]) && Object.values(znaki).every((z) => z.length === 2 && z.every((t) => t.length === 3 && t.every((x) => x.trim()))),
   `legenda i karta mają te same opisy znaków, w trzech językach (${Object.keys(znaki).length})`);
 ok(wywolania.length + 2 * uzyte.length > 45 && wywolania.every((t) => czlony(t) === 3), `każdy napis w trzech językach (${wywolania.length})`);
 ok(/localStorage\.getItem\(UKLAD_KEY\) === "lista"/.test(leg) && /let uklad = "karty"/.test(leg), 'domyślnie karty, zapamiętany wybór listy');

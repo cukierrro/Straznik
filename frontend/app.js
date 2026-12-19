@@ -1805,6 +1805,7 @@ function normalizujTypy(lista) {
 
 function applyState(s) {
   normalizujTypy(s?.neptun?.threats);
+  normalizujTypy(s?.neptun?.slady);
   state = s;
   showNotice(s?.notice);
   applySwitches(s?.wylaczniki);
@@ -2408,6 +2409,7 @@ async function initMap() {
         "text-field": ["get", "godz"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-anchor": "top",
         "text-optional": true, ...(nowaMapa ? nowaMapa.ukladSladu : { "icon-size": 0.5, "text-offset": [0, 1.3] }) },
       paint: { "icon-opacity": nowaMapa ? 1 : 0.4, "text-color": "#d6e2f5", "text-halo-color": "#0b1526", "text-halo-width": 1.8 } }, "threats-glow");
+    if (nowaMapa) map.addLayer({ id: "slady-oko", type: "symbol", source: "slady", layout: nowaMapa.ukladOka }, "threats-glow");
     map.on("click", "slady", (e) => {
       if (!map.queryRenderedFeatures(e.point, { layers: ["threats", "threats-glow"] }).length) openSladCard(e.features?.[0]?.properties?.sid);
     });
@@ -3266,7 +3268,7 @@ function openThreatPopup(lngLat, p) {
         <div class="thr-photo-note">${UI.t("grafika poglądowa typu — nie tego obiektu", "type reference — not this object", "оглядове зображення типу — не цього об'єкта")}</div></div>`)
     : "";
   // „W skrócie” nad zdjęciem: w małej karcie (domyślnej) zdjęcie zajmuje cały widok
-  showCard(`${nowaMapa ? malaKartaObiektu(p, meta.label, nmTyp) : ""}${skrotKartyHTML(p, meta.label)}${img}
+  showCard(`${nowaMapa ? malaKartaObiektu(p, meta.label, nmTyp) : ""}${p.znikl ? zniklHTML(p, meta.label) : skrotKartyHTML(p, meta.label)}${img}
       <b style="color:${meta.color}">◆ ${meta.label}</b><br>
       ${p.opis ? esc2(p.opis) + "<br>" : ""}
       ${p.pkt !== undefined ? kartaPozycjaHTML(p) : ""}
@@ -3297,6 +3299,7 @@ function malaKartaObiektu(p, nazwa, typ) {
     odl && `<b class="nm-odl">${esc2(odl)}</b>${nadPL ? "" : " " + UI.t("od granicy", "from the border", "від кордону")}`,
     p.nm_eta && `${UI.t("dolot do granicy", "to the border in", "підліт до кордону")}: <b>${esc2(p.nm_eta)}</b>`,
     smKm != null && p.sm_nazwa && `„${esc2(p.sm_nazwa)}”: ${smKm < 10 ? liczba1(smKm) : Math.round(smKm)} ${UI.t("km", "km", "км")}`,
+    p.znikl && `<b class="nm-znikl">${UI.t(`Zniknął o ${godzinaSladu(p.znikl)}`, `Lost at ${godzinaSladu(p.znikl)}`, `Зник о ${godzinaSladu(p.znikl)}`)}</b> · ${UI.t("nie wiadomo, gdzie jest teraz", "current position unknown", "де він зараз, невідомо")}`,
     `<span class="nm-cicho">${UI.t("meldunek", "report", "повідомлення")} ${ageAgoText(p.age_min)}</span>`,
     jest(p.counted) && `<span class="nm-punkty">${UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах")}</span>`,
     jest(p.apx) && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
@@ -4542,6 +4545,45 @@ function glidePosition(t, target, now) {
   return pos;
 }
 
+/* Właściwości znacznika i karty obiektu — te same dla żywego obiektu i śladu „ostatni meldunek”. */
+function cechyObiektu(t, now) {
+  const meta = TYPE_META[t.type] || { color: "#8a93a6" };
+  // Zgłoszenie 14.09.2026: dziób ikony (kurs NEPTUN-a „kursem na X”) pokazywał
+  // w inną stronę niż trasa i linia kierunku liczone z ruchu. Kurs zmierzony
+  // z ruchu ma pierwszeństwo — ikona, przesuwanie i karta mówią to samo.
+  const mh = measuredHeading(t);
+  const shownHdg = mh ?? t.heading;
+  const ageMin = threatAgeMin(t, now);
+  // kurs z ruchu „na Polskę”, którego ślad nie potwierdza (20.11.2026) — tylko opis karty
+  const zb = mh != null && t.pl_assessment?.toward_pl === true ? zblizanieDoGranicy(t) : null;
+  const zbProps = zb?.nieZbliza ? { zb_min: zb.min, zb_km: Math.round(zb.netKm * 10) / 10,
+    zb_unc: zb.uncKm, zb_a: Math.round(zb.distA * 10) / 10, zb_b: zb.distB } : {};
+  return { tid: String(t.id ?? ""), ...nmProps(t),
+    type: TYPE_META[t.type] ? t.type : "unknown", heading: shownHdg ?? 0,
+    hdg_unknown: mh == null && (t.heading == null || t.pl_assessment?.heading_known === false
+      || kursDomniemany(t)),
+    kurs_domn: mh == null && kursDomniemany(t) ? Math.round(t.heading) : null,
+    zgl: t.sourceCount ?? null, miejsce: t.locality ? placeName(t.locality) : "",
+    heading_measured: mh != null,
+    heading_source: t.heading ?? null,
+    color: meta.color,
+    confidence: t.confidenceLevel || "?", uncertainty: shownUncertaintyKm(t, now) ?? "?",
+    unc_lot: uncertaintyParts(t, now)?.lot ?? 0,
+    opis: threatDesc(t), dist_km: t.pl_assessment?.dist_km,
+    distance_text: threatDistanceText(t, t.pl_assessment?.dist_km),
+    // werdykt kursu jedzie razem ze znacznikiem, żeby karta obiektu mówiła
+    // to samo co lista sygnałów (zgłoszone 12.09.2026)
+    toward_pl: t.pl_assessment?.toward_pl === true,
+    heading_known: t.pl_assessment?.heading_known !== false,
+    counted: countedTracks.has(String(t.id ?? "")),
+    ...pozycjaIPunkty(t, fusionSignals(state)),
+    age_min: ageMin, age_label: ageLabel(ageMin),
+    course_off: courseOffsetDeg(t),
+    na_cel: naKursieDoCelu(t), cel: naKursieDoCelu(t) && t.locality ? placeName(t.locality) : "",
+    ...zbProps,
+    ...skrotMiejscaProps(t),
+    eta: etaHtml(t) };
+}
 let lastAnim = 0;
 // Ostatnio narysowany stan warstw obiektów (zgłoszenie 15.10.2026 — przycinanie
 // przy wielu obiektach). Cztery setData co 200 ms przebudowują i indeksują całe
@@ -4572,42 +4614,7 @@ function animate(ts) {
     const meta = TYPE_META[t.type] || { color: "#8a93a6" };
     present.add(String(t.id ?? ""));
     const p = glidePosition(t, { lat: t.lat, lon: t.lon }, now);
-    // Zgłoszenie 14.09.2026: dziób ikony (kurs NEPTUN-a „kursem na X”) pokazywał
-    // w inną stronę niż trasa i linia kierunku liczone z ruchu. Kurs zmierzony
-    // z ruchu ma pierwszeństwo — ikona, przesuwanie i karta mówią to samo.
-    const mh = measuredHeading(t);
-    const shownHdg = mh ?? t.heading;
-    const ageMin = threatAgeMin(t, now);
-    // kurs z ruchu „na Polskę”, którego ślad nie potwierdza (20.11.2026) — tylko opis karty
-    const zb = mh != null && t.pl_assessment?.toward_pl === true ? zblizanieDoGranicy(t) : null;
-    const zbProps = zb?.nieZbliza ? { zb_min: zb.min, zb_km: Math.round(zb.netKm * 10) / 10,
-      zb_unc: zb.uncKm, zb_a: Math.round(zb.distA * 10) / 10, zb_b: zb.distB } : {};
-    pts.push({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-      properties: { tid: String(t.id ?? ""), ...nmProps(t),
-        type: TYPE_META[t.type] ? t.type : "unknown", heading: shownHdg ?? 0,
-        hdg_unknown: mh == null && (t.heading == null || t.pl_assessment?.heading_known === false
-          || kursDomniemany(t)),
-        kurs_domn: mh == null && kursDomniemany(t) ? Math.round(t.heading) : null,
-        zgl: t.sourceCount ?? null, miejsce: t.locality ? placeName(t.locality) : "",
-        heading_measured: mh != null,
-        heading_source: t.heading ?? null,
-        color: meta.color,
-        confidence: t.confidenceLevel || "?", uncertainty: shownUncertaintyKm(t, now) ?? "?",
-        unc_lot: uncertaintyParts(t, now)?.lot ?? 0,
-        opis: threatDesc(t), dist_km: t.pl_assessment?.dist_km,
-        distance_text: threatDistanceText(t, t.pl_assessment?.dist_km),
-        // werdykt kursu jedzie razem ze znacznikiem, żeby karta obiektu mówiła
-        // to samo co lista sygnałów (zgłoszone 12.09.2026)
-        toward_pl: t.pl_assessment?.toward_pl === true,
-        heading_known: t.pl_assessment?.heading_known !== false,
-        counted: countedTracks.has(String(t.id ?? "")),
-        ...pozycjaIPunkty(t, fusionSignals(state)),
-        age_min: ageMin, age_label: ageLabel(ageMin),
-        course_off: courseOffsetDeg(t),
-        na_cel: naKursieDoCelu(t), cel: naKursieDoCelu(t) && t.locality ? placeName(t.locality) : "",
-        ...zbProps,
-        ...skrotMiejscaProps(t),
-        eta: etaHtml(t) } });
+    pts.push({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] }, properties: cechyObiektu(t, now) });
     const uncKm = shownUncertaintyKm(t, now);
     if (uncKm)
       unc.push({ type: "Feature", properties: { color: meta.color, tid: String(t.id ?? ""),
@@ -4640,41 +4647,42 @@ function animate(ts) {
   rysujSlady(now);
 }
 /* Ślad „ostatni meldunek” (user 19.12.2026): obiekt, którego źródło przestało podawać blisko Polski,
-   zostaje przez SLAD_MIN minut jako blada ikona w przerywanym okręgu, z godziną. Czerwony nad pustą
-   mapą wyglądał na błąd. Tylko rysunek: bez punktów, licznika, grup i alarmów. */
+   zostaje przez SLAD_MIN minut jako blada ikona ze znakiem przekreślonego oka i godziną. Czerwony nad
+   pustą mapą wyglądał na błąd. Tylko rysunek: bez punktów, licznika, grup i alarmów. */
 const SLAD_MIN = 10;
 function sladyTeraz(now = Date.now()) {
-  return (state?.neptun?.slady || []).filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)
-    && now - Date.parse(s.znikl) < SLAD_MIN * 60000);
+  return (state?.neptun?.slady || []).filter(t => Number.isFinite(t.lat) && Number.isFinite(t.lon)
+    && now - Date.parse(t.znikl) < SLAD_MIN * 60000);
+}
+/* Cechy jak u żywego obiektu, ale bez tego, co byłoby teraz nieprawdą: dolotu i „liczy się do punktów”. */
+function cechySladu(t, now = Date.now()) {
+  return { ...cechyObiektu(t, now), znikl: t.znikl, counted: false, nm_eta: null, eta: "", sm_eta: null };
 }
 function rysujSlady(now) {
-  ustawDane("slady", { type: "FeatureCollection", features: sladyTeraz(now).map(s => {
-    const p = { type: TYPE_META[s.type] ? s.type : "unknown", nm_jet: !!s.jet };
-    return { type: "Feature", geometry: { type: "Point", coordinates: [s.lon, s.lat] },
-      properties: { sid: String(s.id), kat: s.heading ?? 0, godz: godzinaSladu(s.znikl),
-        ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk` } };
+  ustawDane("slady", { type: "FeatureCollection", features: sladyTeraz(now).map(t => {
+    const p = cechySladu(t, now), znany = !p.hdg_unknown && p.heading != null;
+    return { type: "Feature", geometry: { type: "Point", coordinates: [t.lon, t.lat] },
+      properties: { sid: String(t.id), kat: znany ? p.heading : 0, godz: godzinaSladu(t.znikl),
+        ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk`, ...(nowaMapa ? { oko: nowaMapa.obrazOka(map) } : {}) } };
   }) });
 }
 function godzinaSladu(iso) {
   return new Date(iso).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
 }
 function openSladCard(sid) {
-  const s = sladyTeraz().find(x => String(x.id) === sid);
-  if (!s) return;
-  markSelected("threat", "__none__");
-  const typ = TYPE_META[s.type] ? s.type : "unknown", gdzie = s.locality ? placeName(s.locality) : "";
-  const nazwa = s.jet ? UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон") : UI.type(typ, TYPE_META[typ].label);
-  const km = s.inside_pl ? UI.t("nad Polską", "over Poland", "над Польщею")
-    : UI.t(`około ${Math.round(s.dist_km)} km od granicy PL`, `about ${Math.round(s.dist_km)} km from the Polish border`, `близько ${Math.round(s.dist_km)} км від кордону Польщі`);
-  const g = godzinaSladu(s.znikl), temu = ageAgoText(Math.floor((Date.now() - Date.parse(s.znikl)) / 60000));
-  showCard(`<b>◇ ${esc2(nazwa)} — ${UI.t("ostatni meldunek", "last report", "останнє повідомлення")}</b><br>
-    ${gdzie ? esc2(gdzie) + " · " : ""}${km}<br>
-    ${UI.t(`Źródło przestało podawać ten obiekt o <b>${g}</b> (${temu}). <b>Nie wiadomo, gdzie jest teraz.</b>`,
-      `The source stopped reporting this object at <b>${g}</b> (${temu}). <b>Its current position is unknown.</b>`,
-      `Джерело перестало повідомляти про цей об'єкт о <b>${g}</b> (${temu}). <b>Де він зараз, невідомо.</b>`)}<br>
-    <span style="color:#9aa6be">${UI.t(`Blada ikona znika po ${SLAD_MIN} minutach. Nie dodaje punktów i nie wpływa na alarmy.`,
-      `The pale icon disappears after ${SLAD_MIN} minutes. It adds no points and does not affect alerts.`,
-      `Бліда іконка зникає через ${SLAD_MIN} хвилин. Вона не додає балів і не впливає на тривоги.`)}</span>`);
+  const t = sladyTeraz().find(x => String(x.id) === sid);
+  if (t) openThreatPopup(null, cechySladu(t));
+}
+/* Pierwsze zdanie karty śladu: zamiast „leci w stronę…” mówi, kiedy źródło zamilkło. */
+function zniklHTML(p, typ) {
+  const g = godzinaSladu(p.znikl), temu = ageAgoText(Math.floor((Date.now() - Date.parse(p.znikl)) / 60000));
+  const nad = p.distance_text === UI.t("nad Polską", "over Poland", "над Польщею");
+  const gdzie = nad ? UI.t("nad Polską", "over Poland", "над Польщею") : p.distance_text
+    ? UI.t(`${p.distance_text} od granicy Polski`, `${p.distance_text} from the Polish border`, `${p.distance_text} від кордону Польщі`) : "";
+  return `<div class="karta-skrot karta-znikl"><b>${UI.t("Ostatni meldunek", "Last report", "Останнє повідомлення")}:</b> ${
+    UI.t(`${typ} — ${gdzie}. Źródło przestało podawać ten obiekt o <b>${g}</b> (${temu}). <b>Nie wiadomo, gdzie jest teraz.</b> Opis niżej pochodzi z ostatniego meldunku.`,
+      `${typ} — ${gdzie}. The source stopped reporting this object at <b>${g}</b> (${temu}). <b>Its current position is unknown.</b> The details below come from the last report.`,
+      `${typ} — ${gdzie}. Джерело перестало повідомляти про цей об'єкт о <b>${g}</b> (${temu}). <b>Де він зараз, невідомо.</b> Опис нижче — з останнього повідомлення.`)}</div>`;
 }
 
 function updateAdsb() {

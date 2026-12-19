@@ -56,4 +56,4 @@ W widoku 3D jasne obrysy powiatów zlewały się na oddalonej mapie w plamę na 
 
 ## Ślad „ostatni meldunek”
 
-19 grudnia 2026 sześć dronów przy granicy zniknęło ze źródła minutę przed alertem RCB i czerwony alarm świecił nad pustą mapą. Teraz w miejscu, w którym obiekt był, zostaje przez 10 minut jego blada ikona w przerywanym okręgu, z godziną zniknięcia. Dotyczy obiektów do 100 km od granicy Polski. Ślad nie dodaje punktów i nie wpływa na alarmy.
+19 grudnia 2026 sześć dronów przy granicy zniknęło ze źródła minutę przed alertem RCB i czerwony alarm świecił nad pustą mapą. Teraz w miejscu, w którym obiekt był, zostaje przez 10 minut jego blada ikona ze znakiem przekreślonego oka i godziną zniknięcia. Dotknięcie otwiera kartę z ostatniego meldunku. Dotyczy obiektów do 100 km od granicy Polski. Ślad nie dodaje punktów i nie wpływa na alarmy.
