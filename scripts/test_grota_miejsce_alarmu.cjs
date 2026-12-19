@@ -87,7 +87,7 @@ ctx.granicePowiatow = granice;
 console.log('3. Ekran alarmu');
 sprawdz(/id="alarm-miejsca"/.test(html), 'wiersz „Twoje miejsce” pod nazwą powiatu');
 sprawdz(/id="alarm-grota-inne"[^>]*class="[^"]*app-only/.test(html), '„Jestem gdzie indziej” tylko w aplikacji');
-const klik = cut('document.getElementById("alarm-grota")?.addEventListener', '\nlet audioCtx');
+const klik = cut('document.getElementById("alarm-grota")?.addEventListener', '\n/* Android: wybór z natywnego');   // dalej: wejście z ekranu natywnego (test_po_alarmie.cjs)
 sprawdz(/pozycja: \{ lat: pl\.gps\.lat, lon: pl\.gps\.lon/.test(klik), '„Jestem tu (…)” szuka od zapisanego miejsca');
 sprawdz((klik.match(/bezGps: true/g) || []).length === 2, 'bez zapisanego miejsca i „gdzie indziej” — bez automatycznego GPS');
 const reset = cut('function alarmWyborReset', '\nfunction zamknijAlarm');

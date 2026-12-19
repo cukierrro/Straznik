@@ -77,6 +77,19 @@ public class BackgroundPlugin extends Plugin {
         }
     }
 
+    /** Ekran alarmu oddał wybór, a aplikacja już działa — niech go odbierze (1.8.23). */
+    static void powiadomPoAlarmie() {
+        BackgroundPlugin p = instance;
+        if (p == null || !p.hasListeners("poAlarmie")) return;
+        try { p.notifyListeners("poAlarmie", new JSObject()); } catch (Exception ignored) {}
+    }
+
+    /** Co wybrano na ekranie alarmu po potwierdzeniu; pusty obiekt — nic nie czeka. */
+    @PluginMethod
+    public void poAlarmie(PluginCall call) {
+        call.resolve(PoAlarmie.odbierz());
+    }
+
     /**
      * Województwo wybrane w ustawieniach. Nazwa regionu wyznacza temat FCM
      * (voiv_&lt;region&gt;), więc po każdej zmianie przepinamy subskrypcję.

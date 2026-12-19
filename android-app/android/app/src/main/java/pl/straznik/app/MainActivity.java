@@ -50,6 +50,8 @@ public class MainActivity extends BridgeActivity {
         // alarm wyciszony dotknięciem powiadomienia (bez „Wycisz”) zostawiał
         // podniesioną głośność — przywracamy ją, gdy nie gra już żaden czerwony
         if (!redAlarmActive()) Alarms.restoreAlarmVolume(this);
+        // wybór z ekranu alarmu, gdy aplikacja już działała; świeżo uruchomiona pyta sama
+        if (PoAlarmie.czeka()) BackgroundPlugin.powiadomPoAlarmie();
     }
 
     private boolean redAlarmActive() {

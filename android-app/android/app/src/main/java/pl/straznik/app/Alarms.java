@@ -940,6 +940,12 @@ class Alarms {
     /** @param miejsce „Lublin, woj. lubelskie” dla alarmu powiatowego (etap 3); null — województwo */
     static void postAlarm(Context ctx, int voiv, String level, double score, List<String> reasons,
                           String headline, long sentAtMs, boolean test, String miejsce) {
+        postAlarm(ctx, voiv, level, score, reasons, headline, sentAtMs, test, miejsce, null);
+    }
+
+    /** @param pow TERYT powiatu alarmu powiatowego — dla wyboru miejsca po potwierdzeniu (1.8.23) */
+    static void postAlarm(Context ctx, int voiv, String level, double score, List<String> reasons,
+                          String headline, long sentAtMs, boolean test, String miejsce, String pow) {
         String voivName = VOIVS[voiv];
         boolean high = "high".equals(level);
         long ageMs = sentAtMs > 0 ? System.currentTimeMillis() - sentAtMs : 0;
@@ -1003,6 +1009,7 @@ class Alarms {
                 .putExtra(AlarmActivity.EXTRA_TITLE, headline)
                 .putExtra(AlarmActivity.EXTRA_VOIV, voivName)
                 .putExtra(AlarmActivity.EXTRA_MIEJSCE, miejsce)
+                .putExtra(AlarmActivity.EXTRA_POW, pow)
                 .putExtra(AlarmActivity.EXTRA_VOIV_INDEX, voiv)
                 .putExtra(AlarmActivity.EXTRA_TEST, test)
                 .putExtra(AlarmActivity.EXTRA_SCORE, score)

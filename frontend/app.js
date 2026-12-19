@@ -5891,6 +5891,15 @@ document.getElementById("ac-card-zoom")?.addEventListener("click", () => {
 
 /* ── alarm dźwiękowy przy poziomie WYSOKI ────────────────────────────────── */
 let lastMood = "none";
+/* Wejście z ekranu alarmu Androida (1.8.23). Alarm potwierdzony nad blokadą jest już
+   wyciszony przez człowieka, a otwierana aplikacja zaczyna z lastMood = "none", więc
+   z samego stanu włączała syrenę drugi raz, zanim dało się przejść do GROTY.
+   Przez 10 minut od potwierdzenia czerwony ZE STANU nie wyje ponownie; push z serwera
+   (onForegroundPush) tego nie sprawdza i dzwoni jak zawsze. */
+const PO_ALARMIE_CISZA_MS = 10 * 60000;
+let poAlarmieDo = 0;          // do tej chwili alarm jest potwierdzony na ekranie natywnym
+let poAlarmieCzeka = null;    // Promise, dopóki pytamy o to warstwę natywną (najwyżej 1,5 s)
+const potwierdzonyNatywnie = () => Date.now() < poAlarmieDo;
 /* Tor powiatów (etap 3): otwarta aplikacja alarmuje z poziomów POWIATÓW zapisanych
    miejsc (`fusion.powiaty` — serwer podaje tylko powiaty z poziomem), tak jak push.
    Bez tego otwarta aplikacja grałaby dla województwa, a push milczał dla powiatu. */
@@ -5913,7 +5922,8 @@ function updateAlarmMoodPowiaty(lista) {
     const gdzie = `${nazwaPowiatu(najw.terc)}, ${UI.t("woj.", "province", "воєв.")} ${UI.voiv(najw.woj || "")}`;
     if (level === "high") {
       const vst = state?.fusion?.voivodeships?.[najw.woj];
-      if (czerwonyTryb() === "zwykle") czerwonyZwykly(najw.woj, najw.score, gdzie);
+      if (potwierdzonyNatywnie()) { /* człowiek już go wyciszył */ }
+      else if (czerwonyTryb() === "zwykle") czerwonyZwykly(najw.woj, najw.score, gdzie);
       else showAlarm(najw.woj, { ...(vst || { signals: [] }), score: najw.score }, gdzie, najw.terc);
       document.getElementById("disclaimer").classList.remove("hidden");
     } else if (level === "elevated") {
@@ -5936,6 +5946,7 @@ function updateAlarmMoodPowiaty(lista) {
    granice; gdy się nie wczytają, zostaje województwo jak dotąd (żaden alarm nie przepada). */
 let alarmCzekaNaGranice = false;
 function updateAlarmMood() {
+  if (poAlarmieCzeka) { poAlarmieCzeka.then(updateAlarmMood); return; }
   if (IS_APP && torTematow() === "pow" && !standalone && !granicePowiatow && Powiaty) {
     if (!alarmCzekaNaGranice) {
       alarmCzekaNaGranice = true;
@@ -5963,7 +5974,8 @@ function ocenAlarmu() {
     if (level === "high") {
       const voiv = mine && pool.includes(mine) && alarmLevel(voivs[mine]) === "high" ? mine
         : pool.find(v => alarmLevel(voivs[v]) === "high");
-      if (czerwonyTryb() === "zwykle") czerwonyZwykly(voiv, voivs[voiv]?.score?.toFixed(1));
+      if (potwierdzonyNatywnie()) { /* człowiek już go wyciszył */ }
+      else if (czerwonyTryb() === "zwykle") czerwonyZwykly(voiv, voivs[voiv]?.score?.toFixed(1));
       else showAlarm(voiv, voivs[voiv]);   // ciągła syrena + popup do potwierdzenia
       // ostrzeżenie o nieoficjalnym źródle musi wrócić, gdy robi się poważnie
       document.getElementById("disclaimer").classList.remove("hidden");
@@ -6219,7 +6231,8 @@ function pokazMiejscaAlarmu(voiv, terc) {
   el.hidden = !linie.length;
 }
 
-function showAlarm(voiv, st, gdzie = "", terc = null) {
+/* `potwierdzony`: alarm wyciszony już na ekranie natywnym — bez syreny, od razu wybór. */
+function showAlarm(voiv, st, gdzie = "", terc = null, potwierdzony = false) {
   if (!voiv || !st) return;
   zdejmijZasloneAlarmu();
   pokazMiejscaAlarmu(voiv, terc);
@@ -6251,6 +6264,7 @@ function showAlarm(voiv, st, gdzie = "", terc = null) {
   alarmWyborReset();
   alarmOverlay.classList.remove("hidden");
   alarmFokus();                // czytnik przechodzi na treść alarmu, nie na mapę pod spodem
+  if (potwierdzony) { przygotujGrote(); alarmAck.onclick(); return; }
   airRaidSiren(true);          // ciągła — milknie po potwierdzeniu albo po ALARM_MAX_MIN
   ustawLimitAlarmu();
   przygotujGrote();            // tylko wczytanie w tle; ekranu nie przejmuje
@@ -6345,6 +6359,43 @@ document.getElementById("alarm-grota-inne")?.addEventListener("click", () => {
   zamknijAlarm();
   otworzGrote({ zakladka: "teraz", bezGps: true });
 });
+
+/* Android: wybór z natywnego ekranu alarmu (PoAlarmie.java) — „Gdzie się schronić”,
+   „Obserwuj mapę”, „Otwórz mapę i szczegóły”. Odbiera się raz. */
+async function odbierzPoAlarmie() {
+  if (!IS_APP || IS_IOS) return;
+  const d = await BG()?.poAlarmie?.();
+  if (!d?.cel) return;
+  const wiek = Date.now() - Number(d.kiedy);
+  if (!(wiek >= 0 && wiek < PO_ALARMIE_CISZA_MS)) return;
+  // test z ustawień nie może uciszyć prawdziwego alarmu, który trwa w tym samym czasie
+  if (!d.test) {
+    poAlarmieDo = Number(d.kiedy) + PO_ALARMIE_CISZA_MS;
+    if (!alarmOverlay.classList.contains("hidden")) { stopSiren(); zamknijAlarm(); }
+  }
+  przejdzPoAlarmie(d).catch(e => console.warn("po alarmie:", e));
+}
+async function przejdzPoAlarmie(d) {
+  if (d.cel !== "grota") { ukryjGrote(); setPanel(d.cel === "szczegoly"); return; }
+  if (grotaWylaczona()) { setPanel(false); return; }
+  przygotujGrote();
+  /* „Jestem tu (Dom)” wymaga stanu z serwera i granic powiatów. Czekamy krótko; bez nich
+     GROTA sama pyta o pozycję — nigdy nie zgadujemy, gdzie jest człowiek (12.12.2026). */
+  const koniec = Date.now() + 4000;
+  if (d.pow && !granicePowiatow && Powiaty) wczytajGranicePowiatow().catch(() => {});
+  while (Date.now() < koniec && (!state?.fusion || (d.pow && Powiaty && !granicePowiatow)))
+    await new Promise(r => setTimeout(r, 100));
+  if (!alarmOverlay.classList.contains("hidden")) return;      // przyszedł nowy alarm
+  const f = state?.fusion;
+  const zGps = f && miejscaAlarmu(d.voiv, d.pow || null).trafione.some(pl => pl.precision === "gps" && pl.gps);
+  if (!zGps) return otworzGrote({ zakladka: "teraz", bezGps: true });
+  const st = f.voivodeships?.[d.voiv] || { score: 0, signals: [] };
+  const pow = d.pow ? f.powiaty?.[d.pow] : null;
+  const gdzie = d.pow ? `${nazwaPowiatu(d.pow)}, ${UI.t("woj.", "province", "воєв.")} ${UI.voiv(d.voiv)}` : "";
+  // punkty zdążyły spaść? Nad „WYSOKIM PRIORYTETEM” stoją te z chwili alarmu, nie bieżące
+  const teraz = d.pow ? (pow?.level === "high" ? pow.score : null) : (alarmLevel(st) === "high" ? st.score : null);
+  showAlarm(d.voiv, { ...st, score: teraz ?? (Number(d.score) || st.score || 0) }, gdzie, d.pow || null, true);
+}
 
 let audioCtx = null;
 function ctx() {
@@ -9626,6 +9677,13 @@ document.getElementById("btn-native-test-yellow")?.addEventListener("click", () 
 // po deklaracji BG (const) — wcześniej byłby błąd strefy martwej
 if (IS_APP) {
   try { BG()?.addListener?.("fcmAlarm", onForegroundPush); } catch (e) { console.warn("fcmAlarm", e); }
+  if (!IS_IOS) {
+    // przed pierwszą oceną poziomu; gdy warstwa natywna milczy, alarm rusza po 1,5 s
+    poAlarmieCzeka = Promise.race([odbierzPoAlarmie(), new Promise(r => setTimeout(r, 1500))])
+      .catch(e => console.warn("poAlarmie", e)).then(() => { poAlarmieCzeka = null; });
+    try { BG()?.addListener?.("poAlarmie", () => odbierzPoAlarmie().catch(e => console.warn("poAlarmie", e))); }
+    catch (e) { console.warn("poAlarmie", e); }
+  }
 }
 for (const kind of ["neptun", "adsb"]) {
   const sel = document.getElementById(`set-trail-${kind}`);
