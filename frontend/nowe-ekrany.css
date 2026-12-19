@@ -486,6 +486,26 @@ body.nowa-mapa .alarm-choice.primary { min-height: 58px; border-color: var(--acc
   body.nowa-mapa #status-leds { margin-left: 2px; }
 }
 @media (max-width: 370px) { body.nowa-mapa .tb-btn.ne-skraj { min-width: 40px; } }
+/* Aplikacja na wąskim ekranie: belka zawsze w jednym wierszu. Na 340 px (telefon z powiększonym obrazem)
+   licznik spadał do drugiego i belka rosła z 64 do 114 px, zasłaniając mapę; przy ponad stu obiektach
+   to samo było na 360 px (uwaga czytelnika 19.12.2026). Najpierw znika napis „hostowane na…”, logo zostaje. */
+@media (max-width: 480px) {
+  .native-app body.nowa-mapa #topbar { flex-wrap: nowrap; gap: 6px 8px; }
+  .native-app body.nowa-mapa .top-actions { width: auto; }
+  .native-app body.nowa-mapa .brand { flex: 0 1 auto; min-width: 0; }
+  .native-app body.nowa-mapa #status-leds, .native-app body.nowa-mapa #licznik { flex: none; }
+}
+@media (max-width: 380px) {
+  .native-app body.nowa-mapa .brand-host span { display: none; }
+  .native-app body.nowa-mapa .brand-name { letter-spacing: .12em; }
+  .native-app body.nowa-mapa #licznik { padding: 0 7px 0 4px; gap: 4px; }
+  .native-app body.nowa-mapa #licznik .lk-ikona.nm-lk { width: 22px; height: 22px; }
+}
+@media (max-width: 345px) {
+  .native-app body.nowa-mapa #topbar { gap: 6px 5px; padding-left: 9px; padding-right: 5px; }
+  .native-app body.nowa-mapa .brand-name { letter-spacing: .06em; }
+  .native-app body.nowa-mapa #status-leds { gap: 2px; margin-left: 5px; padding-left: 0; padding-right: 0; }
+}
 @media (min-width: 861px) {
   body.nowa-mapa #topbar, body.nowa-mapa .top-actions { flex-wrap: nowrap; }
   body.nowa-mapa #licznik, body.nowa-mapa #licznik + .top-actions { order: 0; }
@@ -507,3 +527,8 @@ html.tekst-duzy body.nowa-mapa #onboard-bg .about-actions, html.tekst-duzy body.
 html.tekst-duzy body.nowa-mapa .places-actions { position: static; grid-template-columns: 1fr; }
 html.tekst-duzy body.nowa-mapa .alarm-voiv { font-size: 1.3333rem; }
 html.tekst-duzy body.nowa-mapa .alarm-choice, html.tekst-duzy body.nowa-mapa #alarm-ack { font-size: 1rem; }
+/* bardzo duży tekst na wąskim ekranie: nazwa i diody zwężone, żeby belka została w jednym wierszu */
+@media (max-width: 480px) {
+  html.native-app.tekst-duzy body.nowa-mapa .brand-name { font-size: .8rem; letter-spacing: .02em; }
+  html.native-app.tekst-duzy body.nowa-mapa #status-leds { gap: 2px; margin-left: 4px; padding-left: 0; padding-right: 0; }
+}

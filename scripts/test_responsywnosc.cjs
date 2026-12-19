@@ -324,6 +324,29 @@ const KARTY = `(async () => {
   return JSON.stringify(zle);
 })()`;
 
+/* Górna belka w APLIKACJI stoi w jednym wierszu (uwaga czytelnika z 19.12.2026: na węższym ekranie
+   licznik spadał do drugiego wiersza i belka rosła z 64 do 114 px). Sprawdzane też przy trzycyfrowej liczbie. */
+const BELKA = `(async () => {
+  const zle = [], h = document.documentElement, R = (e) => e.getBoundingClientRect();
+  const el = (id) => document.getElementById(id), mial = h.classList.contains("native-app"), l = el("licznik"), ukryty = l.hidden;
+  h.classList.add("native-app"); l.hidden = false;
+  const pola = [...l.querySelectorAll(".lk-poz")].map(p => [...p.childNodes].reverse().find(n => n.textContent.trim()));
+  if (pola.length !== 2 || pola.some(p => !p)) zle.push("nie znaleziono liczb w liczniku");
+  else for (const [a, b] of [["14", "0"], ["138", "27"]]) {
+    const bylo = pola.map(p => p.textContent);
+    pola[0].textContent = a; pola[1].textContent = b;
+    await new Promise(r => setTimeout(r, 80));
+    const t = R(el("topbar")), m = R(document.querySelector("#topbar .brand")), d = R(el("status-leds")), k = R(l), ile = a + "/" + b;
+    if (k.top >= m.bottom - 2 || d.top >= m.bottom - 2) zle.push(ile + ": belka w dwóch wierszach, " + Math.round(t.height) + " px");
+    if (k.right > t.right + 1) zle.push(ile + ": licznik wychodzi poza belkę");
+    if (d.left < R(document.querySelector("#topbar .brand-name")).right - 4) zle.push(ile + ": diody na nazwie");
+    if (k.left < d.right - 1) zle.push(ile + ": licznik na diodach");
+    pola.forEach((p, i) => { p.textContent = bylo[i]; });
+  }
+  l.hidden = ukryty; if (!mial) h.classList.remove("native-app");
+  return JSON.stringify(zle);
+})()`;
+
 // ── przebieg ─────────────────────────────────────────────────────────────────
 (async () => {
   const exe = znajdzPrzegladarke();
@@ -386,10 +409,12 @@ const KARTY = `(async () => {
       for (const z of powroty) bledy.push(`${k.nazwa} · przyciski powrotu: ${z}`);
       const karty = JSON.parse(await ocen(cdp, KARTY));
       for (const z of karty) bledy.push(`${k.nazwa} · karty: ${z}`);
+      const belka = JSON.parse(await ocen(cdp, BELKA));
+      for (const z of belka) bledy.push(`${k.nazwa} · górna belka: ${z}`);
       const mapaZle = !(mapa.panel - mapa.baza > 150);
       if (mapaZle)
         bledy.push(`${k.nazwa} · mapa nad panelem: dolny margines mapy ${mapa.baza} → ${mapa.panel} px po otwarciu Sygnałów (pasek ostrzeżenia widoczny: ${mapa.pasek})`);
-      console.log(`${ile || mapaZle || powroty.length || karty.length ? "BŁĄD" : "OK  "} ${k.nazwa} (${wynik.W}×${wynik.H}): ${wynik.wyniki.length} widoków, problemów: ${ile}; `
+      console.log(`${ile || mapaZle || powroty.length || karty.length || belka.length ? "BŁĄD" : "OK  "} ${k.nazwa} (${wynik.W}×${wynik.H}): ${wynik.wyniki.length} widoków, problemów: ${ile}; `
         + `mapa nad panelem ${mapa.baza}→${mapa.panel} px${mapa.pasek ? " (z paskiem ostrzeżenia)" : ""}`);
       await cdp.wyslij("Page.removeScriptToEvaluateOnNewDocument", { identifier });
     }

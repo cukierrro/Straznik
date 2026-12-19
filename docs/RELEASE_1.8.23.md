@@ -29,3 +29,7 @@ Po przejściu z ekranu alarmu do aplikacji przycisk „Otwórz mapę i szczegó�
 Zgłoszenie z 19 grudnia 2026: trasy są włączone w ustawieniach, a na mapie ich nie ma. Od 13 września aplikacja odczytywała ślad samolotu z serwera, ale go nie zapisywała, więc nie rysowała żadnej trasy samolotu. Trasy dronów działały. Teraz ślad z ostatnich 30 minut widać od razu po otwarciu.
 
 Dron zgłoszony tylko jako rejon albo cel nadal nie ma trasy: źródło nie podaje wtedy prawdziwej pozycji.
+
+## Górna belka na węższych telefonach
+
+Zgłoszenie z 19 grudnia 2026: na węższym ekranie albo przy powiększonym obrazie licznik dronów i rakiet spadał do drugiego wiersza, a belka rosła prawie dwukrotnie i zasłaniała mapę. Teraz belka ma zawsze jeden wiersz, od szerokości 320 pikseli i także przy dużym tekście.
