@@ -40,7 +40,18 @@ const wywolania = [...js.matchAll(/(?<!function )otworzGrote\(/g)].length;   // 
 const bloki = [...js.matchAll(/addEventListener\("click",\s*\(\) => otworzGrote\(\)\)|addEventListener\("click",\s*\(\) => \{((?:(?!addEventListener)[\s\S])*?)\r?\n\}\);/g)];
 const wKliknieciach = bloki.reduce((n, m) => n + (m[1] === undefined ? 1 : (m[1].match(/otworzGrote\(/g) || []).length), 0);
 const alarmowe = bloki.filter(m => m[1] && /zamknijAlarm\(\);/.test(m[1]) && /otworzGrote\(/.test(m[1]));
-sprawdz(wywolania === 3 && wKliknieciach === 3 && alarmowe.length === 2,
+/* Czwarta droga (1.8.23): „Gdzie się schronić” na natywnym ekranie alarmu Androida. Kliknięcie jest
+   w Javie, więc pilnujemy całego łańcucha: cel „grota” ustawia wyłącznie obsługa tego przycisku,
+   a aplikacja otwiera Grotę tylko z niego — nie z alarmu, stanu ani pusha. */
+const java = fs.readFileSync(path.join(__dirname, "..", "android-app/android/app/src/main/java/pl/straznik/app/AlarmActivity.java"), "utf8").replace(/\r\n/g, "\n");
+const jsN = js.replace(/\r\n/g, "\n");
+const natywne = jsN.slice(jsN.indexOf("async function przejdzPoAlarmie("), jsN.indexOf("\n}\n", jsN.indexOf("async function przejdzPoAlarmie(")));
+sprawdz((java.match(/PoAlarmie\.GROTA/g) || []).length === 1
+    && /schron\.setOnClickListener\(v -> otworzPoOdblokowaniu\(PoAlarmie\.GROTA\)\);/.test(java)
+    && /if \(d\.cel !== "grota"\) \{[^}]*return; \}/.test(natywne) && (natywne.match(/otworzGrote\(/g) || []).length === 1
+    && [...jsN.matchAll(/(?<!function )przejdzPoAlarmie\(/g)].length === 1 && /if \(!d\?\.cel\) return;/.test(jsN),
+  "z ekranu natywnego Grota tylko po dotknięciu „Gdzie się schronić”");
+sprawdz(wywolania === 4 && wKliknieciach === 3 && alarmowe.length === 2,
   "Grota otwiera się tylko z kliknięcia człowieka (dwa przyciski w alarmie lub „Więcej”)");
 sprawdz(alarmowe.every(m => /zakladka: "teraz"/.test(m[1])),
   "z alarmu zawsze od razu ekran TERAZ");
