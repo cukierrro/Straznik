@@ -773,17 +773,18 @@
   function recBlock(pl, p) {
     const own = pl.routes?.[p.id];
     if (S.rec && S.rec.placeId === pl.id && S.rec.shelterId === p.id)
-      return `<p class="small rec-warn">${I("circle-dot")} ${T("Trwa nagrywanie tej trasy — pasek nagrywania jest na mapie.")}</p>`;
+      return `<div class="own-route"><p class="small rec-warn">${I("circle-dot")} ${T("Trwa nagrywanie tej trasy — pasek nagrywania jest na mapie.")}</p></div>`;
     const ids = `data-place="${esc(pl.id)}" data-id="${esc(p.id)}"`;
-    return `<div class="own-route">
+    return `<div class="own-route${own ? " jest" : ""}">
       ${own ? `<p class="route-info own">${I("footprints")}<span><b>${T("Twoja trasa: {d} · {t}", { d: fmtDist(own.distM), t: fmtDur(own.durSec) })}</b>
-          <span class="small muted">${T("nagrana {data} · {tryb} · w alarmie Grota pokaże ją zamiast wyliczonej", { data: esc(fmtDate(own.date)), tryb: esc(trybNazwa(own.mode).toLowerCase()) })}</span></span></p>`
-        : `<p class="small muted">${T("Przejdź tę drogę na próbę i nagraj ją. W alarmie Grota pokaże Twoją sprawdzoną trasę zamiast wyliczonej — także skróty, których nie ma w mapach.")}</p>`}
+          <span class="small muted">${T("nagrana {data} · {tryb} · w alarmie Grota pokaże ją zamiast wyliczonej", { data: esc(fmtDate(own.date)), tryb: esc(trybNazwa(own.mode).toLowerCase()) })}</span></span></p>
       <div class="row">
-        ${own ? `<button class="btn ghost" data-act="rec-show" ${ids}>${I("eye")}${T("Pokaż na mapie")}</button>` : ""}
-        <button class="btn${own ? " ghost" : ""}" data-act="rec-start" ${ids}${S.rec ? " disabled" : ""}>${I("circle-dot")}${own ? T("Nagraj ponownie") : T("Nagraj swoją trasę")}</button>
-        ${own ? `<button class="btn ghost danger-ghost icon-only" data-act="rec-del" ${ids} title="${T("Usuń nagraną trasę")}" aria-label="${T("Usuń nagraną trasę")}">${I("trash-2")}</button>` : ""}
-      </div></div>`;
+        <button class="btn" data-act="rec-show" ${ids}>${I("eye")}${T("Pokaż na mapie")}</button>
+        <button class="btn ghost" data-act="rec-start" ${ids}${S.rec ? " disabled" : ""}>${I("circle-dot")}${T("Nagraj ponownie")}</button>
+        <button class="btn ghost danger-ghost icon-only" data-act="rec-del" ${ids} title="${T("Usuń nagraną trasę")}" aria-label="${T("Usuń nagraną trasę")}">${I("trash-2")}</button></div>`
+        : `<button class="btn szeroki trasa" data-act="rec-start" ${ids}${S.rec ? " disabled" : ""}>${I("footprints")}${T("Nagraj swoją trasę")}</button>
+      <p class="small muted">${T("Przejdź tę drogę na próbę i nagraj ją. W alarmie Grota pokaże Twoją sprawdzoną trasę zamiast wyliczonej — także skróty, których nie ma w mapach.")}</p>`}
+    </div>`;
   }
 
   /* ---------- wstępna trasa ---------- */
@@ -1296,10 +1297,6 @@
         ${o.num ? `<span class="badge">${o.num}</span>` : ""}</div>
       ${objectLine(p)}
       <p><span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span> <span class="muted small">${esc(acc.note && T(acc.note))}</span></p>
-      ${o.notePlace ? `<label class="small muted" for="note-${esc(o.notePlace.id)}-${esc(p.id)}">${I("key-round")} ${T("Jak wejść — godziny, kto otwiera, kontakt do zarządcy (Twoja notatka)")} ${saveState(`note-${o.notePlace.id}-${p.id}`)}</label>
-        <textarea id="note-${esc(o.notePlace.id)}-${esc(p.id)}" data-note-place="${esc(o.notePlace.id)}" data-note-id="${esc(p.id)}" rows="2" style="width:100%"
-          placeholder="${esc(T("np. administrator osiedla, tel. …; otwarte 7–15"))}">${esc(o.notePlace.access?.[p.id] || "")}</textarea>
-        ${recBlock(o.notePlace, p)}` : ""}
       ${dist != null ? `<p>${o.origin || (!S.userPos && o.distFrom) ? T("{d} od miejsca", { d: fmtDist(dist) }) : T("{d} od Ciebie", { d: fmtDist(dist) })} · ${esc(trybNazwa(mode).toLowerCase())}: ${estText(C.estimateMin(dist, mode))}</p>` : ""}
       <p class="small trust-${t.level}">${esc(t.text)}</p>
       ${warunkiPodziemia(p, "podziemia-karta")}
@@ -1459,7 +1456,8 @@
     // zmiana w wykazie musi być widać na zwiniętej karcie — inaczej człowiek nie ma powodu jej otworzyć
     const zmian = S.points.length ? C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {})
       .filter((z) => !uznane(pl).has(kluczZmiany(z))).length : 0;
-    return `${esc(T(P.PLACE_KINDS[pl.kind]?.label || ""))} · ${T("schronienia: {n}/3", { n: saved.length })}${pl.routes && Object.keys(pl.routes).length ? ` · ${T("nagrane trasy: {n}", { n: Object.keys(pl.routes).length })}` : ""} · ${esc(trybNazwa(pl.mode))}${
+    // schronienia i trasy są wypisane pod spodem; liczba zostaje tylko do czasu wczytania punktów
+    return `${esc(pl.addr || T(P.PLACE_KINDS[pl.kind]?.label || ""))} · ${esc(trybNazwa(pl.mode))}${S.points.length ? "" : ` · ${T("schronienia: {n}/3", { n: pl.shelters.length })}`}${
       zmian ? `<br><span class="trust-uwaga">${I("triangle-alert")}${zmian === 1 ? T("zapisane schronienie wymaga sprawdzenia") : T("zapisane schronienia wymagają sprawdzenia ({n})", { n: zmian })}</span>` : ""}`;
   }
 
@@ -1537,27 +1535,66 @@
     </div>`;
   }
 
-  // Szczegóły miejsca (po dotknięciu kafla): wszystko, co zapisano — bez wchodzenia w edycję.
-  function placeDetails(pl, saved) {
+  /* Schronienie zapisane przy miejscu (przebudowa 21.12.2026, zgłoszenie: „zniknęła opcja własnej trasy”).
+     Na wierzchu to, co potrzebne w alarmie: adres, dostęp, odległość, własna trasa. Notatka, zdjęcie
+     i uwagi do punktu są o jedno dotknięcie dalej. */
+  function kartaMojego(pl, p, i) {
+    const acc = C.ACCESS[p.dostep] || C.ACCESS.nieznany, t = C.trustLabel(p);
+    const dist = C.distanceM(pl.lat, pl.lon, p.lat, p.lon), klucz = `${pl.id}|${p.id}`, otwarte = S.mojeOtwarte === klucz;
+    const nota = `note-${esc(pl.id)}-${esc(p.id)}`, ids = `data-place="${esc(pl.id)}" data-id="${esc(p.id)}"`;
+    return `<div class="card moje">
+      <div class="moje-gora"><span class="moje-nr">${i + 1}</span><div class="grow"><b>${esc(p.adres)}</b>
+        <span class="small muted">${T("{d} od miejsca", { d: fmtDist(dist) })} · ${esc(trybNazwa(pl.mode).toLowerCase())}: ${estText(C.estimateMin(dist, pl.mode))}</span>
+        <span><span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span></span></div></div>
+      ${objectLine(p)}
+      ${recBlock(pl, p)}
+      <div class="row">
+        <a class="btn ghost" target="_blank" rel="noopener" href="${esc(C.directionsUrl(p, pl.mode, pl))}">${T("Prowadź")}</a>
+        <button type="button" class="btn ghost" data-act="moje-wiecej" ${ids} aria-expanded="${otwarte}">${T("Notatka i szczegóły")}${I(otwarte ? "chevron-up" : "chevron-down")}</button></div>
+      ${otwarte ? `<div class="moje-wiecej">
+        <label class="small muted" for="${nota}">${I("key-round")} ${T("Jak wejść — godziny, kto otwiera, kontakt do zarządcy (Twoja notatka)")} ${saveState(`note-${pl.id}-${p.id}`)}</label>
+        <textarea id="${nota}" data-note-place="${esc(pl.id)}" data-note-id="${esc(p.id)}" rows="2" style="width:100%"
+          placeholder="${esc(T("np. administrator osiedla, tel. …; otwarte 7–15"))}">${esc(pl.access?.[p.id] || "")}</textarea>
+        <p class="small muted">${esc(T("gm. {g}", { g: p.gmina }))} · ${esc(p.id)}${acc.note ? ` · ${esc(T(acc.note))}` : ""}</p>
+        <p class="small trust-${t.level}">${esc(t.text)}</p>
+        ${warunkiPodziemia(p, "podziemia-karta")}
+        ${C.flagMessages(p).length ? notkaOBledach("bledy-karta") : ""}
+        ${zdjecieZGory(p, "Zdjęcie z góry, ok. 140 m szerokości · punkt w środku · ortofotomapa GUGiK")}
+        <div class="row"><a class="btn ghost" target="_blank" rel="noopener" href="${esc(svUrl(p))}">Street View</a>
+          <button class="btn ghost danger-ghost" data-act="unsave" ${ids}>${T("Usuń z listy")}</button></div></div>` : ""}
+    </div>`;
+  }
+
+  /* Ekran jednego miejsca (po dotknięciu kafla). Wcześniej rozwijał się w środku listy: karta w karcie,
+     a schronienia i trasa były dopiero pod cytatem, danymi i przyciskami edycji. */
+  function ekranMiejsca(pl) {
+    const saved = pl.shelters.map((id) => S.byId.get(id)).filter(Boolean), edit = S.editPlace === pl.id, id = esc(pl.id);
+    const wybor = saved.length < 3 && (S.wyborOtwarty === pl.id || !saved.length);
+    const gora = `<div class="miejsce-gora">
+        <button type="button" class="btn ghost wroc" data-act="${edit ? "edit-done" : "miejsca-lista"}" data-id="${id}">${I("chevron-left")}${edit ? esc(pl.name) : T("Moje miejsca")}</button>
+        ${edit ? "" : `<button type="button" class="btn ghost" data-act="edit-place" data-id="${id}">${I("pencil")}${T("Edytuj")}</button>`}</div>`;
+    if (edit) return `${gora}<h2>${T("Edytuj dane miejsca")}</h2>${placeEdit(pl)}`;
+    return `${gora}
+      <div class="miejsce-tytul">${kindBadge(pl.kind, "lg")}<div class="grow"><h2>${esc(pl.name)}</h2>
+        <span class="small muted">${pl.addr ? esc(pl.addr) : T("wskazane na mapie")} · ${esc(trybNazwa(pl.mode))}</span>
+        ${pl.approx ? `<span class="trust-uwaga small">${T("(przybliżone — popraw w „Edytuj”)")}</span>` : ""}</div>
+        <button type="button" class="btn ghost icon-only" data-act="place-on-map" data-id="${id}" title="${esc(T("Pokaż na mapie"))}" aria-label="${esc(T("Pokaż na mapie"))}">${I("map-pin")}</button></div>
+      ${ostrzezenieZmian(pl)}
+      <h3>${T("Moje miejsca schronienia ({n}/3)", { n: saved.length })}</h3>
+      ${saved.map((p, i) => kartaMojego(pl, p, i)).join("")}
+      ${saved.length ? "" : `<p class="muted">${T("Wybierz do trzech poniżej i przećwicz drogę — poradnik zaleca iść „ustaloną wcześniej drogą” (s. 34).")}</p>`}
+      ${saved.length && saved.length < 3 ? `<button type="button" class="btn ghost szeroki" data-act="wybor-schronien" data-id="${id}" aria-expanded="${wybor}">${I("shield-alert")}<span class="grow">${T("Dodaj kolejne schronienie")}</span>${I(wybor ? "chevron-up" : "chevron-down")}</button>` : ""}
+      ${wybor ? wyborSchronien(pl) : ""}
+      <h3>${T("Moje miejsce w budynku")}</h3>
+      <div class="card"><p>${pl.spot ? `${esc(pl.spot)} <span class="small ${pl.spotChecked ? "trust-ok" : "trust-uwaga"}">${pl.spotChecked ? T("· sprawdzone") : T("· jeszcze nie sprawdzone")}</span>` : `<span class="muted">${T("nie zapisano")}</span>`}</p>
+        <button type="button" class="btn ghost" data-act="edit-place" data-id="${id}">${I("pencil")}${pl.spot ? T("Zmień") : T("Zapisz miejsce")}</button></div>`;
+  }
+
+  function wyborSchronien(pl) {
     const F = S.pickFilter;
     const near = C.nearest(pointsFor(F.dostep, F.grupy), pl.lat, pl.lon, { limit: 8, mode: pl.mode });
     const byAccess = nearestByAccess(pl.lat, pl.lon, F.grupy, pl.mode);
-    const where = pl.addr ? esc(pl.addr) : T("wskazane na mapie");
-    return `<div class="place-details">
-      ${ostrzezenieZmian(pl)}
-      <dl class="kv">
-        <dt>${T("Położenie")}</dt><dd>${where}${pl.approx ? ` <span class="trust-uwaga small">${T("(przybliżone — popraw w „Edytuj”)")}</span>` : ""}</dd>
-        <dt>${T("Moje miejsce w budynku")}</dt><dd>${pl.spot ? `${esc(pl.spot)} <span class="small ${pl.spotChecked ? "trust-ok" : "trust-uwaga"}">${pl.spotChecked ? T("· sprawdzone") : T("· jeszcze nie sprawdzone")}</span>` : `<span class="muted">${T("nie zapisano")}</span>`}</dd>
-        <dt>${T("Środek transportu")}</dt><dd>${esc(trybNazwa(pl.mode))}</dd>
-      </dl>
-      <div class="row">
-        <button class="btn ghost" data-act="edit-place" data-id="${esc(pl.id)}">${I("pencil")}${T("Edytuj dane miejsca")}</button>
-        <button class="btn ghost" data-act="place-on-map" data-id="${esc(pl.id)}">${I("map-pin")}${T("Pokaż na mapie")}</button></div>
-
-      <h3>${T("Moje miejsca schronienia ({n}/3)", { n: saved.length })}</h3>
-      ${saved.length ? saved.map((p) => shelterCard(p, { origin: pl, mode: pl.mode, notePlace: pl, extra: `<button class="btn ghost" data-act="unsave" data-place="${esc(pl.id)}" data-id="${esc(p.id)}">${T("Usuń z listy")}</button>` })).join("")
-        : `<p class="muted">${T("Wybierz do trzech poniżej i przećwicz drogę — poradnik zaleca iść „ustaloną wcześniej drogą” (s. 34).")}</p>`}
-
+    return `<div class="wybor">
       <h3>${T("Wybierz miejsca schronienia")}</h3>
       ${rule("I-PRZYGOTUJ")}
       ${accessFilterBar({ F, near: byAccess, prefix: "pf", typesOpen: S.pickTypesOpen, title: "Pokaż punkty",
@@ -1574,7 +1611,7 @@
   // Edycja danych miejsca — tylko pola, bez list schronień.
   function placeEdit(pl) {
     const id = esc(pl.id);
-    return `<div class="place-details">
+    return `<div class="miejsce-edycja">
       <h3>${T("Nazwa")} ${saveState(`place-name-${pl.id}`)}</h3>
       <input type="text" id="place-name-${id}" data-autosave value="${esc(pl.name)}" style="width:100%" enterkeyhint="done">
       <h3>${T("Położenie")}</h3>
@@ -1596,28 +1633,36 @@
       ${P.PLACE_KINDS[pl.kind]?.checklist ? checklist(P.PLACE_KINDS[pl.kind].checklist, true) : ""}
       <h3>${T("Środek transportu z tego miejsca")}</h3>${modeButtons(pl.mode, pl.id)}
       ${pl.mode === "driving" ? rule("P-AUTO") : ""}
-      <div class="row" style="margin-top:12px"><button class="btn" data-act="edit-done" data-id="${id}">${I("check")}${T("Gotowe")}</button></div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="edit-done" data-id="${id}">${I("check")}${T("Gotowe")}</button>
+        <button class="btn ghost danger-ghost" data-act="del-place" data-id="${id}">${I("trash-2")}${T("Usuń miejsce")}</button></div>
     </div>`;
   }
 
+  /* Wiersz schronienia na kaflu miejsca: adres, odległość i trasa — bez otwierania czegokolwiek. */
+  function wierszMojego(pl, p, i) {
+    const dist = C.distanceM(pl.lat, pl.lon, p.lat, p.lon), own = pl.routes?.[p.id], ids = `data-place="${esc(pl.id)}" data-id="${esc(p.id)}"`;
+    return `<li><span class="moje-nr">${i + 1}</span><span class="grow"><b>${esc(p.adres)}</b><span class="small muted">${fmtDist(dist)} · ${estText(C.estimateMin(dist, pl.mode))}</span></span>
+      ${own ? `<button type="button" class="btn ghost trasa-jest" data-act="rec-show" ${ids}>${I("check")}${T("Twoja trasa")}</button>`
+        : `<button type="button" class="btn trasa" data-act="rec-start" ${ids}${S.rec ? " disabled" : ""}>${I("footprints")}${T("Nagraj trasę")}</button>`}</li>`;
+  }
+
   function viewMiejsca() {
+    const otwarte = S.places.find((pl) => pl.id === (S.editPlace || S.openPlace));
+    if (otwarte) return ekranMiejsca(otwarte);
     const list = S.places.map((pl) => {
-      const open = S.openPlace === pl.id, edit = S.editPlace === pl.id;
       const saved = pl.shelters.map((id) => S.byId.get(id)).filter(Boolean);
-      return `<div class="card place-card${open ? " sel" : ""}" data-id="${esc(pl.id)}">
+      return `<div class="card place-card" data-id="${esc(pl.id)}">
         <div class="row place-head">${S.places.length > 1 ? `<button type="button" class="drag-handle" data-id="${esc(pl.id)}"
             title="${esc(T("Przeciągnij, aby zmienić kolejność"))}" aria-label="${esc(T("Zmień kolejność: {n} (strzałki w górę i w dół)", { n: pl.name }))}">${I("grip-vertical")}</button>` : ""}
-          <button type="button" class="place-open grow" data-act="open-place" data-id="${esc(pl.id)}" aria-expanded="${open}">
-            ${kindBadge(pl.kind, "lg")}<span class="grow"><b>${esc(pl.name)}</b><span class="small muted">${placeSummary(pl, saved)}</span></span>${I(open ? "chevron-up" : "chevron-down")}</button>
-          <button class="btn ${edit ? "" : "ghost "}place-btn icon-only" data-act="edit-place" data-id="${esc(pl.id)}" title="${esc(T("Edytuj"))}" aria-label="${esc(T("Edytuj {n}", { n: pl.name }))}">${I("pencil")}</button>
-          <button class="btn ghost place-btn danger-ghost icon-only" data-act="del-place" data-id="${esc(pl.id)}" title="${esc(T("Usuń miejsce"))}" aria-label="${esc(T("Usuń miejsce {n}", { n: pl.name }))}">${I("trash-2")}</button></div>
-        ${open ? (edit ? placeEdit(pl) : placeDetails(pl, saved)) : ""}
+          <button type="button" class="place-open grow" data-act="open-place" data-id="${esc(pl.id)}">
+            ${kindBadge(pl.kind, "lg")}<span class="grow"><b>${esc(pl.name)}</b><span class="small muted">${placeSummary(pl, saved)}</span></span>${I("chevron-right")}</button></div>
+        ${saved.length ? `<ol class="moje-lista">${saved.map((p, i) => wierszMojego(pl, p, i)).join("")}</ol>`
+          : S.points.length ? `<button type="button" class="btn szeroki" data-act="open-place" data-id="${esc(pl.id)}">${I("shield-alert")}${T("Wybierz miejsca schronienia")}</button>` : ""}
       </div>`;
     }).join("");
     const used = new Set(S.places.map((pl) => pl.kind));
     const A = S.adding;
     return `<h2>${T("Moje stałe miejsca")}</h2>
-      ${rule("P-DEKALOG")}
       <p class="muted small">${T("Miejsca są zapisywane tylko na tym urządzeniu. Dotknij miejsca, aby zobaczyć szczegóły.")}${S.places.length > 1 ? " " + T("Kolejność zmienisz, przeciągając kafel za uchwyt ⋮⋮.") : ""}</p>
       ${list ? `<div class="place-list">${list}</div>` : `<p class="muted">${T("Nie masz jeszcze zapisanych miejsc — dodaj dom, pracę albo szkołę dziecka poniżej.")}</p>`}
       <div class="card add-place">
@@ -1637,7 +1682,8 @@
             <button class="btn ghost" data-act="add-cancel">${T("Anuluj")}</button></div>
           ${S.pick?.purpose === "place" ? `<p class="sim">${T("Kliknij na mapie położenie miejsca „{n}”.", { n: esc(S.pick.name || T(P.PLACE_KINDS[S.pick.kind || "inne"].label)) })}</p>` : ""}
         </div>` : ""}
-      </div>`;
+      </div>
+      ${rule("P-DEKALOG")}`;
   }
 
   const MODE_ICONS = { walking: "footprints", bicycling: "bike", driving: "car" };
@@ -2402,15 +2448,17 @@
     /* Panel przerysowujemy w całości, więc bez tego przewinięcie skakało — najbardziej widać to było
        po ustaleniu pozycji i po pobraniu mapy, gdy karta zmienia wysokość. */
     const przewiniecie = panel.scrollTop, tabPrzed = ostatniaZakladka;
+    // lista miejsc, ekran miejsca i jego edycja to osobne widoki — każdy zaczyna się od góry
+    const widok = S.tab === "miejsca" ? `miejsca|${S.editPlace ? "e" : ""}${S.editPlace || S.openPlace || ""}` : S.tab;
     const wrocFokus = zapamietajFokus();
     /* Zaczep dla fokusu: Strażnik po otwarciu Groty przenosi tu fokus, a czytnik zapowiada, na której
        zakładce jesteśmy. Nagłówek jest tylko dla czytnika — na ekranie nazwę zakładki widać w pasku na dole. */
     panel.innerHTML = `<h2 id="g-tytul" tabindex="-1" class="tylko-czytnik">${esc(T(TYTUL_ZAKLADKI[S.tab] || "GROTA"))}</h2>`
       + kartaKomunikatu() + kartaPytania()
       + { teraz: viewTeraz, mapa: viewMapa, miejsca: viewMiejsca, przygotuj: viewPrzygotuj, zasady: viewZasady }[S.tab]();
-    if (tabPrzed === S.tab && przewiniecie) panel.scrollTop = przewiniecie;
+    panel.scrollTop = tabPrzed === widok ? przewiniecie : 0;
     wrocFokus();
-    ostatniaZakladka = S.tab;
+    ostatniaZakladka = widok;
     updateLiveDim();
   }
 
@@ -2708,6 +2756,7 @@
     const t = e.target.closest("button[data-tab]"); if (!t) return;
     if (t.dataset.tab === "teraz") { runLive(); return; }       // czerwony przycisk = od razu szukaj
     if (t.dataset.tab === "mapa") closePopups();                // wracamy do mapy, nie do ustawień
+    if (t.dataset.tab === "miejsca") { S.openPlace = null; S.editPlace = null; }   // zakładka zawsze zaczyna od listy
     S.prevTab = S.tab; S.tab = t.dataset.tab; render();
   }));
 
@@ -3097,9 +3146,17 @@
     } else if (act === "add-cancel") {
       S.adding = null; S.pick = null; S.newName = ""; S.addrPlace = { q: "" }; render();
     } else if (act === "open-place") {
-      const id = b.dataset.id;
-      S.openPlace = S.openPlace === id ? null : id; S.editPlace = null;
+      S.openPlace = b.dataset.id; S.editPlace = null; S.wyborOtwarty = null; S.mojeOtwarte = null;
+      const pl = S.places.find((x) => x.id === S.openPlace);
       render();
+      if (pl) map.flyTo({ center: [pl.lon, pl.lat], zoom: 15, duration: 700 });     // mapa pokazuje to miejsce, nie całą Polskę
+    } else if (act === "miejsca-lista") {
+      S.openPlace = null; S.editPlace = null; render();
+    } else if (act === "wybor-schronien") {
+      S.wyborOtwarty = S.wyborOtwarty === b.dataset.id ? null : b.dataset.id; render();
+    } else if (act === "moje-wiecej") {
+      const klucz = `${b.dataset.place}|${b.dataset.id}`;
+      S.mojeOtwarte = S.mojeOtwarte === klucz ? null : klucz; render();
     } else if (act === "edit-place") {
       const id = b.dataset.id;
       const leaving = S.editPlace === id;
@@ -3125,6 +3182,7 @@
         tak: "Usuń", nie: "Anuluj", grozne: true, akcja: () => {
           S.places = S.places.filter((x) => x.id !== pl.id);
           if (S.openPlace === pl.id) S.openPlace = null;
+          if (S.editPlace === pl.id) S.editPlace = null;
           savePlaces(); render();
         } });
     } else if (act === "place-gps") {
