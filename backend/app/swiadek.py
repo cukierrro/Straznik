@@ -127,6 +127,11 @@ def _rola(przed: str) -> str:
 _WSCHOD = ("київщ", "київ", "чернігів", "сумщ", "харків", "полтав", "дніпр", "запоріж", "одещ", "одес",
            "миколаїв", "херсон", "черкащ", "черкас", "кіровоград", "кропивниц", "донеч", "луганщ", "крим",
            "чорн", "моря", "брянщ", "курщ", "білгород")
+# przybliżone środki obwodów — do wyboru między wsiami o tej samej nazwie
+SRODKI = {"Волинська": (51.10, 24.90), "Рівненська": (50.95, 26.45), "Житомирська": (50.65, 28.50),
+          "Львівська": (49.75, 23.95), "Івано-Франківська": (48.75, 24.60), "Закарпатська": (48.40, 23.30),
+          "Тернопільська": (49.40, 25.55), "Чернівецька": (48.25, 25.95), "Вінницька": (49.00, 28.70),
+          "Хмельницька": (49.50, 26.95)}
 DUZE = 20000      # miejscowość tej wielkości wyznacza obwód wpisu sama
 
 
@@ -154,6 +159,7 @@ _NAGL_ZACHOD = {"волин": "Волинська", "рівненщ": "Рівн�
 _NAGL_WSCHOD = ("київ", "чернігів", "сумщ", "сумськ", "харків", "полтав", "дніпр", "запоріз", "запоріж",
                 "одещ", "одеськ", "миколаїв", "херсон", "черкащ", "черкаськ", "кіровоград", "донеч", "донецьк",
                 "луган", "крим")
+OBOK_KM = 130             # miejscowość spoza obwodu z nagłówka — najdalej tyle od jego środka
 _NAGL_RE = re.compile(r"^[^A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ]*([А-ЩЬЮЯЄІЇҐ][^:\n]{2,45}?)\s*:\s*(.*)$")
 
 
@@ -208,6 +214,13 @@ def wzmianki(tekst: str, ctx_poprzedni: set[str] | None = None) -> list[dict]:
 
 
 _ODMIANA_A = {"у": "а", "и": "а", "і": "а", "ю": "я"}
+
+
+def wazniejsze(tu: list, wszystkie: list) -> list:
+    """„Рівне” we wpisie o Wołyniu to miasto Równe, nie wieś pod Lubomlem (błąd z 10.12.2026):
+    duże miasto wygrywa z małą wsią o tej samej nazwie, nawet w sąsiednim obwodzie."""
+    duze = [k for k in wszystkie if k[3] >= DUZE]
+    return duze if duze and all((k[3] or 0) < 3000 for k in tu) else tu
 
 
 def _szukaj(idx: dict, klucz: tuple[str, ...], ctx: set[str]) -> list | None:
@@ -270,8 +283,10 @@ def _wzmianki(tekst: str, ctx_poprzedni: set[str] | None = None, ctx_nagl: set[s
             if ctx_nagl:
                 # w obwodzie z nagłówka; dopiero gdy tam jej nie ma — nazwa jedyna na całym zachodzie
                 # („Рівненська: Берестечко” — leci z rówieńskiego do miasta na Wołyniu)
-                tu = [k for k in kand if k[4] in ctx_nagl]
-                kand = tu or (kand if len(kand) == 1 else [])
+                # i to w pobliżu: „Хмельниччина: Верхівці” nie może trafić pod Przemyśl
+                tu = wazniejsze([k for k in kand if k[4] in ctx_nagl], kand)
+                kand = tu or (kand if len(kand) == 1 and min(geo.haversine_km(kand[0][1], kand[0][2], *SRODKI[o])
+                                                             for o in ctx_nagl) <= OBOK_KM else [])
                 duze = [k for k in kand if k[3] >= DUZE] or ([k for k in kand] if not tu else [])
             if not ctx and len(duze) == 1:
                 ctx = {duze[0][4]}

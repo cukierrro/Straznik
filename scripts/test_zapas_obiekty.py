@@ -71,7 +71,7 @@ ok([ps.liczba(x) for x in ("2х Реактивні БпЛА курсом на З
 r = swiadek.wzmianki("Реакт від Бродів → Радехів, Львівщина")
 ok([(max(m["kand"], key=lambda k: k[3])[0], m["rola"]) for m in r] == [("Броди", "pozycja"), ("Радехів", "cel")],
    "„від Бродів → Радехів”: miejsce i cel (strzałka to cel)")
-r = swiadek.wzmianki("Кіровоградщина:\nРеактивний поблизу: Рівне\n\nВолинь:\nРеактивний курсом на Раву-Руську")
+r = swiadek.wzmianki("Кіровоградщина:\nРеактивний поблизу: Рівне\n\nЛьвівщина:\nРеактивний курсом на Раву-Руську")
 ok([m["kand"][0][0] for m in r] == ["Рава-Руська"], "„Рівне” pod nagłówkiem Kirowohradzkiego to nie Równe; „Раву-Руську”")
 strona = ('<div data-post="kpszsu/1"><div class="tgme_widget_message_text js-message_reply_text" dir="auto">старе: Львів</div>'
           '<div class="tgme_widget_message_text js-message_text" dir="auto"><b>Волинь:</b><br/>БпЛА на Ковель</div>'
@@ -96,6 +96,20 @@ ok(skrot("raketnanebespeka", 6063) == [], "„Ракетна небезпека�
 o = Z.obiekty("Волинь:\n1 герань-5 на Стару Вижівку повз Камінь-Каширський")
 ok(len(o) == 1 and o[0]["miejsce"]["nazwa"] == "Камінь-Каширський" and o[0]["cel"]["nazwa"] == "Стара Вижівка",
    "11.12: dron przy Kamieniu Koszyrskim, Stara Wyżiwka tylko jako cel")
+
+o = Z.obiekty("🏍 Реактивний БпЛА на півдні від Рівного, курс на Волинь.")
+ok(len(o) == 1 and o[0]["miejsce"]["obwod"] == "Рівненська" and o[0]["obwod_cel"] == "Волинська",
+   "01.12: „від Рівного, курс на Волинь” to miasto Równe, nie wieś 5 km od Polski")
+o = Z.obiekty("Волинь:\nРеактивний БпЛА курсом на Рівне")
+ok(o[0]["cel"]["obwod"] == "Рівненська", "„Рівне” pod nagłówkiem Wołynia — też miasto")
+o = Z.obiekty("Хмельниччина:\nРеактивний БпЛА курсом на Верхівці")
+ok(len(o) == 1 and o[0]["cel"] is None and o[0]["obwod"] == "Хмельницька",
+   "05.12: „Верхівці” z Chmielnickiego nie trafia do wsi pod Przemyślem — zostaje sam obwód")
+
+o = Z.obiekty("🏍 Черкащина: реактивний БпЛА  повз н.п. Буки курсом на Вінниччину")
+ok([(x["obwod"], x["miejsce"], x["cel"]) for x in o] == [("Вінницька", None, None)],
+   "ze wschodu na Winnicę: tylko obwód, bez wsi o tej samej nazwie na zachodzie")
+ok(Z.obiekty("🏍 Київщина: реактивні БпЛА курсом на Фастів з Житомирщини") == [], "lot na wschód nas nie dotyczy")
 
 print("\n3. jeden dron odrzutowy 19.12 (Równe → Rawa Ruska) z czterech kanałów")
 czysto()

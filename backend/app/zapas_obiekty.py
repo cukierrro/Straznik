@@ -10,6 +10,11 @@ Zasady właściciela:
   - 0 punktów, brak wpływu na fuzję i powiadomienia, czerwony ani żółty z zapasu niemożliwy:
     moduł nie importuje fusion, notify, db ani powiaty (pilnuje tego scripts/test_zapas_obiekty.py).
 
+Sprawdzenie na 30 dniach (21.11–21.12.2026, 18,5 tys. wpisów, 3948 torów NEPTUN-a nad zachodem):
+97% torów miało w zapasie obiekt w tym samym obwodzie, 92% w tym samym rejonie, 95% do 60 km.
+To zgodność z NEPTUN-em, a nie z prawdą — on czyta te same kanały. Rakiety: tylko 14 torów,
+zgodność 21%, więc brak rakiety w zapasie nic nie znaczy.
+
 Kanały prawie zawsze podają CEL lotu („курсом на Сарни”), nie miejsce drona. Postawienie drona
 w celu dało fałszywy czerwony 11.12.2026, dlatego:
   - `miejsce` jest tylko przy „над / повз / біля / поблизу / від X”, z niepewnością rosnącą z wiekiem;
@@ -29,6 +34,7 @@ import re
 import time
 
 from . import config, geo, stealth, swiadek
+from .swiadek import SRODKI
 from .collectors.telegram_pszsu import _KURS_RE, KIERUNKI, liczba, typ_wpisu
 
 log = logging.getLogger("zapas_obiekty")
@@ -50,12 +56,6 @@ _SKAD_OBW = re.compile(r"\b(?:з|із|зі)(?:\s+(?:півночі|півдня|
 _DO_OBW = re.compile(r"(?:напрямку|\bбік|\bкурс(?:ом)?|\bдо|→|➡|->|—>|у сторону|в сторону|/)$")
 _NAGL_MIASTO = re.compile(r"^[^А-ЩЬЮЯЄІЇҐа-щьюяєіїґA-Za-z]*([А-ЩЬЮЯЄІЇҐ][а-щьюяєіїґ’'ʼ -]{2,28}):")
 LINIA_MAX = 170          # dłuższe linie to artykuły i reklamy, nie meldunki
-# przybliżone środki obwodów — do wyboru między wsiami o tej samej nazwie
-SRODKI = {"Волинська": (51.10, 24.90), "Рівненська": (50.95, 26.45), "Житомирська": (50.65, 28.50),
-          "Львівська": (49.75, 23.95), "Івано-Франківська": (48.75, 24.60), "Закарпатська": (48.40, 23.30),
-          "Тернопільська": (49.40, 25.55), "Чернівецька": (48.25, 25.95), "Вінницька": (49.00, 28.70),
-          "Хмельницька": (49.50, 26.95)}
-
 TYPY = {"jet": ("uav", True), "uav": ("uav", False), "rakieta": ("missile", False)}
 
 
@@ -75,7 +75,7 @@ def _typ(linia: str) -> tuple[str, bool] | None:
 
 def _punkt(kand: list, obwody: set[str] | None, skad: set[str] | None = None) -> dict | None:
     """Jedno miejsce z kandydatów o tej samej nazwie albo None, gdy nie wiadomo które."""
-    k = [x for x in kand if not obwody or x[4] in obwody] or list(kand)
+    k = swiadek.wazniejsze([x for x in kand if not obwody or x[4] in obwody], kand) or list(kand)
     if len(k) > 1:
         k.sort(key=lambda x: -(x[3] or 0))
         # dwie wsie o tej samej nazwie: bierzemy większą tylko, gdy jest wyraźnie większa albo
@@ -117,10 +117,14 @@ def obiekty(tekst: str, domyslny: tuple[str, bool] | None = None, obwod_kanalu: 
     out: list[dict] = []
     miasto = None                        # „Житомир:” i pod spodem dzielnice jako cele
     for ob_nagl, _wsch, linia in swiadek.sekcje(tekst):
+        ze_wschodu = ob_nagl is not None and not ob_nagl
         if ob_nagl is not None:
             miasto = None
-            if not ob_nagl:
-                continue                 # wschód Ukrainy
+        if ze_wschodu:
+            # „Київщина: … повз Красятичі курсом на Житомирщину” — liczy się tylko, że leci na zachód
+            if not _obwody_roli(linia)[1]:
+                continue
+            ob_nagl = None
         t = linia.lower()
         nagl = _NAGL_MIASTO.match(linia)
         if nagl and ob_nagl is None:
@@ -141,17 +145,21 @@ def obiekty(tekst: str, domyslny: tuple[str, bool] | None = None, obwod_kanalu: 
         ctx = tu | do
         if not ctx and not skad and not miasto and swiadek.wschod(linia) and not swiadek.kontekst(linia):
             continue
-        wzm = swiadek._wzmianki(linia, None, (tu if ob_nagl else ctx or set(SRODKI)) if (ctx or skad) else None)
+        wzm = swiadek._wzmianki(linia, None, (tu if ob_nagl else set(SRODKI)) if (ctx or skad) else None)
         if not wzm and obwod_kanalu and not (ctx or skad or miasto):
             wzm = swiadek._wzmianki(linia, None, {obwod_kanalu})
         miejsca, cele, szukaj = [], [], 0
         for w in wzm:
             i = linia.find(w["nazwa"], szukaj)
             szukaj = i + len(w["nazwa"])
-            p = _punkt(w["kand"], ctx or None, skad)
+            przy = bool(_PRZY.search(linia[max(0, i - 28):i].lower()))
+            # „на півдні від Рівного, курс на Волинь” — Wołyń to dokąd, więc nie zawęża miejsca
+            p = _punkt(w["kand"], (tu or skad or None) if przy else (ctx or None), skad)
             if not p or w["rola"] == "skad":
                 continue
-            if _PRZY.search(linia[max(0, i - 28):i].lower()):
+            if ze_wschodu and (przy or p["obwod"] not in do):
+                continue                 # miejscowość jest po tamtej stronie, nazwa może się powtarzać
+            if przy:
                 miejsca.append(p)
                 continue
             if nagl and i < nagl.end():
@@ -202,7 +210,8 @@ KANALY_OBWOD = {"rocket_danger_lviv": "Львівська", "raketnanebespeka": 
 
 # ── 2. lista obiektów składana z wpisów ─────────────────────────────────────────────
 # Bez nowej wzmianki obiekt znika. Odrzutowy w 20 minut przelatuje ~180 km, czyli jest już w innym
-# obwodzie — stąd krótszy czas (liczby z 30 dni: docs w raporcie z 21.12.2026, patrz test).
+# obwodzie. Na historii 21.11–21.12.2026 obwód podświetlony przez zapas miał w tej samej minucie
+# obiekt NEPTUN-a w 73% minut przy 20 min dla wszystkich i w 84% przy 12 min dla szybkich.
 TTL_S = 20 * 60
 TTL_SZYBKIE_S = 12 * 60
 NIEPEWNOSC_KM = 15              # tyle zostaje nawet przy świeżym „повз Коростень”
@@ -323,7 +332,7 @@ def _odwolaj(kanal: str, tekst: str, t: float) -> int:
 KANALY = {
     "kpszsu": {"nazwa": "Siły Powietrzne Ukrainy", "tytul": "повітряні сили", "od_id": 106800},
     "kudy_letyt": {"nazwa": "kudy_letyt", "tytul": "ринда", "od_id": 138500},
-    "monikppy": {"nazwa": "monikppy", "tytul": "@@MONIK@@", "od_id": 111800},
+    "monikppy": {"nazwa": "monikppy", "tytul": "повітряний простір", "od_id": 111800},
     "zahidnimonitoring": {"nazwa": "zahidnimonitoring", "tytul": "західний моніторинг", "od_id": 13600},
     "raketnanebespeka": {"nazwa": "raketnanebespeka", "tytul": "ракетна небезпека", "od_id": 6080},
     "rocket_danger_lviv": {"nazwa": "rocket_danger_lviv", "tytul": "ракетна небезпека", "od_id": 16500},
