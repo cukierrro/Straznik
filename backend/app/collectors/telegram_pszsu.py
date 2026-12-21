@@ -33,16 +33,17 @@ status = {"enabled": config.PSZSU_ENABLED, "mode": "shadow", "ok": False, "last"
 OBWODY = {
     "волин": "Волинська", "луцьк": "Волинська", "ковел": "Волинська", "любомл": "Волинська",
     "шацьк": "Волинська", "володимир": "Волинська", "нововолинськ": "Волинська",
-    "рівнен": "Рівненська", "рівне": "Рівненська", "сарн": "Рівненська", "вараш": "Рівненська",
+    "рівнен": "Рівненська", "рівне": "Рівненська", "рівног": "Рівненська", "сарн": "Рівненська", "вараш": "Рівненська",
     "дубн": "Рівненська",
     "житомир": "Житомирська", "коростен": "Житомирська",
-    "львів": "Львівська", "стрий": "Львівська", "дрогобич": "Львівська", "самбір": "Львівська",
+    "львів": "Львівська", "львов": "Львівська", "стрий": "Львівська", "дрогобич": "Львівська", "самбір": "Львівська",
     "червоноград": "Львівська", "шептицьк": "Львівська",
-    "франків": "Івано-Франківська", "калуш": "Івано-Франківська", "бурштин": "Івано-Франківська",
+    "франків": "Івано-Франківська", "прикарпат": "Івано-Франківська", "калуш": "Івано-Франківська", "бурштин": "Івано-Франківська",
     "закарпат": "Закарпатська", "ужгород": "Закарпатська", "мукачев": "Закарпатська",
-    "тернопіл": "Тернопільська",
+    "тернопіл": "Тернопільська", "тернопол": "Тернопільська",
     "чернівец": "Чернівецька", "чернівц": "Чернівецька", "буковин": "Чернівецька",
-    "вінниц": "Вінницька", "вінничин": "Вінницька",
+    # „Вінниччина” ma dwa „ч” — rdzeń „вінничин” nigdy nie pasował (do 21.12.2026)
+    "вінниц": "Вінницька", "вінничч": "Вінницька", "вінничин": "Вінницька",
     "хмельниц": "Хмельницька", "хмельниччин": "Хмельницька", "старокостянтинів": "Хмельницька",
 }
 CZESCI = {"північному заході": "NW", "північному сході": "NE", "південному заході": "SW",
@@ -70,12 +71,41 @@ def _obwod(slowo: str) -> str | None:
     return None
 
 
+# Герань-3, -4 i -5 mają silnik odrzutowy; „герань” bez numeru albo „герань-2” to zwykły Shahed
+_GERAN_JET = re.compile(r"геран[ьіию]\w*[\s-]*[345]\b")
+_LICZBA_RE = (re.compile(r"(?<![\d:.,-])(\d{1,3})\s*[хx]\b(?!\s*-?\s*\d)"),            # „2х БпЛА” (nie „Х-101”)
+              re.compile(r"\(\s*[хx]?\s*(\d{1,3})\s*[хx]?\s*\)"),                       # „БпЛА (2х)”
+              re.compile(r"(?<![\d:.,-])(\d{1,3})\s+(?:реактивн|шахед|бпла|геран|ракет|крилат|дрон)"))
+
+
+def typ_wpisu(tekst: str) -> str:
+    """jet / rakieta / kab / uav / inne — z jednego wpisu albo jednej linii."""
+    t = tekst.lower()
+    if "реактивн" in t or re.search(r"\bреакт\b", t) or "🏍" in tekst or _GERAN_JET.search(t):
+        return "jet"
+    if "ракет" in t:
+        return "rakieta"
+    if "каб" in t:
+        return "kab"
+    if "бпла" in t or "шахед" in t or "герань" in t or "герані" in t or "🛵" in tekst:
+        return "uav"
+    return "inne"
+
+
+def liczba(tekst: str) -> int | None:
+    """„2х БпЛА”, „БпЛА (3х)”, „2 шахеди” → 2, 3, 2. Bez liczby — None, nie 1."""
+    t = tekst.lower()
+    for wzor in _LICZBA_RE:
+        m = wzor.search(t)
+        if m and 0 < int(m.group(1)) <= 200:
+            return int(m.group(1))
+    return None
+
+
 def parsuj(tekst: str) -> dict:
     """Co mówi wpis: typ, obwody (zachodnie), część obwodu, kurs, kierunek nadejścia."""
     t = tekst.lower()
-    typ = ("jet" if ("реактивн" in t or "🏍" in tekst) else
-           "rakieta" if "ракет" in t else "kab" if "каб" in t else
-           "uav" if ("бпла" in t or "шахед" in t or "🛵" in tekst) else "inne")
+    typ = typ_wpisu(tekst)
     obwody = sorted({ob for rdzen, ob in OBWODY.items() if rdzen in t})
     czesci = []
     for m in _CZESC_RE.finditer(t):
@@ -86,7 +116,7 @@ def parsuj(tekst: str) -> dict:
             czesci.append({"obwod": ob, "czesc": CZESCI[m.group(1)]})
     k = _KURS_RE.search(t)
     z = _Z_RE.search(t)
-    return {"typ": typ, "obwody": obwody, "czesci": czesci,
+    return {"typ": typ, "liczba": liczba(tekst), "obwody": obwody, "czesci": czesci,
             "kurs_deg": KIERUNKI[k.group(1)] if k else None, "z": z.group(1) if z else None}
 
 

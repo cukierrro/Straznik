@@ -286,6 +286,10 @@ SWIADEK_KM = 25.0            # pozycja/wzmianka w tym promieniu = zgodna z punkt
 SWIADEK_CEL_KM = 8.0         # punkt w tej odległości od miejsca podanego jako CEL = „tylko cel”
 SWIADEK_OKOLICA_KM = 150.0   # dalsze wzmianki nie mówią nic o tym punkcie
 SWIADEK_CZEKAJ_S = 120       # weryfikator zapisuje wynik po tylu sekundach od punktu
+# Zapas obiektów na awarię NEPTUN-a (decyzja usera 21.12.2026): tylko mapa, 0 punktów, nigdy alarm.
+ZAPAS_OBIEKTY = os.getenv("STRAZNIK_ZAPAS_OBIEKTY", "1").strip() != "0"
+# puste = wszystkie kanały z zapas_obiekty.KANALY; lista zostawia tylko wymienione
+ZAPAS_OBIEKTY_KANALY = tuple(k.strip() for k in os.getenv("STRAZNIK_ZAPAS_OBIEKTY_KANALY", "").split(",") if k.strip())
 # Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA.
 # Do 21.12 pytał też PERUN-a (autor zamyka serwis). Patrz backend/app/weryfikator.py.
 WERYF_WLACZONY = os.getenv("STRAZNIK_WERYFIKATOR", "1").strip() != "0"
