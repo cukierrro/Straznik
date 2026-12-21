@@ -286,30 +286,10 @@ SWIADEK_KM = 25.0            # pozycja/wzmianka w tym promieniu = zgodna z punkt
 SWIADEK_CEL_KM = 8.0         # punkt w tej odległości od miejsca podanego jako CEL = „tylko cel”
 SWIADEK_OKOLICA_KM = 150.0   # dalsze wzmianki nie mówią nic o tym punkcie
 SWIADEK_CZEKAJ_S = 120       # weryfikator zapisuje wynik po tylu sekundach od punktu
-# PERUN (API dronów od partnera, 09.11.2026) — TRYB CIENIA na decyzję usera 14.11 i 05.12:
-# tylko dziennik obserwacji i porównanie z NEPTUN-em, bez punktów, mapy i powiadomień.
-# Adres i klucz WYŁĄCZNIE w .env na serwerze (klucz nigdy w repo ani w logu). Bez obu
-# kolektor się nie uruchamia. Limit partnera 60 zapytań/min — pytamy co 15 s.
-PERUN_ENABLED = os.getenv("PERUN_ENABLED", "0") == "1"
-PERUN_URL = os.getenv("PERUN_URL", "")
-PERUN_API_KEY = os.getenv("PERUN_API_KEY", "")
-PERUN_INTERVAL = max(5, int(os.getenv("PERUN_INTERVAL", "15")))
-PERUN_MAX_BYTES = int(os.getenv("PERUN_MAX_BYTES", "1000000"))
-PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
-# Gdy NEPTUN ma obiekt bliżej niż PERUN_BLISKO_KM od granicy, PERUN odpytujemy częściej:
-# weryfikator czeka na jego potwierdzenie, a połowę opóźnienia (mediana 20 s od 05.12)
-# dawał nasz odstęp 15 s. Limit PERUN-a: 60 zapytań/min.
-# Decyzja usera 10.12: jak najczęściej. 2 s, nie 1 s: przy 1 s jesteśmy równo na limicie,
-# a każde dodatkowe zapytanie (restart, ponowienie) daje 429 i 60 s przerwy — w najgorszym
-# momencie. Zysk 1 s wobec 2 s to średnio pół sekundy.
-PERUN_INTERVAL_BLISKO = max(2, int(os.getenv("PERUN_INTERVAL_BLISKO", "2")))
-PERUN_BLISKO_KM = 150.0
-# Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA do 13.12,
-# potem etap 2 po przejrzeniu wyników. Patrz backend/app/weryfikator.py.
+# Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA.
+# Do 21.12 pytał też PERUN-a (autor zamyka serwis). Patrz backend/app/weryfikator.py.
 WERYF_WLACZONY = os.getenv("STRAZNIK_WERYFIKATOR", "1").strip() != "0"
 WERYF_KM = 80.0                 # punkty dalej od granicy nie są sprawdzane
-WERYF_CZEKAJ_S = 180            # w cieniu czekamy dłużej niż w etapie 2, żeby zmierzyć rozkład
-WERYF_PERUN_SWIEZY_S = 60       # PERUN bez udanego odczytu od minuty = niedostępny
 WERYF_OKNO_TRASY_S = 15 * 60
 WERYF_TRASA_KM = 300.0
 # Alarmy REJONÓW Ukrainy — TRYB CIENIA od 13.12.2026, próba na tydzień (decyzja usera
@@ -317,12 +297,6 @@ WERYF_TRASA_KM = 300.0
 # Patrz backend/app/rejony_ua.py. Przegląd wyników ~20.12.
 REJONY_UA_WLACZONY = os.getenv("STRAZNIK_REJONY_UA", "1").strip() != "0"
 REJONY_UA_INTERVAL = 15
-# Czerwony od MIEJSCA drona, nie od celu — TRYB CIENIA od 13.12.2026, próba 7 dni (zgoda usera
-# 13.12 po zestawieniu weryfikatora). Liczy obok dzisiejszego klucza czerwonego warianty A/B
-# i zapisuje zmiany w obserwacje.db (kind `czerwony_cien`). Patrz backend/app/czerwony_cien.py.
-CZERWONY_CIEN_WLACZONY = os.getenv("STRAZNIK_CZERWONY_CIEN", "1").strip() != "0"
-CZERWONY_CIEN_CZEKAJ_S = 60          # tyle czekamy na trop w PERUN (9 z 12 potwierdzeń w 60 s)
-CZERWONY_CIEN_MIEJSCE_MAX_S = 300    # PERUN „miejsce” starsze niż 5 min liczymy jak szacunek
 # PL-CAP / ALARM.SOIA (KG PSP) — TRYB CIENIA od 09.12.2026 (decyzja usera): tylko dziennik
 # obserwacji `plcap_alert`, bez punktów, mapy i powiadomień. Publiczne API bez logowania;
 # feed IoT (~5 KB, podpisywany co ~15 s, więc 304 rzadko), szczegóły tylko dla nowych komunikatów.

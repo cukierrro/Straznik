@@ -8,6 +8,9 @@ versionCode 154, versionName 1.8.23. Grudzień 2026. Wspólny numer dla Androida
 - GROTA: wiersze na liście „Najbliższe punkty” nie nachodzą już na siebie.
 - Trasy samolotów znów widać na mapie, także po dotknięciu „śledź trasę”.
 - Licznik obcych maszyn stoi przy ikonie Menu także na szerokim ekranie.
+- Menu: przełącznik „Klasyczny wygląd” przywraca mapę, ikony i karty sprzed wersji 1.8.22.
+- Nowa mapa jest spokojniejsza: nazwy miast i państw oraz granice spokojnych powiatów nie odciągają już wzroku od obiektów.
+- Mapa rysuje się szybciej, a dla słabszych telefonów jest „Lekki tryb”.
 <!-- /zmiany -->
 
 ## Czerwony alarm na zablokowanym telefonie (Android)
@@ -57,3 +60,17 @@ W widoku 3D jasne obrysy powiatów zlewały się na oddalonej mapie w plamę na 
 ## Ślad „ostatni meldunek”
 
 19 grudnia 2026 sześć dronów przy granicy zniknęło ze źródła minutę przed alertem RCB i czerwony alarm świecił nad pustą mapą. Teraz w miejscu, w którym obiekt był, zostaje przez 10 minut jego blada ikona ze znakiem przekreślonego oka i godziną zniknięcia. Dotknięcie otwiera kartę z ostatniego meldunku. Dotyczy obiektów do 100 km od granicy Polski. Ślad nie dodaje punktów i nie wpływa na alarmy.
+
+## Klasyczny wygląd na życzenie
+
+Po wydaniu 1.8.22 wiele osób pisało, że poprzedni wygląd był czytelniejszy. Menu → „Klasyczny wygląd” (pod „Widok 3D”) przywraca poprzednią mapę, ikony i karty obiektów. Aplikacja się wtedy przeładowuje i pamięta wybór. Dane, punkty i alarmy są w obu wyglądach takie same. Nowości w wyglądzie, na przykład grupowanie obiektów, ma tylko nowy.
+
+## Spokojniejsza nowa mapa
+
+Uwagi czytelników z 20 i 21 grudnia 2026: nazwy miast i państw oraz jasne granice powiatów konkurowały z dronami i rakietami. Są teraz ciemniejsze. Powiaty żółte i czerwone zachowują jasny obrys. Ikony obiektów bez zmian.
+
+Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. Mówi, że miejsce na mapie jest przybliżone, a odległość możliwego błędu podaje karta.
+
+## Koniec testów z PERUN-em (serwer)
+
+PERUN, zapasowe źródło obiektów w trybie testowym od 1.8.18, znika z aplikacji i serwera, bo autor zamyka serwis. Przez cały czas był tylko porównywany z NEPTUN-em. Mapa, punkty i alarmy działają bez zmian.

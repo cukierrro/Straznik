@@ -562,9 +562,6 @@
      Bloki z pogrubieniami i odnosnikami stoja nizej, w HTML_UK — tam kolejnosc slow
      w zdaniu ukrainskim jest inna niz w angielskim i tlumaczenie po kawalku wyszloby zle. */
   const EN2UK = {
-    // PERUN w oknie „Źródła danych” (05.12.2026): węzeł tekstu za odnośnikiem perunsys.pl
-    ") — a backup source of air objects in test mode. The server compares its data with NEPTUN; it is not shown on the map and does not affect scores or alerts.":
-      ") — резервне джерело повітряних об’єктів у тестовому режимі. Сервер порівнює його дані з NEPTUN; вони не показуються на мапі й не впливають на бали чи тривоги.",
     // Wielkość tekstu (zgłoszenie #4). Klucz to CAŁY napis po angielsku.
     "Text size": "Розмір тексту",
     "Larger": "Більший",
@@ -1080,7 +1077,6 @@
     const attr = document.getElementById("attr-text");
     if (attr) attr.innerHTML = 'Data: <a href="https://neptun.in.ua" target="_blank" rel="noopener">NEPTUN</a> — OSINT aggregator, not radar.<br>'
       + 'Aircraft: ADS-B © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, licence <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>; fallback <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a>, licence <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.<br>'
-      + 'Test-mode backup: <a href="https://www.perunsys.pl" target="_blank" rel="noopener">PERUN</a> — compared with NEPTUN, does not affect the map or alerts.<br>'
       + 'Map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'
       + ' © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>,'
       + ' data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -1200,7 +1196,6 @@
     { const el = document.getElementById("ab-gdzie-6"); if (el) el.innerHTML = "<b>LEDs and (i) at the top</b> — data-source status and map sources. Tap an object on the map to see its details."; }
     set("#about-close", "I understand — continue");
     set("#sources h3", "Data sources");
-    { const el = document.getElementById("src-perun"); if (el) el.innerHTML = '<b>PERUN</b> (<a href="https://www.perunsys.pl" target="_blank" rel="noopener">perunsys.pl</a>) — a backup source of air objects in test mode. The server compares its data with NEPTUN; it is not shown on the map and does not affect scores or alerts.'; }
     set("#sources > p:first-of-type", "Each LED at the top represents one data source. Fusion relies on agreement between several sources, so one unavailable source reduces confirmation rather than disabling warnings.");
     { const w = document.getElementById("watch-h"); if (w) w.lastChild.textContent = "Foreign aircraft over the eastern flank"; }
     setMany("#watch .watch-h", ["In range now", "Log — entered / disappeared from range"]);
@@ -1410,7 +1405,6 @@
     const attr = document.getElementById("attr-text");
     if (attr) attr.innerHTML = 'Дані: <a href="https://neptun.in.ua" target="_blank" rel="noopener">NEPTUN</a> — агрегатор OSINT, не радар.<br>'
       + 'Авіація: ADS-B © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, ліцензія <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>; резервно <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a>, ліцензія <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.<br>'
-      + 'Резерв у тестовому режимі: <a href="https://www.perunsys.pl" target="_blank" rel="noopener">PERUN</a> — порівнюється з NEPTUN, не впливає на мапу й тривоги.<br>'
       + 'Мапа: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'
       + ' © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>,'
       + ' дані © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';

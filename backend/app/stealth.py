@@ -22,7 +22,7 @@ DB_PATH = config.DATA_DIR / "obserwacje.db"
 
 # Ile trzymamy: próbki tras są liczne, artykuły i fale — rzadkie i cenne.
 RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
-                  # PERUN w trybie cienia (05.12.2026): minuty liczne, obiekty i wyprzedzenia rzadsze
+                  # PERUN (05–21.12.2026) już nie zbiera danych; retencja zostaje, żeby stare wpisy same wygasły
                   "perun_minuta": 60, "perun_obiekt": 120, "perun_wyprzedzenie": 365,
                   # PL-CAP / ALARM.SOIA w trybie cienia (09.12.2026): user — miesiąc i kasujemy
                   "plcap_alert": config.PLCAP_RETENTION_DAYS,

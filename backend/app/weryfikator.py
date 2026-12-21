@@ -3,16 +3,15 @@
 10.12 wieczorem dwa punkty NEPTUN-a dały wszystkie żółte, choć dron był najbliżej
 ~117 km od Polski: Kowel „potwierdzony” 68 km od miejsca, gdzie półtorej minuty
 wcześniej był jedyny dron w okolicy, i „Рівне” postawione we wsi pod Lubomlem.
-PERUN (te same tropy, filtr operatora) nie miał żadnego z nich, a od 05.12 miał
-13 z 15 sygnałów dronów bliżej niż 100 km od granicy — brakowało dokładnie tych dwóch.
+Do 21.12.2026 pytaliśmy też PERUN-a. Autor zamyka serwis, a jako potwierdzenie i tak zawiódł:
+w ataku 18–19.12 nie miał prawie żadnego punktu przy granicy (za cały czas 13 z 73).
 
 Dla każdego punktu, który daje punkty w PL i leży najwyżej WERYF_KM od granicy,
 zapisujemy, co mówią niezależne (na ile się da) sprawdzenia:
-  1. PERUN: czy ma ten trop, po ilu sekundach i gdzie (różnica położenia),
-  2. ciągłość trasy: najmniejsza prędkość potrzebna, żeby dolecieć tu z którejś
+  1. ciągłość trasy: najmniejsza prędkość potrzebna, żeby dolecieć tu z którejś
      świeżej obserwacji drona w okolicy, i z najświeższej z nich,
-  3. alarmy na Ukrainie: rejon, w którym leży punkt, i aktywne alarmy obwodu/rejonów,
-  4. komunikaty Sił Powietrznych (część obwodu) i świadek z kanałów (swiadek.py: czy
+  2. alarmy na Ukrainie: rejon, w którym leży punkt, i aktywne alarmy obwodu/rejonów,
+  3. komunikaty Sił Powietrznych (część obwodu) i świadek z kanałów (swiadek.py: czy
      kanały podały tu pozycję, czy tylko CEL lotu) — wynik zapisywany po SWIADEK_CZEKAJ_S.
 Nic tu NIE zmienia punktów ani powiadomień. Wynik trafia do obserwacje.db
 (rodzaj „weryfikator”), a podsumowanie do /api/health.
@@ -30,14 +29,12 @@ from . import config, geo, stealth
 log = logging.getLogger("weryfikator")
 
 TYPY = ("uav", "shahed")
-_oczekujace: dict[str, dict] = {}
-_zamkniete: dict[str, float] = {}       # trop już oceniony — ten sam trop drugi raz pomijamy
+_zgloszone: dict[str, float] = {}       # trop już oceniany — ten sam trop drugi raz pomijamy
 _obwody: list[tuple[str, list, tuple]] | None = None      # (obwód, pierścienie, bbox)
 _obserwacje: list[tuple[float, str, float, float]] = []   # (czas, trop, lat, lon) drony
 _rejony: list[tuple[str, str, list]] | None = None          # (klucz, obwód, pierścienie)
-status = {"enabled": True, "mode": "shadow", "zgloszone": 0, "potwierdzone": 0,
-          "niepotwierdzone": 0, "perun_niedostepny": 0, "ostatni": None, "bledy": 0,
-          "swiadek": {}}
+status = {"enabled": True, "mode": "shadow", "zgloszone": 0, "zapisane": 0,
+          "ostatni": None, "bledy": 0, "swiadek": {}}
 
 
 def _wczytaj_rejony() -> list:
@@ -170,7 +167,7 @@ def _alarmy_ua(neptun_mod, obwod: str | None) -> dict:
     return out
 
 
-def zglos(t: dict, a: dict, points: float, neptun_mod, perun_mod, now: float | None = None) -> None:
+def zglos(t: dict, a: dict, points: float, neptun_mod, now: float | None = None) -> None:
     """Wołane z neptun._maybe_signal przed wejściem sygnału do fuzji. Tylko zapis."""
     if not config.WERYF_WLACZONY:
         return
@@ -180,14 +177,14 @@ def zglos(t: dict, a: dict, points: float, neptun_mod, perun_mod, now: float | N
     if km is None or km > config.WERYF_KM:
         return
     tid = str(t.get("id"))
-    if tid in _oczekujace or tid in _zamkniete:
-        return
     now = now or time.time()
+    for stary in [k for k, ts in _zgloszone.items() if now - ts > 6 * 3600]:
+        _zgloszone.pop(stary, None)
+    if tid in _zgloszone:
+        return
     lat, lon = float(t["lat"]), float(t["lon"])
     rejon, obwod = rejon_punktu(lat, lon)
     ob_geo, czesc = obwod_punktu(lat, lon)
-    perun_ok = bool(perun_mod and perun_mod.status.get("ok")
-                    and now - (perun_mod.status.get("last") or 0) <= config.WERYF_PERUN_SWIEZY_S)
     wpis = {
         "track_id": tid, "type": t.get("type"), "lat": lat, "lon": lon, "dist_km": km,
         "woj": a.get("border_voiv"), "pkt": round(points, 2),
@@ -200,52 +197,22 @@ def zglos(t: dict, a: dict, points: float, neptun_mod, perun_mod, now: float | N
         "trasa": ciaglosc(tid, lat, lon, now),
         "rejon": rejon, "alarmy": _alarmy_ua(neptun_mod, obwod or t.get("region")),
         "obwod": ob_geo, "czesc_obwodu": czesc,
-        "perun_dostepny": perun_ok, "od": now,
+        "od": now,
     }
-    _oczekujace[tid] = wpis
+    _zgloszone[tid] = now
     status["zgloszone"] += 1
-    _sprawdz_perun(tid, wpis, perun_mod, now)
-
-
-def _sprawdz_perun(tid: str, wpis: dict, perun_mod, now: float) -> bool:
-    obj = (getattr(perun_mod, "ostatnie", None) or {}).get(tid) if perun_mod else None
-    if not obj:
-        return False
-    wpis["perun_s"] = round(now - wpis["od"], 1)
-    wpis["perun_km"] = round(geo.haversine_km(wpis["lat"], wpis["lon"], obj["lat"], obj["lon"]), 1)
-    wpis["perun_poz"] = {"lat": obj["lat"], "lon": obj["lon"], "miejscowosc": obj.get("miejscowosc"),
-                         "dist_pl_km": obj.get("dist_pl_km"), "aktualizacja": obj.get("aktualizacja"),
-                         "pozycja": obj.get("pozycja"), "miejsce": obj.get("miejsce"), "cel": obj.get("cel"),
-                         "czas_zrodla": (getattr(perun_mod, "status", {}) or {}).get("czas_zrodla")}
-    _zamknij(tid, "potwierdzony" if wpis["perun_km"] <= config.PERUN_MATCH_KM else "sprzeczny", now)
-    return True
-
-
-def _zamknij(tid: str, werdykt: str, now: float) -> None:
-    wpis = _oczekujace.pop(tid, None)
-    if not wpis:
-        return
-    _zamkniete[tid] = now
-    for stary in [k for k, t in _zamkniete.items() if now - t > 6 * 3600]:
-        _zamkniete.pop(stary, None)
-    wpis["werdykt"] = werdykt
-    _pszsu(wpis, now)
-    klucz = {"potwierdzony": "potwierdzone", "sprzeczny": "niepotwierdzone",
-             "niepotwierdzony": "niepotwierdzone", "perun_niedostepny": "perun_niedostepny"}[werdykt]
-    status[klucz] += 1
-    status["ostatni"] = {"trop": tid, "werdykt": werdykt, "km": wpis["dist_km"],
-                         "perun_s": wpis.get("perun_s"), "at": now}
     # zapis dopiero po SWIADEK_CZEKAJ_S od punktu: kanały piszą czasem minutę po NEPTUN-ie
     _do_zapisu.append(wpis)
-    _zapisz_gotowe(now)
 
 
 _do_zapisu: list[dict] = []
 
 
-def _zapisz_gotowe(now: float, wszystko: bool = False) -> None:
-    for wpis in [w for w in _do_zapisu if wszystko or now - w["od"] >= config.SWIADEK_CZEKAJ_S]:
+def krok(now: float | None = None) -> None:
+    now = now or time.time()
+    for wpis in [w for w in _do_zapisu if now - w["od"] >= config.SWIADEK_CZEKAJ_S]:
         _do_zapisu.remove(wpis)
+        _pszsu(wpis, now)
         try:
             from . import swiadek
             if config.SWIADEK_WLACZONY:
@@ -256,23 +223,16 @@ def _zapisz_gotowe(now: float, wszystko: bool = False) -> None:
             status["bledy"] += 1
             log.warning("weryfikator: świadek %s", exc)
         stealth.record("weryfikator", wpis["track_id"], wpis, ts=wpis["od"])
+        status["zapisane"] += 1
+        status["ostatni"] = {"trop": wpis["track_id"], "km": wpis["dist_km"], "at": now,
+                             "swiadek": (wpis.get("swiadek") or {}).get("werdykt")}
 
 
-def krok(perun_mod, now: float | None = None) -> None:
-    now = now or time.time()
-    _zapisz_gotowe(now)
-    for tid, wpis in list(_oczekujace.items()):
-        if _sprawdz_perun(tid, wpis, perun_mod, now):
-            continue
-        if now - wpis["od"] >= config.WERYF_CZEKAJ_S:
-            _zamknij(tid, "niepotwierdzony" if wpis["perun_dostepny"] else "perun_niedostepny", now)
-
-
-async def run(perun_mod):
+async def run():
     log.info("weryfikator: tryb cienia, punkty do %d km od granicy", config.WERYF_KM)
     while True:
         try:
-            krok(perun_mod)
+            krok()
         except Exception as exc:                      # noqa: BLE001
             status["bledy"] += 1
             log.warning("weryfikator: %s", exc)

@@ -97,15 +97,14 @@ zapis = []
 stealth.record = lambda kind, key, data, ts=None: zapis.append((kind, key, dict(data))) or True
 S._posty.clear()
 S._posty.extend(noc)
-perun = SimpleNamespace(status={"ok": True, "last": T0}, ostatnie={"trk_00437411": {"lat": 50.85033, "lon": 24.32119}})
-weryfikator._oczekujace.clear(), weryfikator._zamkniete.clear(), weryfikator._do_zapisu.clear()
+weryfikator._zgloszone.clear(), weryfikator._do_zapisu.clear()
 t = {"id": "trk_00437411", "type": "uav", "lat": 50.85033, "lon": 24.32119, "locality": "Володимир"}
-weryfikator.zglos(t, {"dist_km": 12.5, "border_voiv": "lubelskie"}, 2.0, SimpleNamespace(alert_areas=[]), perun, now=T0)
-ok(zapis == [], "PERUN potwierdził od razu, ale zapis czeka na świadka")
-weryfikator.krok(perun, now=T0 + config.SWIADEK_CZEKAJ_S + 1)
+weryfikator.zglos(t, {"dist_km": 12.5, "border_voiv": "lubelskie"}, 2.0, SimpleNamespace(alert_areas=[]), now=T0)
+weryfikator.krok(now=T0 + config.SWIADEK_CZEKAJ_S - 1)
+ok(zapis == [], "zapis czeka na świadka")
+weryfikator.krok(now=T0 + config.SWIADEK_CZEKAJ_S + 1)
 ok(len(zapis) == 1 and zapis[0][0] == "weryfikator", "zapis po SWIADEK_CZEKAJ_S")
-ok(zapis and zapis[0][2]["werdykt"] == "potwierdzony" and zapis[0][2]["swiadek"]["werdykt"] == "inne_miejsca",
-   "PERUN „potwierdzony”, świadek „inne_miejsca” — oba zapisane")
+ok(zapis and zapis[0][2]["swiadek"]["werdykt"] == "inne_miejsca", "świadek „inne_miejsca” zapisany")
 ok(weryfikator.status["swiadek"].get("inne_miejsca") == 1, "licznik w /api/health")
 
 if bledy:

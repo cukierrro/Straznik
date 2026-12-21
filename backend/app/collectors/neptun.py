@@ -1061,8 +1061,7 @@ async def _maybe_signal(t: dict):
         except Exception as exc:                  # noqa: BLE001
             log.debug("cień odnowienia: %s", exc)
     try:
-        from . import perun as _perun          # leniwie: perun importuje neptun
-        weryfikator.zglos(t, a, points, sys.modules[__name__], _perun)   # tylko cień
+        weryfikator.zglos(t, a, points, sys.modules[__name__])   # tylko cień
     except Exception as exc:                      # noqa: BLE001
         weryfikator.status["bledy"] += 1
         log.debug("weryfikator: %s", exc)
