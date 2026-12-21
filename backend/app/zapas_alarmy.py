@@ -439,7 +439,7 @@ async def pobierz(client, now: float | None = None) -> None:
     _ostatnie_pobranie = teraz
     znany = max(_bufor) if _bufor else None
     # Adres ze stronicowaniem (?before=) pokazuje nowe wpisy szybciej niż główny:
-    # pomiar 21.12.2026 mediana 18 s zamiast 54 s od publikacji.
+    # dwa krótkie pomiary 21.12.2026: mediana 18 i 42 s od publikacji zamiast 54 s.
     s = await _strona(client, znany + 1000 if znany else None)
     lista = wpisy(s)
     sprawdz_kanal(s, lista)
