@@ -9,7 +9,9 @@ baza (tymczasowa), prawdziwa fuzja, atrapa wysyłki:
  4. awaria + zapas + RCB 1., 2. i 3. stopnia: czerwony dokładnie wtedy, co bez zapasu;
  5. restart w trakcie awarii: żadnego nowego sygnału ani powiadomienia;
  6. powrót NEPTUN-a: sygnał gaśnie, żadnego drugiego powiadomienia;
- 7. powiaty: reguła ich nie dotyka; wyłączniki.
+ 7. powiaty: do 80 km, próg żółtego powiatu, własny tytuł, ta sama blokada czerwonego, jedno
+    powiadomienie, restart i powrót NEPTUN-a bez nowych, miasto otoczone powiatem dziedziczy;
+ 8. wyłączniki.
 
 Uruchomienie: py scripts/test_zapas_punkty.py
 """
@@ -51,6 +53,14 @@ async def _zmiana(voiv, level, score, signals, **kw):
     wyslane.append((voiv, level, score, notify.alarm_headline(signals)))
     db.log_notif(voiv, level)
 fusion.on_level_change = _zmiana
+wyslane_pow = []
+
+
+async def _wyslij_pow(terc, data, test):
+    wyslane_pow.append((terc, data["level"], data["headline"]))
+    return True
+powiaty.on_send = _wyslij_pow
+config.POWIATY_WYSYLKA, config.PRODUCTION = True, True      # wysyłka to atrapy powyżej, nic nie wychodzi
 
 przesuniecie = 0.0           # sztuczny zegar bazy i fuzji
 _dt = datetime
@@ -64,7 +74,8 @@ class Zegar(datetime):
 
 fusion.datetime = Zegar
 fusion.time = types.SimpleNamespace(time=lambda: time.time() + przesuniecie, monotonic=time.monotonic)
-db.datetime = Zegar
+db.datetime = powiaty.datetime = Zegar
+powiaty.time = fusion.time
 db.now_iso = lambda: Zegar.now(timezone.utc).isoformat(timespec="seconds")
 
 
@@ -75,7 +86,10 @@ def teraz():
 def od_nowa(t=0.0):
     global przesuniecie
     przesuniecie = t
-    for tab in ("signals", "notif_log"):
+    powiaty._levels().clear()
+    powiaty._sesja_od = None
+    wyslane_pow.clear()
+    for tab in ("signals", "notif_log", "notif_log_pow", "level_state_pow"):
         db._conn.execute(f"DELETE FROM {tab}")
     db._conn.commit()
     fusion._qualified_at.clear()
@@ -153,6 +167,100 @@ wpis("kpszsu", 1, LUBOML, T)
 wpis("kpszsu", 2, "🛵 БпЛА на Волині", T + 60)
 ok(zp.kandydat(zo._meldunki[-1], "lubelskie") is None, "stary cel obiektu się nie liczy, tylko miejscowość z bieżącego wpisu")
 ok(zp.po_polsku("Ковель") == "Kowel" and zp.po_polsku("Любомль") == "Ljuboml", "nazwy łacinką, jak w aplikacji")
+
+
+CHELMSKI = next(t for t, p in powiaty.powiaty().items() if p["name"] == "powiat chełmski")
+MIASTO_CHELM = next(m for m, w in powiaty.MIASTA_OTOCZONE.items() if w == CHELMSKI)
+
+
+async def pow_krok():
+    """Jak powiaty.przelicz, bez trybu cienia: odczyt bazy, przejścia, wysyłka."""
+    await krok()
+    wynik, _ = powiaty._stan_na_zywo()
+    powiaty._przejscia(wynik, teraz())
+    for _ in range(4):
+        await asyncio.sleep(0)
+    return wynik
+
+
+async def powiaty_test():
+    global przesuniecie
+    od_nowa()
+    wpis("kpszsu", 60, KOWEL)
+    ok(await pow_krok() == {}, "NEPTUN działa: nic")
+    od_nowa()
+    wpis("kpszsu", 60, KOWEL, teraz() - 100 - zp.MARGINES_S - 30)
+    awaria()
+    ok(await pow_krok() == {}, "wpis sprzed awarii: nic")
+    wpis("kpszsu", 61, KOWEL)
+    w = await pow_krok()
+    p = powiaty.powiaty()
+    ok(w and all(p[t]["woj"] in zp.WOJ for t in w) and all(x["level"] == "elevated" and x["score"] == 2.5 and not x["red_key"] for x in w.values()),
+       f"w awarii {len(w)} powiatów żółtych, każdy dokładnie 2,5 pkt")
+    d = zapasowe("zapas_pow")[0]
+    ok(len(zapasowe("zapas_pow")) == 1 and d["voivodeship"] is None and d["points"] == 0 and max(d["details"]["powiaty"].values()) <= 80,
+       "jeden wpis kanału = jeden sygnał z listą powiatów do 80 km, bez punktów dla województwa")
+    ok(woj()["own_score"] == 2.0, "wynik województwa bez zmian")
+    km = d["details"]["powiaty"][CHELMSKI]
+    ok(w[CHELMSKI]["signals"][0]["title"] == f"[zapas, dane przybliżone] Dron odrzutowy, kierunek lotu: Kowel (Ukraina, ok. {round(km)} km od powiatu)",
+       w[CHELMSKI]["signals"][0]["title"])
+    ok(w[MIASTO_CHELM]["level"] == "elevated" and w[MIASTO_CHELM]["score"] == 2.5, "miasto Chełm żółte razem z powiatem chełmskim")
+    ok(sorted(t for t, *_ in wyslane_pow) == sorted(w) and all(l == "elevated" and h.startswith("[zapas, dane przybliżone] Dron odrzutowy") for _, l, h in wyslane_pow),
+       f"po jednym powiadomieniu na powiat ({len(wyslane_pow)}), nagłówek mówi o zapasie")
+    ile = len(wyslane_pow)
+    # ten sam lot, kolejne wpisy przez pół godziny
+    for i in range(5):
+        przesuniecie += 6 * 60
+        wpis("kudy_letyt" if i % 2 else "kpszsu", 70 + i, KOWEL)
+        await pow_krok()
+    ok(len(wyslane_pow) == ile, "pół godziny kolejnych wpisów: żadnego następnego powiadomienia")
+    wpis("kudy_letyt", 79, KOWEL)
+    w = await pow_krok()
+    ok(max(x["score"] for x in w.values()) == 2.5, "kilka sygnałów naraz to nadal 2,5 pkt")
+    # restart
+    przed = len(db.signals_since(120))
+    restart_modulow()
+    wpis("kpszsu", 60, LUBOML, teraz() - 500)
+    wpis("kudy_letyt", 79, KOWEL, teraz() - 20)
+    awaria()
+    w = await pow_krok()
+    ok(len(wyslane_pow) == ile and len(db.signals_since(120)) == przed and w[CHELMSKI]["level"] == "elevated", "restart w awarii: zero nowych sygnałów i powiadomień, żółty trwa")
+    # powrót NEPTUN-a
+    zo.ustaw_awarie(True, teraz())
+    przesuniecie += 121
+    zo.ustaw_awarie(True, teraz())
+    w = await pow_krok()
+    w = await pow_krok()
+    ok(not any(x["score"] for x in w.values()) and len(wyslane_pow) == ile, "powrót NEPTUN-a: punkty z zapasu gasną, nic nowego nie wychodzi")
+    db.add_signal("neptun", "neptun_threat", "lubelskie", 3.0, "Dron", {"track_id": "t9", "type": "shahed", "lat": 51.2, "lon": 24.3, "dist_km": 40.0,
+                  "course": "known", "heading": 270, "confidence": "high", "source_count": 3}, "nep9")
+    w = await pow_krok()
+    ok(w[CHELMSKI]["level"] == "elevated" and not [x for x in wyslane_pow[ile:] if x[0] in d["details"]["powiaty"]], "NEPTUN widzi tego samego drona: powiaty z żółtym z zapasu nie dzwonią drugi raz")
+    # RCB
+    for stopien in (1, 2, 3):
+        cz = {}
+        for z_zapasem in (False, True):
+            od_nowa()
+            rcb(stopien)
+            awaria()
+            if z_zapasem:
+                wpis("kpszsu", 80, KOWEL)
+                db.add_signal("ua_alert", "ua_alert_border", "lubelskie", 1.0, "[zapas, dane przybliżone] Alarm powietrzny w obwodzie wołyńskim (woj. lubelskie — przy granicy)",
+                              {"oblast": "Волинська", "distance_km": 0, "episode": zp._iso(teraz()), "zapas": 1.0}, f"pa{stopien}")
+            w = await pow_krok()
+            cz[z_zapasem] = {t for t, x in w.items() if x["level"] == "high"}, {t for t, l, _ in wyslane_pow if l == "high"}
+        ok(cz[True] == cz[False] and bool(cz[True][0]) == (stopien == 3),
+           f"RCB {stopien}. stopnia + oba zapasy: czerwonych powiatów {len(cz[True][0])}, bez zapasu {len(cz[False][0])}, te same (najwyżej {max(x['score'] for x in w.values())} pkt)")
+    od_nowa()
+    db.add_signal("neptun", "neptun_threat", "lubelskie", 3.0, "Dron", {"track_id": "t1", "type": "shahed", "lat": 51.15,
+                  "lon": 23.9, "dist_km": 15.0, "course": "known", "heading": 270, "eta_border_min": 6, "confidence": "high",
+                  "source_count": 3, "speed_kmh": 180}, "nep8")
+    awaria()
+    wpis("kpszsu", 81, KOWEL)
+    w = await pow_krok()
+    ponad = [x for x in w.values() if x["score"] >= config.POWIATY_PROG_CZERWONY]
+    ok(ponad and any(fusion.red_key(x["signals"], Zegar.now(timezone.utc)) for x in ponad) and not any(x["level"] == "high" for x in w.values()),
+       f"obiekt NEPTUN-a sprzed awarii + zapas: {len(ponad)} powiatów ponad 4 pkt i z kluczem, żaden czerwony")
 
 
 async def scenariusz():
@@ -247,7 +355,7 @@ async def scenariusz():
     await za.punkty(N, teraz())
     await krok()
     przed = len(db.signals_since(60)), len(wyslane)
-    ok(woj()["own_score"] == 2.5 and przed == (3, 1), f"przed restartem 2,5 pkt, jedno powiadomienie {przed}")
+    ok(woj()["own_score"] == 2.5 and przed == (4, 1), f"przed restartem 2,5 pkt, jedno powiadomienie {przed}")
     restart_modulow()
     przesuniecie += 40
     neptun.restore_episodes()
@@ -282,7 +390,7 @@ async def scenariusz():
     await krok()
     await krok()
     s = woj()
-    ok(s["own_score"] == 0.0 and len(zapasowe("zapas_koniec")) == 1, "potem punkty z zapasu gasną od razu")
+    ok(s["own_score"] == 0.0 and {x["voivodeship"] for x in zapasowe("zapas_koniec")} == {"lubelskie", None}, "potem punkty z zapasu gasną od razu")
     ok(s["level"] == "elevated" and s.get("podtrzymanie"), "poziom schodzi po zwykłym podtrzymaniu 10 min")
     db.add_signal("neptun", "neptun_threat", "lubelskie", 2.2, "Dron", {"track_id": "t2", "type": "shahed", "lat": 51.2, "lon": 24.7,
                   "dist_km": 60.0, "course": "known", "confidence": "medium", "source_count": 1}, "nep2")
@@ -296,19 +404,17 @@ async def scenariusz():
     await krok()
     ok(woj()["own_score"] == 0.0, "po restarcie z działającym NEPTUN-em zapas też jest zamykany")
 
-    print("7. powiaty i wyłączniki")
-    od_nowa()
-    awaria()
-    wpis("kpszsu", 50, KOWEL)
-    await krok()
-    wynik, _ = powiaty.oblicz(db.signals_since(60), Zegar.now(timezone.utc).replace(microsecond=0))
-    ok(wynik == {}, "żaden powiat nie dostaje punktów z reguły wojewódzkiej")
+    print("7. powiaty")
+    await powiaty_test()
+
+    print("8. wyłączniki")
     od_nowa()
     config.ZAPAS_OBIEKTY_ZOLTY = False
     awaria()
     wpis("kpszsu", 51, KOWEL)
     await krok()
     ok(not zapasowe() and len(zo.publiczne(teraz())["zapas_obiekty"]["obiekty"]) == 1, "STRAZNIK_ZAPAS_OBIEKTY_ZOLTY=0: mapa zapasu działa, punktów nie ma")
+    ok(not zapasowe("zapas_pow"), "  ten sam wyłącznik dla powiatów")
     config.ZAPAS_OBIEKTY_ZOLTY = True
 
 asyncio.run(scenariusz())

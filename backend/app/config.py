@@ -315,6 +315,10 @@ ZAPAS_PREFIKS = "[zapas, dane przybliżone] "
 # Żółty z zapasu obiektów, tylko w awarii i tylko lubelskie/podkarpackie: app/zapas_punkty.py
 ZAPAS_OBIEKTY_ZOLTY = os.getenv("STRAZNIK_ZAPAS_OBIEKTY_ZOLTY", "1").strip() != "0"
 ZAPAS_OBIEKTY_KM = 100.0
+# Ta sama reguła dla powiatów tych województw, liczona do granicy powiatu (decyzja usera
+# 21.12.2026: telefony słuchają tematów powiatów). 80 km: druga połowa historii 80 z 212 żółtych,
+# 27 z 27 czerwonych, 14 fałszywych na 127; przy 100 km fałszywych 42 na 221.
+ZAPAS_POWIATY_KM = 80.0
 # Oba progi takie same jak w app/zapas_obiekty.py (pilnuje tego scripts/test_zapas_alarmy.py)
 ZAPAS_WLACZ_PO_S = 90            # tyle NEPTUN musi nie podawać alarmów
 ZAPAS_ODDAJ_PO_S = 120           # tyle NEPTUN musi znów działać, zanim odda mu się alarmy

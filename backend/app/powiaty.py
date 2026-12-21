@@ -414,7 +414,15 @@ def na_powiaty(s: dict, listy: Listy, ref_iso: str) -> list[dict]:
                 kopia(t, config.POINTS["ua_alert_border"] * w * czesc if typ != "ua_alert_end" else 0,
                       _tytul_ua(s.get("title"), km_), distance_km=round(km_))
         return out
-    if src == "zapas":        # reguła policzona dla województw, na powiatach daje za dużo fałszywych
+    if src == "zapas":        # app/zapas_punkty.py: osobny sygnał z odległościami do powiatów
+        if typ == "zapas_pow":
+            from .zapas_punkty import tytul_pow
+            for t, km_ in (d.get("powiaty") or {}).items():
+                if t in pow_:
+                    kopia(t, config.POWIATY_PROG_ZOLTY, tytul_pow(d, km_), dist_km=km_, powiaty=None)
+        elif typ == "zapas_koniec" and voiv is None:
+            for t in pow_:
+                kopia(t, 0)
         return out
     woj_pow = geometria()["woj_pow"].get(voiv, [])
     if src == "rcb":
@@ -548,7 +556,7 @@ def dziedzicz(wynik: dict) -> dict:
                    "granicy powiatu": f"granicy powiatu {przym}ego"}
         sygnaly = []
         for x in w["signals"]:
-            if x.get("source") in ("neptun", "ua_alert") and x.get("title"):
+            if x.get("source") in ("neptun", "ua_alert", "zapas") and x.get("title"):
                 x = dict(x, title=_TYTUL_POWIATU.sub(lambda r: odmiana[r.group(1)], x["title"]))
                 d = x.get("details") or {}
                 if isinstance(d.get("tresc"), dict):      # kopia: szczegóły dzieli z powiatem wokół

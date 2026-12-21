@@ -337,7 +337,7 @@ def alarm_headline(signals: list[dict]) -> str:
             if d.get("eta_alarm") and d.get("eta_border_min") is not None:
                 line += f", dolot do granicy ok. {d['eta_border_min']} min"
             return line
-        if x.get("event_type") == "zapas_obiekt":
+        if x.get("event_type") in ("zapas_obiekt", "zapas_pow"):
             return x.get("title") or f"{config.ZAPAS_PREFIKS}Obiekt w pobliżu województwa"
         if x.get("event_type") == "ua_alert_border" and d.get("oblast"):
             # 28.10.2026: tu szła nazwa źródłowa („w obwodzie Житомирська”) — tytuł

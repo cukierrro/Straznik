@@ -880,7 +880,7 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
         ua_end = None
         if s.get("event_type") == "ua_alert_border":
             w, ua_end = ua_alert_factor(s, ua_ends, ref)
-        elif s.get("event_type") == "zapas_obiekt":
+        elif s.get("event_type") in ("zapas_obiekt", "zapas_pow"):
             w = zapas_waga(s, konce_zapasu, ref)
         elif s.get("event_type") == "rcb_alert" and details.get("wyslano_at"):
             # spóźniony alert z gov.pl liczy wiek od wysyłki SMS, nie od naszego odczytu
@@ -914,6 +914,8 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
 
     for e in sorted(prepared, key=lambda x: (-x["weighted"], x["s"]["ts"])):
         cap = config.SOURCE_CAPS.get(e["s"]["source"])
+        if e["s"]["source"] == "zapas" and not wojewodztwa:
+            cap = config.POWIATY_PROG_ZOLTY       # na powiecie: jeden sygnał z zapasu = próg żółtego
         key = (e["voiv"], e["s"]["source"])
         already = per_source.get(key, 0.0)
         e["counted"] = (e["weighted"] if cap is None
