@@ -112,6 +112,17 @@ ok([(x["obwod"], x["miejsce"], x["cel"]) for x in o] == [("Вінницька", 
    "ze wschodu na Winnicę: tylko obwód, bez wsi o tej samej nazwie na zachodzie")
 ok(Z.obiekty("🏍 Київщина: реактивні БпЛА курсом на Фастів з Житомирщини") == [], "lot na wschód nas nie dotyczy")
 
+o = Z.obiekty("⚠️Рівненщина:\nКР Герань-5 курсом на Гощу.\n\n⚠️Волинь:\nКрилата малогабаритна ракета Герань-5К на Ковель")
+ok([(x["typ"], x["jet"]) for x in o] == [J, J], "„КР Герань-5”, „ракета Герань-5К” to dron odrzutowy, nie rakieta")
+ok(Z.obiekty("🚀 Крилаті ракети на Львів")[0]["typ"] == "missile", "prawdziwa rakieta zostaje rakietą")
+ok(Z.obiekty("🟡🚨 Луцьк — жовта тривога (дронова небезпека)!") == [] and Z.obiekty("❗️Тривога у Луцьку через герань-5 на Рівненщині") == [],
+   "wiadomość o alarmie to nie obiekt")
+ok([Z.obiekty(x)[0]["z_daleka"] for x in ("🏍 Реактивний БпЛА з Рівненщини - на Волинь, курсом на Луцьк.",
+                                          "Львівщина:\nРеактивний БпЛА курсом на Радехів з Волині",
+                                          "Волинь:\nРеактивний БпЛА повз Цумань курсом на Рожище з Рівненщини",
+                                          "🏍 Волинь: реактивний БпЛА курсом на Ківерці/Луцьк")] == [True, False, False, False],
+   "„z Rówieńszczyzny na Łuck” — jeszcze daleko; z Wołynia, z podanym miejscem albo bez „skąd” — nie")
+
 print("\n3. jeden dron odrzutowy 19.12 (Równe → Rawa Ruska) z czterech kanałów")
 czysto()
 Z._aktywny_od = ts(DANE["przelot_1912"][0]["t"])
@@ -185,7 +196,10 @@ x = "🏍 Волинь: реактивний БпЛА курсом на Кове
 czysto()
 ok(Z.przetworz({"kpszsu": strona_kanalu("kpszsu", TYT, [(200001, x)], T)}, T) == 1, "właściwy kanał — obiekt jest")
 ok(Z.przetworz({"kpszsu": strona_kanalu("kpszsu", TYT, [(200001, x)], T)}, T + 5) == 0, "ten sam wpis drugi raz — nic")
+TYT_Z = "Карта повітряних тривог ‼️ Вибухи"
 for opis, kanal, s in (
+        ("rezerwa z cudzym tytułem", "povitryanatrivogaaa", strona_kanalu("povitryanatrivogaaa", "Новини", [(300000, x)], T)),
+        ("rezerwa z numerami od 1", "mon1tor_ua", strona_kanalu("mon1tor_ua", "ППО радар | Напрямок ракет", [(12, x)], T)),
         ("przejęta nazwa z innym tytułem", "kpszsu", strona_kanalu("kpszsu", ".", [(200002, x)], T)),
         ("nowy kanał pod starą nazwą (numery od 1)", "kudy_letyt", strona_kanalu("kudy_letyt", "Ринда моніторить", [(7, x)], T)),
         ("numery cofnięte", "kpszsu", strona_kanalu("kpszsu", TYT, [(150000, x)], T)),
@@ -204,6 +218,26 @@ ok(Z.publiczne(T)["zapas_obiekty"]["ok"] is False, "oba główne kanały nie dzi
 # Zmiana świadoma 21.12.2026: user zgodził się, żeby zapas punktował w awarii. Było „czerwony
 # i żółty niemożliwe”, jest „czerwony niemożliwy, żółty tylko w awarii”. Sam moduł nadal nie zna
 # fuzji ani powiadomień; punkty daje osobny app/zapas_punkty.py (scripts/test_zapas_punkty.py).
+Z.status["kanaly"]["kpszsu"].update(ok=True)
+ok(Z.do_odczytu(T, True, {}) == [k for k in Z.KANALY if k != Z.ZASTEPCZY], "w awarii NEPTUN-a wszystkie kanały oprócz zastępczego")
+Z.status["kanaly"]["kpszsu"].update(ok=False)
+ok(Z.glowne_padly() and Z.ZASTEPCZY in Z.do_odczytu(T, True, {}), "oba główne nie odpowiadają — dochodzi zastępczy")
+ok(Z.ZASTEPCZY not in Z.do_odczytu(T, False, {}), "gdy NEPTUN działa, zastępczy nie jest czytany nigdy")
+Z.przetworz({Z.ZASTEPCZY: strona_kanalu(Z.ZASTEPCZY, TYT_Z, [(300001, "✈️Волинь: <br/>→Рожище з Рівненщини.<br/>✈️Харківщина:<br/>→Чугуїв.")], T)}, T)
+p = Z.publiczne(T)["zapas_obiekty"]
+ok(p["ok"] and any(q["cel"] and q["cel"]["nazwa"] == "Рожище" and q["pokaz"] == "kierunek" for q in p["obiekty"])
+   and any(q["kanal"] == Z.ZASTEPCZY for q in p["zrodla"]), "zastępczy działa: mapa ma dane, zapis „→Рожище” odczytany")
+Z.status["kanaly"]["kpszsu"].update(ok=True, ostatni_odczyt=T + 600)
+ok(Z.ZASTEPCZY not in Z.do_odczytu(T + 600, True, {}) and all(q["kanal"] != Z.ZASTEPCZY for q in Z.publiczne(T + 600)["zapas_obiekty"]["zrodla"]),
+   "wrócił jeden główny — zastępczy znika")
+ok(not {"mon1tor_ua", "monikppy", Z.ZASTEPCZY} & set(Z.KANALY_REGULY) and zapas_punkty.KANALY == Z.KANALY_REGULY, "rezerwa nie daje punktów")
+ost = {k: T for k in Z.KANALY}
+ok(Z.do_odczytu(T + 59, False, ost) == [] and Z.do_odczytu(T + 60, False, ost) == list(Z.KANALY_REGULY),
+   "NEPTUN działa: kanały reguły najwyżej co 60 s, reszta co kwadrans")
+config.ZAPAS_CZERWONY_CIEN = False
+ok(Z.do_odczytu(T + 60, False, ost) == [], "STRAZNIK_ZAPAS_CZERWONY=0: bez odczytu co minutę")
+config.ZAPAS_CZERWONY_CIEN = True
+
 print("\n7. czerwony z zapasu niemożliwy, żółty tylko w awarii")
 drzewo = ast.parse((ROOT / "backend/app/zapas_obiekty.py").read_text(encoding="utf-8"))
 importy = {a.name.split(".")[-1] for w in ast.walk(drzewo) if isinstance(w, (ast.Import, ast.ImportFrom)) for a in w.names}
@@ -212,7 +246,8 @@ ok(not importy & {"fusion", "notify", "db", "powiaty", "alert_log", "push_tresc"
    f"moduł nie zna fuzji, bazy sygnałów ani powiadomień ({sorted(importy)})")
 kto = [p.name for p in (ROOT / "backend/app").rglob("*.py")
        if p.name != "zapas_obiekty.py" and "zapas_obiekty" in p.read_text(encoding="utf-8")]
-ok(set(kto) <= {"main.py", "config.py"}, f"poza main.py nikt go nie używa: {kto}")
+# zapas_punkty: żółty w awarii; zapas_czerwony: tylko zapis do dziennika obserwacji
+ok(set(kto) <= {"main.py", "config.py", "zapas_punkty.py", "zapas_czerwony.py"}, f"poza main.py nikt go nie używa: {kto}")
 wyslane = []
 fusion.on_level_change = lambda *a, **k: wyslane.append(a)
 for n in ("notify_level", "send_fcm_pow"):

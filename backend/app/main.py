@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion,
                load_guard,
                monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
-               weryfikator, zapas_alarmy, zapas_obiekty, zapas_punkty)
+               weryfikator, zapas_alarmy, zapas_czerwony, zapas_obiekty, zapas_punkty)
 from .collectors import (adsb, neighbours, neptun,
                          official_alerts, pansa, plcap, rcb, rso, rss_media, telegram_lt,
                          telegram_pszsu)
@@ -613,6 +613,7 @@ def _health_payload() -> dict:
         "pszsu": telegram_pszsu.status,
         "swiadek": swiadek.status,
         "zapas_obiekty": zapas_obiekty.status, "zapas_punkty": zapas_punkty.status,
+        "zapas_czerwony": zapas_czerwony.status,
         "rejony_ua": rejony_ua.status,
         "zapas_alarmy": {**zapas_alarmy.status, "dziala": zapas_alarmy.dziala()},
         "by_entry_shadow": by_entry_shadow.status,

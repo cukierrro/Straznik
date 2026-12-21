@@ -1,9 +1,11 @@
 """Żółty z zapasu obiektów na czas awarii NEPTUN-a (decyzje usera 21.12.2026).
 
 Reguła (przeliczona na 21.11–21.12.2026, dobrana na pierwszej połowie, sprawdzona na drugiej:
-25 z 38 żółtych i 9 z 9 czerwonych, które dał wtedy NEPTUN, 5 z 36 włączeń fałszywych,
-mediana 0,7 min przed nim): jeden główny kanał (kpszsu albo kudy_letyt) podaje w bieżącym
-wpisie miejscowość — cel lotu albo miejsce drona — do ZAPAS_OBIEKTY_KM od województwa.
+29 z 38 żółtych i 9 z 9 czerwonych, które dał wtedy NEPTUN, 3 z 39 włączeń fałszywych,
+mediana 0,8 min przed nim, najgorzej 42 min po): jeden z kanałów KANALY podaje w bieżącym
+wpisie miejscowość — cel lotu albo miejsce drona — do ZAPAS_OBIEKTY_KM od województwa. Sam cel
+się nie liczy, gdy wpis mówi, że obiekt leci dopiero z dalszego obwodu („з Рівненщини”): dron
+jest wtedy dużo dalej niż cel (dwa z pięciu fałszywych w pierwszej wersji reguły).
 Tylko lubelskie i podkarpackie. Ważne tyle, ile obiekt na mapie zapasu: 20 min, odrzutowy
 i rakieta 12 min; kolejny wpis przedłuża.
 
@@ -28,11 +30,11 @@ import hashlib
 import logging
 from datetime import datetime, timezone
 
-from . import config, db, fusion, geo
+from . import config, db, fusion, geo, zapas_obiekty
 
 log = logging.getLogger("zapas_punkty")
 
-KANALY = ("kpszsu", "kudy_letyt")
+KANALY = zapas_obiekty.KANALY_REGULY
 WOJ = ("lubelskie", "podkarpackie")
 MARGINES_S = 120        # awarię widać z opóźnieniem, więc wpis sprzed chwili jeszcze się liczy
 ODNOW_S = 20            # na tyle przed końcem ważności zapisujemy przedłużenie
@@ -87,10 +89,7 @@ def kandydat(m: dict, woj: str) -> dict | None:
     if m["kanal"] not in KANALY:
         return None
     o, naj = m["o"], None
-    for rola in ("miejsce", "cel"):
-        p = o.get(rola)
-        if not p or p["t"] != m["t"]:         # starszy cel tego samego obiektu się nie liczy
-            continue
+    for rola, p in zapas_obiekty.miejsca_wpisu(m):
         km = geo.dist_to_voiv_km(p["lat"], p["lon"], woj)
         if km is not None and km <= config.ZAPAS_OBIEKTY_KM and (naj is None or km < naj["dist_km"]):
             naj = {"rola": rola, "nazwa": p["nazwa"], "dist_km": round(km, 1)}
@@ -115,9 +114,8 @@ def kandydaci_pow(m: dict) -> list[dict]:
     if m["kanal"] not in KANALY:
         return []
     o, out = m["o"], []
-    for rola in ("miejsce", "cel"):
-        p = o.get(rola)
-        pow_ = _powiaty_w_zasiegu(p) if p and p["t"] == m["t"] else {}
+    for rola, p in zapas_obiekty.miejsca_wpisu(m):
+        pow_ = _powiaty_w_zasiegu(p)
         if pow_:
             out.append({"rola": rola, "nazwa": p["nazwa"], "typ": o["typ"], "jet": bool(o["jet"]), "kanal": m["kanal"],
                         "nr": m["nr"], "t": m["t"], "do": m["t"] + m["ttl"], "powiaty": pow_})

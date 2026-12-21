@@ -7,7 +7,7 @@ obiekty nad 10 zachodnimi obwodami.
 Zasady właściciela:
   - działa TYLKO przy awarii NEPTUN-a (WLACZ_PO_S), gaśnie po jego powrocie (WYLACZ_PO_S);
   - osobne pole `zapas_obiekty` w stanie, nigdy w `neptun.threats` — listy się nie mieszają;
-  - czerwony z zapasu niemożliwy, żółty tylko w awarii. Punkty daje osobno app/zapas_punkty.py;
+  - czerwony z zapasu niemożliwy (app/zapas_czerwony.py tylko go zapisuje), żółty tylko w awarii. Punkty daje osobno app/zapas_punkty.py;
     ten moduł nie importuje fusion, notify, db ani powiaty (pilnuje tego scripts/test_zapas_obiekty.py).
 
 Sprawdzenie na 30 dniach (21.11–21.12.2026, 18,5 tys. wpisów, 3948 torów NEPTUN-a nad zachodem):
@@ -35,7 +35,7 @@ import time
 
 from . import config, geo, stealth, swiadek
 from .swiadek import SRODKI
-from .collectors.telegram_pszsu import _KURS_RE, KIERUNKI, liczba, typ_wpisu
+from .collectors.telegram_pszsu import _GERAN_JET, _KURS_RE, KIERUNKI, liczba, typ_wpisu
 
 log = logging.getLogger("zapas_obiekty")
 
@@ -43,7 +43,7 @@ log = logging.getLogger("zapas_obiekty")
 # Zdania o czymś innym niż lecący obiekt: poszukiwanie, zestrzelenie, wybuch, podsumowanie, start.
 _POMIN = re.compile(r"дорозвід|вибух|гучно|станом на|всього|загалом|пуск|обстановк|фальшстарт|підписат|"
                     r"\bзбит|\bзбил|збитт|мінус|знищен|чисто|відбій|не фіксу|втрачен|ракетн\w* небезпек|"
-                    r"загроз|обстріл|влучан|дякуєм|донат|збір|картк|https?:|\bвчора\b|за добу|за ніч")
+                    r"загроз|тривог|дронов\w* небезпек|обстріл|влучан|дякуєм|донат|збір|картк|https?:|\bвчора\b|за добу|за ніч")
 _KONIEC = re.compile(r"\bзбит|\bзбил|збитт|мінус|знищен|чисто|відбій|не фіксу|втрачен")
 _KULA = re.compile(r"повітрян\w* кул|аеростат|зонд")
 # „дрон jest przy tym miejscu” — węziej niż rola „pozycja” świadka: samo „в/у” i „через”
@@ -63,6 +63,8 @@ def _typ(linia: str) -> tuple[str, bool] | None:
     t = linia.lower()
     if "баліст" in t:
         return "ballistic", False
+    if _GERAN_JET.search(t):                 # „КР Герань-5”, „ракета Герань-5” to dron odrzutowy
+        return "uav", True
     if re.search(r"крилат|\bкр\b|х-101|калібр|іскандер-к|хашк", t):
         return "missile", False
     w = typ_wpisu(linia)
@@ -112,6 +114,8 @@ def obiekty(tekst: str, domyslny: tuple[str, bool] | None = None, obwod_kanalu: 
 
     Każdy: typ, jet, n (None = nie podano), obwod (gdzie jest), obwod_cel (dokąd),
     miejsce / cel ({nazwa, lat, lon, obwod} albo None), kurs (stopnie albo None).
+    z_daleka — obiekt leci dopiero z dalszego obwodu („з Рівненщини … на Луцьк”), więc jest od
+    celu daleko; taki sam cel nie liczy się do punktów (na mapie zostaje jako kierunek).
     `domyslny` — rodzaj obiektu z poprzedniego wpisu kanału („Курсом на Пустомити”),
     `obwod_kanalu` — kanał lwowski pisze „на Поморяни” bez nazwy obwodu."""
     out: list[dict] = []
@@ -190,7 +194,7 @@ def obiekty(tekst: str, domyslny: tuple[str, bool] | None = None, obwod_kanalu: 
         else:
             continue
         kurs = _KURS_RE.search(t)
-        baza = {"typ": typ[0], "jet": typ[1], "kurs": KIERUNKI[kurs.group(1)] if kurs else None}
+        baza = {"typ": typ[0], "jet": typ[1], "z_daleka": bool(skad - PRZYGRANICZNE) and not m, "kurs": KIERUNKI[kurs.group(1)] if kurs else None}
         if len(cele) >= 2 and not m:
             # „БпЛА курсом на Коростень, Олевськ, Городницю” — kilka obiektów, każdy ze swoim celem
             out += [{**baza, "n": None, "obwod": p["obwod"], "obwod_cel": None, "miejsce": None, "cel": p} for p in cele]
@@ -206,6 +210,23 @@ def obiekty(tekst: str, domyslny: tuple[str, bool] | None = None, obwod_kanalu: 
 
 # kanały jednego miasta: „Відбій повітряної тривоги” bez nazwy obwodu dotyczy Lwowskiego
 KANALY_OBWOD = {"rocket_danger_lviv": "Львівська", "raketnanebespeka": "Львівська"}
+
+
+# Obwody stykające się z Polską; „z Wołynia na Lwów” to nadal blisko
+PRZYGRANICZNE = {"Волинська", "Львівська", "Закарпатська"}
+
+
+def _zapis_kanalu(kanal: str, tekst: str) -> str:
+    """povitryanatrivogaaa pisze „→Рожище з Рівненщини.” bez rodzaju obiektu."""
+    return re.sub(r"(?m)^\s*→", "БпЛА курсом на ", tekst) if kanal == ZASTEPCZY else tekst
+
+
+def miejsca_wpisu(m: dict) -> list[tuple[str, dict]]:
+    """Meldunek {kanal, nr, t, ttl, o} → [(rola, miejscowość)] tylko z TEGO wpisu: starszy cel
+    tego samego obiektu się nie liczy ani sam cel, gdy obiekt leci dopiero z dalszego obwodu."""
+    o = m["o"]
+    return [(r, o[r]) for r in ("miejsce", "cel")
+            if o.get(r) and o[r]["t"] == m["t"] and not (r == "cel" and o.get("z_daleka"))]
 
 
 # ── 2. lista obiektów składana z wpisów ─────────────────────────────────────────────
@@ -263,6 +284,7 @@ def przyjmij(kanal: str, tekst: str, t: float) -> list[dict]:
     global _nr
     _sprzataj(t)
     _odwolaj(kanal, tekst, t)
+    tekst = _zapis_kanalu(kanal, tekst)
     pop = _ostatni_typ.get(kanal)
     nowe = obiekty(tekst, pop[1] if pop and 0 <= t - pop[0] <= 10 * 60 else None, KANALY_OBWOD.get(kanal))
     if nowe:
@@ -279,6 +301,7 @@ def przyjmij(kanal: str, tekst: str, t: float) -> list[dict]:
             o = min(kand, key=lambda x: x[0])[1]
             o["t"] = max(o["t"], t)
             o["jet"] = o["jet"] or n["jet"]
+            o["z_daleka"] = n["z_daleka"]        # mówi o tym wpisie, nie o całym locie
             o["n"] = n["n"] or (o["n"] if n["cel"] is None else n["n"]) or o["n"]
             o["obwod"], o["obwod_cel"] = n["obwod"], n["obwod_cel"]
             o["miejsce"] = n["miejsce"] or _miejsce(o, t)
@@ -336,12 +359,22 @@ KANALY = {
     "zahidnimonitoring": {"nazwa": "zahidnimonitoring", "tytul": "західний моніторинг", "od_id": 13600},
     "raketnanebespeka": {"nazwa": "raketnanebespeka", "tytul": "ракетна небезпека", "od_id": 6080},
     "rocket_danger_lviv": {"nazwa": "rocket_danger_lviv", "tytul": "ракетна небезпека", "od_id": 16500},
+    # rezerwa: tylko mapa i zapis, nigdy punkty (nie ma ich w KANALY_REGULY)
+    "mon1tor_ua": {"nazwa": "mon1tor_ua", "tytul": "ппо радар", "od_id": 79700},
+    "povitryanatrivogaaa": {"nazwa": "povitryanatrivogaaa", "tytul": "карта повітряних тривог", "od_id": 251400},
 }
 PODSTAWOWE = ("kpszsu", "kudy_letyt")   # przynajmniej jeden musi działać, żeby cisza coś znaczyła
+# Kanały, które dają żółty (zapas_punkty) i czerwony w tle (zapas_czerwony). Lokalny lwowski liczy
+# się jak główny: druga połowa historii 29 zamiast 25 z 38 żółtych, fałszywych 3 zamiast 2.
+KANALY_REGULY = ("kpszsu", "kudy_letyt", "rocket_danger_lviv")
+# W 2/3 powtarza kudy_letyt ok. minutę później, więc nic nie dokłada, dopóki działa którykolwiek
+# główny; czytany w awarii NEPTUN-a dopiero, gdy oba główne nie odpowiadają.
+ZASTEPCZY = "povitryanatrivogaaa"
 WLACZ_PO_S = 90
 WYLACZ_PO_S = 120
 CO_ILE_S = 20                   # podczas awarii
 SPOCZYNEK_S = 15 * 60           # gdy NEPTUN działa: tylko kontrola, czy kanały żyją
+TLO_S = 60                      # gdy NEPTUN działa, a czerwony w tle jest włączony: kanały reguły
 CISZA_S = 12 * 3600             # najdłuższa przerwa kudy_letyt w 30 dniach: 10,9 h
 SWIEZY_S = 3 * 60
 STRONA_MAX = 3_000_000
@@ -361,6 +394,24 @@ status = {"enabled": config.ZAPAS_OBIEKTY, "aktywny": False, "od": None, "ok": N
 def kanaly() -> list[str]:
     wybrane = config.ZAPAS_OBIEKTY_KANALY
     return [k for k in KANALY if not wybrane or k in wybrane]
+
+
+def glowne_padly() -> bool:
+    """Żaden główny kanał nie odpowiada (albo nie jest już tym samym kanałem)."""
+    return all(k not in kanaly() or (status["kanaly"].get(k) or {}).get("ok") is False for k in PODSTAWOWE)
+
+
+def do_odczytu(teraz: float, pilne: bool, ostatnio: dict[str, float]) -> list[str]:
+    """Kanały, na które przyszła pora. `pilne` = NEPTUN nie odpowiada."""
+    out = []
+    for k in kanaly():
+        if k == ZASTEPCZY and not (pilne and glowne_padly()):
+            continue
+        co = (CO_ILE_S if pilne else
+              TLO_S if config.ZAPAS_CZERWONY_CIEN and k in KANALY_REGULY else SPOCZYNEK_S)
+        if teraz - ostatnio.get(k, 0.0) >= co:
+            out.append(k)
+    return out
 
 
 def sprawdz_kanal(kanal: str, strona: str, wpisy: list[dict], teraz: float) -> str | None:
@@ -471,8 +522,9 @@ def publiczne(teraz: float | None = None) -> dict:
     for k in kanaly():
         st = status["kanaly"].get(k) or {}
         zyje = bool(st.get("ok")) and teraz - (st.get("ostatni_odczyt") or 0) <= SWIEZY_S
-        zrodla.append({"kanal": k, "nazwa": KANALY[k]["nazwa"], "ok": zyje})
-    ok = any(z["ok"] for z in zrodla if z["kanal"] in PODSTAWOWE)
+        if k != ZASTEPCZY or zyje:
+            zrodla.append({"kanal": k, "nazwa": KANALY[k]["nazwa"], "ok": zyje})
+    ok = any(z["ok"] for z in zrodla if z["kanal"] in (*PODSTAWOWE, ZASTEPCZY))
     status["ok"] = ok
     return {"zapas_obiekty": {
         "od": round(_aktywny_od),       # od kiedy NEPTUN nie odpowiada
@@ -501,27 +553,34 @@ def wrocil(teraz: float) -> bool:
 
 async def run(neptun_zyje, punkty=None):
     """`punkty` — zapas_punkty.krok, wołane po każdym odczycie i co kilka sekund.
-    `neptun_zyje` — neptun.threats_live. Przy działającym NEPTUN-ie kanały są pytane raz na
-    kwadrans (czy żyją); odczyt co CO_ILE_S rusza od pierwszej sekundy awarii, więc po
-    WLACZ_PO_S lista jest gotowa."""
+    `neptun_zyje` — neptun.threats_live. Przy działającym NEPTUN-ie kanały reguły są pytane co
+    TLO_S (czerwony w tle), a reszta raz na kwadrans, czy żyje; odczyt co CO_ILE_S rusza od
+    pierwszej sekundy awarii, więc po WLACZ_PO_S lista jest gotowa."""
     import httpx
+    from . import zapas_czerwony
     swiadek.indeks()
-    nastepny = 0.0
+    ostatnio: dict[str, float] = {}
     async with httpx.AsyncClient(timeout=15, follow_redirects=False) as client:
         while True:
             teraz = time.time()
             zyje = bool(neptun_zyje())
             aktywny = ustaw_awarie(zyje, teraz)
             pilne = aktywny or not zyje
-            if teraz >= nastepny or (pilne and nastepny - teraz > CO_ILE_S):
+            pora = do_odczytu(teraz, pilne, ostatnio)
+            if pora:
                 strony = {}
-                for k in kanaly():
+                for k in pora:
+                    ostatnio[k] = time.time()
                     s = await _pobierz(client, k)
                     if s:
                         strony[k] = s
                     await asyncio.sleep(0.3)
                 przetworz(strony, time.time())
-                nastepny = teraz + (CO_ILE_S if pilne else SPOCZYNEK_S)
+            try:
+                zapas_czerwony.krok(_meldunki, zyje, time.time())
+            except Exception as exc:                  # noqa: BLE001
+                status["bledy"] += 1
+                log.warning("zapas, czerwony w tle: %r", exc)
             if punkty:
                 try:
                     await punkty(_meldunki, _aktywny_od, wrocil(time.time()), time.time())

@@ -3,7 +3,8 @@
 
 Decyzja usera 21.12.2026: zapas punktuje, ale czerwony z zapasu jest niemożliwy. Prawdziwa
 baza (tymczasowa), prawdziwa fuzja, atrapa wysyłki:
- 1. reguła: główny kanał, miejscowość z bieżącego wpisu do 100 km, lubelskie i podkarpackie;
+ 1. reguła: kanał główny albo lokalny lwowski, miejscowość z bieżącego wpisu do 100 km, lubelskie
+    i podkarpackie; sam cel się nie liczy, gdy obiekt leci dopiero z dalszego obwodu;
  2. awaria + zapas bez RCB: żółty, jedno powiadomienie, tytuł mówi o zapasie;
  3. ważność i przedłużanie, limit jednego progu żółtego;
  4. awaria + zapas + RCB 1., 2. i 3. stopnia: czerwony dokładnie wtedy, co bez zapasu;
@@ -156,7 +157,12 @@ T = teraz()
 for opis, kanal, tekst, chce in (
         ("cel do 100 km, kpszsu", "kpszsu", LUBOML, {"lubelskie"}),
         ("cel do 100 km, kudy_letyt", "kudy_letyt", LUBOML, {"lubelskie"}),
+        ("lokalny kanał lwowski liczy się jak główny", "rocket_danger_lviv", "Волинська:\n🛵 Любомль 5 хв", {"lubelskie"}),
         ("kanał pomocniczy nie wystarcza", "monikppy", LUBOML, set()),
+        ("rezerwa mon1tor_ua nie daje punktów", "mon1tor_ua", LUBOML, set()),
+        ("rezerwa povitryanatrivogaaa nie daje punktów", "povitryanatrivogaaa", "✈️Волинь:\n→Любомль.", set()),
+        ("cel, ale dron dopiero z rówieńskiego", "kudy_letyt", "Львівщина:\nРеактивний БпЛА курсом на Шептицький з Рівненщини", set()),
+        ("cel, dron z sąsiedniego Wołynia", "kudy_letyt", "Львівщина:\nРеактивний БпЛА курсом на Шептицький з Волині", {"lubelskie", "podkarpackie"}),
         ("cel daleko (Żytomierz)", "kpszsu", "🛵 Житомирщина: БпЛА курсом на Житомир", set()),
         ("sam obwód bez miejscowości", "kpszsu", "🛵 БпЛА на Волині", set())):
     zo._obiekty.clear(), zo._meldunki.clear()
@@ -167,6 +173,11 @@ zo._obiekty.clear(), zo._meldunki.clear()
 wpis("kpszsu", 1, LUBOML, T)
 wpis("kpszsu", 2, "🛵 БпЛА на Волині", T + 60)
 ok(zp.kandydat(zo._meldunki[-1], "lubelskie") is None, "stary cel obiektu się nie liczy, tylko miejscowość z bieżącego wpisu")
+zo._obiekty.clear(), zo._meldunki.clear()
+wpis("kudy_letyt", 3, "Львівщина:\nРеактивний БпЛА курсом на Шептицький з Рівненщини", T)
+wpis("kudy_letyt", 4, "Львівщина:\nРеактивний БпЛА курсом на Шептицький", T + 90)
+ok([bool(zp.kandydaci_pow(m)) for m in zo._meldunki] == [False, True] and zp.kandydat(zo._meldunki[-1], "lubelskie"),
+   "powiaty tak samo; następny wpis o tym samym dronie, już bez „z rówieńskiego”, się liczy")
 ok(zp.po_polsku("Ковель") == "Kowel" and zp.po_polsku("Любомль") == "Ljuboml", "nazwy łacinką, jak w aplikacji")
 
 

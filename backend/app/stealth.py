@@ -33,6 +33,8 @@ RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
                   "pszsu": 365,
                   # obiekty z zapasu podczas awarii NEPTUN-a (od 21.12.2026)
                   "zapas_obiekt": 365,
+                  # czerwony z zapasu, tylko zapis (tryb cienia od 21.12.2026)
+                  "zapas_czerwony": 365,
                   # jakość GPS maszyn ADS-B (tryb cienia od 11.12.2026)
                   "adsb_gps": 90,
                   # alarmy rejonów UA (tryb cienia od 13.12.2026, próba na tydzień)

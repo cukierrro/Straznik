@@ -290,6 +290,12 @@ SWIADEK_CZEKAJ_S = 120       # weryfikator zapisuje wynik po tylu sekundach od p
 ZAPAS_OBIEKTY = os.getenv("STRAZNIK_ZAPAS_OBIEKTY", "1").strip() != "0"
 # puste = wszystkie kanały z zapas_obiekty.KANALY; lista zostawia tylko wymienione
 ZAPAS_OBIEKTY_KANALY = tuple(k.strip() for k in os.getenv("STRAZNIK_ZAPAS_OBIEKTY_KANALY", "").split(",") if k.strip())
+# Czerwony z zapasu obiektów — TYLKO ZAPIS do dziennika obserwacji, także gdy NEPTUN działa
+# (decyzja usera 21.12.2026). Patrz app/zapas_czerwony.py i scripts/porownaj_zapas_czerwony.py.
+# 0 wyłącza też odczyt kanałów co minutę poza awarią.
+ZAPAS_CZERWONY_CIEN = os.getenv("STRAZNIK_ZAPAS_CZERWONY", "1").strip() != "0"
+ZAPAS_CZERWONY_KM = 40.0
+ZAPAS_CZERWONY_OKNO_S = 10 * 60
 # Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA.
 # Do 21.12 pytał też PERUN-a (autor zamyka serwis). Patrz backend/app/weryfikator.py.
 WERYF_WLACZONY = os.getenv("STRAZNIK_WERYFIKATOR", "1").strip() != "0"
@@ -316,8 +322,8 @@ ZAPAS_PREFIKS = "[zapas, dane przybliżone] "
 ZAPAS_OBIEKTY_ZOLTY = os.getenv("STRAZNIK_ZAPAS_OBIEKTY_ZOLTY", "1").strip() != "0"
 ZAPAS_OBIEKTY_KM = 100.0
 # Ta sama reguła dla powiatów tych województw, liczona do granicy powiatu (decyzja usera
-# 21.12.2026: telefony słuchają tematów powiatów). 80 km: druga połowa historii 80 z 212 żółtych,
-# 27 z 27 czerwonych, 14 fałszywych na 127; przy 100 km fałszywych 42 na 221.
+# 21.12.2026: telefony słuchają tematów powiatów). 80 km: druga połowa historii 85 z 212 żółtych,
+# 27 z 27 czerwonych, 16 fałszywych na 150; przy 100 km (pierwsza wersja reguły) 42 na 221.
 ZAPAS_POWIATY_KM = 80.0
 # Oba progi takie same jak w app/zapas_obiekty.py (pilnuje tego scripts/test_zapas_alarmy.py)
 ZAPAS_WLACZ_PO_S = 90            # tyle NEPTUN musi nie podawać alarmów

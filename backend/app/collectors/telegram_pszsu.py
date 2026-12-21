@@ -72,7 +72,8 @@ def _obwod(slowo: str) -> str | None:
 
 
 # Герань-3, -4 i -5 mają silnik odrzutowy; „герань” bez numeru albo „герань-2” to zwykły Shahed
-_GERAN_JET = re.compile(r"геран[ьіию]\w*[\s-]*[345]\b")
+# (także „КР Герань-5”, „ракета Герань-К5”, „Герань-5К” — kanały nazywają ją rakietą)
+_GERAN_JET = re.compile(r"геран[ьіию]\w*[\s-]*к?-?[345]к?\b")
 _LICZBA_RE = (re.compile(r"(?<![\d:.,-])(\d{1,3})\s*[хx]\b(?!\s*-?\s*\d)"),            # „2х БпЛА” (nie „Х-101”)
               re.compile(r"\(\s*[хx]?\s*(\d{1,3})\s*[хx]?\s*\)"),                       # „БпЛА (2х)”
               re.compile(r"(?<![\d:.,-])(\d{1,3})\s+(?:реактивн|шахед|бпла|геран|ракет|крилат|дрон)"))
