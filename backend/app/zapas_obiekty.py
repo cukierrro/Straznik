@@ -210,7 +210,7 @@ KANALY_OBWOD = {"rocket_danger_lviv": "Львівська", "raketnanebespeka": 
 
 # ── 2. lista obiektów składana z wpisów ─────────────────────────────────────────────
 # Bez nowej wzmianki obiekt znika. Odrzutowy w 20 minut przelatuje ~180 km, czyli jest już w innym
-# obwodzie. Na historii 21.11–21.12.2026 obwód podświetlony przez zapas miał w tej samej minucie
+# obwodzie. Na historii 7–21.12.2026 obwód podświetlony przez zapas miał w tej samej minucie
 # obiekt NEPTUN-a w 73% minut przy 20 min dla wszystkich i w 84% przy 12 min dla szybkich.
 TTL_S = 20 * 60
 TTL_SZYBKIE_S = 12 * 60
