@@ -12,7 +12,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm40";
+  const WERSJA = "nm41";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = host.STRAZNIK_WYGLAD !== "klasyczny" && new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
