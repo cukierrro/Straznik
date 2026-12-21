@@ -79,6 +79,10 @@ Uwagi czytelników z 20 i 21 grudnia 2026: nazwy miast i państw oraz jasne gran
 
 Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. Mówi, że miejsce na mapie jest przybliżone, a odległość możliwego błędu podaje karta.
 
+## Strefy PAŻP w innym kolorze
+
+- Strefa włączona ostatnio była żółta, tak samo jak powiat z podwyższoną uwagą, i na nim ginęła. Teraz jest jaskrawofioletowa z ciemną obwódką. Strefy stałe zostają jasnofioletowe.
+
 ## Cieńsze obwódki z daleka
 
 - Obwódki moich miejsc i powiatów z punktami były tak samo grube przy każdym przybliżeniu, więc z daleka zlewały się w plamę. Teraz są cienkie na oddalonej mapie i grubieją po przybliżeniu.

@@ -2557,10 +2557,13 @@ async function initMap() {
     map.addLayer({ id: "strefy-tlo", type: "fill", source: "strefy",
       filter: ZONE_QUIET,
       paint: { "fill-color": "#b39ddb", "fill-opacity": 0.07 } });
+    map.addLayer({ id: "strefy-podklad", type: "line", source: "strefy",      // kontrast na żółtym i czerwonym
+      paint: { "line-color": "#081321", "line-opacity": ["case", ZONE_QUIET, 0.35, 0.8],
+        "line-width": ["case", ZONE_QUIET, 2.4, 4.4] } });
     map.addLayer({ id: "strefy-line", type: "line", source: "strefy",
       paint: { "line-color": ZONE_COLOR,
         "line-opacity": ["case", ZONE_QUIET, 0.7, 0.95],
-        "line-width": ["case", ZONE_QUIET, 1.2, 1.9] } });
+        "line-width": ["case", ZONE_QUIET, 1.2, 2.2] } });
     /* Przezroczysta warstwa dotyku: bryła strefy bywa schowana w bryle
        województwa, a w sam kontur (1,5 px) nikt palcem nie trafi. */
     map.addLayer({ id: "strefy-hit", type: "fill", source: "strefy",
@@ -2647,7 +2650,9 @@ const emptyFC = () => ({ type: "FeatureCollection", features: [] });
    sam kontur, a bryłę tylko to, co realnie właśnie włączono. */
 const ZONE_QUIET = ["any", ["==", ["get", "standing"], true],
                            ["==", ["get", "atBoot"], true]];
-const ZONE_COLOR = ["case", ZONE_QUIET, "#b39ddb", "#ffb020"];
+/* Świeża strefa była żółta jak „podwyższona uwaga” i ginęła na żółtym powiecie (uwaga czytelnika
+   21.12.2026). Teraz jaskrawy fiolet — tej barwy nie ma żaden poziom alarmu — z ciemną podkładką. */
+const ZONE_COLOR = ["case", ZONE_QUIET, "#b39ddb", "#e879ff"];
 const ZONE_TTL_MS = 4 * 60 * 1000;
 let zonesData = null, zonesAt = 0, zonesPending = false;
 /* Strefy w historii (10.10.2026). Migawka niesie listę [klucz, since, atBoot],
@@ -2776,7 +2781,7 @@ function applyZones() {
   const dane = aktywneStrefy();
   const on = zonesOn() && !!dane;
   map.getSource("strefy").setData(on ? dane : emptyFC());
-  for (const id of ["strefy-3d", "strefy-tlo", "strefy-line", "strefy-hit"])
+  for (const id of ["strefy-3d", "strefy-tlo", "strefy-podklad", "strefy-line", "strefy-hit"])
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
 }
 
@@ -2883,7 +2888,7 @@ function openZoneCard(p, overlapping = []) {
      biała i te same barwy trzeba było przyciemniać. Na ciemnym szkle jasne wersje
      trzymają ponad 7:1. Predykat ten sam co na mapie (ZONE_QUIET), żeby kolor
      karty zgadzał się z kolorem konturu. */
-  const color = (standing || zastana) ? "#b9a6ee" : "#ffc04d";
+  const color = (standing || zastana) ? "#b9a6ee" : "#f0a3ff";
   /* „Od kiedy” bierzemy z chwili, w której Strażnik zobaczył strefę po raz
      pierwszy, a nie z pola startDate — plan dobowy PAŻP przepisuje tę samą
      strefę codziennie od 06:00 UTC, więc startDate kłamałby o świeżości. */
