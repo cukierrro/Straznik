@@ -2316,6 +2316,7 @@ async function initMap() {
           .filter(f => f.layer.id !== "obwody-fill" || oblastInfo.has(f.properties?.oblast));
         if (hit.length) return;
         const k = e.features?.[0]?.properties?.k;
+        if (k && window.Zapas?.ma(k)) return;      // kartę otwiera zapas.js, z dopiskiem o alarmie
         if (k && raionAlertInfo.has(k)) openRaionAlert(raionAlertInfo.get(k), e.lngLat);
       });
       paintRaionAlerts(histMode ? [] : state?.neptun?.alert_areas);
@@ -3808,7 +3809,7 @@ async function wczytajGeoUA(ktore) {
     stanyMapy[ktore].clear();
     uaGeo[ktore] = "gotowe";
     // alarm był wcześniej niż geometria — malujemy jeszcze raz, już po danych
-    if (ktore === "rejony") paintRaionAlerts(ostatnieRejonyUA);
+    if (ktore === "rejony") { paintRaionAlerts(ostatnieRejonyUA); window.Zapas?.odswiez(); }
     else paintOblasts(ostatnieObwodyUA);
   } catch (err) {
     uaGeo[ktore] = null;
@@ -3994,6 +3995,7 @@ function updateVoivStates() {
   paintOblasts(allSigs);
   paintCountryAlerts(allSigs);
   paintRaionAlerts(state?.neptun?.alert_areas);
+  window.Zapas?.odswiez();
   for (const [name, st] of Object.entries(voivs)) {
     ustawStan("voiv", name, { score: Math.min(st.score, 8), level: st.level, spill: spillRaised(st) });
   }
@@ -5882,13 +5884,13 @@ function renderNeptunBadge() {
   }
   const od = Number.isFinite(last)
     ? new Date(od_).toLocaleTimeString(UI.t("pl-PL", "en-GB", "uk-UA"), { hour: "2-digit", minute: "2-digit" }) : "";
-  const txt = od
+  const txt = window.Zapas?.pasek(od) || (od
     ? UI.t(`NEPTUN nie odpowiada od ${od} — drony i alarmy UA na mapie mogą być nieaktualne`,
            `NEPTUN not responding since ${od} — drones and UA alerts on the map may be out of date`,
            `NEPTUN не відповідає з ${od} — дрони й тривоги UA на мапі можуть бути застарілими`)
     : UI.t("NEPTUN nie odpowiada — drony i alarmy UA na mapie mogą być nieaktualne",
            "NEPTUN not responding — drones and UA alerts on the map may be out of date",
-           "NEPTUN не відповідає — дрони й тривоги UA на мапі можуть бути застарілими");
+           "NEPTUN не відповідає — дрони й тривоги UA на мапі можуть бути застарілими"));
   if (el.textContent !== txt) {
     el.textContent = txt;
     if (el.classList.contains("hidden")) powiedz(a11yInfo, txt);
@@ -7813,6 +7815,7 @@ function showHistoryAt(idx) {
   paintCountryAlerts(sigs);
   // alarmów rejonów nie ma w migawkach — w historii nie udajemy, że trwały wtedy
   paintRaionAlerts([]);
+  window.Zapas?.odswiez();       // zapas jest tylko na żywo
   // strefy PAŻP z tamtej chwili (albo żadne, gdy migawka ich nie zapisała)
   histZonesData = strefyZMigawki(snap, when.getTime());
   zoneRefMs = when.getTime();
