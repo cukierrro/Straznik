@@ -17,6 +17,7 @@ Uruchomienie: py scripts/test_zapas_punkty.py
 """
 import asyncio
 import os
+import re
 import sys
 import tempfile
 import time
@@ -202,8 +203,14 @@ async def powiaty_test():
        "jeden wpis kanału = jeden sygnał z listą powiatów do 80 km, bez punktów dla województwa")
     ok(woj()["own_score"] == 2.0, "wynik województwa bez zmian")
     km = d["details"]["powiaty"][CHELMSKI]
-    ok(w[CHELMSKI]["signals"][0]["title"] == f"[zapas, dane przybliżone] Dron odrzutowy, kierunek lotu: Kowel (Ukraina, ok. {round(km)} km od powiatu)",
+    ok(w[CHELMSKI]["signals"][0]["title"] == f"[zapas, dane przybliżone] Dron odrzutowy, kierunek lotu: Kowel (ok. {round(km)} km od powiatu)",
        w[CHELMSKI]["signals"][0]["title"])
+    # wzorzec tłumaczenia EN/UK z aplikacji musi łapać każdy układ tytułu, także miasta z powiatem wokół
+    js = (Path(__file__).resolve().parents[1] / "frontend" / "panel-powiaty.js").read_text(encoding="utf-8")
+    wzor = re.search(r"t\.match\(/(\^\(\[\^,\]\+\), \(kierunek lotu.*?\$)/\)", js).group(1)
+    tytuly = [w[CHELMSKI]["signals"][0]["title"], w[MIASTO_CHELM]["signals"][0]["title"],
+              zp.tytul_pow({"rola": "miejsce", "nazwa": "Любомль", "typ": "uav", "jet": False}, 0.4)]
+    ok(all(re.match(wzor, x.removeprefix(config.ZAPAS_PREFIKS)) for x in tytuly), f"aplikacja przetłumaczy te tytuły: {tytuly[1:]}")
     ok(w[MIASTO_CHELM]["level"] == "elevated" and w[MIASTO_CHELM]["score"] == 2.5, "miasto Chełm żółte razem z powiatem chełmskim")
     ok(sorted(t for t, *_ in wyslane_pow) == sorted(w) and all(l == "elevated" and h.startswith("[zapas, dane przybliżone] Dron odrzutowy") for _, l, h in wyslane_pow),
        f"po jednym powiadomieniu na powiat ({len(wyslane_pow)}), nagłówek mówi o zapasie")

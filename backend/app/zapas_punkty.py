@@ -77,9 +77,9 @@ def tytul(d: dict, woj: str) -> str:
 
 
 def tytul_pow(d: dict, km: float) -> str:
-    """To samo dla powiatu; końcówka jak przy alarmie obwodu (powiaty._tytul_ua)."""
+    """To samo dla powiatu. Układ rozpoznaje i tłumaczy frontend/panel-powiaty.js (tytulSygnalu)."""
     gdzie = "przy granicy powiatu" if km < 1 else f"ok. {round(km)} km od powiatu"
-    return f"{_co(d)} (Ukraina, {gdzie})"
+    return f"{_co(d)} ({gdzie})"
 
 
 def kandydat(m: dict, woj: str) -> dict | None:
