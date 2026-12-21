@@ -414,6 +414,8 @@ def na_powiaty(s: dict, listy: Listy, ref_iso: str) -> list[dict]:
                 kopia(t, config.POINTS["ua_alert_border"] * w * czesc if typ != "ua_alert_end" else 0,
                       _tytul_ua(s.get("title"), km_), distance_km=round(km_))
         return out
+    if src == "zapas":        # reguła policzona dla województw, na powiatach daje za dużo fałszywych
+        return out
     woj_pow = geometria()["woj_pow"].get(voiv, [])
     if src == "rcb":
         if typ in ("rso_alert", "rcb_alert"):

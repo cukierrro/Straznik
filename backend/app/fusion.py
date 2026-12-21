@@ -591,6 +591,23 @@ def active_ua_alerts(candidates: list[dict], ref: datetime | None = None) -> lis
     return out
 
 
+def zapas_konce(signals: list[dict]) -> dict[str, str]:
+    """Województwo → ostatnia chwila, gdy NEPTUN wrócił i zapas obiektów przestał się liczyć."""
+    out: dict[str, str] = {}
+    for s in signals:
+        if s.get("event_type") == "zapas_koniec":
+            out[s.get("voivodeship")] = max(out.get(s.get("voivodeship"), ""), s.get("ts") or "")
+    return out
+
+
+def zapas_waga(s: dict, konce: dict[str, str], ref: datetime | None = None) -> float:
+    """Sygnał z zapasu obiektów: cała waga do końca ważności meldunku, potem od razu zero."""
+    do = _parse_ts((s.get("details") or {}).get("do"))
+    if not do or (ref or datetime.now(timezone.utc)) >= do:
+        return 0.0
+    return 0.0 if konce.get(s.get("voivodeship"), "") >= (s.get("ts") or "") else 1.0
+
+
 def bez_zapasu(signals: list[dict]) -> list[dict] | None:
     """Sygnały bez tych ze źródła zapasowego (app/zapas_alarmy.py) albo None, gdy ich nie ma.
 
@@ -715,6 +732,7 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
                       if _is_official(s) and s.get("id") not in znane
                       and (_parse_ts(s.get("ts")) or teraz_) <= teraz_]
     ua_ends = ua_alert_ends(signals)
+    konce_zapasu = zapas_konce(signals)
 
     # Odwołanie alertu u sąsiada wygasza tylko wcześniejszy wpis tego samego
     # zdarzenia (stabilny incident_key z numeru artykułu). Sygnału nie kasujemy
@@ -862,6 +880,8 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
         ua_end = None
         if s.get("event_type") == "ua_alert_border":
             w, ua_end = ua_alert_factor(s, ua_ends, ref)
+        elif s.get("event_type") == "zapas_obiekt":
+            w = zapas_waga(s, konce_zapasu, ref)
         elif s.get("event_type") == "rcb_alert" and details.get("wyslano_at"):
             # spóźniony alert z gov.pl liczy wiek od wysyłki SMS, nie od naszego odczytu
             # (decyzja usera 05.12.2026; 04.12 wysyłka 21:11, odczyt 21:26)
@@ -949,12 +969,15 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
         # 0,1 → 6,0. Przeliczone 11.10–19.10: mapa czerwona przez przeniesienie
         # 1510 → 0 min, żółta 3742 → 96 min; żaden czerwony alarm nie znika
         # (jeden 4 min później). Do sąsiadów idą alarmy obwodów, media, ADS-B, PAŻP.
+        # Zapas obiektów (21.12.2026) też nie: reguła jest policzona dla dwóch województw.
         if s.get("source") not in ("rcb", "neptun"):
             # Dodatek z podłogi przygranicznej dla drona (18.10.2026) zostaje
             # w województwie przy granicy — sąsiad dostaje tylko część „zwykłą”.
             bez = (s.get("details") or {}).get("bez_przeniesienia_pkt") or 0.0
             do_sasiadow = (counted * max(0.0, 1.0 - bez / s["points"])
                            if bez and s.get("points") else counted)
+            if s.get("source") == "zapas":
+                do_sasiadow = 0.0
             per_voiv[voiv]["_spillover_score"] += do_sasiadow
             if do_sasiadow > 0:
                 parts = per_voiv[voiv]["_spill_parts"]

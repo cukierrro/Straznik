@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion,
                load_guard,
                monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
-               weryfikator, zapas_alarmy, zapas_obiekty)
+               weryfikator, zapas_alarmy, zapas_obiekty, zapas_punkty)
 from .collectors import (adsb, neighbours, neptun,
                          official_alerts, pansa, plcap, rcb, rso, rss_media, telegram_lt,
                          telegram_pszsu)
@@ -612,7 +612,7 @@ def _health_payload() -> dict:
         "weryfikator": weryfikator.status,
         "pszsu": telegram_pszsu.status,
         "swiadek": swiadek.status,
-        "zapas_obiekty": zapas_obiekty.status,
+        "zapas_obiekty": zapas_obiekty.status, "zapas_punkty": zapas_punkty.status,
         "rejony_ua": rejony_ua.status,
         "zapas_alarmy": {**zapas_alarmy.status, "dziala": zapas_alarmy.dziala()},
         "by_entry_shadow": by_entry_shadow.status,
@@ -796,7 +796,7 @@ async def startup():
         "pszsu_telegram": telegram_pszsu.run,
         "swiadek": swiadek.run,
         # Zapas obiektów na awarię NEPTUN-a: 0 punktów, bez powiadomień (21.12.2026)
-        **({"zapas_obiekty": lambda: zapas_obiekty.run(neptun.threats_live)} if config.ZAPAS_OBIEKTY else {}),
+        **({"zapas_obiekty": lambda: zapas_obiekty.run(neptun.threats_live, zapas_punkty.krok)} if config.ZAPAS_OBIEKTY else {}),
         # Alarmy rejonów UA: tryb cienia od 13.12.2026, tylko dziennik obserwacji
         "rejony_ua": lambda: rejony_ua.run(neptun),
         # Alarmy UA na czas awarii NEPTUN-a (21.12.2026); poza awarią tylko pilnuje źródła

@@ -12,8 +12,8 @@ Zasady ustalone z userem:
     alarmy i obiekty NEPTUN podaje dwoma odczytami i mogą paść niezależnie;
   * wszystko, co podaje, jest oznaczone jako zapas;
   * sam nigdy nie daje czerwonego (fusion.compute_state i powiaty.oblicz liczą wtedy
-    poziom drugi raz bez niego), a domyślnie nie daje żadnych punktów
-    (config.ZAPAS_ALARMY_PUNKTY = 0).
+    poziom drugi raz bez niego). Punkty tyle co z NEPTUN-a
+    (config.ZAPAS_ALARMY_PUNKTY, 0 = sama mapa).
 
 Kanał podaje tylko ZMIANY, nie pełną listę. Dlatego punktem wyjścia jest ostatnia lista
 NEPTUN-a sprzed awarii, a na nią nakładamy wpisy kanału od tej chwili. Alarm trwający
@@ -385,7 +385,7 @@ def przelacz(neptun_mod, now: float | None = None) -> None:
         _wlacz(now)
 
 
-# ── punkty (domyślnie wyłączone) ──────────────────────────────────────────────
+# ── punkty ──────────────────────────────────────────────────────────────────
 async def punkty(neptun_mod, now: float | None = None) -> None:
     """Alarmy z zapasu w punktacji — tylko przy config.ZAPAS_ALARMY_PUNKTY > 0.
 

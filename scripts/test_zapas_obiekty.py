@@ -6,6 +6,7 @@ docelowej, nie daje punktów ani powiadomień (czerwony i żółty z zapasu są 
 wypuszcza cudzych tekstów. Wpisy są prawdziwe (scripts/dane_testowe/zapas_obiekty_wpisy.json).
 Uruchomienie: py scripts/test_zapas_obiekty.py"""
 import ast
+import asyncio
 import html
 import json
 import os
@@ -27,7 +28,7 @@ from app import config, db, stealth  # noqa: E402
 
 config.DB_PATH = Path(tmp.name) / "test.db"
 db.init()
-from app import fusion, main, notify, powiaty, swiadek, zapas_obiekty as Z  # noqa: E402
+from app import fusion, main, notify, powiaty, swiadek, zapas_obiekty as Z, zapas_punkty  # noqa: E402
 from app.collectors import neptun, telegram_lt, telegram_pszsu as ps  # noqa: E402
 
 bledy = []
@@ -200,7 +201,10 @@ Z.status["kanaly"]["kpszsu"].update(ok=False)
 Z.status["kanaly"]["kudy_letyt"].update(ok=False)
 ok(Z.publiczne(T)["zapas_obiekty"]["ok"] is False, "oba główne kanały nie działają → ok=false, pusta lista to nie spokój")
 
-print("\n7. zero punktów, zero powiadomień — czerwony i żółty z zapasu niemożliwe")
+# Zmiana świadoma 21.12.2026: user zgodził się, żeby zapas punktował w awarii. Było „czerwony
+# i żółty niemożliwe”, jest „czerwony niemożliwy, żółty tylko w awarii”. Sam moduł nadal nie zna
+# fuzji ani powiadomień; punkty daje osobny app/zapas_punkty.py (scripts/test_zapas_punkty.py).
+print("\n7. czerwony z zapasu niemożliwy, żółty tylko w awarii")
 drzewo = ast.parse((ROOT / "backend/app/zapas_obiekty.py").read_text(encoding="utf-8"))
 importy = {a.name.split(".")[-1] for w in ast.walk(drzewo) if isinstance(w, (ast.Import, ast.ImportFrom)) for a in w.names}
 importy |= {(w.module or "").split(".")[-1] for w in ast.walk(drzewo) if isinstance(w, ast.ImportFrom)}
@@ -234,6 +238,15 @@ ok(all(v["level"] == "none" for v in stan["fusion"]["voivodeships"].values()) an
 ok(not wyslane, "żadne powiadomienie nie wyszło")
 ok(len(db.recent_signals()) == sygn0, "w bazie sygnałów nic nie przybyło")
 ok(stan["neptun"]["threats"] == [] and neptun.tracks == {}, "lista NEPTUN-a nietknięta")
+# to samo z podłączonym zapas_punkty: bez awarii nic, w awarii żółty i nigdy czerwony
+fusion.on_level_change = None
+asyncio.run(zapas_punkty.krok(list(Z._meldunki), None, False, teraz))
+ok(len(db.recent_signals()) == sygn0, "bez awarii te same meldunki nie dają sygnału")
+asyncio.run(zapas_punkty.krok(list(Z._meldunki), Z._aktywny_od, False, teraz))
+fus = fusion.compute_state()
+ok(fus["voivodeships"]["lubelskie"]["level"] == "elevated", "w awarii: lubelskie żółte")
+ok(all(v["level"] != "high" and v["red_key"] is None for v in fus["voivodeships"].values()),
+   "50 rakiet i 120 dronów w zapasie przy samej granicy: nigdzie czerwonego")
 
 print("\n8. kształt pola")
 ok(all("lat" not in q and "lon" not in q for q in z["obiekty"]), "obiekt sam nie ma współrzędnych — są tylko w `miejsce` albo `cel`")
@@ -254,4 +267,4 @@ ok(stealth.RETENTION_DAYS.get("zapas_obiekt") == 365, "dziennik obserwacji ma us
 if bledy:
     print(f"\nBŁĘDY: {len(bledy)}")
     sys.exit(1)
-print("\nOK: zapas obiektów działa tylko przy awarii i niczego nie alarmuje")
+print("\nOK: zapas obiektów działa tylko przy awarii, najwyżej żółty")

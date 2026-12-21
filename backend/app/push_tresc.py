@@ -110,7 +110,7 @@ def rcb(signals: list[dict], gdzie: str) -> dict:
     return {"n": "rcb", "gdzie": "pow" if gdzie == "powiatu" else "woj"}
 
 
-def naglowek_woj(signals: list[dict]) -> dict:
+def naglowek_woj(signals: list[dict]) -> dict | None:
     """Jak notify.alarm_headline."""
     counted = [x for x in signals or [] if (x.get("counted_points") or 0) > 0]
     counted.sort(key=lambda x: x.get("counted_points") or 0, reverse=True)
@@ -126,6 +126,8 @@ def naglowek_woj(signals: list[dict]) -> dict:
             if d.get("eta_alarm") and d.get("eta_border_min") is not None:
                 t["eta"] = str(d["eta_border_min"])
             return t
+        if d.get("zapas"):
+            return None       # dopisku o zapasie szablony w telefonie nie znają — idzie polski nagłówek
         if x.get("event_type") == "ua_alert_border" and d.get("oblast"):
             return {"n": "ua_obwod", "obw": d["oblast"]}
         if x.get("source") == "media":

@@ -306,9 +306,15 @@ REJONY_UA_INTERVAL = 15
 ZAPAS_ALARMY_WLACZONY = os.getenv("STRAZNIK_ZAPAS_ALARMY", "1").strip() != "0"
 ZAPAS_ALARMY_KANAL = "UkraineAlarmSignal"
 ZAPAS_ALARMY_TYTUL = "єТривога"      # inna nazwa kanału = zapas niedostępny (przejęcie)
-# Ile punktów dają alarmy z zapasu, jako część punktów z NEPTUN-a: 0 = żadnych, tylko mapa
-# (tak uzgodniono na start), 1 = tak samo jak z NEPTUN-a. Czerwonego nie dają nigdy.
-ZAPAS_ALARMY_PUNKTY = min(1.0, max(0.0, float(os.getenv("ZAPAS_ALARMY_PUNKTY", "0"))))
+# Ile punktów dają alarmy z zapasu, jako część punktów z NEPTUN-a: 1 = tyle samo (decyzja usera
+# 21.12.2026 po porównaniu 31 dni: 974 z 974 alarmów obwodów), 0 = tylko mapa. Czerwonego nie
+# dają nigdy (fusion.bez_zapasu).
+ZAPAS_ALARMY_PUNKTY = min(1.0, max(0.0, float(os.getenv("ZAPAS_ALARMY_PUNKTY", "1"))))
+# Początek tytułu każdego sygnału z zapasu, także w powiadomieniu
+ZAPAS_PREFIKS = "[zapas, dane przybliżone] "
+# Żółty z zapasu obiektów, tylko w awarii i tylko lubelskie/podkarpackie: app/zapas_punkty.py
+ZAPAS_OBIEKTY_ZOLTY = os.getenv("STRAZNIK_ZAPAS_OBIEKTY_ZOLTY", "1").strip() != "0"
+ZAPAS_OBIEKTY_KM = 100.0
 # Oba progi takie same jak w app/zapas_obiekty.py (pilnuje tego scripts/test_zapas_alarmy.py)
 ZAPAS_WLACZ_PO_S = 90            # tyle NEPTUN musi nie podawać alarmów
 ZAPAS_ODDAJ_PO_S = 120           # tyle NEPTUN musi znów działać, zanim odda mu się alarmy
@@ -567,7 +573,9 @@ SOURCE_CAPS = {"media": 1.0, "rcb": 4.5,   # 4,5 = alert RCB poziomu 3 („znajd
                # całego lubelskiego. Odtworzenie 7–18.11 prawdziwą fuzją dało 27 → 21
                # powiadomień, wszystkie czerwone z nalotu 17.11 i żółty przy Alercie
                # RCB z 9.11 bez zmian. Przy 0 ten żółty by zniknął (RSO 1,5 < 2,0).
-               "ua_alert": 0.5}
+               "ua_alert": 0.5,
+               # Zapas obiektów w awarii NEPTUN-a: najwyżej próg żółtego (app/zapas_punkty.py)
+               "zapas": 2.0}
 
 # ── Propagacja na resztę kraju ────────────────────────────────────────────────
 # Zdarzenie na wschodzie dotyczy też regionów dalej na zachód (obiekt leci

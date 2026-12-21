@@ -7,8 +7,8 @@ obiekty nad 10 zachodnimi obwodami.
 Zasady właściciela:
   - działa TYLKO przy awarii NEPTUN-a (WLACZ_PO_S), gaśnie po jego powrocie (WYLACZ_PO_S);
   - osobne pole `zapas_obiekty` w stanie, nigdy w `neptun.threats` — listy się nie mieszają;
-  - 0 punktów, brak wpływu na fuzję i powiadomienia, czerwony ani żółty z zapasu niemożliwy:
-    moduł nie importuje fusion, notify, db ani powiaty (pilnuje tego scripts/test_zapas_obiekty.py).
+  - czerwony z zapasu niemożliwy, żółty tylko w awarii. Punkty daje osobno app/zapas_punkty.py;
+    ten moduł nie importuje fusion, notify, db ani powiaty (pilnuje tego scripts/test_zapas_obiekty.py).
 
 Sprawdzenie na 30 dniach (21.11–21.12.2026, 18,5 tys. wpisów, 3948 torów NEPTUN-a nad zachodem):
 97% torów miało w zapasie obiekt w tym samym obwodzie, 92% w tym samym rejonie, 95% do 60 km.
@@ -348,6 +348,7 @@ STRONA_MAX = 3_000_000
 
 _TYTUL_RE = re.compile(r'<meta property="og:title" content="([^"]*)"')
 _widziane: dict[str, int] = {}          # kanał → najwyższy przetworzony numer wpisu
+_meldunki: list[dict] = []              # obiekty z ostatnich wpisów, dla app/zapas_punkty.py
 _zle_od: float | None = None
 _dobrze_od: float | None = None
 _aktywny_od: float | None = None        # początek awarii (nie chwila włączenia)
@@ -405,6 +406,7 @@ def przetworz(strony: dict[str, str], teraz: float) -> int:
         try:
             for o in przyjmij(kanal, tekst, t):
                 ile += 1
+                _meldunki.append({"kanal": kanal, "nr": nr, "t": t, "ttl": _ttl(o), "o": o})
                 if status["aktywny"]:
                     stealth.record("zapas_obiekt", f"{kanal}/{nr}/{o['id']}",
                                    {k: o[k] for k in ("typ", "jet", "n", "obwod", "obwod_cel", "miejsce", "cel", "kurs")},
@@ -413,6 +415,7 @@ def przetworz(strony: dict[str, str], teraz: float) -> int:
             status["bledy"] += 1
             log.warning("zapas: wpis %s/%s: %r", kanal, nr, exc)
     _sprzataj(teraz)
+    _meldunki[:] = [m for m in _meldunki if teraz - m["t"] <= m["ttl"]]
     status["obiekty"] = len(_obiekty)
     return ile
 
@@ -491,8 +494,14 @@ async def _pobierz(client, kanal: str) -> str | None:
         return None
 
 
-async def run(neptun_zyje):
-    """`neptun_zyje` — neptun.threats_live. Przy działającym NEPTUN-ie kanały są pytane raz na
+def wrocil(teraz: float) -> bool:
+    """NEPTUN działa bez przerwy od WYLACZ_PO_S i zapas jest wyłączony."""
+    return bool(_aktywny_od is None and _dobrze_od and teraz - _dobrze_od >= WYLACZ_PO_S)
+
+
+async def run(neptun_zyje, punkty=None):
+    """`punkty` — zapas_punkty.krok, wołane po każdym odczycie i co kilka sekund.
+    `neptun_zyje` — neptun.threats_live. Przy działającym NEPTUN-ie kanały są pytane raz na
     kwadrans (czy żyją); odczyt co CO_ILE_S rusza od pierwszej sekundy awarii, więc po
     WLACZ_PO_S lista jest gotowa."""
     import httpx
@@ -513,4 +522,10 @@ async def run(neptun_zyje):
                     await asyncio.sleep(0.3)
                 przetworz(strony, time.time())
                 nastepny = teraz + (CO_ILE_S if pilne else SPOCZYNEK_S)
+            if punkty:
+                try:
+                    await punkty(_meldunki, _aktywny_od, wrocil(time.time()), time.time())
+                except Exception as exc:              # noqa: BLE001
+                    status["bledy"] += 1
+                    log.warning("zapas, punkty: %r", exc)
             await asyncio.sleep(5)
