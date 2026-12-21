@@ -9,6 +9,8 @@ versionCode 154, versionName 1.8.23. Grudzień 2026. Wspólny numer dla Androida
 - Trasy samolotów znów widać na mapie, także po dotknięciu „śledź trasę”.
 - Licznik obcych maszyn stoi przy ikonie Menu także na szerokim ekranie.
 - Menu: przełącznik „Klasyczny wygląd” przywraca mapę, ikony i karty sprzed wersji 1.8.22.
+- Nowe ikony obiektów: każdy rodzaj ma swój wyraźny kolor.
+- Każdy obiekt widać osobno, bez kropek i liczb. Grupy włącza przycisk „grupuj” na mapie.
 - Nowa mapa jest spokojniejsza: nazwy miast i państw oraz granice spokojnych powiatów nie odciągają już wzroku od obiektów.
 - Mapa rysuje się szybciej, a dla słabszych telefonów jest „Lekki tryb”.
 <!-- /zmiany -->
@@ -64,6 +66,12 @@ W widoku 3D jasne obrysy powiatów zlewały się na oddalonej mapie w plamę na 
 ## Klasyczny wygląd na życzenie
 
 Po wydaniu 1.8.22 wiele osób pisało, że poprzedni wygląd był czytelniejszy. Menu → „Klasyczny wygląd” (pod „Widok 3D”) przywraca poprzednią mapę, ikony i karty obiektów. Aplikacja się wtedy przeładowuje i pamięta wybór. Dane, punkty i alarmy są w obu wyglądach takie same. Nowości w wyglądzie, na przykład grupowanie obiektów, ma tylko nowy.
+
+## Nowe ikony i każdy obiekt osobno
+
+- Drony są żółte, Shahedy pomarańczowe, drony odrzutowe ciemnopomarańczowe, rakiety manewrujące czerwone, balistyczne różowe, a samoloty i śmigłowce jasnomiętowe. Rakiety są szersze, żeby było je widać z daleka.
+- Grupowanie jest domyślnie wyłączone. Gdy robi się ciasno, ikony się zmniejszają (najwyżej do 15 pikseli) i stoją w swoich miejscach. Obiekty zgłoszone w tym samym punkcie, np. w środku miasta, stoją tuż obok siebie.
+- Przycisk „grupuj” na mapie przywraca ikony z liczbą. Aplikacja pamięta wybór.
 
 ## Spokojniejsza nowa mapa
 

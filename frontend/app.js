@@ -4452,25 +4452,22 @@ function pozycjaIPunkty(t, sygnaly) {
     pkt: JSON.stringify(punktyObiektu(t.id, sygnaly)),
   };
 }
-/* Nowy wygląd: pod znakiem „!” co 4 s rozchodzi się miękka poświata (user 18.12.2026: „etykieta
+/* Nowy wygląd: pod znakiem „!” co 4 s zapala się i gaśnie miękka poświata (user 18.12.2026: „etykieta
    wykrzyknika mogłaby pulsować”). Jedno uderzenie, a nie ciągły ruch, bo każda klatka przerysowuje
    całą mapę. Stoi w historii, w tle, podczas przesuwania mapy, w lekkim trybie i przy „ogranicz ruch”. */
 const PULS_CO_MS = 4000, PULS_TRWA_MS = 1200;
 function pulsWykrzyknika(ts) {
-  if (!mapReady || !map.getLayer("threats-pulse")) return;
+  if (!mapReady || !map.getLayer("nm-puls")) return;
   const faza = ts % PULS_CO_MS;
   if (faza > PULS_TRWA_MS || document.hidden || histMode || !countedTracks.size || SPOKOJNY_RUCH || LEKKI || map.isMoving()) {
-    if (!pulseOff) map.setPaintProperty("threats-pulse", "circle-opacity", 0);   // raz, nie co klatkę
+    if (!pulseOff) map.setPaintProperty("nm-puls", "icon-opacity", 0);   // raz, nie co klatkę
     pulseOff = true;
     return;
   }
   if (ts - lastPulse < 50) return;
   lastPulse = ts;
-  const k = faza / PULS_TRWA_MS, bok = nowaMapa.bokPrzy(map.getZoom());
-  if (pulseOff) map.setPaintProperty("threats-pulse", "circle-translate", [0.375 * bok, 0.375 * bok]);   // środek „!”
   pulseOff = false;
-  map.setPaintProperty("threats-pulse", "circle-radius", bok * (0.24 + 0.4 * k));
-  map.setPaintProperty("threats-pulse", "circle-opacity", 0.65 * (1 - k));
+  map.setPaintProperty("nm-puls", "icon-opacity", 0.85 * Math.sin(Math.PI * faza / PULS_TRWA_MS));   // rozjaśnia się i gaśnie
 }
 const SPOKOJNY_RUCH = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const PULSE_MS = 1600;

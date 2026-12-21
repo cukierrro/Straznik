@@ -8,7 +8,7 @@ Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie
 
 Wersja 1.8.23: z ekranu czerwonego alarmu prosto do miejsca schronienia (Android); Menu → „Klasyczny wygląd”
 przywraca mapę i ikony sprzed 1.8.22; spokojniejsza i szybsza mapa, „Lekki tryb” w aplikacji; ślad „ostatni
-meldunek” przy granicy; GROTA z trasą od razu na liście miejsc. Szczegóły: `docs/RELEASE_1.8.23.md`.
+meldunek” przy granicy; nowe kolorowe ikony, każdy obiekt osobno; GROTA z trasą od razu na liście miejsc. Szczegóły: `docs/RELEASE_1.8.23.md`.
 
 Wersja 1.8.22: nowy wygląd całej aplikacji i nowa ikona, osobne ikony typów obiektów i klas samolotów,
 wyraźne granice powiatów w widoku 3D, miganie latarką przy czerwonym alarmie (Android, domyślnie wyłączone).

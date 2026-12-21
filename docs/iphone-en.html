@@ -103,7 +103,7 @@
     <tr><td><kbd>my region</kbd></td><td>Frames the map on the first saved place.</td></tr>
     <tr><td><kbd>zones</kbd></td><td>Turns the PAŻP zone layer on and off. A dimmed tile means the layer is off.</td></tr>
     <tr><td><kbd>whole PL</kbd></td><td>Shows Poland together with Ukraine.</td></tr>
-    <tr><td><kbd>group</kbd></td><td>Merges objects of the same type into one icon with a number when there is no room for them from afar. Turned off, it shows every object separately.</td></tr>
+    <tr><td><kbd>group</kbd></td><td>From 1.8.23 <b>off by default</b>: every object has its own icon, and icons get smaller where it is crowded and grow as you zoom in. Turned on, it merges objects of the same type into one icon with a number. The app remembers your choice.</td></tr>
     <tr><td>Banner above the bottom bar</td><td>Your region, its level and points, e.g. “Lubelskie — below threshold 1.1 pts”. Tapping it opens the province card. From 1.8.10, in the app with county alerts, the banner shows the county of your places with the highest level, and tapping it opens the county card. When none of these counties has an alert, the banner shows the county of the first place. From 1.8.11 the banner always gives the county points, also below the threshold, and its position in the list, e.g. “Lublin — below threshold 0.6 pts · 1/8”. With several counties there are arrows on both sides: tapping an arrow or swiping sideways shows the next county of your places, in the order of your places and in a loop. When the level rises in any of your counties, the banner returns by itself to the county with the highest level.</td></tr>
     <tr><td>Bottom bar: <kbd>Map</kbd> <kbd>Signals</kbd> <kbd>GROTA</kbd> <kbd>History</kbd> <kbd>Menu</kbd></td><td>Map returns to the main view; Signals opens the panel; GROTA — nearest places of shelter (app only, chapter <a href="#grota">9</a>); History scrolls through 12 hours; Menu opens the list below.</td></tr>
     <tr><td><kbd>Menu</kbd></td><td><b>Settings</b> (Alerts and permissions, My places, Sound, Map, Language, text and version), <b>Notifications</b> (in the app — turning them on or muting them; on the website — browser notifications, chapter <a href="#www">10</a>), <b>Legend</b> of symbols and colours, <b>3D view</b> (the height of a province block grows with its points — also below the threshold), <b>Classic look</b> (the map, icons and cards from before 1.8.22, <a href="#klasyczny-wyglad">details</a>), <b>Foreign aircraft (RU/BY)</b> (chapter <a href="#obce-maszyny">8</a>), <b>About and scoring</b>, <b>User guide</b>. There is no link to support the author on iPhone — App Store rules do not allow it in the app.</td></tr>
@@ -133,17 +133,17 @@
       </tbody></table></div>
       <p>NEPTUN objects over Ukraine have distinct shapes — the legend shows each one:</p>
       <div class="tw"><table><thead><tr><th>Object</th><th>Symbol</th></tr></thead><tbody>
-        <tr><td>Drone / UAV</td><td>silver silhouette with straight wings, a twin tail and a yellow band</td></tr>
-        <tr><td>Shahed drone</td><td>grey delta wing with an orange mark</td></tr>
-        <tr><td>Jet drone</td><td>orange and white jet silhouette — when the source describes the drone so</td></tr>
-        <tr><td>FPV drone</td><td>four rotors; local, no points</td></tr>
-        <tr><td>Reconnaissance drone</td><td>silver silhouette with long straight wings</td></tr>
-        <tr><td>Cruise missile</td><td>red body with wings</td></tr>
-        <tr><td>Ballistic missile</td><td>slim pink body without wings</td></tr>
-        <tr><td>KAB guided bomb</td><td>silver body with a yellow band and short wings</td></tr>
-        <tr><td>MiG-31K (carrier)</td><td>silver aircraft with a purple band</td></tr>
+        <tr><td>Drone / UAV</td><td>yellow silhouette with straight wings and a twin tail</td></tr>
+        <tr><td>Shahed drone</td><td>orange delta wing with white edges</td></tr>
+        <tr><td>Jet drone</td><td>dark orange delta wing with a grey engine — when the source describes the drone so</td></tr>
+        <tr><td>FPV drone</td><td>grey, four rotors; local, no points</td></tr>
+        <tr><td>Reconnaissance drone</td><td>silver silhouette with long straight wings and a front propeller</td></tr>
+        <tr><td>Cruise missile</td><td>red body with a white band and short wings</td></tr>
+        <tr><td>Ballistic missile</td><td>slim pink body with tail fins only</td></tr>
+        <tr><td>KAB guided bomb</td><td>grey body with a yellow band and yellow wing tips</td></tr>
+        <tr><td>MiG-31K (carrier)</td><td>silver aircraft with purple edges</td></tr>
         <tr><td>Unidentified object</td><td>grey diamond with a question mark</td></tr>
-        <tr><td>Aircraft and helicopters (ADS-B)</td><td>peach-coloured; a separate silhouette for each class, e.g. fighter, tanker, early warning, helicopter</td></tr>
+        <tr><td>Aircraft and helicopters (ADS-B)</td><td>light mint; a separate silhouette for each class, e.g. fighter, tanker, early warning, helicopter</td></tr>
       </tbody></table></div>
       <p id="znaki"><b>Marks next to an icon.</b> Each one is also explained in the object card and in the legend, on the <i>Markings</i> tab:</p>
       <ul>
@@ -153,8 +153,8 @@
         <li><b>Clock</b> — the report is at least 10 minutes old. With an uncertain position “≈” replaces the clock.</li>
         <li><b>A pale icon with a crossed-out eye and a time</b> (from 1.8.23) — <b>last report</b>: the object was here, but at that time the source stopped reporting it and its current position is unknown. Tap it to open the card from the last report. It appears only within 100 km of the Polish border, disappears after 10 minutes and does not affect the score or alerts.</li>
         <li><b>“?” above the icon</b> — the source did not give a direction. The icon is not rotated then and the way it points means nothing. A drone reported only with a target (“flying towards: …”) looks the same, because the angle given by NEPTUN does not come from the report.</li>
-        <li><b>Number</b> — that many objects of the same type are in this spot. Tap the icon to see a list with the distance from the border and the age of each report, and the <kbd>Zoom in and split the group</kbd> button. “!” on a group means at least one of them counts, and the card says how many, e.g. “1 of 3”.</li>
-        <li><b>Dot next to an icon, or a number with a plus</b>, e.g. “+2” — a separate object or a group of another type with no room at this zoom. Zoom in or tap it.</li>
+        <li><b>Number</b> (with “group” on) — that many objects of the same type are in this spot. Tap the icon to see a list with the distance from the border and the age of each report, and the <kbd>Zoom in and split the group</kbd> button. “!” on a group means at least one of them counts, and the card says how many, e.g. “1 of 3”.</li>
+        <li><b>Dot next to an icon, or a number with a plus</b>, e.g. “+2” (with “group” on) — a separate object or a group of another type with no room at this zoom. Zoom in or tap it.</li>
       </ul>
       <p>Zoomed out to the whole country, you see only “!”, the number and the arrowhead. The other marks appear when you zoom in.</p>
       <p><b>Uncertain position:</b> a drone whose position comes from a “heading towards …” report or a town centre, rather than a fix, has the <b>“≈”</b> mark next to its icon. Such objects weigh 60% of a confirmed one in the points (a town centre 50%). On 19 October around Lviv, 11 of 16 tracks were such reports — several icons next to each other are often one object described by several channels.</p>

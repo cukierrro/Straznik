@@ -125,15 +125,8 @@ function uruchom(search, fetchAtrapa) {
   ok(/distance_text/.test(kg) && /ageAgoText\(x\.age_min\)/.test(kg) && /przybliz\(\)/.test(kg) && /esc2\(String\(a\)\)/.test(kg),
     'karta grupy: odległość, wiek meldunku i przycisk rozdzielenia; dane zewnętrzne przez esc2');
   ok(/counted: punktyObiektu\(t\.id, sigs\)\.daje\.length > 0/.test(app), 'w historii „!” według punktów z tamtej chwili');
-  ok(/const lata = n >= OBIEKTOW;/.test(modul) && /SAMOLOT = \[\d+, \d+, \d+\]/.test(modul) && /const k = Math\.max\(1, 0\.046875 \* bok\)/.test(modul),
-    'samoloty mają własną barwę, a obwódkę tak samo cienką jak drony i rakiety');
-  {
-    const stale = modul.match(/const SAMOLOT = [^;]+;/)[0], petla = modul.slice(modul.indexOf('for (let i = 0; i < d.length; i += 4) if (d[i + 3])'), modul.indexOf('q.putImageData'));
-    const barwa = (r, g, b) => { const d = [r, g, b, 255]; new Function('d', stale + petla)(d); return d.slice(0, 3).map(Math.round); };
-    ok(JSON.stringify(barwa(38, 56, 80)) === '[38,56,80]' && JSON.stringify(barwa(110, 125, 142)) === '[110,125,142]', 'szyby i linie paneli samolotu zostają w oryginalnej ciemnej szarości');
-    const [r1, g1, b1] = barwa(235, 240, 246);
-    ok(r1 > 230 && r1 - b1 > 70 && g1 > b1 && barwa(200, 208, 218)[0] < r1, 'jasne poszycie jest brzoskwiniowe i zachowuje cieniowanie');
-  }
+  ok(!/SAMOLOT|POSZYCIE/.test(modul) && /const k = Math\.max\(1, 0\.046875 \* bok\)/.test(modul),
+    'ikony mają barwy z atlasu (bez przemalowania w locie), a wszystkie tę samą cienką obwódkę');
   ok(!/KRAZEK|OBWODKA/.test(modul), 'żadnego krążka ani obwódki wokół obiektów');
   ok(zla.api.bokPrzy(4) === 25 && zla.api.bokPrzy(9) >= 40 && r(12) === r(9), `sylwetka 25 px w widoku kraju, z bliska ${zla.api.bokPrzy(9)} px, dalej nie rośnie`);
 
@@ -214,6 +207,32 @@ function uruchom(search, fetchAtrapa) {
   ok(powtorne, 'układ nie zależy od kolejności danych (nic nie skacze między stanami)');
   ok(JSON.stringify(fala) === kopia, 'surowe obiekty nietknięte');
 
+  console.log('2c. Grupowanie wyłączone: każdy obiekt osobną ikoną');
+  const osob = (fs, w = {}) => zla.api.ulozOsobno(fs, { zoom: 5, wybrany: null, ...w }).features;
+  const pxz = (z) => ([lon, lat]) => [512 * 2 ** z * lon / 360, -512 * 2 ** z * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
+  const odstep = (a, b, z) => Math.hypot(...[0, 1].map((i) => pxz(z)(a.geometry.coordinates)[i] - pxz(z)(b.geometry.coordinates)[i]));
+  const skali = (f) => f.properties.nm_sk || 1;
+  for (const z of [3.5, 4.2, 5, 6, 7, 9]) {
+    const u = osob(fala, { zoom: z }), najm = 15 / zla.api.bokPrzy(z);
+    ok(u.length === 150 && !u.some((f) => f.properties.nm_n || f.properties.nm_kropka), `zoom ${z}: 150 obiektów = 150 ikon, bez kropek i liczb`);
+    let styk = 0;
+    u.forEach((a, i) => u.slice(i + 1).forEach((b) => { if (skali(a) > najm + 0.011 && skali(b) > najm + 0.011 && odstep(a, b, z) < 0.9 * r(z) * (skali(a) + skali(b))) styk++; }));
+    ok(styk === 0 && u.every((f) => skali(f) >= najm - 0.011), `zoom ${z}: ikony większe od najmniejszej się nie stykają, żadna nie jest mniejsza niż 15 px`);
+    ok(rown(u, osob([...fala].reverse(), { zoom: z })), `zoom ${z}: układ nie zależy od kolejności danych`);
+  }
+  ok(osob([trzy[0], ob('d', 40, 50)]).every((f) => !f.properties.nm_sk), 'gdzie jest luźno, ikony mają pełny rozmiar');
+  ok(rown(osob(trzy, { zoom: 5.5 }).map((f) => f.geometry.coordinates), trzy.map((f) => f.geometry.coordinates)), 'obiekty z różnych miejsc nie są przesuwane');
+  ok(osob(trzy, { wybrany: 'b' }).find((f) => f.properties.tid === 'b').properties.nm_sk === undefined, 'zaznaczony obiekt ma pełny rozmiar');
+  const miasto = Array.from({ length: 20 }, (_, i) => ob('m' + String(i).padStart(2, '0'), 25, 50));
+  for (const z of [4, 6, 8]) for (const bearing of [0, 70]) {
+    const u = osob(miasto, { zoom: z, bearing });
+    let nakryte = 0;
+    u.forEach((a, i) => u.slice(i + 1).forEach((b) => { if (odstep(a, b, z) < 1.8 * r(z) * skali(a)) nakryte++; }));
+    ok(nakryte === 0, `20 obiektów w jednym punkcie: każdy widać osobno (zoom ${z}, obrót ${bearing}°)`);
+  }
+  ok(JSON.stringify(fala) === kopia, 'surowe obiekty nadal nietknięte');
+  ok(/grupuj = false, widok/.test(modul) && /getItem\("straznik_grupy_nm"\) === "1"/.test(modul), 'grupowanie jest domyślnie wyłączone, a wybór zostaje zapamiętany');
+
   console.log('2d. Puls „!”');
   {
     const a = app.indexOf('const PULS_CO_MS'), kod = app.slice(a, app.indexOf('const SPOKOJNY_RUCH = ', a));
@@ -225,9 +244,9 @@ function uruchom(search, fetchAtrapa) {
       for (let t = 0; t < 8000; t += 16) f(t);
       return ust;
     };
-    const u = puls(), widac = u.filter(([k, v]) => k === 'circle-opacity' && v > 0).length;
+    const u = puls(), widac = u.filter(([k, v]) => k === 'icon-opacity' && v > 0).length;
     ok(widac > 30 && widac <= 50, `jedno uderzenie co 4 s: ${widac} klatek z 500 w 8 s — mapa nie przerysowuje się bez przerwy`);
-    ok(u[u.length - 1][0] === 'circle-opacity' && u[u.length - 1][1] === 0, 'między uderzeniami poświata zgaszona');
+    ok(u[u.length - 1][0] === 'icon-opacity' && u[u.length - 1][1] === 0, 'między uderzeniami poświata zgaszona');
     for (const [x, opis] of [[{ histMode: true }, 'historia'], [{ hidden: true }, 'aplikacja w tle'], [{ ile: 0 }, 'nic się nie liczy'], [{ ruch: true }, '„ogranicz ruch”'],
       [{ lekki: true }, 'lekki tryb'], [{ jedzie: true }, 'przesuwanie mapy']])
       ok(puls(x).length === 1, `${opis}: bez pulsu i bez przerysowywania`);

@@ -134,7 +134,7 @@
     <tr><td><kbd>mój region</kbd></td><td>Kadruje mapę na pierwszym zapisanym miejscu.</td></tr>
     <tr><td><kbd>strefy</kbd></td><td>Włącza i wyłącza warstwę stref PAŻP. Przygaszony kafelek — warstwa wyłączona.</td></tr>
     <tr><td><kbd>cała PL</kbd></td><td>Pokazuje Polskę razem z Ukrainą.</td></tr>
-    <tr><td><kbd>grupuj</kbd></td><td>Łączy obiekty tego samego rodzaju w jedną ikonę z liczbą, gdy z daleka nie ma na nie miejsca. Wyłączony pokazuje każdy obiekt osobno.</td></tr>
+    <tr><td><kbd>grupuj</kbd></td><td>Od 1.8.23 <b>domyślnie wyłączony</b>: każdy obiekt ma własną ikonę, a gdzie jest ciasno, ikony są mniejsze i rosną po przybliżeniu mapy. Włączony łączy obiekty tego samego rodzaju w jedną ikonę z liczbą. Aplikacja pamięta wybór.</td></tr>
     <tr><td>Baner nad dolnym paskiem</td><td>Twój region, jego poziom i punkty, np. „Lubelskie — poniżej progu 1,1 pkt”. Dotknięcie otwiera kartę województwa. Od 1.8.10 w aplikacji z alarmami dla powiatów baner pokazuje powiat Twoich miejsc z najwyższym poziomem, a dotknięcie otwiera kartę powiatu. Gdy w żadnym z tych powiatów nie ma alarmu, baner pokazuje powiat pierwszego miejsca. Od 1.8.11 baner podaje punkty powiatu zawsze, także poniżej progu, i pozycję na liście, np. „Lublin — poniżej progu 0,6 pkt · 1/8”. Przy kilku powiatach po bokach są strzałki: dotknięcie strzałki albo przesunięcie palcem w bok pokazuje kolejny powiat Twoich miejsc, w kolejności miejsc i w pętli. Gdy w którymś z Twoich powiatów poziom wzrośnie, baner sam wraca do powiatu z najwyższym poziomem.</td></tr>
     <tr><td>Dolny pasek: <kbd>Mapa</kbd> <kbd>Sygnały</kbd> <kbd>GROTA</kbd> <kbd>Historia</kbd> <kbd>Menu</kbd></td><td>Mapa wraca do widoku głównego; Sygnały otwiera panel; GROTA — najbliższe miejsca schronienia (tylko w aplikacji, rozdział <a href="#grota">9</a>); Historia przewija 12 godzin; Menu otwiera listę opisaną niżej.</td></tr>
     <tr><td><kbd>Menu</kbd></td><td><b>Ustawienia</b> (Alarmy i zgody, Moje miejsca, Dźwięk i godziny ciszy, Mapa, Język, tekst i wersja), <b>Powiadomienia</b> (w aplikacji — włączenie lub wyciszenie, na stronie WWW — powiadomienia w przeglądarce, rozdział <a href="#www">10</a>), <b>Legenda</b> symboli i kolorów, <b>Widok 3D</b> (wysokość bryły województwa albo powiatu rośnie z liczbą punktów — także poniżej progu), <b>Klasyczny wygląd</b> (mapa, ikony i karty sprzed 1.8.22, <a href="#klasyczny-wyglad">opis</a>), <b>Obce maszyny (RU/BY)</b> (rozdział <a href="#obce-maszyny">8</a>), <b>O aplikacji i punktacja</b>, <b>Instrukcja użytkownika</b> i <b>Wesprzyj autora</b> (tego ostatniego nie ma w wersji z Google Play).</td></tr>
@@ -165,17 +165,17 @@
       </tbody></table></div>
       <p>Obiekty z NEPTUN-a nad Ukrainą mają osobne kształty — legenda pokazuje każdy z nich:</p>
       <div class="tw"><table><thead><tr><th>Obiekt</th><th>Symbol</th></tr></thead><tbody>
-        <tr><td>Dron / BpSP</td><td>srebrna sylwetka z prostymi skrzydłami, podwójnym ogonem i żółtym paskiem</td></tr>
-        <tr><td>Dron Shahed</td><td>szare skrzydło delta z pomarańczowym znakiem</td></tr>
-        <tr><td>Dron odrzutowy</td><td>pomarańczowo-biała sylwetka odrzutowca — gdy źródło tak opisze drona</td></tr>
-        <tr><td>Dron FPV</td><td>cztery wirniki; lokalny, bez punktów</td></tr>
-        <tr><td>Dron rozpoznawczy</td><td>srebrna sylwetka z długimi prostymi skrzydłami</td></tr>
-        <tr><td>Rakieta manewrująca</td><td>czerwony korpus ze skrzydłami</td></tr>
-        <tr><td>Rakieta balistyczna</td><td>różowy smukły korpus bez skrzydeł</td></tr>
-        <tr><td>Bomba kierowana KAB</td><td>srebrny korpus z żółtym pasem i krótkimi skrzydłami</td></tr>
-        <tr><td>MiG-31K (nosiciel)</td><td>srebrny samolot z fioletowym pasem</td></tr>
+        <tr><td>Dron / BpSP</td><td>żółta sylwetka z prostymi skrzydłami i podwójnym ogonem</td></tr>
+        <tr><td>Dron Shahed</td><td>pomarańczowe skrzydło delta z białymi krawędziami</td></tr>
+        <tr><td>Dron odrzutowy</td><td>ciemnopomarańczowe skrzydło delta z szarym silnikiem — gdy źródło tak opisze drona</td></tr>
+        <tr><td>Dron FPV</td><td>szary, cztery wirniki; lokalny, bez punktów</td></tr>
+        <tr><td>Dron rozpoznawczy</td><td>srebrna sylwetka z długimi prostymi skrzydłami i śmigłem z przodu</td></tr>
+        <tr><td>Rakieta manewrująca</td><td>czerwony korpus z białym pasem i krótkimi skrzydłami</td></tr>
+        <tr><td>Rakieta balistyczna</td><td>różowy smukły korpus, tylko stateczniki z tyłu</td></tr>
+        <tr><td>Bomba kierowana KAB</td><td>szary korpus z żółtym pasem i żółtymi końcami skrzydeł</td></tr>
+        <tr><td>MiG-31K (nosiciel)</td><td>srebrny samolot z fioletowymi krawędziami</td></tr>
         <tr><td>Obiekt nierozpoznany</td><td>szary romb ze znakiem zapytania</td></tr>
-        <tr><td>Samoloty i śmigłowce (ADS-B)</td><td>brzoskwiniowe; osobna sylwetka dla klasy, np. myśliwiec, tankowiec, wczesne ostrzeganie, śmigłowiec</td></tr>
+        <tr><td>Samoloty i śmigłowce (ADS-B)</td><td>jasnomiętowe; osobna sylwetka dla klasy, np. myśliwiec, tankowiec, wczesne ostrzeganie, śmigłowiec</td></tr>
       </tbody></table></div>
       <p id="znaki"><b>Znaki przy ikonie.</b> Każdy jest też wyjaśniony w karcie obiektu i w legendzie, na zakładce <i>Oznaczenia</i>:</p>
       <ul>
@@ -185,8 +185,8 @@
         <li><b>Zegar</b> — meldunek ma co najmniej 10 minut. Przy niepewnej pozycji zamiast zegara jest „≈”.</li>
         <li><b>Blada ikona z przekreślonym okiem i godziną</b> (od 1.8.23) — <b>ostatni meldunek</b>: obiekt tu był, ale o podanej godzinie źródło przestało go podawać i nie wiadomo, gdzie jest teraz. Dotknięcie otwiera kartę z ostatniego meldunku. Pokazuje się tylko do 100 km od granicy Polski, znika po 10 minutach i nie wpływa na punkty ani alarmy.</li>
         <li><b>„?” nad ikoną</b> — źródło nie podało kierunku. Ikona nie jest wtedy obracana i jej ułożenie nic nie znaczy. Tak samo wygląda dron zgłoszony tylko z celem („leci w stronę: …”), bo kąt podawany przez NEPTUN nie pochodzi ze zgłoszenia.</li>
-        <li><b>Liczba</b> — tyle obiektów tego samego rodzaju jest w tym miejscu. Dotknij ikony, żeby zobaczyć listę z odległością od granicy i wiekiem meldunków oraz przycisk <kbd>Przybliż i rozdziel grupę</kbd>. „!” przy grupie znaczy, że liczy się co najmniej jeden z nich, a karta podaje ile, np. „1 z 3”.</li>
-        <li><b>Kropka przy ikonie albo liczba z plusem</b>, np. „+2” — osobny obiekt albo grupa innego rodzaju, na które z daleka brakuje miejsca. Przybliż mapę albo dotknij.</li>
+        <li><b>Liczba</b> (przy włączonym „grupuj”) — tyle obiektów tego samego rodzaju jest w tym miejscu. Dotknij ikony, żeby zobaczyć listę z odległością od granicy i wiekiem meldunków oraz przycisk <kbd>Przybliż i rozdziel grupę</kbd>. „!” przy grupie znaczy, że liczy się co najmniej jeden z nich, a karta podaje ile, np. „1 z 3”.</li>
+        <li><b>Kropka przy ikonie albo liczba z plusem</b>, np. „+2” (przy włączonym „grupuj”) — osobny obiekt albo grupa innego rodzaju, na które z daleka brakuje miejsca. Przybliż mapę albo dotknij.</li>
       </ul>
       <p>Przy oddaleniu do widoku kraju widać tylko „!”, liczbę i grot. Pozostałe znaki pojawiają się po przybliżeniu.</p>
       <p><b>Pozycja niepewna:</b> dron, którego położenie pochodzi z meldunku „w kierunku …” albo ze środka miejscowości, a nie z namiaru, ma przy ikonie znak <b>„≈”</b>. Takie obiekty ważą w punktach 60% pewnych (środek miejscowości 50%). 19 października wokół Lwowa 11 z 16 tropów było właśnie takimi meldunkami — kilka ikon obok siebie to często jeden obiekt opisany przez kilka kanałów.</p>
