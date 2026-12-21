@@ -6,7 +6,7 @@ Na prawdziwych wpisach kanału z awarii 21.12 (scripts/dane_testowe/zapas_alarmy
  2. przełączenie na zapas i z powrotem w trakcie alarmu: ten sam epizod, zero drugich sygnałów;
  3. cisza, błąd i przejęty kanał = zapas niedostępny, a nie „brak alarmów”;
  4. przerwa w odczytach: doczytanie starszych wpisów, odwołanie nie ginie;
- 5. punkty domyślnie 0; czerwony z zapasu niemożliwy (województwa i powiaty);
+ 5. punkty jak z NEPTUN-a (decyzja usera 21.12), wyłączalne; czerwony z zapasu niemożliwy (województwa i powiaty);
  6. wyłącznik, oznaczenie w stanie publicznym, stan bez zapasu bez zmian.
 
 Uruchomienie: py scripts/test_zapas_alarmy.py
@@ -33,6 +33,7 @@ from app import config, fusion, powiaty, stealth, zapas_alarmy as z        # noq
 from app.collectors import neptun                                         # noqa: E402
 
 bledy = []
+DOMYSLNE_PUNKTY = config.ZAPAS_ALARMY_PUNKTY
 
 
 def sprawdz(warunek, opis):
@@ -186,7 +187,7 @@ for czesc in (0.0, 1.0):
         st = [s for s in nowe if s["event_type"] == "ua_alert_border"]
         sprawdz(sorted({s["details"]["oblast"] for s in st}) == ["Волинська", "Рівненська"] and len(st) == 4,
                 "punkty = 1: po jednym sygnale na nowy obwód, bez powtórki trwającego Żytomierza")
-        sprawdz(all(s["details"]["zapas"] == 1.0 and s["title"].startswith("[zapas] ") for s in st), "sygnały są podpisane jako zapas")
+        sprawdz(all(s["details"]["zapas"] == 1.0 and s["title"].startswith("[zapas, dane przybliżone] Alarm powietrzny w obwodzie ") for s in st), "sygnały są podpisane jako zapas")
         sprawdz({s["details"]["oblast"] for s in nowe if s["event_type"] == "ua_alert_end"} == {"Волинська", "Рівненська"}, "zapas kończy epizody, które sam zaczął")
         sprawdz("Житомирська" in neptun._episodes, "epizod zaczęty przez NEPTUN zostaje jemu")
 
@@ -385,8 +386,8 @@ sprawdz(z.dziala(o("11:33:00")) and z.status["od_zera"] and ("Волинська
         "restart serwera w trakcie awarii: stan z samego kanału, oznaczony jako niepełny")
 
 print("5. punkty i czerwony")
-sprawdz(config.ZAPAS_ALARMY_PUNKTY == 0.0 and re.search(r'getenv\("ZAPAS_ALARMY_PUNKTY", "0"\)', Path(config.__file__).read_text(encoding="utf-8")) is not None,
-        "domyślnie 0 punktów")
+sprawdz(DOMYSLNE_PUNKTY == 1.0 and re.search(r'getenv\("ZAPAS_ALARMY_PUNKTY", "1"\)', Path(config.__file__).read_text(encoding="utf-8")) is not None,
+        "domyślnie tyle punktów co z NEPTUN-a (decyzja usera 21.12.2026), ZAPAS_ALARMY_PUNKTY=0 wyłącza")
 REF = datetime(2026, 12, 21, 11, 40, tzinfo=timezone.utc)
 db_conn = getattr(fusion.db, "_conn", None)
 sprawdz(db_conn is None, "test liczy na samych sygnałach, bez bazy")

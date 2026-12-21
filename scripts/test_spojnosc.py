@@ -87,7 +87,8 @@ sprawdz("SPILLOVER_MAX_DEPTH", num(r"SPILLOVER_MAX_DEPTH\s*=\s*(\d+)", ENGINE, "
 
 # Źródła wyłącznie backendowe (brak kolektora w standalone/engine.js) — nie
 # porównujemy ich w synchronie backend↔engine.
-_BACKEND_ONLY_CAPS = {"neighbours"}
+# „zapas” — żółty z zapasu obiektów w awarii NEPTUN-a (app/zapas_punkty.py), liczy go tylko serwer
+_BACKEND_ONLY_CAPS = {"neighbours", "zapas"}
 _BACKEND_ONLY_POINTS = {"neighbour_zone", "media_qra_wave"}
 
 # ── limity wkładu jednej klasy źródła (kluczowe: bez tego historia i fuzja

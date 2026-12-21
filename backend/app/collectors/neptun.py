@@ -171,7 +171,7 @@ async def _alert_start(oblast: str, episode: str, zapas: float | None = None):
             # dawały 3,0 pkt i żółty alarm bez obiektu na mapie (audyt 11.09.2026).
             source="ua_alert", event_type="ua_alert_border", voivodeship=voiv,
             points=round(config.POINTS["ua_alert_border"] * weight * (1.0 if zapas is None else zapas), 2),
-            title=("" if zapas is None else "[zapas] ") + _alert_title(oblast, voiv, km),
+            title=("" if zapas is None else config.ZAPAS_PREFIKS) + _alert_title(oblast, voiv, km),
             details={"oblast": oblast, "distance_km": km, "episode": episode,
                      **({} if zapas is None else {"zapas": zapas})},
             # klucz epizodu: restart serwera w trakcie alarmu nie tworzy drugiego wpisu
