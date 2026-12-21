@@ -27,6 +27,12 @@ INNE = {f"screens/grota/g02-alarm{s}.jpg": (720, 631) for s in ("", "-en", "-uk"
 INNE.update({f"screens/grota/{n}{s}.jpg": (720, 1600)
              for n in ("g33-alarm-miejsce", "g34-teraz-tu", "g35-teraz-bez-gps", "g36-teraz-inny-powiat")
              for s in ("", "-en", "-uk")})
+# 21.12.2026: przy wykazie z 21.12 te trzy ekrany zrobiono tak samo — pełny 1080×2400
+# zmniejszony do 2/3. Gdy cała seria GROTY będzie z 1080×2400, ROZMIAR ma być (720, 1600),
+# a tutaj zostaną wyjątki dla starszych klatek 720×1560.
+INNE.update({f"screens/grota/{n}{s}.jpg": (720, 1600)
+             for n in ("g13-mapa-filtry", "g29-zasady-dane", "g31-zmiana-wykazu")
+             for s in ("", "-en", "-uk")})
 
 
 class Strona(HTMLParser):
