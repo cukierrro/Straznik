@@ -3888,7 +3888,7 @@ function openRaionAlert(a) {
     <div class="zone-head"><b style="color:${a.l === "red" ? "#ff6b78" : "#ffc04d"}">📢 ${esc2(where)}</b>
       <span style="color:#8fa3c4"><span class="kropka">· </span>${UI.t("alarm powietrzny w Ukrainie", "air-raid alert in Ukraine", "повітряна тривога в Україні")}</span></div>
     <span style="color:#8fa3c4">${UI.t(`Od ${t} · ${lvl}`, `Since ${t} · ${lvl}`, `Від ${t} · ${lvl}`)}${(() => { const r = raionReason(a.r); return r ? " · " + esc2(r) : ""; })()}</span><br>
-    <span style="color:#9aa6be">${a.z === "zapas" ? UI.t("Alarm z zapasu: NEPTUN nie odpowiada, więc Strażnik czyta ukraiński kanał alarmów powietrznych. Nie dolicza punktów.", "Alert from the backup: NEPTUN is not responding, so Strażnik reads a Ukrainian air-raid alert channel. It adds no points.", "Тривога з резерву: NEPTUN не відповідає, тому Strażnik читає український канал повітряних тривог. Балів не додає.")
+    <span style="color:#9aa6be">${a.z === "zapas" ? UI.t("Alarm z zapasu: NEPTUN nie odpowiada, więc Strażnik czyta ukraiński kanał alarmów powietrznych. Taki alarm liczy się jak zwykle, ale zapas sam nie da czerwonego.", "Alert from the backup: NEPTUN is not responding, so Strażnik reads a Ukrainian air-raid alert channel. Such an alert counts as usual, but the backup alone never raises red.", "Тривога з резерву: NEPTUN не відповідає, тому Strażnik читає український канал повітряних тривог. Така тривога враховується як звичайно, але резерв сам не дає червоного.")
       : UI.t("Tylko do obserwacji — nie dolicza punktów. Punkty dają wyłącznie alarmy w obwodach blisko Polski (różowy obrys). Źródło: NEPTUN.", "Shown for information only — it adds no points. Points come only from alerts in the oblasts near Poland (pink outline). Source: NEPTUN.", "Лише для спостереження — балів не додає. Бали дають тільки тривоги в областях поблизу Польщі (рожевий контур). Джерело: NEPTUN.")}</span>`);
 }
 /* Kraje, które umiemy podświetlić: trzy bałtyckie (punktują) i sześć
@@ -5281,9 +5281,9 @@ const SRC_LABEL = { neptun: "NEPTUN", media: "MEDIA", rcb: "RCB", adsb: "ADS-B",
   neighbours: UI.t("SĄSIEDZI", "NEIGHBOUR ZONES", "СУСІДИ"),
   spillover: UI.t("SĄSIEDZTWO", "NEIGHBOURS", "СУСІДСТВО"),
   // osobna klasa od 1.7.22: oficjalny alarm powietrzny w przygranicznym obwodzie UA
-  ua_alert: "ALARM UA", test: "TEST" };
+  ua_alert: "ALARM UA", zapas: UI.t("ZAPAS", "BACKUP", "РЕЗЕРВ"), test: "TEST" };
 const SRC_ICON = { neptun: "🎯", media: "📰", rcb: "🚨", adsb: "✈", pansa: "🛑",
-  neighbours: "🌍", spillover: "↔", ua_alert: "📢", test: "🧪" };
+  neighbours: "🌍", spillover: "↔", ua_alert: "📢", zapas: "📡", test: "🧪" };
 /* Nazwy obwodów UA do tytułu sygnału — po polsku i po angielsku, żeby interfejs
    nie pokazywał cyrylicy ani polskiego tekstu w wersji angielskiej. */
 const UA_OBLAST_PL_UI = { "Волинська": "wołyńskim", "Львівська": "lwowskim",
@@ -5294,6 +5294,18 @@ const UA_OBLAST_EN = { "Волинська": "Volyn", "Львівська": "Lvi
   "Закарпатська": "Zakarpattia", "Рівненська": "Rivne", "Житомирська": "Zhytomyr",
   "Тернопільська": "Ternopil", "Івано-Франківська": "Ivano-Frankivsk",
   "Хмельницька": "Khmelnytskyi", "Чернівецька": "Chernivtsi", "Вінницька": "Vinnytsia" };
+
+/* Zapas na awarię NEPTUN-a (backend/app/zapas_punkty.py): kanał podał zwykle CEL lotu, nie miejsce drona. */
+const zapasPrefiks = () => UI.t("[zapas, dane przybliżone] ", "[backup, approximate data] ", "[резерв, приблизні дані] ");
+function tytulZapasu(d, woj) {
+  const co = d.jet ? UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон") : d.typ === "uav" ? UI.t("Dron", "Drone", "Дрон")
+    : d.typ === "missile" ? UI.t("Rakieta", "Missile", "Ракета") : d.typ === "ballistic" ? UI.t("Rakieta balistyczna", "Ballistic missile", "Балістична ракета")
+    : UI.t("Obiekt", "Object", "Об'єкт");
+  const nazwa = UI.lang === "uk" ? d.nazwa : UI.isEn ? translitEn(d.nazwa) : translit(d.nazwa), km = Math.round(Number(d.dist_km) || 0);
+  const gdzie = Number(d.dist_km) < 1 ? UI.t("przy granicy", "at the border", "біля кордону") : UI.t(`ok. ${km} km`, `about ${km} km`, `бл. ${km} км`);
+  return zapasPrefiks() + co + ", " + (d.rola === "cel" ? UI.t("kierunek lotu: ", "heading towards ", "напрямок польоту: ") : UI.t("w okolicy: ", "near ", "поблизу: "))
+    + nazwa + (woj ? UI.t(` (woj. ${UI.voiv(woj)} — ${gdzie})`, ` (${UI.voiv(woj)} — ${gdzie})`, ` (воєв. ${UI.voiv(woj)} — ${gdzie})`) : "");
+}
 
 function sigHTML(s) {
   // adres u redakcji znaleziony przez czytnik artykułów ma pierwszeństwo przed
@@ -5429,6 +5441,7 @@ function sigHTML(s) {
       : km <= 0 ? (UI.t("przy granicy", "at the border", "біля кордону")) : `${km} km`;
     const voivName = UI.voiv(s.voivodeship);
     shownTitle = UI.t(`Alarm powietrzny w obwodzie ${ob}${where ? ` (woj. ${voivName} — ${where})` : ""}`, `Air-raid alert in ${ob} oblast${where ? ` (${voivName} — ${where})` : ""}`, `Повітряна тривога: ${ob}${where ? ` (воєв. ${voivName} — ${where})` : ""}`);
+    if (d.zapas) shownTitle = zapasPrefiks() + shownTitle;
     // Czas trwania (wariant B2): koniec gasi punkty, po 30 min trwający alarm waży połowę.
     const clock = (iso) => new Date(iso).toLocaleTimeString(UI.t("pl-PL", "en-GB", "uk-UA"),
       { hour: "2-digit", minute: "2-digit" });
@@ -5436,6 +5449,10 @@ function sigHTML(s) {
       shownTitle += UI.t(` — zakończony o ${clock(s.alert_ended)}`, ` — ended at ${clock(s.alert_ended)}`, ` — завершено о ${clock(s.alert_ended)}`);
     else if (d.episode && (s.weight ?? 1) > 0 && (s.weight ?? 1) < 1)
       shownTitle += UI.t(` — trwa od ${clock(d.episode)}, połowa wagi`, ` — in progress since ${clock(d.episode)}, half weight`, ` — триває від ${clock(d.episode)}, половина ваги`);
+  } else if (s.event_type === "zapas_obiekt" && d.nazwa) {
+    shownTitle = tytulZapasu(d, s.powiat ? "" : s.voivodeship);
+  } else if (s.event_type === "zapas_koniec") {
+    shownTitle = UI.t("NEPTUN znów działa — koniec danych zapasowych", "NEPTUN is back — end of the backup data", "NEPTUN знову працює — кінець резервних даних");
   } else if (s.event_type === "ua_alert_end" && d.oblast) {
     const ob = UI.t(UA_OBLAST_PL_UI[d.oblast] || d.oblast, UA_OBLAST_EN[d.oblast] || d.oblast,
                     `${d.oblast} область`);

@@ -36,7 +36,7 @@ const stan = (obiekty, x = {}) => ({ od: Math.round(t - 900), ok: true, ttl_s: 1
   ok(f.length === 1 && f[0].properties.opis === '→ PL:Ковель ×3' && s.stany.some(([k, v]) => k === 'kovelskyi' && v), 'sam cel: podpis „→ miejscowość” i podświetlony rejon');
   ok(s.warstwy.get('threats')['icon-opacity'] === 0.3 && s.warstwy.get('nm-plak-threats')['icon-opacity'] === 0.3, 'zamrożone obiekty NEPTUN-a bledną');
   s.klik['zapas-rejon']({ features: [{ properties: { k: 'kovelskyi' } }] });
-  ok(s.karty.length === 1 && /nie dodają punktów i nie wywołują alarmów/.test(s.karty[0]) && /leci w stronę: <b>PL:Ковель/.test(s.karty[0]), 'karta mówi, że to cel, dane przybliżone i bez punktów');
+  ok(s.karty.length === 1 && /same nigdy nie dają czerwonego/.test(s.karty[0]) && /leci w stronę: <b>PL:Ковель/.test(s.karty[0]), 'karta mówi, że to cel, dane przybliżone i bez czerwonego');
   delete s.g.state.zapas_obiekty; s.Z.odswiez();
   ok(s.zrodla.get('zapas').d.features.length === 0 && s.stany.at(-1)[1] === false && s.warstwy.get('threats')['icon-opacity'] === 0.77 && s.warstwy.get('nm-plak-threats')['icon-opacity'] === 0.66,
     'po powrocie NEPTUN-a mapa wraca do poprzedniego wyglądu'); }
