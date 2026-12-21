@@ -20,7 +20,7 @@ function srodowisko(stan, { connVisible = false, teraz = Date.parse('2026-10-17T
   const badge = { textContent: '', classList: klasy(true) };
   const ogloszenia = [];
   const ctx = vm.createContext({
-    state: stan, histMode: false, Number, Date: class extends Date {
+    window: {}, state: stan, histMode: false, Number, Date: class extends Date {
       constructor(...a) { super(...(a.length ? a : [teraz])); }
       static now() { return teraz; }
     },

@@ -2028,32 +2028,19 @@ const PODPIS_OD_ZOOMU = 9;        // niżej podpisy zderzają się ze sobą
 /* Etykiety mapy zgodne z językiem interfejsu. Kafelki OpenMapTiles niosą
    name:pl/name:en; gdy tłumaczenia brak, zachowujemy nazwę łacińską lub źródłową. */
 const OWN_LABEL_LAYERS = new Set(["nm-liczba-threats", "nm-liczba-adsb", "threats", "threats-age", "threats-dist", "adsb", "adsb-label"]);
-/* Czytelne nazwy na mapie (zgłoszenie usera 18.12.2026): nazwy województw, obwodów i miejscowości
-   były ledwo widoczne, a przy obiektach nad miastem znikały. Trzy przyczyny:
-   1. Styl „dark” rysuje je szarością rgb(101,101,101) na granatowym tle, z cienką obwódką.
-   2. Nasze wypełnienia (kraje, Polska, bryły, obwody, strefy) dokładamy NAD stylem, więc
-      półprzezroczysty kolor przykrywał napisy. Przenosimy nazwy nad wypełnienia i granice,
-      ale POD ślady, drony, rakiety i samoloty (pierwsza warstwa obiektów: „trails”).
-   3. Ikony obiektów rezerwowały miejsce i MapLibre chował kolidujące nazwy — ikony mają teraz
-      icon-ignore-placement: nazwa zostaje, ikona rysuje się nad nią.
-   Hierarchia: kraje i miasta jaśniej, wsie i dzielnice ciemniej; wszędzie wyraźna obwódka. */
-const NAZWY_KOLOR = {
-  place_country_major: "#d3dcea", place_country_minor: "#c9d3e3", place_country_other: "#c9d3e3",
-  place_state: "#b9c6dc", place_city_large: "#e6ecf5", place_city: "#dbe3ef", place_town: "#c3cddd",
-  place_village: "#a6b1c4", place_suburb: "#a6b1c4", place_other: "#97a2b5",
-};
+/* Nazwy na nowej mapie (zgłoszenie usera 18.12.2026): nasze wypełnienia (kraje, Polska, bryły, obwody,
+   strefy) dokładamy NAD stylem, więc przykrywały napisy. Przenosimy nazwy nad wypełnienia i granice,
+   ale POD ślady, drony, rakiety i samoloty (pierwsza warstwa obiektów: „trails”). Ikony nie rezerwują
+   miejsca (icon-ignore-placement), więc nazwa przy obiekcie zostaje.
+   Klasyczny wygląd zostaje jak w 1.8.21: rozjaśnione nazwy zagłuszały tam mapę (user 21.12.2026). */
 function czytelneNazwyMapy() {
+  if (!nowaMapa) return;
   const nad = map.getLayer("trails") ? "trails" : undefined;
   for (const lyr of map.getStyle().layers || []) {
     if (lyr.type !== "symbol" || lyr["source-layer"] !== "place") continue;
     try {
       if (lyr.id === "place_state" && filtrNazwWoj === undefined) filtrNazwWoj = map.getFilter(lyr.id) ?? null;
       if (nad) map.moveLayer(lyr.id, nad);
-      if (nowaMapa) continue;          // nowy styl ma własne kolory i obwódki nazw
-      if (NAZWY_KOLOR[lyr.id]) map.setPaintProperty(lyr.id, "text-color", NAZWY_KOLOR[lyr.id]);
-      map.setPaintProperty(lyr.id, "text-halo-color", "rgba(5,9,18,0.92)");
-      map.setPaintProperty(lyr.id, "text-halo-width", lyr.id.startsWith("place_country") ? 2 : 1.6);
-      map.setPaintProperty(lyr.id, "text-halo-blur", 0.4);
     } catch {}
   }
 }
@@ -2403,7 +2390,7 @@ async function initMap() {
         "icon-rotate": ["case", ["==", ["get", "hdg_unknown"], true], 0, ["get", "heading"]],
         "icon-rotation-alignment": "map",
         "icon-allow-overlap": true,
-        "icon-ignore-placement": true },   // ikona nie chowa nazw miejscowości (czytelneNazwyMapy)
+        "icon-ignore-placement": !!nowaMapa },   // ikona nie chowa nazw miejscowości (czytelneNazwyMapy)
       /* Wiek meldunku (17.09.2026): NEPTUN to zgłoszenia ludzi, nie radar — obiekt
          stoi w miejscu, dopóki ktoś go znowu nie zgłosi. Stary meldunek blednie,
          żeby nie wyglądał jak świeża, pewna pozycja. */
@@ -2524,7 +2511,7 @@ async function initMap() {
       layout: { "icon-image": ["case", ["==", ["get", "heli"], true], "heli", "plane"],
         "icon-size": 0.62,
         "icon-rotate": ["get", "track"], "icon-rotation-alignment": "map",
-        "icon-allow-overlap": true, "icon-ignore-placement": true },
+        "icon-allow-overlap": true, "icon-ignore-placement": !!nowaMapa },
       paint: { "icon-opacity": ["case", ["==", ["get", "niepewna"], true], 0.4,
         ["==", ["get", "historicalOnly"], true], 0.5, 1] },
     });
@@ -4676,7 +4663,7 @@ function rysujSlady(now) {
     const p = cechySladu(t, now), znany = !p.hdg_unknown && p.heading != null;
     return { type: "Feature", geometry: { type: "Point", coordinates: [t.lon, t.lat] },
       properties: { sid: String(t.id), kat: znany ? p.heading : 0, godz: godzinaSladu(t.znikl),
-        ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk`, ...(nowaMapa ? { oko: nowaMapa.obrazOka(map) } : {}) } };
+        ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk`, ...(nowaMapa ? { oko: nowaMapa.obrazOka(map), sk: nowaMapa.skalaIkon() } : {}) } };
   }) });
 }
 function godzinaSladu(iso) {

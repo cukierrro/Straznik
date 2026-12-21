@@ -2,8 +2,8 @@
 //
 // Nazwy województw, obwodów i miejscowości ze stylu bazowego były szare (rgb 101,101,101),
 // leżały POD naszymi półprzezroczystymi wypełnieniami i znikały przy ikonach obiektów.
-// Test pilnuje trzech rzeczy: nazwy idą nad wypełnienia, ale pod obiekty; dostają jaśniejszy
-// kolor i obwódkę; ikony dronów i samolotów nie chowają nazw (icon-ignore-placement).
+// Test pilnuje: na nowej mapie nazwy idą nad wypełnienia, ale pod obiekty, i ikony ich nie chowają;
+// klasyczny wygląd zostaje dokładnie taki jak w 1.8.21 (user 21.12.2026).
 const fs = require('fs');
 const path = require('path');
 
@@ -41,27 +41,27 @@ const map = {
   setFilter(id, f) { warstwy.find((l) => l.id === id).filter = f; ustawienFiltra++; },
 };
 let ustawienFiltra = 0;
-const stałe = app.slice(app.indexOf('const NAZWY_KOLOR'), app.indexOf('};', app.indexOf('const NAZWY_KOLOR')) + 2);
 const nw = app.indexOf('function nazwyWojewodztw(pow)');
 const ciałoNW = app.slice(nw, app.indexOf('\n}', nw) + 2);
 const zoomNW = app.match(/const NAZWY_WOJ_DO_ZOOMU = [\d.]+;/)[0];
-const uruchomNazwy = (nowaMapa) => new Function('map', 'nowaMapa', 'let filtrNazwWoj;\n' + zoomNW + '\n' + stałe + '\n' + ciało + '\n' + ciałoNW
+const uruchomNazwy = (nowaMapa) => new Function('map', 'nowaMapa', 'let filtrNazwWoj;\n' + zoomNW + '\n' + ciało + '\n' + ciałoNW
   + '\nczytelneNazwyMapy(); return { nazwyWojewodztw };')(map, nowaMapa);
-const api = uruchomNazwy(null);             // dotychczasowy wygląd
+const przedKlasycznym = JSON.stringify(warstwy);
+uruchomNazwy(null);
+ok(JSON.stringify(warstwy) === przedKlasycznym && !Object.keys(farba).length, 'klasyczny wygląd: nazwy bez zmian, jak w 1.8.21');
+const api = uruchomNazwy({});                // nowy wygląd
 
 const poz = (id) => warstwy.findIndex((l) => l.id === id);
 ok(['place_village', 'place_city', 'place_state'].every((id) => poz(id) > poz('voiv-extrude') && poz(id) < poz('trails')),
   'nazwy miejscowości i województw nad wypełnieniami i bryłami, pod śladami i ikonami');
 ok(poz('place_village') < poz('place_city') && poz('place_city') < poz('place_state'), 'kolejność nazw zachowana');
 ok(poz('highway_name_other') < poz('kraje-fill'), 'nazwy dróg zostają na miejscu');
-ok(farba.place_city?.['text-color'] === '#dbe3ef' && farba.place_village?.['text-color'] === '#a6b1c4',
-  'jaśniejszy kolor, miasta jaśniej niż wsie');
-ok(Object.keys(farba).every((id) => farba[id]['text-halo-width'] >= 1.6), 'wyraźna obwódka');
+ok(!Object.keys(farba).length, 'kolory nazw są w stylu mapy, nie w kodzie');
 
 for (const id of ['threats', 'adsb']) {
   const s = app.slice(app.indexOf(`map.addLayer({ id: "${id}", type: "symbol"`));
   const układ = s.slice(0, s.indexOf('paint:'));
-  ok(/"icon-ignore-placement": true/.test(układ), `ikony ${id} nie chowają nazw`);
+  ok(/"icon-ignore-placement": !!nowaMapa/.test(układ), `ikony ${id} nie chowają nazw`);
 }
 ok(/czytelneNazwyMapy\(\);[^\n]*\n\s*mapReady = true;/.test(app), 'wołane po dodaniu wszystkich warstw, przed mapReady');
 

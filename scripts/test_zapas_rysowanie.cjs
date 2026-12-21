@@ -19,7 +19,7 @@ function swiat(zapas, { nowa = true, lang = 'pl', hist = false } = {}) {
     UI: { lang, isEn: lang === 'en', t: (p, e, u) => (lang === 'en' ? e : lang === 'uk' ? u : p) }, emptyFC: () => ({ type: 'FeatureCollection', features: [] }),
     translit: (s) => 'PL:' + s, translitEn: (s) => 'EN:' + s, oblastPL: (s) => s, oblastShort: (s) => s, esc: (s) => String(s).replace(/[<>&"]/g, '#'),
     raionsByOblast: { 'Тернопільська': ['t1', 't2'], 'Волинська': ['w1'] }, raionAlertInfo: new Map(), wczytajGeoUA: () => { g.geo = (g.geo || 0) + 1; },
-    nowaMapa: nowa ? { ukladSladu: { 'icon-size': 1 }, obrazSladu: (m, p) => 'slad|' + p.type } : null, markSelected: () => {}, showCard: (h) => karty.push(h) };
+    nowaMapa: nowa ? { ukladSladu: { 'icon-size': 1 }, obrazSladu: (m, p) => 'slad|' + p.type, skalaIkon: () => 0.7 } : null, markSelected: () => {}, showCard: (h) => karty.push(h) };
   vm.runInNewContext(kod, g);
   return { g, Z: g.window.Zapas, warstwy, zrodla, stany, karty, klik };
 }

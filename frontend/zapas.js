@@ -89,7 +89,7 @@ window.Zapas = (() => {
       if (m) {
         const p = { type: typMapy(o), hdg_unknown: !c && o.kurs == null };
         cechy.push({ type: "Feature", geometry: { type: "Point", coordinates: m },
-          properties: { kat: c ? kat(m, c) : o.kurs ?? 0, ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk` } });
+          properties: { kat: c ? kat(m, c) : o.kurs ?? 0, ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk`, ...(nowaMapa ? { sk: nowaMapa.skalaIkon() } : {}) } });
         if (c) cechy.push({ type: "Feature", geometry: { type: "LineString", coordinates: [m, c] }, properties: {} });
       }
       if (c) {

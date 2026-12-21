@@ -71,7 +71,7 @@ Po wydaniu 1.8.22 wiele osób pisało, że poprzedni wygląd był czytelniejszy.
 ## Nowe ikony i każdy obiekt osobno
 
 - Drony są żółte, Shahedy pomarańczowe, drony odrzutowe ciemnopomarańczowe, rakiety manewrujące czerwone, balistyczne różowe, a samoloty i śmigłowce jasnomiętowe. Rakiety są szersze, żeby było je widać z daleka.
-- Grupowanie jest domyślnie wyłączone. Gdy robi się ciasno, ikony się zmniejszają (najwyżej do 15 pikseli) i stoją w swoich miejscach. Obiekty zgłoszone w tym samym punkcie, np. w środku miasta, stoją tuż obok siebie.
+- Grupowanie jest domyślnie wyłączone. Gdy robi się ciasno, wszystkie ikony jednakowo się zmniejszają i stoją w swoich miejscach. Obiekty zgłoszone w tym samym punkcie, np. w środku miasta, stoją tuż obok siebie.
 - Przycisk „grupuj” na mapie przywraca ikony z liczbą. Aplikacja pamięta wybór.
 
 ## Spokojniejsza nowa mapa

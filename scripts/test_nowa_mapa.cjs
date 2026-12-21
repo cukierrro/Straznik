@@ -212,13 +212,19 @@ function uruchom(search, fetchAtrapa) {
   const pxz = (z) => ([lon, lat]) => [512 * 2 ** z * lon / 360, -512 * 2 ** z * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
   const odstep = (a, b, z) => Math.hypot(...[0, 1].map((i) => pxz(z)(a.geometry.coordinates)[i] - pxz(z)(b.geometry.coordinates)[i]));
   const skali = (f) => f.properties.nm_sk || 1;
-  for (const z of [3.5, 4.2, 5, 6, 7, 9]) {
-    const u = osob(fala, { zoom: z }), najm = 15 / zla.api.bokPrzy(z);
+  for (const z of [3.5, 4.2, 5, 6, 7, 9, 12]) {
+    const u = osob(fala, { zoom: z }), rozm = new Set(u.map(skali)), sk = skali(u[0]);
     ok(u.length === 150 && !u.some((f) => f.properties.nm_n || f.properties.nm_kropka), `zoom ${z}: 150 obiektów = 150 ikon, bez kropek i liczb`);
-    let styk = 0;
-    u.forEach((a, i) => u.slice(i + 1).forEach((b) => { if (skali(a) > najm + 0.011 && skali(b) > najm + 0.011 && odstep(a, b, z) < 0.9 * r(z) * (skali(a) + skali(b))) styk++; }));
-    ok(styk === 0 && u.every((f) => skali(f) >= najm - 0.011), `zoom ${z}: ikony większe od najmniejszej się nie stykają, żadna nie jest mniejsza niż 15 px`);
+    ok(rozm.size === 1 && sk >= 0.61 && sk * zla.api.bokPrzy(z) >= 14.8, `zoom ${z}: wszystkie ikony tej samej wielkości (${Math.round(sk * zla.api.bokPrzy(z))} px)`);
+    const stoi = u.filter((a) => u.some((b) => b !== a && odstep(a, b, z) < 1.8 * r(z) * sk)).length;
+    ok(sk < 0.63 || stoi <= 60, `zoom ${z}: ikony większe od najmniejszych prawie się nie stykają (${stoi} z 150)`);
     ok(rown(u, osob([...fala].reverse(), { zoom: z })), `zoom ${z}: układ nie zależy od kolejności danych`);
+  }
+  {
+    const para = [...Array(12)].map((_, i) => ob('s' + i, 20 + i * 2, 50)).concat(ob('t', 20.2, 50));
+    ok(osob(para).every((f) => !f.properties.nm_sk), 'jedna ciasna para nie zmniejsza ikon na całej mapie');
+    ok(osob([trzy[0]], { wspolna: 0.7 })[0].properties.nm_sk === 0.7, 'samoloty mają ten sam rozmiar co drony');
+    ok(/nm_b: D_REGION \/ tlo \/ Math\.sqrt\(sk\)/.test(modul), 'znaczniki maleją wolniej niż ikona, żeby dało się je odczytać');
   }
   ok(osob([trzy[0], ob('d', 40, 50)]).every((f) => !f.properties.nm_sk), 'gdzie jest luźno, ikony mają pełny rozmiar');
   ok(rown(osob(trzy, { zoom: 5.5 }).map((f) => f.geometry.coordinates), trzy.map((f) => f.geometry.coordinates)), 'obiekty z różnych miejsc nie są przesuwane');
