@@ -6,7 +6,7 @@
      - ikona stoi na mapie tylko tam, gdzie kanał podał miejsce, i jest blada;
      - sam cel to turkusowy rejon i podpis „→ Młynów”, bez drona postawionego w celu;
      - bez miejscowości podświetlamy cały obwód.
-   Zapas nie dodaje punktów i nie wywołuje alarmów — serwer trzyma go poza fuzją.
+   Żółty z zapasu liczy serwer (backend/app/zapas_punkty.py); czerwonego sam zapas nie daje nigdy.
    Warstwy powstają dopiero przy pierwszej awarii, więc na co dzień ten plik nic nie rysuje. */
 window.Zapas = (() => {
   const KOLOR = "#77e4df";
@@ -124,9 +124,9 @@ window.Zapas = (() => {
         <span style="color:#8fa3c4"><span class="kropka">· </span>${UI.t("zapas na czas awarii NEPTUN-a", "backup during the NEPTUN outage", "резерв на час збою NEPTUN")}</span></div>
       ${l.slice(0, 12).map(opisObiektu).join("")}
       ${raionAlertInfo.has(k) ? `<div>${UI.t("W tym rejonie trwał też alarm powietrzny.", "An air-raid alert was also in progress in this district.", "У цьому районі також тривала повітряна тривога.")}</div>` : ""}
-      <span style="color:#9aa6be">${UI.t("Kanały podają zwykle cel lotu, a nie położenie drona, więc podświetlony jest rejon celu. To dane przybliżone: nie dodają punktów i nie wywołują alarmów.",
-        "The channels usually give the target of the flight, not the drone's position, so the target district is highlighted. This is approximate: it adds no points and triggers no alerts.",
-        "Канали зазвичай подають ціль польоту, а не місце дрона, тому підсвічено район цілі. Це приблизні дані: вони не додають балів і не викликають тривог.")}</span>`);
+      <span style="color:#9aa6be">${UI.t("Kanały podają zwykle cel lotu, a nie położenie drona, więc podświetlony jest rejon celu. To dane przybliżone: mogą dać żółty ostrzegawczy, ale same nigdy nie dają czerwonego.",
+        "The channels usually give the target of the flight, not the drone's position, so the target district is highlighted. This is approximate: it can raise a yellow warning but never red on its own.",
+        "Канали зазвичай подають ціль польоту, а не місце дрона, тому підсвічено район цілі. Це приблизні дані: вони можуть дати жовте попередження, але самі ніколи не дають червоного.")}</span>`);
   }
 
   /* Dopisek do paska „NEPTUN nie odpowiada od …” albo "" — wtedy pasek zostaje bez zmian. */

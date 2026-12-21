@@ -87,8 +87,7 @@ sprawdz("SPILLOVER_MAX_DEPTH", num(r"SPILLOVER_MAX_DEPTH\s*=\s*(\d+)", ENGINE, "
 
 # Źródła wyłącznie backendowe (brak kolektora w standalone/engine.js) — nie
 # porównujemy ich w synchronie backend↔engine.
-# „zapas” — żółty z zapasu obiektów w awarii NEPTUN-a (app/zapas_punkty.py), liczy go tylko serwer
-_BACKEND_ONLY_CAPS = {"neighbours", "zapas"}
+_BACKEND_ONLY_CAPS = {"neighbours"}
 _BACKEND_ONLY_POINTS = {"neighbour_zone", "media_qra_wave"}
 
 # ── limity wkładu jednej klasy źródła (kluczowe: bez tego historia i fuzja
@@ -268,7 +267,7 @@ for nazwa in ("RCB_MEDIA_ECHO_MIN", "RCB_MEDIA_ECHO_PO_MIN"):
     sprawdz(nazwa, mj and mj.group(1), mp and mp.group(1))
 # W1 (19.10.2026): obiekty NEPTUN nie wchodzą do podstawy przeniesienia — po obu stronach
 sprawdz("W1: NEPTUN poza podstawą przeniesienia",
-        'if (s.source !== "rcb" && s.source !== "neptun")' in ENGINE,
+        bool(re.search(r'if \(s\.source !== "rcb" && s\.source !== "neptun"[^\n]*\) \{', ENGINE)),
         'if s.get("source") not in ("rcb", "neptun"):' in FUSION)
 
 # ── wynik ────────────────────────────────────────────────────────────────────

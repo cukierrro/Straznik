@@ -205,8 +205,12 @@
      sami; cytaty (RCB, media) i nieznany układ tytułu zostają w oryginale. */
   const RODZAJE = { "Dron / BpSP": "uav", "Dron Shahed": "shahed", "Dron FPV (lokalny)": "fpv", "Rakieta manewrująca": "cruise",
     "Rakieta balistyczna": "ballistic", "Kierowana bomba lotnicza (KAB)": "kab", "MiG-31K (nosiciel)": "mig31k", "Dron rozpoznawczy": "recon", "Obiekt powietrzny": "unknown" };
+  const ZAPAS = "[zapas, dane przybliżone] ";
+  const ZAPAS_CO = { "Dron": ["Drone", "Дрон"], "Dron odrzutowy": ["Jet drone", "Реактивний дрон"], "Rakieta": ["Missile", "Ракета"],
+    "Rakieta balistyczna": ["Ballistic missile", "Балістична ракета"], "Obiekt": ["Object", "Об\u2019єкт"] };
   function tytulSygnalu(t) {
     if (!UI.isEn && !UI.isUk) return t;
+    if (t.startsWith(ZAPAS)) return t3("", "[backup, approximate data] ", "[резерв, приблизні дані] ") + tytulSygnalu(t.slice(ZAPAS.length));
     // „od powiatu” albo — w mieście otoczonym powiatem — „od powiatu chełmskiego”
     const gdzie = (km, przym) => {
       const n = przym ? przym.replace(/(?:ego|m)$/, "") : "", N = n.charAt(0).toUpperCase() + n.slice(1);
@@ -214,6 +218,10 @@
       return km === "nad" ? t3("", `over ${en}`, `над повітом${uk}`) : km === "granica" ? t3("", `at the border of ${en}`, `біля межі повіту${uk}`)
         : t3("", `about ${km} km from ${en}`, `бл. ${km} км від повіту${uk}`);
     };
+    // zapas na awarię NEPTUN-a: „Dron, kierunek lotu: Kowel (ok. 60 km od powiatu chełmskiego)”
+    const z = t.match(/^([^,]+), (kierunek lotu|w okolicy): (.+?) \((?:ok\. (\d+) km od powiatu|przy (granicy) powiatu|(nad) powiatem)(?: ([a-ząćęłńóśźż]+))?\)$/);
+    if (z && ZAPAS_CO[z[1]]) return ZAPAS_CO[z[1]][UI.isEn ? 0 : 1] + ", "
+      + (z[2] === "w okolicy" ? t3("", "near ", "поблизу: ") : t3("", "heading towards ", "напрямок польоту: ")) + z[3] + ` (${gdzie(z[5] || z[6] || z[4], z[7])})`;
     let m = t.match(/^(\d+× )?(.+?) (?:ok\. (\d+) km od powiatu|(nad) powiatem)(?: ([a-ząćęłńóśźż]+))?(?:, dolot ok\. (\d+) min)?$/);
     if (m && RODZAJE[m[2]]) return (m[1] || "") + UI.type(RODZAJE[m[2]], m[2]) + " " + gdzie(m[4] || m[3], m[5])
       + (m[6] ? t3("", `, arrival in about ${m[6]} min`, `, підліт бл. ${m[6]} хв`) : "");

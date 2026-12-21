@@ -96,7 +96,8 @@ Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. M�
 - Blada ikona pojawia się tylko tam, gdzie kanał podał miejsce.
 - Pasek nad mapą mówi, od kiedy trwa awaria i czy zapas ma dane. Gdy zapas też nie działa, mówi to wprost.
 - Alarmy powietrzne w Ukrainie też mają zapas: z 31 dni kanał podał wszystkie 974 alarmy obwodów, zwykle 15 sekund po NEPTUN-ie. Karta alarmu mówi, że to zapas.
-- Zapas nie dodaje punktów i nie wywołuje alarmów.
+- Zapas może dać żółty dla lubelskiego i podkarpackiego: gdy główny kanał podaje cel albo miejsce do 100 km od województwa. W drugiej połowie miesiąca historii taka reguła złapała 25 z 38 żółtych i wszystkie 9, które doszły do czerwonego; 5 z 36 włączeń było fałszywych.
+- Czerwonego sam zapas nie da nigdy. Poziom jest wtedy liczony drugi raz bez niego.
 - Sprawdzenie na 30 dniach historii: w 97% przypadków zapas wskazał ten sam obwód co NEPTUN. Rakiet kanały często nie podają, więc ich brak w zapasie nic nie znaczy.
 
 ## Koniec testów z PERUN-em (serwer)
