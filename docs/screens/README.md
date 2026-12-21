@@ -167,6 +167,39 @@ release 1.8.01 and is fixed in 1.8.02; finding it on screen is why these frames 
 from the release build.
 
 The GROTA captures `g13-mapa-filtry*`, `g29-zasady-dane*` and `g31-zmiana-wykazu*` (Polish,
+`-en`, `-uk`) were retaken again on 21 December 2026 between 19:45 and 19:51 Europe/Warsaw, after
+the PSP register of 21 December came in (90,044 points, up from 89,611). These three screens are
+the only GROTA frames from this run: the other 33 frames of the 1.8.23 GROTA series were captured
+separately in the main release session, on its own emulator and its own build, and this file does
+not speak for how they were made.
+
+All nine frames come from one debug build of branch `grota-wykaz-2112` (`app-github-debug.apk`,
+sha256 0b6ff292d9452d5e…), carrying the module 511c29ad7c and the register of 21 December, on a
+Pixel 7 emulator with Android 14. Unlike every earlier GROTA run, the display was left at the
+physical 1080 x 2400 with no `wm size` override, so the frames are downscaled by exactly 2/3 to
+720 x 1600 JPEG (quality 88) and sit beside the rest of the 1.8.23 series rather than beside the
+older 720 x 1560 GROTA frames. `innerHeight` is 839, not the 817 of the earlier runs. Nothing in
+them is retouched.
+
+The counters in `g13-*` were read out of the live DOM in the same run that produced the frame, in
+all three languages, and they agree with the guide text: 19,490 / 7,993 / 62,561 by access,
+87,955 / 902 / 1,187 by location certainty, and 274 / 184 / 132 for the three building types the
+frame reaches. `g31-*` looks different from the frame of 14 December because the interface
+changed, not the warning: a saved place now opens on a screen of its own instead of expanding in
+the list, so the frame shows the place header, the warning and the heading of the shelter list
+below it. Its map needed about fifteen seconds for the tiles to arrive; the first attempt was
+discarded because the map was still blank, and the kept frame is an ordinary capture of the same
+screen, not an edited one.
+
+The status bar reads 7:45-7:51 because the emulator shows a 12-hour clock; that is the same time
+as the file stamps. The emulator is the one made for the GROTA runs, kept with its data; nothing
+on it was wiped. Notification permission is still denied there, no alarms were enabled, and
+location was never granted — the position on the map comes from the saved place. The views were
+driven through DevTools (element clicks and an exact `scrollTop`), and the language was set in
+`localStorage` with the app already running, because a run on 14 December set it with the app
+stopped, the call was lost and the whole Polish series came out in Ukrainian with correct numbers.
+
+The GROTA captures `g13-mapa-filtry*`, `g29-zasady-dane*` and `g31-zmiana-wykazu*` (Polish,
 `-en`, `-uk`) were retaken on 14 December 2026 between 18:58 and 19:02 Europe/Warsaw, after the
 PSP register of 14 December came in (89,611 points, up from 89,179). All nine frames come from
 one debug build of branch `grota-wykaz-1412` (`app-github-debug.apk`, sha256 eeaf21f711e7…),
