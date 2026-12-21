@@ -325,8 +325,9 @@ ZAPAS_SWIEZY_S = 90              # bez udanego odczytu dłużej = zapas niedost�
 ZAPAS_CISZA_S = 65 * 60          # kanał ma wpis z mapą co godzinę; dłuższa cisza = niedostępny
 ZAPAS_ZAKLADKA_S = 180           # wpisy sprzed ostatniej listy NEPTUN-a, które nakładamy jeszcze raz
 ZAPAS_COFNIJ_S = 15 * 60         # pierwszy odczyt, gdy NEPTUN działa
-ZAPAS_COFNIJ_BEZ_LISTY_S = 6 * 3600   # pierwszy odczyt bez listy NEPTUN-a (restart w awarii)
-ZAPAS_STRON_MAX = 40             # po 20 wpisów; ok. pół doby zwykłego ruchu kanału
+ZAPAS_COFNIJ_BEZ_LISTY_S = 12 * 3600  # bez listy NEPTUN-a (restart w awarii); najdłuższy alarm
+                                 # zachodniego rejonu w próbie trwał 11,7 h
+ZAPAS_STRON_MAX = 60             # po 20 wpisów; ok. doba zwykłego ruchu kanału
 ZAPAS_PRZERWA_STRON_S = 1.0
 ZAPAS_COFNIECIE_MAX = 50         # o tyle numery mogą się cofnąć po skasowaniu wpisów
 ZAPAS_MAX_BYTES = 2_000_000

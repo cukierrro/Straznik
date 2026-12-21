@@ -336,7 +336,7 @@ async def luka():
     config.ZAPAS_STRON_MAX = 0
     dalej = [{**w, "id": w["id"] + 500, "t": w["t"].replace("T11", "T13").replace("T12", "T14")} for w in AWARIA]
     await z.pobierz(Klient(dalej), ts(dalej[-1]["t"]) + 5)
-    config.ZAPAS_STRON_MAX = 40
+    config.ZAPAS_STRON_MAX = 60
 asyncio.run(luka())
 sprawdz(z.status["luki"] == 1 and z.status["od_zera"] and "niepelny" in z.dla_stanu(NEP, z.status["last"])["alerts_zapas"],
         "luka nie do zamknięcia: stan od nowa i oznaczony jako niepełny")
