@@ -345,6 +345,7 @@ SPOCZYNEK_S = 15 * 60           # gdy NEPTUN działa: tylko kontrola, czy kanał
 CISZA_S = 12 * 3600             # najdłuższa przerwa kudy_letyt w 30 dniach: 10,9 h
 SWIEZY_S = 3 * 60
 STRONA_MAX = 3_000_000
+UA = "Mozilla/5.0 (compatible; feed-reader)"     # bez nazwy projektu i kontaktu
 
 _TYTUL_RE = re.compile(r'<meta property="og:title" content="([^"]*)"')
 _widziane: dict[str, int] = {}          # kanał → najwyższy przetworzony numer wpisu
@@ -481,7 +482,6 @@ def publiczne(teraz: float | None = None) -> dict:
 
 
 async def _pobierz(client, kanal: str) -> str | None:
-    from .collectors.telegram_lt import UA
     try:
         r = await client.get(f"https://t.me/s/{kanal}", headers={"User-Agent": UA})
         r.raise_for_status()
