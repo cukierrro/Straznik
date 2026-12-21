@@ -569,3 +569,19 @@ again afterwards. No province was chosen, so no alerts could arrive. The languag
 `cmd locale set-app-locales` (pl-PL, en-GB, uk-UA), which also gives the 24-hour clock. The status bar
 shows a 12-hour clock (9:23–9:28), as on that emulator; the navigation bar is the gesture bar of the
 current system image, while the 1.7.95 frames still showed three buttons. Nothing on screen was edited.
+
+## 1.8.23 — final series, 21 December 2026 (evening)
+
+All `docs/screens/1823/*` frames (37 screens in Polish, English and Ukrainian) and 32 GROTA screens in
+three languages (every GROTA screen except `g13`, `g29` and `g31`, described above) were captured on
+21 December 2026 on the Pixel 7 emulator (Android 14, 1080 x 2400, no `wm size` override) from the debug
+build of the release branch with the final map look: new object icons, grouping off by default, lime
+green recently activated zones and country names fitted to the country size. Real taps through `adb`, the
+state of the page checked over DevTools; nothing in the interface was retouched. Strażnik frames are
+JPEG q88 at full size, GROTA frames are scaled to 720 x 1600 (JPEG q88).
+
+Most frames show live data from about 20:00–20:30. `alarm*`, `alarm2*`, `mapa-powiaty*`,
+`karta-powiatu*`, `panel-powiat*`, `panel-powiaty*`, `panel-woj*`, `group*` and the GROTA alert frames
+(`g07`–`g09`, `g33`–`g36`) use the server state recorded on 12 December 2026, replayed locally;
+no alert was sent to anyone. `alarm-wybor*` is the built-in test alert. The saved places, the note and the
+recorded route in GROTA are sample data at public addresses in Lublin.
