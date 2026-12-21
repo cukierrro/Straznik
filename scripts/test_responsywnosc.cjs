@@ -40,6 +40,21 @@ const KONFIGURACJE = [
   { nazwa: "360 pl ×1,6", w: 360, h: 730, jezyk: "pl", skala: "1.6" },
 ];
 const SZYBKO = process.argv.includes("--szybko");
+/* Bez parametrów test dzieli szerokości na cztery części i puszcza je naraz, każdą w osobnej przeglądarce
+   (21.12.2026: jeden przebieg trwał kilka minut). Każda konfiguracja jest w dokładnie jednej części. */
+const CZESC = process.argv.find(a => a.startsWith("--czesc="))?.slice(8);
+if (!SZYBKO && !CZESC) {
+  const { spawn: start } = require("node:child_process");
+  Promise.all(["0", "1", "2", "3"].map(n => new Promise((ok) => {
+    let tekst = "";
+    const p = start(process.execPath, [__filename, "--czesc=" + n], { env: process.env });
+    p.stdout.on("data", d => { tekst += d; }); p.stderr.on("data", d => { tekst += d; });
+    p.on("close", kod => ok({ kod, tekst }));
+  }))).then(w => { for (const x of w) process.stdout.write(x.tekst); process.exit(w.every(x => x.kod === 0) ? 0 : 1); });
+  return;
+}
+// wygląd „nowy” albo „klasyczny” (1.8.23); klasyczny puszcza test_responsywnosc_klasyczny.cjs
+const WYGLAD = process.env.STRAZNIK_TEST_WYGLAD === "klasyczny" ? "klasyczny" : "nowy";
 
 // Znane i ŚWIADOME wyjątki — każdy z uzasadnieniem. Nowy wpis wymaga powodu.
 const DOZWOLONE = [
@@ -276,6 +291,12 @@ const KARTY = `(async () => {
   }
   if (guziki.length < 2) zle.push("mała karta: brak przycisku zamknij albo rozwiń");
   const b = document.getElementById("ac-card-body");
+  const nowy = document.body.classList.contains("nowa-mapa");   // grupy i mała karta są tylko w nowym wyglądzie
+  if (!nowy) {
+    if (!b.textContent.trim()) zle.push("klasyczny: pusta karta obiektu");
+    if (b.scrollWidth > b.clientWidth) zle.push("klasyczny: karta obiektu przewija się w poziomie");
+    hideCard(); toggleHistory(); await P(1500);
+  } else {
   if (R(el(".nm-mala")).bottom > R(card).bottom + 1 && b.scrollHeight <= b.clientHeight + 2) zle.push("mała karta: treść ucięta");
   for (const duza of [false, true]) {
     const obiekty = Array.from({ length: 30 }, (_, i) => ({ ...p, tid: "g" + i, age_min: i, counted: i > 3 }));
@@ -305,6 +326,7 @@ const KARTY = `(async () => {
     const nad = [...document.querySelectorAll(".nm-grupa-wiersz")].some(x => R(x).top + R(x).height / 2 < q.top && R(x).top + R(x).height / 2 > k.top);
     if (!nad) zle.push("grupa w historii z wykresem: nad przyciskiem nie widać żadnego obiektu");
   }
+  }
   // karta powiatu idzie za suwakiem: nowe punkty na mapie = nowe punkty w otwartej karcie
   const bylo = [powHistoria, powHistoriaPkt];
   for (let i = 0; i < 40 && !powCecha("1007"); i++) await P(100);
@@ -324,6 +346,29 @@ const KARTY = `(async () => {
   return JSON.stringify(zle);
 })()`;
 
+/* Górna belka w APLIKACJI stoi w jednym wierszu (uwaga czytelnika z 19.12.2026: na węższym ekranie
+   licznik spadał do drugiego wiersza i belka rosła z 64 do 114 px). Sprawdzane też przy trzycyfrowej liczbie. */
+const BELKA = `(async () => {
+  const zle = [], h = document.documentElement, R = (e) => e.getBoundingClientRect();
+  const el = (id) => document.getElementById(id), mial = h.classList.contains("native-app"), l = el("licznik"), ukryty = l.hidden;
+  h.classList.add("native-app"); l.hidden = false;
+  const pola = [...l.querySelectorAll(".lk-poz")].map(p => [...p.childNodes].reverse().find(n => n.textContent.trim()));
+  if (pola.length !== 2 || pola.some(p => !p)) zle.push("nie znaleziono liczb w liczniku");
+  else for (const [a, b] of [["14", "0"], ["138", "27"]]) {
+    const bylo = pola.map(p => p.textContent);
+    pola[0].textContent = a; pola[1].textContent = b;
+    await new Promise(r => setTimeout(r, 80));
+    const t = R(el("topbar")), m = R(document.querySelector("#topbar .brand")), d = R(el("status-leds")), k = R(l), ile = a + "/" + b;
+    if (k.top >= m.bottom - 2 || d.top >= m.bottom - 2) zle.push(ile + ": belka w dwóch wierszach, " + Math.round(t.height) + " px");
+    if (k.right > t.right + 1) zle.push(ile + ": licznik wychodzi poza belkę");
+    if (d.left < R(document.querySelector("#topbar .brand-name")).right - 4) zle.push(ile + ": diody na nazwie");
+    if (k.left < d.right - 1) zle.push(ile + ": licznik na diodach");
+    pola.forEach((p, i) => { p.textContent = bylo[i]; });
+  }
+  l.hidden = ukryty; if (!mial) h.classList.remove("native-app");
+  return JSON.stringify(zle);
+})()`;
+
 // ── przebieg ─────────────────────────────────────────────────────────────────
 (async () => {
   const exe = znajdzPrzegladarke();
@@ -340,16 +385,19 @@ const KARTY = `(async () => {
   try {
     await cdp.wyslij("Page.enable");
     await cdp.wyslij("Runtime.enable");
-    for (const k of (SZYBKO ? KONFIGURACJE.filter(k => ["320 pl", "411 pl"].includes(k.nazwa)) : KONFIGURACJE)) {
+    for (const k of (SZYBKO ? KONFIGURACJE.filter(k => ["320 pl", "411 pl"].includes(k.nazwa)) : KONFIGURACJE.filter((_, i) => i % 4 === Number(CZESC)))) {
       await cdp.wyslij("Emulation.setDeviceMetricsOverride", { width: k.w, height: k.h, deviceScaleFactor: 2.625, mobile: true });
       await cdp.wyslij("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
       // ustawienia przed pierwszym odmalowaniem: język, wielkość tekstu, bez okna powitalnego
       const skalaZapis = ["1", "1.15", "1.3"].includes(k.skala) ? k.skala : "1";
       const { identifier } = await cdp.wyslij("Page.addScriptToEvaluateOnNewDocument", { source:
         `try { localStorage.setItem("straznik_lang", ${JSON.stringify(k.jezyk)});
-               localStorage.setItem("straznik_skala_tekstu", ${JSON.stringify(skalaZapis)}); } catch {}` });
+               localStorage.setItem("straznik_skala_tekstu", ${JSON.stringify(skalaZapis)});
+               localStorage.setItem("straznik_wyglad", ${JSON.stringify(WYGLAD)}); } catch {}` });
       await cdp.wyslij("Page.navigate", { url: adres });
       const gotowe = await ocen(cdp, GOTOWE, 60000).catch(e => String(e.message));
+      const maNowy = gotowe === "ok" && await ocen(cdp, `document.body.classList.contains("nowa-mapa")`);
+      if (gotowe === "ok" && maNowy !== (WYGLAD === "nowy")) bledy.push(`${k.nazwa}: KONTROLA — strona nie ma wyglądu „${WYGLAD}”`);
       if (gotowe !== "ok") { bledy.push(`${k.nazwa}: nie udało się sprawdzić — ${gotowe}`); continue; }
       if (!["1", "1.15", "1.3"].includes(k.skala))
         await ocen(cdp, `document.documentElement.style.setProperty("--skala-tekstu", ${JSON.stringify(k.skala)});
@@ -386,10 +434,12 @@ const KARTY = `(async () => {
       for (const z of powroty) bledy.push(`${k.nazwa} · przyciski powrotu: ${z}`);
       const karty = JSON.parse(await ocen(cdp, KARTY));
       for (const z of karty) bledy.push(`${k.nazwa} · karty: ${z}`);
+      const belka = JSON.parse(await ocen(cdp, BELKA));
+      for (const z of belka) bledy.push(`${k.nazwa} · górna belka: ${z}`);
       const mapaZle = !(mapa.panel - mapa.baza > 150);
       if (mapaZle)
         bledy.push(`${k.nazwa} · mapa nad panelem: dolny margines mapy ${mapa.baza} → ${mapa.panel} px po otwarciu Sygnałów (pasek ostrzeżenia widoczny: ${mapa.pasek})`);
-      console.log(`${ile || mapaZle || powroty.length || karty.length ? "BŁĄD" : "OK  "} ${k.nazwa} (${wynik.W}×${wynik.H}): ${wynik.wyniki.length} widoków, problemów: ${ile}; `
+      console.log(`${ile || mapaZle || powroty.length || karty.length || belka.length ? "BŁĄD" : "OK  "} ${k.nazwa} (${wynik.W}×${wynik.H}): ${wynik.wyniki.length} widoków, problemów: ${ile}; `
         + `mapa nad panelem ${mapa.baza}→${mapa.panel} px${mapa.pasek ? " (z paskiem ostrzeżenia)" : ""}`);
       await cdp.wyslij("Page.removeScriptToEvaluateOnNewDocument", { identifier });
     }

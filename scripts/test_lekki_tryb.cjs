@@ -1,4 +1,4 @@
-// Lekki tryb strony (28.11.2026): rozpoznanie telewizora, wyłączenie w aplikacji
+// Lekki tryb (28.11.2026; w aplikacji od 1.8.23, tylko z wyboru): rozpoznanie telewizora, przełącznik
 // i pomijanie powtórnych ustawień mapy. Uruchomienie: node scripts/test_lekki_tryb.cjs
 "use strict";
 const fs = require("node:fs"), path = require("node:path");
@@ -37,12 +37,54 @@ const ZWYKLE = {
 for (const [n, ua] of Object.entries(TELEWIZORY)) ok(TV_UA.test(ua), `telewizor rozpoznany: ${n}`);
 for (const [n, ua] of Object.entries(ZWYKLE)) ok(!TV_UA.test(ua), `NIE telewizor: ${n}`);
 
-// 2. aplikacja (Capacitor) nigdy nie wchodzi w lekki tryb, także z zapisanym wyborem
+// 2. aplikacja (Capacitor): lekki tryb TYLKO z wyboru w Ustawieniach, nigdy sam (decyzja usera 19.12.2026)
 ok(/function lekkiAuto\(\) \{ return !IS_APP && /.test(app), "rozpoznanie tylko poza aplikacją");
-ok(/const LEKKI = !IS_APP && \(/.test(app), "LEKKI zawsze false w aplikacji");
+{
+  const kod = app.match(/function lekkiAuto\(\)[^\n]*\nfunction lekkiWybor\(\)[^\n]*/)[0] + "\n" + app.match(/const LEKKI = [^\n]*/)[0]
+    + "\n" + app.match(/const LEKKI_OSTROSC = [^\n]*/)[0];
+  const licz = (IS_APP, zapis, ua) => new Function("IS_APP", "localStorage", "navigator", "TV_UA", "LEKKI_KEY", kod + "\nreturn { LEKKI, LEKKI_OSTROSC };")(
+    IS_APP, { getItem: () => zapis }, { userAgent: ua }, TV_UA, "straznik_lekki");
+  const tv = TELEWIZORY["Sony Bravia (Android TV)"], tel = ZWYKLE["Pixel Chrome"];
+  for (const [IS_APP, zapis, ua, ma, opis] of [
+    [true, null, tel, false, "aplikacja bez wyboru — zwykły widok"], [true, null, tv, false, "aplikacja na Android TV — nie włącza się sama"],
+    [true, "0", tel, false, "aplikacja, wyłączony"], [true, "1", tel, true, "aplikacja, włączony w Ustawieniach"],
+    [false, null, tel, false, "strona w telefonie — zwykły widok"], [false, null, tv, true, "strona w telewizorze — sama"],
+    [false, "0", tv, false, "strona w telewizorze, wyłączony"], [false, "1", tel, true, "strona, włączony"]])
+    ok(licz(IS_APP, zapis, ua).LEKKI === ma, opis);
+  ok(licz(true, "1", tel).LEKKI_OSTROSC === 1.5 && licz(false, "1", tv).LEKKI_OSTROSC === 1, "ostrość mapy: aplikacja 1,5×, strona 1×");
+}
+// przełącznik naprawdę działa: opcje, zapis, przeładowanie i porzucenie dawnego „3D” / „Powiaty”
+{
+  const blok = app.match(/const sel = document\.getElementById\("set-lekki"\);\n[\s\S]*?location\.reload\(\);\n    \}\);\n  \}/)?.[0]
+    || app.replace(/\r\n/g, "\n").match(/const sel = document\.getElementById\("set-lekki"\);\n[\s\S]*?location\.reload\(\);\n    \}\);\n  \}/)[0];
+  const proba = (IS_APP, zapis, wybor) => {
+    const pam = { ...zapis }; let opcje = ["auto", "1", "0"], zmiana = null, przeladowan = 0;
+    const localStorage = { getItem: (k) => pam[k] ?? null, setItem: (k, v) => { pam[k] = v; }, removeItem: (k) => { delete pam[k]; } };
+    const sel = { value: "", addEventListener: (_, f) => { zmiana = f; },
+      querySelector: () => ({ remove: () => { opcje = opcje.filter(o => o !== "auto"); } }) };
+    new Function("document", "IS_APP", "lekkiWybor", "localStorage", "LEKKI_KEY", "PODZIAL_KEY", "location", blok)(
+      { getElementById: () => sel }, IS_APP, () => localStorage.getItem("straznik_lekki"), localStorage, "straznik_lekki", "straznik_mapa_podzial",
+      { reload: () => { przeladowan++; } });
+    const start = sel.value;
+    if (wybor) { sel.value = wybor; zmiana(); }
+    return { pam, opcje, start, przeladowan };
+  };
+  let r = proba(true, {}, null);
+  ok(r.start === "0" && r.opcje.join() === "1,0", "aplikacja: dwie opcje, na początku wyłączony");
+  ok(proba(false, {}, null).start === "auto", "strona: na początku „Automatycznie”");
+  r = proba(true, { straznik_widok: "3d", straznik_mapa_podzial: "pow" }, "1");
+  ok(r.pam.straznik_lekki === "1" && !r.pam.straznik_widok && !r.pam.straznik_mapa_podzial && r.przeladowan === 1, "włączenie: mapa płaska i województwa mimo dawnego wyboru");
+  r = proba(true, { straznik_widok: "2d", straznik_mapa_podzial: "woj" }, "1");
+  ok(r.pam.straznik_widok === "2d" && r.pam.straznik_mapa_podzial === "woj", "włączenie: wybór „2D” i „Województwa” zostaje na później");
+  r = proba(true, { straznik_lekki: "1", straznik_widok: "3d" }, "0");
+  ok(r.pam.straznik_lekki === "0" && r.pam.straznik_widok === "3d", "wyłączenie: niczego więcej nie zmienia");
+}
 ok(/if \(!IS_APP && \(q === "1" \|\| q === "0"\)\)/.test(app), "parametr ?lekki zapisywany tylko poza aplikacją");
-ok(/<h3 id="lekki-head" class="web-only">/.test(html) && /<label id="lekki-label" class="web-only">/.test(html)
-   && /class="fineprint web-only" id="lekki-note"/.test(html), "ustawienie widoczne tylko na stronie (web-only)");
+ok(/<h3 id="lekki-head">/.test(html) && /<label id="lekki-label">/.test(html)
+   && /class="fineprint" id="lekki-note"/.test(html), "ustawienie widoczne na stronie i w aplikacji");
+for (const [plik, t] of [["index.html", html], ["i18n.js", i18n]])
+  ok((t.match(/<span class=\\?"web-only\\?">[^<]*<\/span><span class=\\?"app-only\\?">/g) || []).length === (plik === "index.html" ? 1 : 3), `${plik}: osobne zdanie dla strony i aplikacji`);
+ok(!/lekkiOpts\[i\]|lekkiOUk\[i\]/.test(i18n), "nazwy opcji po wartości, nie po kolejności (w aplikacji nie ma „Automatycznie”)");
 
 // 3. wybór użytkownika ma pierwszeństwo przed lekkim trybem
 ok(/if \(v === "woj" \|\| v === "pow"\) return v;\s*\} catch \{\}\s*return LEKKI \? "woj" : "pow";/.test(app), "podział: zapisany wybór wygrywa");
@@ -50,7 +92,7 @@ ok(/if \(v === "2d" \|\| v === "3d"\) return v === "3d";[\s\S]{0,40}return !LEKK
 
 // 4. co lekki tryb wyłącza
 ok(/if \(LEKKI\) return \{ \.\.\.target, gliding: false \};/.test(app), "bez płynnego przejazdu ikon");
-ok(/antialias: !LEKKI/.test(app) && /\.\.\.\(LEKKI \? \{ pixelRatio: Math\.min\(window\.devicePixelRatio \|\| 1, 1\) \} : \{\}\)/.test(app), "bez wygładzania, rozdzielczość 1×");
+ok(/antialias: !LEKKI/.test(app) && /\.\.\.\(LEKKI \? \{ pixelRatio: Math\.min\(window\.devicePixelRatio \|\| 1, LEKKI_OSTROSC\) \} : \{\}\)/.test(app), "bez wygładzania, mniejsza rozdzielczość");
 ok(/if \(LEKKI\) \{\s*if \(!lekkiPierscien/.test(app), "stały pierścień zamiast pulsu");
 
 // 5. pomijanie powtórek (dla wszystkich, wygląd bez zmian)
@@ -62,7 +104,7 @@ ok(/function ustawStan\(zrodlo, id, v\)/.test(app) && (app.match(/map\.setFeatur
 ok(/stanyMapy\[ktore\]\.clear\(\);/.test(app), "nowe granice UA — stan nakładany od nowa");
 
 // 6. tłumaczenia
-for (const t of ["Light mode", "For weaker devices, e.g. a TV", "Легкий режим", "Для слабших пристроїв, напр. телевізора"])
+for (const t of ["Light mode", "For weaker phones, computers and TVs", "Легкий режим", "Для слабших телефонів, комп’ютерів і телевізорів"])
   ok(i18n.includes(t), `tłumaczenie: ${t}`);
 
 if (bledy) { console.log(`\nBLEDY: ${bledy}`); process.exit(1); }

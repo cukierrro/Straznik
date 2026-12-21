@@ -1601,7 +1601,8 @@ dialog > .dlg-x:focus:not(:focus-visible) { outline: none; box-shadow: none; bor
   stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .tab-btn:hover { color: var(--text); }
 .tab-btn.active { color: var(--accent); background: rgba(91,140,255,.13); }
-.tab-btn .badge { position: absolute; top: 2px; right: 22%; }
+/* od środka przycisku, nie w % szerokości: na monitorze zakładka ma ponad 450 px i licznik odjeżdżał od ikony (19.12.2026) */
+.tab-btn .badge { position: absolute; top: 2px; left: calc(50% + 7px); }
 
 /* ── ikony w pasku górnym ── */
 .icon-btn {
@@ -1889,7 +1890,7 @@ dialog input, dialog select, #quiet-hours input[type="time"] {
 }
 .tab-grota-pill svg { width: 22px; height: 22px; }
 .tab-btn.tab-grota > span:last-child { color: var(--akcent-jasny); font-weight: 600; }
-#menu-badge { position: absolute; top: 2px; right: 22%; min-width: 18px; height: 18px; padding: 0 5px;
+#menu-badge { position: absolute; top: 2px; left: calc(50% + 7px); min-width: 18px; height: 18px; padding: 0 5px;
   border-radius: 9px; background: #d8344b; color: #fff; font-size: 0.75rem; font-weight: 700;
   line-height: 18px; text-align: center; box-shadow: 0 0 0 2px rgba(15, 20, 35, 0.9); }
 
@@ -2208,6 +2209,22 @@ dialog::-webkit-scrollbar-thumb, .upd-txt::-webkit-scrollbar-thumb,
   font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
   font-size: min(1rem, calc(18px / var(--zoom-sys, 1))); }
 #licznik[hidden] { display: none; }
+/* Klasyczny wygląd w aplikacji (1.8.23): belka zawsze w jednym wierszu, też na 320 px i przy stu
+   obiektach; w nowym wyglądzie pilnuje tego nowe-ekrany.css. */
+@media (max-width: 480px) {
+  .native-app body:not(.nowa-mapa) #topbar { flex-wrap: nowrap; }
+  .native-app body:not(.nowa-mapa) .brand { flex: 0 1 auto; min-width: 0; }
+  .native-app body:not(.nowa-mapa) #status-leds, .native-app body:not(.nowa-mapa) #licznik { flex: none; }
+}
+@media (max-width: 380px) {
+  .native-app body:not(.nowa-mapa) .brand-name { letter-spacing: .06em; }
+  .native-app body:not(.nowa-mapa) #licznik { padding: 0 7px 0 5px; gap: 5px; }
+}
+@media (max-width: 345px) {
+  .native-app body:not(.nowa-mapa) #topbar { gap: 6px 5px; padding-left: 9px; padding-right: 5px; }
+  .native-app body:not(.nowa-mapa) .brand-name { letter-spacing: 0; }
+  .native-app body:not(.nowa-mapa) #status-leds { gap: 2px; margin-left: 3px; padding-left: 0; padding-right: 0; }
+}
 #licznik + .top-actions { margin-left: 8px; }
 #licznik .lk-poz { display: inline-flex; align-items: center; gap: 5px; }
 #licznik .lk-poz.zero { opacity: 0.42; }

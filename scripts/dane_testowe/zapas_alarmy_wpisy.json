@@ -1,0 +1,277 @@
+{
+"opis": "Prawdziwe wpisy publicznego kanalu t.me/s/UkraineAlarmSignal (21.12.2026, awaria NEPTUN-a) do scripts/test_zapas_alarmy.py. Tylko tresc wpisow, bez zdjec i linkow autora.",
+"awaria": [
+{
+"id": 733767,
+"t": "2026-12-21T11:10:25+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Коростенський район (Житомирська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733768,
+"t": "2026-12-21T11:11:09+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Запоріжжя (Запорізька обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733769,
+"t": "2026-12-21T11:20:37+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Сарненський район (Рівненська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733770,
+"t": "2026-12-21T11:20:51+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Херсонський район (Херсонська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733771,
+"t": "2026-12-21T11:21:15+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Звягельський район (Житомирська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733772,
+"t": "2026-12-21T11:21:48+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Харків (Харківська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733773,
+"t": "2026-12-21T11:23:40+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Рівненський район (Рівненська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733774,
+"t": "2026-12-21T11:23:51+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Балаклія (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733775,
+"t": "2026-12-21T11:25:51+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Миколаївський район (Миколаївська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733776,
+"t": "2026-12-21T11:26:16+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Миколаїв (Миколаївська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733777,
+"t": "2026-12-21T11:26:44+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Ізюм (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733778,
+"t": "2026-12-21T11:31:05+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Харків (Харківська обл.)</b><br/>Відбій тривоги. Будьте обережні&#33;"
+},
+{
+"id": 733779,
+"t": "2026-12-21T11:31:56+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Дергачі (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733780,
+"t": "2026-12-21T11:32:26+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Жовтий рівень тривоги</b><br/>• Луцький район (Волинська обл.)<br/>• Вараський район (Рівненська обл.)"
+},
+{
+"id": 733781,
+"t": "2026-12-21T11:34:54+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Херсонський район (Херсонська обл.)</b><br/>Відбій тривоги. Будьте обережні&#33;"
+},
+{
+"id": 733782,
+"t": "2026-12-21T11:35:09+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Бериславський район (Херсонська обл.)</b><br/>Відбій тривоги. Будьте обережні&#33;"
+},
+{
+"id": 733783,
+"t": "2026-12-21T11:35:37+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Відбій тривоги</b><br/>• Баштанський район (Миколаївська обл.)<br/>• Миколаїв (Миколаївська обл.)<br/>• Миколаївський район (Миколаївська обл.)"
+},
+{
+"id": 733784,
+"t": "2026-12-21T11:37:09+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Камінь-Каширський район (Волинська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733785,
+"t": "2026-12-21T11:39:01+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Дубенський район (Рівненська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733786,
+"t": "2026-12-21T11:39:56+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Краснопавлівка (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733787,
+"t": "2026-12-21T11:41:52+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Барвінкове (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733788,
+"t": "2026-12-21T11:42:55+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Лозівський район (Харківська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733789,
+"t": "2026-12-21T11:43:28+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Відбій тривоги</b><br/>• Вараський район (Рівненська обл.)<br/>• Дубенський район (Рівненська обл.)<br/>• Рівненський район (Рівненська обл.)<br/>• Сарненський район (Рівненська обл.)"
+},
+{
+"id": 733790,
+"t": "2026-12-21T11:43:57+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Відбій тривоги</b><br/>• Камінь-Каширський район (Волинська обл.)<br/>• Луцький район (Волинська обл.)"
+},
+{
+"id": 733791,
+"t": "2026-12-21T11:46:47+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Шосткинський район (Сумська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733792,
+"t": "2026-12-21T11:52:21+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Чорноморськ (Одеська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733793,
+"t": "2026-12-21T11:52:48+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Малин (Житомирська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733794,
+"t": "2026-12-21T11:53:29+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Одеський район (Одеська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733795,
+"t": "2026-12-21T11:54:51+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Старий Салтів (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733796,
+"t": "2026-12-21T11:54:55+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Житомирський район (Житомирська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733797,
+"t": "2026-12-21T11:58:37+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Печеніги (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733798,
+"t": "2026-12-21T12:00:35+00:00",
+"h": "<b>Мапа тривог станом на 14:00 – 21 грудня:</b><br/><br/><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F94B4.png')\"><b>🔴</b></i> Червона тривога у 20 районах<br/><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Жовта тривога у 14 районах<br/><br/><a href=\"https://map.etryvoga.com/\" target=\"_blank\" rel=\"noopener\" onclick=\"return confirm('Open this link?\\n\\n'+this.href);\">мапа тривог</a> | <a href=\"https://map.etryvoga.com/app\" target=\"_blank\" rel=\"noopener\" onclick=\"return confirm('Open this link?\\n\\n'+this.href);\">застосунок</a> | <a href=\"https://t.me/UkraineAlarmSignal\" target=\"_blank\" rel=\"noopener\" onclick=\"return confirm('Open this link?\\n\\n'+this.href);\">канал</a>"
+},
+{
+"id": 733799,
+"t": "2026-12-21T12:01:17+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Запоріжжя (Запорізька обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733800,
+"t": "2026-12-21T12:03:11+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F94B4.png')\"><b>🔴</b></i> Нікополь (Дніпропетровська обл.)</b><br/>Червоний рівень тривоги. Прямуйте в укриття&#33;"
+},
+{
+"id": 733801,
+"t": "2026-12-21T12:04:28+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Жовтий рівень тривоги</b><br/>• Миколаїв (Миколаївська обл.)<br/>• Миколаївський район (Миколаївська обл.)"
+},
+{
+"id": 733802,
+"t": "2026-12-21T12:04:42+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Ізюм (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733803,
+"t": "2026-12-21T12:07:56+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Лиманка (Одеська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733804,
+"t": "2026-12-21T12:08:21+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/E29AA0.png')\"><b>⚠️</b></i> Запоріжжя (Запорізька обл.)</b><br/>ЗМІ повідомляють про вибухи. Будьте обережні&#33;"
+},
+{
+"id": 733805,
+"t": "2026-12-21T12:13:01+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Лозова (Харківська обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733806,
+"t": "2026-12-21T12:13:11+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Розумівка (Запорізька обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733807,
+"t": "2026-12-21T12:13:46+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9BB8.png')\"><b>🛸</b></i> Омельник (Запорізька обл.)</b><br/>Загроза застосування БПЛА. Перейдіть в укриття&#33;"
+},
+{
+"id": 733808,
+"t": "2026-12-21T12:13:47+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Богодухівський район (Харківська обл.)</b><br/>Відбій тривоги. Будьте обережні&#33;"
+},
+{
+"id": 733809,
+"t": "2026-12-21T12:14:23+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Відбій тривоги</b><br/>• Дніпровський район (Дніпропетровська обл.)<br/>• Кам&#39;янський район (Дніпропетровська обл.)<br/>• Криворізький район (Дніпропетровська обл.)<br/>• Павлоградський район (Дніпропетровська обл.)<br/>• Самарівський район (Дніпропетровська обл.)"
+},
+{
+"id": 733810,
+"t": "2026-12-21T12:16:10+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Відбій тривоги</b><br/>• Житомирський район (Житомирська обл.)<br/>• Звягельський район (Житомирська обл.)<br/>• Коростенський район (Житомирська обл.)<br/>• Вишгородський район (Київська обл.)<br/>• Шосткинський район (Сумська обл.)<br/>• Корюківський район (Чернігівська обл.)<br/>• Чернігівський район (Чернігівська обл.)"
+},
+{
+"id": 733811,
+"t": "2026-12-21T12:17:40+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Нікополь (Дніпропетровська обл.)</b><br/>Відбій тривоги. Будьте обережні&#33;"
+},
+{
+"id": 733812,
+"t": "2026-12-21T12:19:09+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Шосткинський район (Сумська обл.)</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+}
+],
+"osobne": {
+"obnizony": {
+"id": 733714,
+"t": "2026-12-21T10:03:04+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Ізюмський район (Харківська обл.)</b><br/>Відбій червоної тривоги, жовта тривога ще триває. Будьте обережні&#33;"
+},
+"obnizony_lista": {
+"id": 733474,
+"t": "2026-12-21T06:33:59+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F94B4.png')\"><b>🔴</b></i> Червоний рівень тривоги</b><br/>• Богодухівський район (Харківська обл.)<br/><br/><b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Відбій червоної тривоги</b><br/>• Богодухівський район (Харківська обл.)"
+},
+"miasto_poczatek": {
+"id": 733991,
+"t": "2026-12-21T16:13:42+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F94B4.png')\"><b>🔴</b></i> Харків (Харківська обл.)</b><br/>Червоний рівень тривоги. Прямуйте в укриття&#33;"
+},
+"miasto_koniec": {
+"id": 733968,
+"t": "2026-12-21T15:19:07+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Харків (Харківська обл.)</b><br/>Відбій тривоги. Будьте обережні&#33;"
+},
+"kijow": {
+"id": 732504,
+"t": "2026-12-20T07:04:44+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Київ</b><br/>Жовтий рівень тривоги. Прямуйте в укриття&#33;"
+},
+"dwa_akapity": {
+"id": 733373,
+"t": "2026-12-21T04:29:01+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Жовтий рівень тривоги</b><br/>• Корюківський район (Чернігівська обл.)<br/>• Новгород-Сіверський район (Чернігівська обл.)<br/><br/><b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Відбій тривоги</b><br/>• Бердянський район (Запорізька обл.)<br/>• Василівський район (Запорізька обл.)<br/>• Запоріжжя (Запорізька обл.)<br/>• Запорізький район (Запорізька обл.)<br/>• Мелітопольський район (Запорізька обл.)<br/>• Пологівський район (Запорізька обл.)"
+},
+"obwod_kab": {
+"id": 733189,
+"t": "2026-12-21T01:38:12+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F92A3.png')\"><b>💣</b></i> Запорізька обл.</b><br/>Загроза застосування КАБів. Негайно прямуйте в укриття&#33;"
+},
+"koniec_i_poczatek": {
+"id": 731218,
+"t": "2026-12-19T10:34:25+00:00",
+"h": "<b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA1.png')\"><b>🟡</b></i> Жовтий рівень тривоги</b><br/>• Хмільницький район (Вінницька обл.)<br/><br/><b><i class=\"emoji\" style=\"background-image:url('//telegram.org/img/emoji/40/F09F9FA2.png')\"><b>🟢</b></i> Відбій тривоги</b><br/>• Хмільницький район (Вінницька обл.)"
+}
+}
+}

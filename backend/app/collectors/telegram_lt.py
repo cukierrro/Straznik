@@ -35,7 +35,10 @@ status = {"ok": False, "last": None, "error": None, "mode": "shadow",
           "last_post": None, "observed": []}
 
 _POST_RE = re.compile(r'data-post="([A-Za-z0-9_]+)/(\d+)"')
-_TEXT_RE = re.compile(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', re.S)
+# (?!…reply_text): w odpowiedzi pierwszy blok to skrót CUDZEGO, starszego wpisu (21.12.2026)
+_TEXT_RE = re.compile(r'<div class="tgme_widget_message_text(?![^"]*js-message_reply_text)[^"]*"[^>]*>(.*?)</div>',
+                      re.S)
+_BR_RE = re.compile(r"<br\s*/?>", re.I)
 _TIME_RE = re.compile(r'<time[^>]*datetime="([^"]+)"')
 _TAG_RE = re.compile(r"<[^>]+>")
 
@@ -58,8 +61,11 @@ _PRZY_POLSCE = {"друскининк": "Druskininkai", "лаздия": "Lazdija
 _OKREGI_PRZY_POLSCE = {"Alytaus", "Marijampolės"}
 
 
-def wpisy(strona: str) -> list[dict]:
-    """Wpisy z publicznego podglądu kanału: id, czas publikacji (ISO), tekst."""
+def wpisy(strona: str, linie: bool = False) -> list[dict]:
+    """Wpisy z publicznego podglądu kanału: id, czas publikacji (ISO), tekst.
+
+    `linie=True` zachowuje podział na linie: kanały ukraińskie piszą „Волинь:” i pod
+    spodem obiekty, a po sklejeniu nie wiadomo, który obiekt należy do którego obwodu."""
     out = []
     starty = [m for m in _POST_RE.finditer(strona)]
     for i, m in enumerate(starty):
@@ -67,10 +73,17 @@ def wpisy(strona: str) -> list[dict]:
         blok = strona[m.end():koniec]
         t = _TEXT_RE.search(blok)
         czas = _TIME_RE.search(blok)
-        tekst = html.unescape(_TAG_RE.sub(" ", t.group(1))) if t else ""
+        surowy = t.group(1) if t else ""
+        if linie:
+            surowy = _BR_RE.sub("\n", surowy.replace("\n", " "))
+        tekst = html.unescape(_TAG_RE.sub("" if linie else " ", surowy))
+        if linie:
+            tekst = "\n".join(re.sub(r"[^\S\n]+", " ", x).strip() for x in tekst.split("\n")).strip()
+        else:
+            tekst = re.sub(r"\s+", " ", tekst).strip()
         out.append({"kanal": m.group(1), "id": int(m.group(2)),
                     "czas": czas.group(1) if czas else None,
-                    "tekst": re.sub(r"\s+", " ", tekst).strip()})
+                    "tekst": tekst})
     return out
 
 

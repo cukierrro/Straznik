@@ -47,7 +47,7 @@ function swiat() {
   const zrodlo = { setData: () => zapisy.push(1) };
   const ctx = { requestAnimationFrame: () => {}, histMode: false, mapReady: true, moving: false,
     // próba przebudowy warstwy (logika animate); pomijanie tej samej treści — osobny test niżej
-    ustawDane: (id, fc) => zapisy.push(1),
+    ustawDane: (id, fc) => zapisy.push(1), rysujSlady: () => {},
     Date: { now: () => ctx.teraz }, teraz: 1_000_000, Math, String, Set, Map, Number,
     glides: new Map(), GLIDE_MS: 45000,
     trailMode: () => 'off', state: { neptun: { threats: [] } } };

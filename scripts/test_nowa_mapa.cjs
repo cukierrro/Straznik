@@ -125,15 +125,8 @@ function uruchom(search, fetchAtrapa) {
   ok(/distance_text/.test(kg) && /ageAgoText\(x\.age_min\)/.test(kg) && /przybliz\(\)/.test(kg) && /esc2\(String\(a\)\)/.test(kg),
     'karta grupy: odległość, wiek meldunku i przycisk rozdzielenia; dane zewnętrzne przez esc2');
   ok(/counted: punktyObiektu\(t\.id, sigs\)\.daje\.length > 0/.test(app), 'w historii „!” według punktów z tamtej chwili');
-  ok(/const lata = n >= OBIEKTOW;/.test(modul) && /SAMOLOT = \[\d+, \d+, \d+\]/.test(modul) && /const k = Math\.max\(1, 0\.046875 \* bok\)/.test(modul),
-    'samoloty mają własną barwę, a obwódkę tak samo cienką jak drony i rakiety');
-  {
-    const stale = modul.match(/const SAMOLOT = [^;]+;/)[0], petla = modul.slice(modul.indexOf('for (let i = 0; i < d.length; i += 4) if (d[i + 3])'), modul.indexOf('q.putImageData'));
-    const barwa = (r, g, b) => { const d = [r, g, b, 255]; new Function('d', stale + petla)(d); return d.slice(0, 3).map(Math.round); };
-    ok(JSON.stringify(barwa(38, 56, 80)) === '[38,56,80]' && JSON.stringify(barwa(110, 125, 142)) === '[110,125,142]', 'szyby i linie paneli samolotu zostają w oryginalnej ciemnej szarości');
-    const [r1, g1, b1] = barwa(235, 240, 246);
-    ok(r1 > 230 && r1 - b1 > 70 && g1 > b1 && barwa(200, 208, 218)[0] < r1, 'jasne poszycie jest brzoskwiniowe i zachowuje cieniowanie');
-  }
+  ok(!/SAMOLOT|POSZYCIE/.test(modul) && /const k = Math\.max\(1, 0\.046875 \* bok\)/.test(modul),
+    'ikony mają barwy z atlasu (bez przemalowania w locie), a wszystkie tę samą cienką obwódkę');
   ok(!/KRAZEK|OBWODKA/.test(modul), 'żadnego krążka ani obwódki wokół obiektów');
   ok(zla.api.bokPrzy(4) === 25 && zla.api.bokPrzy(9) >= 40 && r(12) === r(9), `sylwetka 25 px w widoku kraju, z bliska ${zla.api.bokPrzy(9)} px, dalej nie rośnie`);
 
@@ -209,10 +202,53 @@ function uruchom(search, fetchAtrapa) {
     const ik = u.filter((f) => !f.properties.nm_kropka).map((f) => px(f.geometry.coordinates));
     ik.forEach((a, i) => ik.slice(i + 1).forEach((b) => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.84 * 2 * r(z)) kolizje++; }));
   }
+  {
+    // 21.12.2026: „+2” wchodziło pod liczbę sąsiedniej ikony
+    const ROGI = JSON.parse(modul.match(/const ROGI = (\[\[[^;]*\]\]);/)[1]), z = 5, px = ([lon, lat]) => [512 * 2 ** z * lon / 360, -512 * 2 ** z * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
+    const u = uloz(fala.slice(0, 40), { zoom: z }), D = zla.api.bokPrzy(z);
+    const pola = u.filter((f) => f.properties.nm_kropka || f.properties.nm_n > 1).map((f) => { const p = px(f.geometry.coordinates), q = f.properties, c = 3.5 * String(q.nm_n || 1).length;
+      const o = q.nm_kropka ? ROGI[q.nm_rog || 0] : [0.4 * D, -0.4 * D]; return [p[0] + o[0], p[1] + o[1], q.nm_kropka ? (q.nm_n ? 9 + c : 5) : 4 + c, q.nm_kropka && !q.nm_n ? 5 : 8]; });
+    let nad = 0; pola.forEach((a, i) => pola.slice(i + 1).forEach((b) => { if (Math.abs(a[0] - b[0]) < a[2] + b[2] - 1 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 1) nad++; }));
+    const wLewo = u.filter((f) => f.properties.nm_kropka && !f.properties.nm_pl && ROGI[f.properties.nm_rog || 0][0] < -14).length;
+    ok(wLewo === 0, `znaki spoza Polski odsuwają się najpierw na wschód, nie na Polskę (w lewo: ${wLewo})`);
+    ok(nad <= 2, `liczby i kropki grup nie nakładają się na siebie (${nad} par z ${pola.length} znaków)`);
+  }
   ok(calosc, 'fala 150 obiektów: przy każdym przybliżeniu ikony, liczby i kropki dają razem 150');
   ok(kolizje === 0, 'ikony — także grup — nie zachodzą na siebie');
   ok(powtorne, 'układ nie zależy od kolejności danych (nic nie skacze między stanami)');
   ok(JSON.stringify(fala) === kopia, 'surowe obiekty nietknięte');
+
+  console.log('2c. Grupowanie wyłączone: każdy obiekt osobną ikoną');
+  const osob = (fs, w = {}) => zla.api.ulozOsobno(fs, { zoom: 5, wybrany: null, ...w }).features;
+  const pxz = (z) => ([lon, lat]) => [512 * 2 ** z * lon / 360, -512 * 2 ** z * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
+  const odstep = (a, b, z) => Math.hypot(...[0, 1].map((i) => pxz(z)(a.geometry.coordinates)[i] - pxz(z)(b.geometry.coordinates)[i]));
+  const skali = (f) => f.properties.nm_sk || 1;
+  for (const z of [3.5, 4.2, 5, 6, 7, 9, 12]) {
+    const u = osob(fala, { zoom: z }), rozm = new Set(u.map(skali)), sk = skali(u[0]);
+    ok(u.length === 150 && !u.some((f) => f.properties.nm_n || f.properties.nm_kropka), `zoom ${z}: 150 obiektów = 150 ikon, bez kropek i liczb`);
+    ok(rozm.size === 1 && sk >= 0.61 && sk * zla.api.bokPrzy(z) >= 14.8, `zoom ${z}: wszystkie ikony tej samej wielkości (${Math.round(sk * zla.api.bokPrzy(z))} px)`);
+    const stoi = u.filter((a) => u.some((b) => b !== a && odstep(a, b, z) < 1.8 * r(z) * sk)).length;
+    ok(sk < 0.63 || stoi <= 60, `zoom ${z}: ikony większe od najmniejszych prawie się nie stykają (${stoi} z 150)`);
+    ok(rown(u, osob([...fala].reverse(), { zoom: z })), `zoom ${z}: układ nie zależy od kolejności danych`);
+  }
+  {
+    const para = [...Array(12)].map((_, i) => ob('s' + i, 20 + i * 2, 50)).concat(ob('t', 20.2, 50));
+    ok(osob(para).every((f) => !f.properties.nm_sk), 'jedna ciasna para nie zmniejsza ikon na całej mapie');
+    ok(osob([trzy[0]], { wspolna: 0.7 })[0].properties.nm_sk === 0.7, 'samoloty mają ten sam rozmiar co drony');
+    ok(/nm_b: D_REGION \/ tlo \/ Math\.sqrt\(sk\)/.test(modul), 'znaczniki maleją wolniej niż ikona, żeby dało się je odczytać');
+  }
+  ok(osob([trzy[0], ob('d', 40, 50)]).every((f) => !f.properties.nm_sk), 'gdzie jest luźno, ikony mają pełny rozmiar');
+  ok(rown(osob(trzy, { zoom: 5.5 }).map((f) => f.geometry.coordinates), trzy.map((f) => f.geometry.coordinates)), 'obiekty z różnych miejsc nie są przesuwane');
+  ok(osob(trzy, { wybrany: 'b' }).find((f) => f.properties.tid === 'b').properties.nm_sk === undefined, 'zaznaczony obiekt ma pełny rozmiar');
+  const miasto = Array.from({ length: 20 }, (_, i) => ob('m' + String(i).padStart(2, '0'), 25, 50));
+  for (const z of [4, 6, 8]) for (const bearing of [0, 70]) {
+    const u = osob(miasto, { zoom: z, bearing });
+    let nakryte = 0;
+    u.forEach((a, i) => u.slice(i + 1).forEach((b) => { if (odstep(a, b, z) < 1.8 * r(z) * skali(a)) nakryte++; }));
+    ok(nakryte === 0, `20 obiektów w jednym punkcie: każdy widać osobno (zoom ${z}, obrót ${bearing}°)`);
+  }
+  ok(JSON.stringify(fala) === kopia, 'surowe obiekty nadal nietknięte');
+  ok(/grupuj = false, widok/.test(modul) && /getItem\("straznik_grupy_nm"\) === "1"/.test(modul), 'grupowanie jest domyślnie wyłączone, a wybór zostaje zapamiętany');
 
   console.log('2d. Puls „!”');
   {
@@ -225,9 +261,9 @@ function uruchom(search, fetchAtrapa) {
       for (let t = 0; t < 8000; t += 16) f(t);
       return ust;
     };
-    const u = puls(), widac = u.filter(([k, v]) => k === 'circle-opacity' && v > 0).length;
+    const u = puls(), widac = u.filter(([k, v]) => k === 'icon-opacity' && v > 0).length;
     ok(widac > 30 && widac <= 50, `jedno uderzenie co 4 s: ${widac} klatek z 500 w 8 s — mapa nie przerysowuje się bez przerwy`);
-    ok(u[u.length - 1][0] === 'circle-opacity' && u[u.length - 1][1] === 0, 'między uderzeniami poświata zgaszona');
+    ok(u[u.length - 1][0] === 'icon-opacity' && u[u.length - 1][1] === 0, 'między uderzeniami poświata zgaszona');
     for (const [x, opis] of [[{ histMode: true }, 'historia'], [{ hidden: true }, 'aplikacja w tle'], [{ ile: 0 }, 'nic się nie liczy'], [{ ruch: true }, '„ogranicz ruch”'],
       [{ lekki: true }, 'lekki tryb'], [{ jedzie: true }, 'przesuwanie mapy']])
       ok(puls(x).length === 1, `${opis}: bez pulsu i bez przerysowywania`);
@@ -239,6 +275,33 @@ function uruchom(search, fetchAtrapa) {
   const idy = styl.layers.map((l) => l.id);
   ok(idy.includes('mp-woods') && idy.includes('place_state') && styl.metadata['straznik:country-colors'].POL, 'styl: kotwica, nazwy regionów, kolory państw');
   ok(idy.indexOf('place_state') < idy.indexOf('mp-main-cities'), 'nazwy regionów ustępują nazwom miast');
+  // Szybkość w 2D (19.12.2026, uwaga czytelnika ze słabym telefonem): klatka w 1.8.22 rysowała się o 30–70% dłużej niż w 1.8.21
+  const warstwa = (id) => styl.layers.find((l) => l.id === id);
+  {
+    // 21.12.2026 (user): nazwa państwa ma się mieścić w jego granicach, a odległe państwa nie mogą przyciągać wzroku
+    const k = warstwa('mp-country-names'), t = JSON.stringify(k.layout['text-size']);
+    ok(/"min"/.test(t) && /iso_a2/.test(t) && /"length"/.test(t) && /"zoom"/.test(JSON.stringify(k.filter)), 'nazwa państwa dopasowana do jego szerokości; gdy się nie mieści, nie jest pokazywana');
+    ok(k.paint['text-opacity'][3] > k.paint['text-opacity'][4], 'nazwy odległych państw bledsze');
+    ok(['mp-main-cities', 'mp-cities'].every((id) => /"within"/.test(JSON.stringify(warstwa(id).paint['text-opacity']))), 'miasta poza obszarem Strażnika bledsze');
+  }
+  ok(['mp-woods', 'mp-urban'].every((id) => warstwa(id).paint['fill-antialias'] === false), 'lasy i zabudowa bez wygładzania brzegów (połowa kosztu tych warstw)');
+  ok(styl.layers.filter((l) => l.type === 'line').every((l) => l.layout['line-join'] !== 'round' && l.layout['line-cap'] !== 'round'), 'linie tła bez zaokrąglanych łączeń');
+  ok(/id: dotyk, type: "fill"[^\n]*"fill-opacity": 0 \}/.test(app), 'warstwa dotyku ma krycie dokładnie 0 — mapa jej nie rysuje');
+  ok(['kraje-alert', 'rejony-alert-fill'].every((id) => new RegExp(`id: "${id}", type: "fill"[^}]*?"fill-antialias": false`).test(app.replace(/\r/g, ''))), 'wypełnienia alarmów bez drugiego rysowania brzegu');
+  // Obrysy na dachach przy oddalonej mapie (19.12.2026: zlewały się w jasną plamę na pół Polski)
+  {
+    const kod = app.replace(/\r/g, ''), kawalek = (od, do_) => kod.slice(kod.indexOf(od), kod.indexOf(do_, kod.indexOf(od)));
+    const licz = (nowa, dpr) => new Function('nowaMapa', 'window', kawalek('const OBRYS_DACH_PX', 'const OBRYS_DACH_M') + kod.match(/const DACH_GRANICA_PX = [^\n]*/)[0] + '\n'
+      + kawalek('const DACH_Z_PELNY', 'let krawedziePamiec') + '; return { dachGranicaPx, obrysDachPx, obrysLinia, obrysPoswiata };')(nowa, { devicePixelRatio: dpr });
+    const { dachGranicaPx: px, obrysDachPx: moje, obrysLinia } = licz(true, 2.6);
+    ok(px(7.5) === 1 && px(9) === 1 && moje(7.5) === 1.7 && moje(9) === 1.7, 'obrysy z bliska: pełna grubość');
+    ok(px(4) < 0.5 && px(5.4) > px(4) && px(6.2) > px(5.4) && px(6.2) < 1, 'granice powiatów z punktami przy oddaleniu: cieńsze, płynnie');
+    ok(moje(4) <= 0.7 && moje(5.4) > moje(4) && moje(6.2) < 1.2 && moje(6.2) > px(6.2) && moje(4) > px(4), 'moje miejsca przy oddaleniu: cieńsze, ale nadal grubsze od granic obok');
+    ok(licz(true, 1).dachGranicaPx(4) === 1, 'na zwykłym monitorze obrys nie schodzi poniżej piksela');
+    ok(obrysLinia()[0] === 'interpolate' && licz(false, 2.6).obrysLinia() === 2 && licz(false, 2.6).obrysPoswiata() === 6 && licz(false, 2.6).obrysDachPx(4) === 1.7,
+      'klasyczny wygląd: obrys moich miejsc bez zmian');
+    ok(/addSource\("dach-granice", \{ type: "geojson", data: emptyFC\(\), tolerance: 0\.05 \}\)/.test(kod), 'cienkich obrysów mapa nie upraszcza (inaczej znikają)');
+  }
   const zrodla = Object.values(styl.sources).map((z) => z.url || z.tiles?.[0]);
   ok(zrodla.every((u) => u.startsWith('https://tiles.openfreemap.org/')) && styl.glyphs.startsWith('https://tiles.openfreemap.org/'),
     'kafelki i czcionki wyłącznie z OpenFreeMap, jak dotąd');

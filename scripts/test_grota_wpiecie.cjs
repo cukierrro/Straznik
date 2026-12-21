@@ -40,7 +40,18 @@ const wywolania = [...js.matchAll(/(?<!function )otworzGrote\(/g)].length;   // 
 const bloki = [...js.matchAll(/addEventListener\("click",\s*\(\) => otworzGrote\(\)\)|addEventListener\("click",\s*\(\) => \{((?:(?!addEventListener)[\s\S])*?)\r?\n\}\);/g)];
 const wKliknieciach = bloki.reduce((n, m) => n + (m[1] === undefined ? 1 : (m[1].match(/otworzGrote\(/g) || []).length), 0);
 const alarmowe = bloki.filter(m => m[1] && /zamknijAlarm\(\);/.test(m[1]) && /otworzGrote\(/.test(m[1]));
-sprawdz(wywolania === 3 && wKliknieciach === 3 && alarmowe.length === 2,
+/* Czwarta droga (1.8.23): „Gdzie się schronić” na natywnym ekranie alarmu Androida. Kliknięcie jest
+   w Javie, więc pilnujemy całego łańcucha: cel „grota” ustawia wyłącznie obsługa tego przycisku,
+   a aplikacja otwiera Grotę tylko z niego — nie z alarmu, stanu ani pusha. */
+const java = fs.readFileSync(path.join(__dirname, "..", "android-app/android/app/src/main/java/pl/straznik/app/AlarmActivity.java"), "utf8").replace(/\r\n/g, "\n");
+const jsN = js.replace(/\r\n/g, "\n");
+const natywne = jsN.slice(jsN.indexOf("async function przejdzPoAlarmie("), jsN.indexOf("\n}\n", jsN.indexOf("async function przejdzPoAlarmie(")));
+sprawdz((java.match(/PoAlarmie\.GROTA/g) || []).length === 1
+    && /schron\.setOnClickListener\(v -> otworzPoOdblokowaniu\(PoAlarmie\.GROTA\)\);/.test(java)
+    && /if \(d\.cel !== "grota"\) \{[^}]*return; \}/.test(natywne) && (natywne.match(/otworzGrote\(/g) || []).length === 1
+    && [...jsN.matchAll(/(?<!function )przejdzPoAlarmie\(/g)].length === 1 && /if \(!d\?\.cel\) return;/.test(jsN),
+  "z ekranu natywnego Grota tylko po dotknięciu „Gdzie się schronić”");
+sprawdz(wywolania === 4 && wKliknieciach === 3 && alarmowe.length === 2,
   "Grota otwiera się tylko z kliknięcia człowieka (dwa przyciski w alarmie lub „Więcej”)");
 sprawdz(alarmowe.every(m => /zakladka: "teraz"/.test(m[1])),
   "z alarmu zawsze od razu ekran TERAZ");
@@ -48,7 +59,7 @@ sprawdz(/bezGps: true/.test(alarmowe.map(m => m[1]).join("")) && !/navigator\.ge
   "z alarmu bez automatycznego GPS (12.12.2026): zapisane miejsce albo wybór w GROCIE");
 // 21.10.2026: między syreną a wczytaniem GROTY stoi limit 15 min (ustawLimitAlarmu) —
 // sprawdzamy kolejność w showAlarm, nie sąsiedztwo linii.
-sprawdz(/airRaidSiren\(true\);[^\n]*\n(?:\s*[A-Za-z]+\(\);[^\n]*\n){0,3}\s*przygotujGrote\(\);/.test(js) &&
+sprawdz(/airRaidSiren\(true\);[^\n]*\n(?:\s*[A-Za-z]+\((?:true)?\);[^\n]*\n){0,3}\s*przygotujGrote\(\);/.test(js) &&
         /function przygotujGrote\(\) \{\s*\n\s*if \(!document\.documentElement\.classList\.contains\("native-app"\)[^\n]*\) return;/.test(js),
   "przy alarmie Grota tylko wczytuje się w tle (i tylko w aplikacji)");
 sprawdz(/alarmAck\.hidden = true;\s*\n\s*alarmWybor\.hidden = false;/.test(js),
@@ -116,6 +127,15 @@ sprawdz(poz("alarm-overlay") >= 0 && poz("dialog[open]") > poz("alarm-overlay") 
   "kolejność: alarm → okna Strażnika → Grota → karta/historia/panel");
 sprawdz(/if \(!window\.Grota\.wstecz\?\.\(\)\) ukryjGrote\(\);\s*\n\s*return true;/.test(wstecz),
   "Grota najpierw cofa sama, przy false wracamy do Strażnika; starszy moduł bez wstecz() też się zamyka");
+
+console.log("6. Lista najbliższych punktów");
+/* 19.12.2026: wiersz listy ma też klasę opt-open, a ta ma margines -8px (dla wyboru w jednym rzędzie).
+   Wiersze nachodziły na siebie od 4.10 — widać to było dopiero na zrzucie do App Store. */
+const stylGroty = fs.readFileSync(path.join(__dirname, "..", "grota/grota.css"), "utf8");
+const reguly = (k) => [...stylGroty.matchAll(new RegExp(`#grota-widok \\.${k} \\{([^}]*)\\}`, "g"))];
+const wiersz = reguly("lista-poz")[0], wspolna = reguly("opt-open")[0];
+sprawdz(wiersz && wspolna && /margin:\s*0\s*;/.test(wiersz[1]) && wiersz.index > wspolna.index,
+  "wiersze nie dziedziczą ujemnego marginesu i nie nachodzą na siebie");
 
 console.log();
 if (bledy) { console.log("BŁĘDY:", bledy); process.exit(1); }

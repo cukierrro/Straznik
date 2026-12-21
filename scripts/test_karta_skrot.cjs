@@ -125,6 +125,7 @@ test("najbliższe z kilku miejsc; nazwa miejsca jest escapowana", () => {
 
 test("karta zaczyna się od zdania (nad zdjęciem); znacznik na żywo niesie dane miejsca", () => {
   // w nowym wyglądzie (?mapa=nowa) przed „W skrócie” stoi jeszcze mała karta; bez niego pusty napis
-  assert.match(APP, /showCard\(`(?:\$\{nowaMapa \? malaKartaObiektu\([^}]*\) : ""\})?\$\{skrotKartyHTML\(p, meta\.label\)\}\$\{img\}/);
+  assert.match(APP, /showCard\(`(?:\$\{nowaMapa \? malaKartaObiektu\([^}]*\) : ""\})?\$\{p\.znikl \? zniklHTML\(p, meta\.label\) : skrotKartyHTML\(p, meta\.label\)\}\$\{img\}/,
+    "żywy obiekt: „W skrócie”; ślad obiektu, który zniknął: „Ostatni meldunek” (19.12.2026)");
   assert.match(APP, /\.\.\.zbProps,\s*\.\.\.skrotMiejscaProps\(t\),\s*eta: etaHtml\(t\)/);
 });

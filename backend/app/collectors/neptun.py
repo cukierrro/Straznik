@@ -44,13 +44,17 @@ tracks: dict[str, dict] = {}
 # fusion.lost_weight. Po restarcie pusto, więc stare sygnały liczą się jak dotąd.
 _zgubione: dict[str, tuple[float, float | None]] = {}
 _ZGUBIONE_TTL_S = (config.FUSION_WINDOW_MIN + 10) * 60
+# Ślady „ostatni meldunek” dla mapy: track_id -> (chwila zniknięcia, dane ikony). Patrz config.SLAD_KM.
+_slady: dict[str, tuple[float, dict]] = {}
 status = {"connected": False, "mode": "ws", "last_msg": None, "error": None,
           # ostatnie potwierdzenie z REST, że cisza na gnieździe to brak zdarzeń, nie awaria
           "last_alive": None, "silence_probe": None,
           # D8: rekordy pominięte, bo rzuciły wyjątkiem (np. tekst zamiast liczby)
           "bad_records": 0, "last_bad": None,
           # 17.11.2026: ostatnie udane odczyty REST, gdy gniazdo leży
-          "rest_threats_at": None, "rest_alerts_at": None}
+          "rest_threats_at": None, "rest_alerts_at": None,
+          # ostatnia odebrana lista alarmów UA (gniazdo albo REST) — dla app/zapas_alarmy.py
+          "alerts_at": None}
 
 
 def _rest_fresh(key: str, now: float | None = None) -> bool:
@@ -155,7 +159,9 @@ def _norm_since(since: str | None) -> str:
         return _iso(time.time())
 
 
-async def _alert_start(oblast: str, episode: str):
+async def _alert_start(oblast: str, episode: str, zapas: float | None = None):
+    """`zapas` (app/zapas_alarmy.py) = część zwykłych punktów dla alarmu ze źródła zapasowego;
+    sygnał ma wtedy znacznik, po którym fuzja pilnuje, że nie dołoży się do czerwonego."""
     for voiv, km in config.UA_ALERT_OBLASTS[oblast].items():
         weight = config.ua_alert_weight(km)
         if weight <= 0:
@@ -164,9 +170,10 @@ async def _alert_start(oblast: str, episode: str):
             # OSOBNA klasa źródła: w klasie „neptun" (limit 8,0) trzy obwody naraz
             # dawały 3,0 pkt i żółty alarm bez obiektu na mapie (audyt 11.09.2026).
             source="ua_alert", event_type="ua_alert_border", voivodeship=voiv,
-            points=round(config.POINTS["ua_alert_border"] * weight, 2),
-            title=_alert_title(oblast, voiv, km),
-            details={"oblast": oblast, "distance_km": km, "episode": episode},
+            points=round(config.POINTS["ua_alert_border"] * weight * (1.0 if zapas is None else zapas), 2),
+            title=("" if zapas is None else config.ZAPAS_PREFIKS) + _alert_title(oblast, voiv, km),
+            details={"oblast": oblast, "distance_km": km, "episode": episode,
+                     **({} if zapas is None else {"zapas": zapas})},
             # klucz epizodu: restart serwera w trakcie alarmu nie tworzy drugiego wpisu
             dedup_key=f"neptun_alert:{oblast}:{voiv}:{episode}",
         )
@@ -210,6 +217,7 @@ async def _handle_alerts(data, now: float | None = None):
     od razu gasi punkty (fusion.ua_alert_factor)."""
     global alert_oblasts
     now = now or time.time()
+    status["alerts_at"] = now
     active = _active_alerts(data)
     for oblast, since in active.items():
         _absent_since.pop(oblast, None)
@@ -261,7 +269,7 @@ def restore_episodes(now: datetime | None = None):
         if (s.get("event_type") == "ua_alert_border" and d.get("episode")
                 and d.get("oblast") in config.UA_ALERT_OBLASTS
                 and (d["oblast"], d["episode"]) not in ended):
-            _episodes[d["oblast"]] = {"episode": d["episode"]}
+            _episodes[d["oblast"]] = {"episode": d["episode"], **({"zapas": True} if d.get("zapas") else {})}
     if _episodes:
         log.info("otwarte epizody alarmów obwodów po restarcie: %s", _episodes)
 
@@ -1059,8 +1067,7 @@ async def _maybe_signal(t: dict):
         except Exception as exc:                  # noqa: BLE001
             log.debug("cień odnowienia: %s", exc)
     try:
-        from . import perun as _perun          # leniwie: perun importuje neptun
-        weryfikator.zglos(t, a, points, sys.modules[__name__], _perun)   # tylko cień
+        weryfikator.zglos(t, a, points, sys.modules[__name__])   # tylko cień
     except Exception as exc:                      # noqa: BLE001
         weryfikator.status["bledy"] += 1
         log.debug("weryfikator: %s", exc)
@@ -1144,6 +1151,7 @@ async def _handle_threats(threats: list[dict], replace: bool, *,
             tracks[t.get("id")] = t
             weryfikator.obserwuj(t)
             _zgubione.pop(t.get("id"), None)       # wrócił do feedu
+            _slady.pop(t.get("id"), None)
             if config.SHADOW_NEPTUN_TURNAWAY:
                 _turnaway_shadow(t)
             if config.SHADOW_BY_ENTRY:
@@ -1173,6 +1181,35 @@ def _zgub(t: dict | None, now: float | None = None) -> None:
     _zgubione[t["id"]] = (now, km if isinstance(km, (int, float)) else None)
     for tid in [k for k, (at, _) in _zgubione.items() if now - at > _ZGUBIONE_TTL_S]:
         _zgubione.pop(tid, None)
+    try:
+        _zapisz_slad(t, now)
+    except Exception as exc:                       # noqa: BLE001 — to tylko rysunek
+        log.warning("ślad obiektu %s: %r", t.get("id"), exc)
+
+
+def _zapisz_slad(t: dict, now: float) -> None:
+    a = t.get("pl_assessment") or {}
+    km, lat, lon = a.get("dist_km"), t.get("lat"), t.get("lon")
+    if not all(isinstance(x, (int, float)) for x in (km, lat, lon)) or km > config.SLAD_KM:
+        return
+    if t.get("areaOnly") is True or float(t.get("uncertaintyKm") or 0) > config.SLAD_MAX_NIEPEWNOSC_KM:
+        return
+    # cały ostatni meldunek, żeby dotknięcie śladu otwierało tę samą kartę co żywy obiekt
+    _slady[t["id"]] = (now, {**{k: v for k, v in t.items() if k not in ("_receipt", "source_metadata")},
+                             "znikl": datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds")})
+
+
+def slady(now: float | None = None) -> list[dict]:
+    """Obiekty, których źródło niedawno przestało podawać — tylko do narysowania."""
+    now = now or time.time()
+    for tid in [k for k, (at, _) in _slady.items() if now - at > config.SLAD_MIN * 60]:
+        _slady.pop(tid, None)
+    zywe = [(t.get("type"), t["lat"], t["lon"]) for t in tracks.values()
+            if isinstance(t.get("lat"), (int, float)) and isinstance(t.get("lon"), (int, float))]
+    wynik = [s for _, s in sorted(_slady.values(), key=lambda x: -x[0])
+             if not any(typ == s["type"] and geo.haversine_km(s["lat"], s["lon"], la, lo) <= config.SLAD_BLISKO_KM
+                        for typ, la, lo in zywe)]
+    return wynik[:config.SLAD_MAX]
 
 
 def zgubiony(track_id) -> tuple[float, float | None] | None:
@@ -1370,9 +1407,13 @@ async def run():
 
 def public_state() -> dict:
     """Stan dla frontendu: wszystkie aktywne tracki + ocena PL."""
-    return {
+    stan = {
         "status": {k: status[k] for k in ("connected", "mode", "last_msg")},
         "threats": list(tracks.values()),
         "alert_oblasts": sorted(alert_oblasts),
         "alert_areas": alert_areas,
     }
+    sl = slady()
+    if sl:                       # pole tylko, gdy jest co pokazać; starsze wydania je pomijają
+        stan["slady"] = sl
+    return stan

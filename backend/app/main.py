@@ -11,12 +11,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, czerwony_cien, db, escalation_shadow, fusion,
+from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion,
                load_guard,
                monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
-               weryfikator)
+               weryfikator, zapas_alarmy, zapas_czerwony, zapas_obiekty, zapas_punkty)
 from .collectors import (adsb, neighbours, neptun,
-                         official_alerts, pansa, perun, plcap, rcb, rso, rss_media, telegram_lt,
+                         official_alerts, pansa, plcap, rcb, rso, rss_media, telegram_lt,
                          telegram_pszsu)
 from .neptun_archive import source_metadata
 
@@ -156,7 +156,11 @@ def build_state() -> dict:
         # offline (engine.js) go nie ma i niczego nie przełącza.
         "tematy": config.tematy_aplikacji(),
         "fusion": _fusion_z_powiatami(),
-        "neptun": neptun.public_state(),
+        # w czasie awarii NEPTUN-a alarmy UA z zapasu, podpisane polem `alerts_zapas`
+        "neptun": zapas_alarmy.dla_stanu(neptun.public_state()),
+        # Zapas obiektów: pole jest TYLKO podczas awarii NEPTUN-a (osobne od `threats`,
+        # więc starsze wersje nic nie rysują, a w zwykły dzień paczka jest bez zmian).
+        **zapas_obiekty.publiczne(),
         "adsb": {"aircraft": adsb.current_aircraft,
                  "counts": adsb.status["counts"], "baselines": adsb.status["baselines"],
                  "trails": adsb.trails},
@@ -604,13 +608,14 @@ def _health_payload() -> dict:
         "neighbours": neighbours.status,
         "official_alerts": official_alerts.status,
         "lt_telegram": telegram_lt.status,
-        "perun": perun.status,
         "plcap": plcap.status,
         "weryfikator": weryfikator.status,
         "pszsu": telegram_pszsu.status,
         "swiadek": swiadek.status,
+        "zapas_obiekty": zapas_obiekty.status, "zapas_punkty": zapas_punkty.status,
+        "zapas_czerwony": zapas_czerwony.status,
         "rejony_ua": rejony_ua.status,
-        "czerwony_cien": czerwony_cien.status,
+        "zapas_alarmy": {**zapas_alarmy.status, "dziala": zapas_alarmy.dziala()},
         "by_entry_shadow": by_entry_shadow.status,
         "request_limits": request_limits.status,
         "notify": {"ntfy": config.NTFY_ENABLED and bool(config.NTFY_TOPIC),
@@ -791,15 +796,17 @@ async def startup():
         "lt_telegram": telegram_lt.run,
         "pszsu_telegram": telegram_pszsu.run,
         "swiadek": swiadek.run,
+        # Zapas obiektów na awarię NEPTUN-a: 0 punktów, bez powiadomień (21.12.2026)
+        **({"zapas_obiekty": lambda: zapas_obiekty.run(neptun.threats_live, zapas_punkty.krok)} if config.ZAPAS_OBIEKTY else {}),
         # Alarmy rejonów UA: tryb cienia od 13.12.2026, tylko dziennik obserwacji
         "rejony_ua": lambda: rejony_ua.run(neptun),
-        # PERUN: tryb cienia, tylko gdy skonfigurowany w .env (zadanie, które kończy się
-        # od razu, nadzorca wznawiałby co kilka sekund)
-        **({"perun": perun.run} if perun.configured() else {}),
-        # PL-CAP / ALARM.SOIA (KG PSP): tryb cienia od 09.12.2026, tylko dziennik obserwacji
+        # Alarmy UA na czas awarii NEPTUN-a (21.12.2026); poza awarią tylko pilnuje źródła
+        "zapas_alarmy": lambda: zapas_alarmy.run(neptun),
+        # PL-CAP / ALARM.SOIA (KG PSP): tryb cienia od 09.12.2026, tylko dziennik obserwacji; wyłączony
+        # kolektor nie jest dodawany, bo nadzorca wznawiałby zadanie kończące się od razu
         **({"plcap": plcap.run} if plcap.configured() else {}),
         # Weryfikator punktów przy granicy: tryb cienia od 10.12.2026, tylko dziennik
-        **({"weryfikator": lambda: weryfikator.run(perun)} if config.WERYF_WLACZONY else {}),
+        **({"weryfikator": weryfikator.run} if config.WERYF_WLACZONY else {}),
         "snapshots": snapshot_loop,
         "levels": level_loop,
         **({"powiaty": powiaty.petla} if config.POWIATY_LICZENIE else {}),

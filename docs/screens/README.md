@@ -1,8 +1,24 @@
-# Guide screenshots — release 1.8.22 (current series)
+# Guide screenshots — release 1.8.23 (current series)
+
+`1823/*-{pl,en,uk}.jpg` — 37 screens in three languages used by `docs/index.html`, `docs/en.html` and `docs/uk.html`
+(the iPhone guides use the Polish and English ones). From `1822/` the guides keep only `set-alarmy`, `dziennik`
+and `history-panel`: those screens did not change.
+
+- Where: Pixel 7 emulator, Android 14, 1080 x 2400, 21 December 2026, 17:33 to 17:46 (Europe/Warsaw).
+  Unchanged `screencap` frames, only encoded as JPEG (quality 88).
+- What: debug build of 1.8.23 with the same interface code as the release.
+- Data: live server data, except `alarm`, `alarm2`, `mapa-powiaty`, `karta-powiatu`, `panel-powiaty`, `panel-powiat`
+  and `panel-woj` — a server state replayed from 12 December 2026, 21:05, served from a local server.
+- New: `klasyczny` (Menu → Classic look, switched on with a real tap) and `alarm-wybor` (the choice after acknowledging
+  a red alert over the lock screen; a local test alert on the emulator, nobody received a notification).
+- Places Home/Dom, Work/Praca, Cabin/Działka and Parents/Rodzice are examples. Live data changed between languages, so
+  every language describes its own frame in the alt text.
+
+# Release 1.8.22
 
 `1822/*-{pl,en,uk}.jpg` — 38 screens in three languages, the complete set used by `docs/index.html`,
 `docs/en.html` and `docs/uk.html`. The older directories below are history: they stay in the repository
-because the iPhone guides and the changelog still use some of them.
+because the changelog still uses some of them. Since 19 December 2026 the iPhone guides use this series too, with a note that the frames come from Android.
 
 - Where: Pixel 7 emulator, Android 14, physical 1080 x 2400, 18 December 2026 23:46 to 19 December 00:07
   and 19 December 10:05 to 10:13 (Europe/Warsaw). Unchanged `screencap` frames, only encoded as JPEG (quality 88).
@@ -151,6 +167,39 @@ release 1.8.01 and is fixed in 1.8.02; finding it on screen is why these frames 
 from the release build.
 
 The GROTA captures `g13-mapa-filtry*`, `g29-zasady-dane*` and `g31-zmiana-wykazu*` (Polish,
+`-en`, `-uk`) were retaken again on 21 December 2026 between 19:45 and 19:51 Europe/Warsaw, after
+the PSP register of 21 December came in (90,044 points, up from 89,611). These three screens are
+the only GROTA frames from this run: the other 33 frames of the 1.8.23 GROTA series were captured
+separately in the main release session, on its own emulator and its own build, and this file does
+not speak for how they were made.
+
+All nine frames come from one debug build of branch `grota-wykaz-2112` (`app-github-debug.apk`,
+sha256 0b6ff292d9452d5e…), carrying the module 511c29ad7c and the register of 21 December, on a
+Pixel 7 emulator with Android 14. Unlike every earlier GROTA run, the display was left at the
+physical 1080 x 2400 with no `wm size` override, so the frames are downscaled by exactly 2/3 to
+720 x 1600 JPEG (quality 88) and sit beside the rest of the 1.8.23 series rather than beside the
+older 720 x 1560 GROTA frames. `innerHeight` is 839, not the 817 of the earlier runs. Nothing in
+them is retouched.
+
+The counters in `g13-*` were read out of the live DOM in the same run that produced the frame, in
+all three languages, and they agree with the guide text: 19,490 / 7,993 / 62,561 by access,
+87,955 / 902 / 1,187 by location certainty, and 274 / 184 / 132 for the three building types the
+frame reaches. `g31-*` looks different from the frame of 14 December because the interface
+changed, not the warning: a saved place now opens on a screen of its own instead of expanding in
+the list, so the frame shows the place header, the warning and the heading of the shelter list
+below it. Its map needed about fifteen seconds for the tiles to arrive; the first attempt was
+discarded because the map was still blank, and the kept frame is an ordinary capture of the same
+screen, not an edited one.
+
+The status bar reads 7:45-7:51 because the emulator shows a 12-hour clock; that is the same time
+as the file stamps. The emulator is the one made for the GROTA runs, kept with its data; nothing
+on it was wiped. Notification permission is still denied there, no alarms were enabled, and
+location was never granted — the position on the map comes from the saved place. The views were
+driven through DevTools (element clicks and an exact `scrollTop`), and the language was set in
+`localStorage` with the app already running, because a run on 14 December set it with the app
+stopped, the call was lost and the whole Polish series came out in Ukrainian with correct numbers.
+
+The GROTA captures `g13-mapa-filtry*`, `g29-zasady-dane*` and `g31-zmiana-wykazu*` (Polish,
 `-en`, `-uk`) were retaken on 14 December 2026 between 18:58 and 19:02 Europe/Warsaw, after the
 PSP register of 14 December came in (89,611 points, up from 89,179). All nine frames come from
 one debug build of branch `grota-wykaz-1412` (`app-github-debug.apk`, sha256 eeaf21f711e7…),
@@ -239,7 +288,10 @@ It shows history at 15:11 with 2.2 points in Lublin province, not a current
 warning. Both guides retain its Polish UI and identify it as a historical
 example. The original file's contents must not be retouched.
 
-The shared link-preview image is `docs/share-panel-v2.jpg`, copied byte for
+Since 19 December 2026 the shared link-preview image is `share-straznik-v3.jpg` in `docs/` and
+`frontend/assets/`, built by `scripts/build_share_straznik.py`: no version, date or screenshot.
+
+The previous link-preview image was `docs/share-panel-v2.jpg`, copied byte for
 byte to `frontend/assets/share-panel-v2.jpg`. Its 1200 × 630 composition comes
 from rendering `docs/social-card.html`; the screen is `screens/share-app-2026-09-12.png`
 inside a CSS phone shell. Render it at twice the size and downscale, so the text
@@ -517,3 +569,19 @@ again afterwards. No province was chosen, so no alerts could arrive. The languag
 `cmd locale set-app-locales` (pl-PL, en-GB, uk-UA), which also gives the 24-hour clock. The status bar
 shows a 12-hour clock (9:23–9:28), as on that emulator; the navigation bar is the gesture bar of the
 current system image, while the 1.7.95 frames still showed three buttons. Nothing on screen was edited.
+
+## 1.8.23 — final series, 21 December 2026 (evening)
+
+All `docs/screens/1823/*` frames (37 screens in Polish, English and Ukrainian) and 32 GROTA screens in
+three languages (every GROTA screen except `g13`, `g29` and `g31`, described above) were captured on
+21 December 2026 on the Pixel 7 emulator (Android 14, 1080 x 2400, no `wm size` override) from the debug
+build of the release branch with the final map look: new object icons, grouping off by default, lime
+green recently activated zones and country names fitted to the country size. Real taps through `adb`, the
+state of the page checked over DevTools; nothing in the interface was retouched. Strażnik frames are
+JPEG q88 at full size, GROTA frames are scaled to 720 x 1600 (JPEG q88).
+
+Most frames show live data from about 20:00–20:30. `alarm*`, `alarm2*`, `mapa-powiaty*`,
+`karta-powiatu*`, `panel-powiat*`, `panel-powiaty*`, `panel-woj*`, `group*` and the GROTA alert frames
+(`g07`–`g09`, `g33`–`g36`) use the server state recorded on 12 December 2026, replayed locally;
+no alert was sent to anyone. `alarm-wybor*` is the built-in test alert. The saved places, the note and the
+recorded route in GROTA are sample data at public addresses in Lublin.

@@ -591,6 +591,32 @@ def active_ua_alerts(candidates: list[dict], ref: datetime | None = None) -> lis
     return out
 
 
+def zapas_konce(signals: list[dict]) -> dict[str, str]:
+    """Województwo → ostatnia chwila, gdy NEPTUN wrócił i zapas obiektów przestał się liczyć."""
+    out: dict[str, str] = {}
+    for s in signals:
+        if s.get("event_type") == "zapas_koniec":
+            out[s.get("voivodeship")] = max(out.get(s.get("voivodeship"), ""), s.get("ts") or "")
+    return out
+
+
+def zapas_waga(s: dict, konce: dict[str, str], ref: datetime | None = None) -> float:
+    """Sygnał z zapasu obiektów: cała waga do końca ważności meldunku, potem od razu zero."""
+    do = _parse_ts((s.get("details") or {}).get("do"))
+    if not do or (ref or datetime.now(timezone.utc)) >= do:
+        return 0.0
+    return 0.0 if konce.get(s.get("voivodeship"), "") >= (s.get("ts") or "") else 1.0
+
+
+def bez_zapasu(signals: list[dict]) -> list[dict] | None:
+    """Sygnały bez tych ze źródła zapasowego (app/zapas_alarmy.py) albo None, gdy ich nie ma.
+
+    Decyzja usera 21.12.2026: zapas nigdy nie daje czerwonego. Dlatego przy czerwonym
+    poziom liczymy drugi raz bez niego i czerwony zostaje tylko, gdy wychodzi także wtedy."""
+    out = [s for s in signals if not (s.get("details") or {}).get("zapas")]
+    return out if len(out) < len(signals) else None
+
+
 def _is_official(s: dict) -> bool:
     return (s.get("source") == "rcb" and s.get("event_type") in {"rso_alert", "rcb_alert"}
             and s.get("points", 0) > 0)
@@ -706,6 +732,7 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
                       if _is_official(s) and s.get("id") not in znane
                       and (_parse_ts(s.get("ts")) or teraz_) <= teraz_]
     ua_ends = ua_alert_ends(signals)
+    konce_zapasu = zapas_konce(signals)
 
     # Odwołanie alertu u sąsiada wygasza tylko wcześniejszy wpis tego samego
     # zdarzenia (stabilny incident_key z numeru artykułu). Sygnału nie kasujemy
@@ -853,6 +880,8 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
         ua_end = None
         if s.get("event_type") == "ua_alert_border":
             w, ua_end = ua_alert_factor(s, ua_ends, ref)
+        elif s.get("event_type") in ("zapas_obiekt", "zapas_pow"):
+            w = zapas_waga(s, konce_zapasu, ref)
         elif s.get("event_type") == "rcb_alert" and details.get("wyslano_at"):
             # spóźniony alert z gov.pl liczy wiek od wysyłki SMS, nie od naszego odczytu
             # (decyzja usera 05.12.2026; 04.12 wysyłka 21:11, odczyt 21:26)
@@ -885,6 +914,8 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
 
     for e in sorted(prepared, key=lambda x: (-x["weighted"], x["s"]["ts"])):
         cap = config.SOURCE_CAPS.get(e["s"]["source"])
+        if e["s"]["source"] == "zapas" and not wojewodztwa:
+            cap = config.POWIATY_PROG_ZOLTY       # na powiecie: jeden sygnał z zapasu = próg żółtego
         key = (e["voiv"], e["s"]["source"])
         already = per_source.get(key, 0.0)
         e["counted"] = (e["weighted"] if cap is None
@@ -940,12 +971,15 @@ def accumulate(signals: list[dict], ref: datetime | None = None, lost=None,
         # 0,1 → 6,0. Przeliczone 11.10–19.10: mapa czerwona przez przeniesienie
         # 1510 → 0 min, żółta 3742 → 96 min; żaden czerwony alarm nie znika
         # (jeden 4 min później). Do sąsiadów idą alarmy obwodów, media, ADS-B, PAŻP.
+        # Zapas obiektów (21.12.2026) też nie: reguła jest policzona dla dwóch województw.
         if s.get("source") not in ("rcb", "neptun"):
             # Dodatek z podłogi przygranicznej dla drona (18.10.2026) zostaje
             # w województwie przy granicy — sąsiad dostaje tylko część „zwykłą”.
             bez = (s.get("details") or {}).get("bez_przeniesienia_pkt") or 0.0
             do_sasiadow = (counted * max(0.0, 1.0 - bez / s["points"])
                            if bez and s.get("points") else counted)
+            if s.get("source") == "zapas":
+                do_sasiadow = 0.0
             per_voiv[voiv]["_spillover_score"] += do_sasiadow
             if do_sasiadow > 0:
                 parts = per_voiv[voiv]["_spill_parts"]
@@ -1251,6 +1285,9 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
                                           oficjalne_wczesniej), ref)
     levels = _levels()
     now = time.time()
+    bez = bez_zapasu(signals)
+    czysty = (apply_spillover(accumulate(bez, ref, lost_provider if live else None,
+                                         oficjalne_wczesniej), ref) if bez is not None else None)
     for voiv, st in per_voiv.items():
         # Kolor mapy podniesiony WYŁĄCZNIE przez sąsiadów (telefon w tym
         # województwie nie dzwoni) — aplikacja rysuje go inaczej niż własny alarm,
@@ -1258,6 +1295,15 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
         st["alert_level"] = alert_level(st["own_score"], st["score"], levels.get(voiv, "none"))
         # Czerwony tylko z kluczem: oficjalne wezwanie do schronienia albo bliski obiekt.
         klucz = red_key(st["signals"], ref) if "high" in (st["level"], st["alert_level"]) else None
+        if klucz and czysty is not None:
+            c = czysty[voiv]
+            if st["level"] == "high" and c["level"] != "high":
+                st["level"] = "elevated"
+            if (st["alert_level"] == "high"
+                    and alert_level(c["own_score"], c["score"], levels.get(voiv, "none")) != "high"):
+                st["alert_level"] = "elevated"
+            if "high" not in (st["level"], st["alert_level"]):
+                klucz = None
         st["red_key"] = klucz
         if not klucz:
             if st["level"] == "high":
@@ -1283,10 +1329,6 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
                         "do": datetime.fromtimestamp(q + config.LEVEL_HOLD_MIN * 60,
                                                      timezone.utc).isoformat(timespec="seconds")}
         st["spill_raised"] = _ORDER.index(st["level"]) > _ORDER.index(st["alert_level"])
-    if live:
-        # tryb cienia 13.12.2026: czerwony od miejsca drona, nie od celu (warianty A/B)
-        from . import czerwony_cien
-        czerwony_cien.ocen_regiony("woj", {v: (st["signals"], st["red_key"]) for v, st in per_voiv.items()})
 
     # Alert RCB bez odwołania — dopisywany PO całej punktacji i po ustaleniu
     # poziomów, żeby nie mógł na nie wpłynąć. Zero punktów: Strażnik punktuje to,

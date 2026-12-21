@@ -121,7 +121,15 @@ const POINTS = { neptun_high: 3, neptun_medlow: 1.5, media_keywords: 0.5, media_
 // przekroczyła próg alarmu, a trzycyfrowa punktacja psułaby czytelność skali.
 // Alarmy obwodowe UA to JEDNA informacja, nie kilka niezależnych potwierdzeń:
 // bez własnego limitu trzy obwody naraz dawały 3,0 pkt i żółty bez żadnego obiektu.
-const SOURCE_CAPS = { media: 1, rcb: 4.5,   /* 4,5 = alert RCB poziomu 3 (23.09.2026) */ adsb: 1, pansa: 1, neptun: 8, ua_alert: 0.5 /* 18.11.2026, jak config.py */ };
+const SOURCE_CAPS = { media: 1, rcb: 4.5,   /* 4,5 = alert RCB poziomu 3 (23.09.2026) */ adsb: 1, pansa: 1, neptun: 8, ua_alert: 0.5 /* 18.11.2026, jak config.py */,
+                      zapas: 2 /* 21.12.2026: żółty z zapasu w awarii NEPTUN-a */ };
+/* Lustro fusion.zapas_waga: meldunek zapasu liczy się w całości do końca ważności, potem wcale;
+   powrót NEPTUN-a (zapas_koniec) gasi go od razu. */
+function zapasWaga(s, konce, ref) {
+  const doKiedy = Date.parse(s.details?.do);
+  if (!Number.isFinite(doKiedy) || ref >= doKiedy) return 0;
+  return (konce.get(s.voivodeship) ?? -Infinity) >= (s.t || Date.parse(s.ts) || 0) ? 0 : 1;
+}
 const VOIVODESHIPS = ["lubelskie","podkarpackie","podlaskie","mazowieckie","świętokrzyskie",
   "małopolskie","warmińsko-mazurskie","łódzkie","śląskie","kujawsko-pomorskie","pomorskie",
   "zachodniopomorskie","lubuskie","wielkopolskie","dolnośląskie","opolskie"];
@@ -1067,6 +1075,9 @@ function accumulate(sigs, refT, lost = null, officialsExtra = null) {
   // wkładu (lustro backend/app/fusion.py). Liczony wcześniej na surowych punktach
   // w kolejności czasu powodował, że w ataku dłuższym niż FULL_MIN stare wpisy
   // wypełniały limit, a świeży obiekt przy granicy wnosił 0 pkt.
+  const konceZapasu = new Map();
+  for (const s of sigs) if (s.event_type === "zapas_koniec")
+    konceZapasu.set(s.voivodeship, Math.max(konceZapasu.get(s.voivodeship) ?? -Infinity, s.t || Date.parse(s.ts) || 0));
   const prepared = [];
   for (const s of [...sigs].sort((a, b) => a.t - b.t)) {
     if (!(s.voivodeship in per) || !Number.isFinite(s.points) || s.points <= 0) continue;
@@ -1095,6 +1106,7 @@ function accumulate(sigs, refT, lost = null, officialsExtra = null) {
     const articleStatus = mediaArticleStatus(s);
     let w, uaEnd = null;
     if (s.event_type === "ua_alert_border") [w, uaEnd] = uaAlertFactor(s, uaEnds, ref);
+    else if (s.event_type === "zapas_obiekt") w = zapasWaga(s, konceZapasu, ref);
     else {
       const ageMin = (ref - s.t) / 60000;
       w = ageMin <= FULL_MIN ? 1
@@ -1128,7 +1140,7 @@ function accumulate(sigs, refT, lost = null, officialsExtra = null) {
     per[s.voivodeship].score += counted;
     /* Obiekty NEPTUN nie przechodzą do sąsiadów (W1, lustro fusion.accumulate,
        19.10.2026): obiekt punktuje każde województwo w 250 km od własnej odległości. */
-    if (s.source !== "rcb" && s.source !== "neptun") {
+    if (s.source !== "rcb" && s.source !== "neptun" && s.source !== "zapas") {
       // dodatek z podłogi przygranicznej zostaje w swoim województwie (18.10.2026)
       const bez = s.details?.bez_przeniesienia_pkt || 0;
       const doSasiadow = bez && s.points ? counted * Math.max(0, 1 - bez / s.points) : counted;
@@ -1400,12 +1412,20 @@ function stateFrom(sigs, refT, lost = null, officialsExtra = null) {
         details: { count: tory.size, wave: true, kursy } });
     }
   }
+  let bezZapasu = null;
   for (const [v, st] of Object.entries(per)) {
     st.score = Math.round(st.score*10)/10;
     st.level = st.score >= TH_HIGH ? "high" : st.score >= TH_ELEVATED ? "elevated" : "none";
     st.alert_level = alertLevel(st.own_score, st.score);
     // Czerwony wymaga klucza: alert RCB „znajdź bezpieczne miejsce" albo bliski obiekt.
     st.red_key = (st.level === "high" || st.alert_level === "high") ? redKey(st.signals, ref) : null;
+    // Zapas nigdy nie przesądza o czerwonym (lustro fusion.bez_zapasu): musi wystarczyć reszta sygnałów
+    if (st.red_key && sigs.some(s => s.details?.zapas)) {
+      bezZapasu = bezZapasu || stateFrom(sigs.filter(s => !s.details?.zapas), ref, lost, officialsExtra).voivodeships;
+      if (st.level === "high" && bezZapasu[v].level !== "high") st.level = "elevated";
+      if (st.alert_level === "high" && bezZapasu[v].alert_level !== "high") st.alert_level = "elevated";
+      if (st.level !== "high" && st.alert_level !== "high") st.red_key = null;
+    }
     if (!st.red_key) {
       if (st.level === "high") st.level = "elevated";
       if (st.alert_level === "high") st.alert_level = "elevated";

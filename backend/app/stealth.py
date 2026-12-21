@@ -22,7 +22,7 @@ DB_PATH = config.DATA_DIR / "obserwacje.db"
 
 # Ile trzymamy: próbki tras są liczne, artykuły i fale — rzadkie i cenne.
 RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
-                  # PERUN w trybie cienia (05.12.2026): minuty liczne, obiekty i wyprzedzenia rzadsze
+                  # PERUN (05–21.12.2026) już nie zbiera danych; retencja zostaje, żeby stare wpisy same wygasły
                   "perun_minuta": 60, "perun_obiekt": 120, "perun_wyprzedzenie": 365,
                   # PL-CAP / ALARM.SOIA w trybie cienia (09.12.2026): user — miesiąc i kasujemy
                   "plcap_alert": config.PLCAP_RETENTION_DAYS,
@@ -31,6 +31,10 @@ RETENTION_DAYS = {"air_support": 180, "mapa_report": 30, "mapa_tick": 30,
                   # weryfikator punktów przy granicy (tryb cienia od 10.12.2026)
                   "weryfikator": 365,
                   "pszsu": 365,
+                  # obiekty z zapasu podczas awarii NEPTUN-a (od 21.12.2026)
+                  "zapas_obiekt": 365,
+                  # czerwony z zapasu, tylko zapis (tryb cienia od 21.12.2026)
+                  "zapas_czerwony": 365,
                   # jakość GPS maszyn ADS-B (tryb cienia od 11.12.2026)
                   "adsb_gps": 90,
                   # alarmy rejonów UA (tryb cienia od 13.12.2026, próba na tydzień)

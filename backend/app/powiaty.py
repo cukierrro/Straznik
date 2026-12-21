@@ -195,13 +195,22 @@ def odleglosci(lat: float, lon: float) -> dict[str, float]:
 # ── listy powiatów Alertu RCB ──────────────────────────────────────────────────
 _NAGLOWEK = re.compile(r"\b([A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ-]{4,}(?:KIEGO|SKIEGO))\s*:", re.U)
 _DOPELNIACZ = {fold(v) + "go": k for v, k in WOJ_KOD.items()}     # lubelskiego → 06
+# Lista w treści, po słowie „powiaty/powiatów”, do końca zdania. Dopisywana ręcznie, więc co alert inaczej:
+# „Dotyczy powiatów: …”, „dotyczy powiatów : …”, „Dotyczy powiatow: …”, „Dotyczy powiatów …”,
+# „Powiaty: …”, „województwa lubelskiego: powiaty- …”, „LUBELSKIE, powiaty:…”, „Lubelskie, powiaty: …”.
+# 19.12.2026 ostatni zapis nie był znany i czerwony z listą 5 powiatów poszedł do wszystkich 24.
+# 30.11.2026 stała przed kolejnym zdaniem, bez spacji („krasnostawski.Oczekuj”) — i ten powiat przepadł.
+_LISTA_W_TRESCI = re.compile(r"\bpowiat(?:y|ów|ow)\b\s*[:–-]?\s*([^.:;]+)", re.I | re.U)
 
 
 def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
     """Powiaty (TERYT) z treści komunikatu RSO. Formy (24.09–23.10.2026):
       „… województw: LUBELSKIEGO: puławski, …, Lublin, … PODKARPACKIEGO: … wysłano Alert RCB …”
-      „… Dotyczy powiatów: hrubieszowski, Zamość, …” (województwo z pola `provinces`)
-    Ten sam przymiotnik bywa w kilku województwach — rozstrzyga nagłówek listy."""
+      „… Dotyczy powiatów: hrubieszowski, Zamość, …” i inne zapisy listy
+      (_LISTA_W_TRESCI; województwo z pola `provinces`)
+    Ten sam przymiotnik bywa w kilku województwach — rozstrzyga nagłówek listy.
+    Taką listę bierzemy tylko, gdy znamy KAŻDĄ nazwę: literówka = brak listy = całe
+    województwo. Inaczej powiat z literówką nie dostałby alarmu."""
     sl = geometria()["slownik"]
     t = re.sub(r"\s+", " ", tekst or "")
     t = re.split(r"\bwysłano\b", t.split(" o treści:")[0])[0]
@@ -211,9 +220,13 @@ def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
         kod = _DOPELNIACZ.get(fold(m.group(1)))
         if kod:
             odc.append((kod, t[m.end():nag[i + 1].start() if i + 1 < len(nag) else len(t)]))
-    m = re.search(r"Dotyczy powiatów:\s*(.*)$", t)
-    if m:
-        odc += [(w, m.group(1)) for w in woj_kody]
+    for m in [] if odc else _LISTA_W_TRESCI.finditer(t):
+        nazwy = [fold(x.strip()) for x in re.split(r",|\s+i\s+|\s+oraz\s+", m.group(1)) if x.strip()]
+        znane = [{sl.get((w, n)) for w in woj_kody} - {None} for n in nazwy]
+        if znane and all(znane):
+            wynik.update(*znane)
+        elif len(nazwy) > 1:
+            return set()             # to lista, ale z nieznaną nazwą
     for kod, lista in odc:
         for tok in lista.split(","):
             terc = sl.get((kod, fold(tok.strip().strip("."))))
@@ -397,8 +410,19 @@ def na_powiaty(s: dict, listy: Listy, ref_iso: str) -> list[dict]:
                 continue
             w = config.ua_alert_weight(km_)
             if w > 0 or typ == "ua_alert_end":
-                kopia(t, config.POINTS["ua_alert_border"] * w if typ != "ua_alert_end" else 0,
+                czesc = d.get("zapas", 1.0)        # alarm ze źródła zapasowego: część punktów
+                kopia(t, config.POINTS["ua_alert_border"] * w * czesc if typ != "ua_alert_end" else 0,
                       _tytul_ua(s.get("title"), km_), distance_km=round(km_))
+        return out
+    if src == "zapas":        # app/zapas_punkty.py: osobny sygnał z odległościami do powiatów
+        if typ == "zapas_pow":
+            from .zapas_punkty import tytul_pow
+            for t, km_ in (d.get("powiaty") or {}).items():
+                if t in pow_:
+                    kopia(t, config.POWIATY_PROG_ZOLTY, tytul_pow(d, km_), dist_km=km_, powiaty=None)
+        elif typ == "zapas_koniec" and voiv is None:
+            for t in pow_:
+                kopia(t, 0)
         return out
     woj_pow = geometria()["woj_pow"].get(voiv, [])
     if src == "rcb":
@@ -500,6 +524,13 @@ def oblicz(signals: list[dict], ref: datetime, listy: Listy | None = None, *,
         c = max(clear.get(klucz(t), ""), krajowe)
         wynik[t] = {"score": score, "level": lvl, "red_key": rk, "signals": st["signals"],
                     "clear_at": fusion._parse_ts(c).timestamp() if c else None}
+    bez = fusion.bez_zapasu(signals)
+    if bez is not None and any(w["level"] == "high" for w in wynik.values()):
+        # źródło zapasowe nie przesądza o czerwonym: musi wystarczyć reszta sygnałów
+        bez_zapasu, _ = oblicz(bez, ref, listy, officials_extra=officials_extra, lost=lost)
+        for t, w in wynik.items():
+            if w["level"] == "high" and (bez_zapasu.get(t) or {}).get("level") != "high":
+                w.update(level="elevated", red_key=None)
     dziedzicz(wynik)
     return wynik, {"sygnalow": len(wejscie), "kopii": len(kopie)}
 
@@ -525,7 +556,7 @@ def dziedzicz(wynik: dict) -> dict:
                    "granicy powiatu": f"granicy powiatu {przym}ego"}
         sygnaly = []
         for x in w["signals"]:
-            if x.get("source") in ("neptun", "ua_alert") and x.get("title"):
+            if x.get("source") in ("neptun", "ua_alert", "zapas") and x.get("title"):
                 x = dict(x, title=_TYTUL_POWIATU.sub(lambda r: odmiana[r.group(1)], x["title"]))
                 d = x.get("details") or {}
                 if isinstance(d.get("tresc"), dict):      # kopia: szczegóły dzieli z powiatem wokół
@@ -836,9 +867,6 @@ async def przelicz() -> None:
     t0 = time.monotonic()
     wynik, licz = await asyncio.to_thread(_stan_na_zywo)
     ms = round((time.monotonic() - t0) * 1000)
-    # tryb cienia 13.12.2026: czerwony od miejsca drona, nie od celu (warianty A/B)
-    from . import czerwony_cien
-    czerwony_cien.ocen_regiony("pow", {t: (w["signals"], w.get("red_key")) for t, w in wynik.items()})
     _przejscia(wynik)
     status.update(ms=ms, ms_max=max(ms, status["ms_max"] or 0), przeliczen=status["przeliczen"] + 1,
                   aktywnych=len(_publiczne), at=db.now_iso(), error=None, **licz)

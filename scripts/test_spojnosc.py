@@ -267,7 +267,7 @@ for nazwa in ("RCB_MEDIA_ECHO_MIN", "RCB_MEDIA_ECHO_PO_MIN"):
     sprawdz(nazwa, mj and mj.group(1), mp and mp.group(1))
 # W1 (19.10.2026): obiekty NEPTUN nie wchodzą do podstawy przeniesienia — po obu stronach
 sprawdz("W1: NEPTUN poza podstawą przeniesienia",
-        'if (s.source !== "rcb" && s.source !== "neptun")' in ENGINE,
+        bool(re.search(r'if \(s\.source !== "rcb" && s\.source !== "neptun"[^\n]*\) \{', ENGINE)),
         'if s.get("source") not in ("rcb", "neptun"):' in FUSION)
 
 # ── wynik ────────────────────────────────────────────────────────────────────

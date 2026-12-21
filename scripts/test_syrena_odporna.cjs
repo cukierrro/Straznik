@@ -24,7 +24,8 @@ const app = czytaj("frontend/app.js"), html = czytaj("frontend/index.html"), i18
 
 // 19.11.2026 (etap 3 powiatów): postAlarm dostał argument `miejsce`; wersja z `boolean test`
 // tylko go woła. Sprawdzamy pełną wersję — tę, która buduje powiadomienie.
-const POST_ALARM = "String headline, long sentAtMs, boolean test, String miejsce) {";
+// Od 1.8.23 pełna wersja ma jeszcze TERYT powiatu (`pow`).
+const POST_ALARM = "String headline, long sentAtMs, boolean test, String miejsce, String pow) {";
 
 // treść metody od nagłówka do następnej metody na tym samym wcięciu
 const metoda = (kod, naglowek) => {

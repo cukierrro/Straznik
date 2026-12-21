@@ -52,6 +52,14 @@ PORT = int(os.getenv("PORT", "8600"))
 NEPTUN_BASE = "https://neptun.in.ua"
 NEPTUN_WS_URL = "wss://neptun.in.ua/api/v1/stream"
 NEPTUN_REST_URL = f"{NEPTUN_BASE}/api/v1/threats"
+# Ślad „ostatni meldunek” (decyzja usera 19.12.2026): sześć dronów przy Rawie Ruskiej i Lwowie zniknęło
+# ze źródła minutę przed alertem RCB i czerwony świecił nad pustą mapą. Obiekt, który przestał być
+# podawany blisko Polski, zostaje na mapie jako blada ikona z godziną. Bez wpływu na punkty i alarmy.
+SLAD_KM = 100                      # najdalej od granicy
+SLAD_MIN = 10                      # po tylu minutach znika
+SLAD_MAX_NIEPEWNOSC_KM = 25        # „gdzieś w obwodzie” nie jest miejscem, w którym obiekt był
+SLAD_BLISKO_KM = 25                # ten sam rodzaj obiektu tak blisko = zapewne ten sam pod nowym numerem
+SLAD_MAX = 40
 NEPTUN_REST_INTERVAL = 10          # s; REST tylko jako fallback gdy WS padnie
 # 17.11.2026: przy zmasowanym nalocie gniazdo NEPTUN-a dawało 503 wszystkim, a REST
 # (za pamięcią Cloudflare) działał. Alarmy obwodów są też w REST — bez nich dioda
@@ -278,30 +286,20 @@ SWIADEK_KM = 25.0            # pozycja/wzmianka w tym promieniu = zgodna z punkt
 SWIADEK_CEL_KM = 8.0         # punkt w tej odległości od miejsca podanego jako CEL = „tylko cel”
 SWIADEK_OKOLICA_KM = 150.0   # dalsze wzmianki nie mówią nic o tym punkcie
 SWIADEK_CZEKAJ_S = 120       # weryfikator zapisuje wynik po tylu sekundach od punktu
-# PERUN (API dronów od partnera, 09.11.2026) — TRYB CIENIA na decyzję usera 14.11 i 05.12:
-# tylko dziennik obserwacji i porównanie z NEPTUN-em, bez punktów, mapy i powiadomień.
-# Adres i klucz WYŁĄCZNIE w .env na serwerze (klucz nigdy w repo ani w logu). Bez obu
-# kolektor się nie uruchamia. Limit partnera 60 zapytań/min — pytamy co 15 s.
-PERUN_ENABLED = os.getenv("PERUN_ENABLED", "0") == "1"
-PERUN_URL = os.getenv("PERUN_URL", "")
-PERUN_API_KEY = os.getenv("PERUN_API_KEY", "")
-PERUN_INTERVAL = max(5, int(os.getenv("PERUN_INTERVAL", "15")))
-PERUN_MAX_BYTES = int(os.getenv("PERUN_MAX_BYTES", "1000000"))
-PERUN_MATCH_KM = float(os.getenv("PERUN_MATCH_KM", "30"))
-# Gdy NEPTUN ma obiekt bliżej niż PERUN_BLISKO_KM od granicy, PERUN odpytujemy częściej:
-# weryfikator czeka na jego potwierdzenie, a połowę opóźnienia (mediana 20 s od 05.12)
-# dawał nasz odstęp 15 s. Limit PERUN-a: 60 zapytań/min.
-# Decyzja usera 10.12: jak najczęściej. 2 s, nie 1 s: przy 1 s jesteśmy równo na limicie,
-# a każde dodatkowe zapytanie (restart, ponowienie) daje 429 i 60 s przerwy — w najgorszym
-# momencie. Zysk 1 s wobec 2 s to średnio pół sekundy.
-PERUN_INTERVAL_BLISKO = max(2, int(os.getenv("PERUN_INTERVAL_BLISKO", "2")))
-PERUN_BLISKO_KM = 150.0
-# Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA do 13.12,
-# potem etap 2 po przejrzeniu wyników. Patrz backend/app/weryfikator.py.
+# Zapas obiektów na awarię NEPTUN-a (decyzja usera 21.12.2026): tylko mapa, 0 punktów, nigdy alarm.
+ZAPAS_OBIEKTY = os.getenv("STRAZNIK_ZAPAS_OBIEKTY", "1").strip() != "0"
+# puste = wszystkie kanały z zapas_obiekty.KANALY; lista zostawia tylko wymienione
+ZAPAS_OBIEKTY_KANALY = tuple(k.strip() for k in os.getenv("STRAZNIK_ZAPAS_OBIEKTY_KANALY", "").split(",") if k.strip())
+# Czerwony z zapasu obiektów — TYLKO ZAPIS do dziennika obserwacji, także gdy NEPTUN działa
+# (decyzja usera 21.12.2026). Patrz app/zapas_czerwony.py i scripts/porownaj_zapas_czerwony.py.
+# 0 wyłącza też odczyt kanałów co minutę poza awarią.
+ZAPAS_CZERWONY_CIEN = os.getenv("STRAZNIK_ZAPAS_CZERWONY", "1").strip() != "0"
+ZAPAS_CZERWONY_KM = 40.0
+ZAPAS_CZERWONY_OKNO_S = 10 * 60
+# Weryfikator punktów NEPTUN-a przy granicy (decyzja usera 10.12.2026): TRYB CIENIA.
+# Do 21.12 pytał też PERUN-a (autor zamyka serwis). Patrz backend/app/weryfikator.py.
 WERYF_WLACZONY = os.getenv("STRAZNIK_WERYFIKATOR", "1").strip() != "0"
 WERYF_KM = 80.0                 # punkty dalej od granicy nie są sprawdzane
-WERYF_CZEKAJ_S = 180            # w cieniu czekamy dłużej niż w etapie 2, żeby zmierzyć rozkład
-WERYF_PERUN_SWIEZY_S = 60       # PERUN bez udanego odczytu od minuty = niedostępny
 WERYF_OKNO_TRASY_S = 15 * 60
 WERYF_TRASA_KM = 300.0
 # Alarmy REJONÓW Ukrainy — TRYB CIENIA od 13.12.2026, próba na tydzień (decyzja usera
@@ -309,12 +307,39 @@ WERYF_TRASA_KM = 300.0
 # Patrz backend/app/rejony_ua.py. Przegląd wyników ~20.12.
 REJONY_UA_WLACZONY = os.getenv("STRAZNIK_REJONY_UA", "1").strip() != "0"
 REJONY_UA_INTERVAL = 15
-# Czerwony od MIEJSCA drona, nie od celu — TRYB CIENIA od 13.12.2026, próba 7 dni (zgoda usera
-# 13.12 po zestawieniu weryfikatora). Liczy obok dzisiejszego klucza czerwonego warianty A/B
-# i zapisuje zmiany w obserwacje.db (kind `czerwony_cien`). Patrz backend/app/czerwony_cien.py.
-CZERWONY_CIEN_WLACZONY = os.getenv("STRAZNIK_CZERWONY_CIEN", "1").strip() != "0"
-CZERWONY_CIEN_CZEKAJ_S = 60          # tyle czekamy na trop w PERUN (9 z 12 potwierdzeń w 60 s)
-CZERWONY_CIEN_MIEJSCE_MAX_S = 300    # PERUN „miejsce” starsze niż 5 min liczymy jak szacunek
+# Zapas alarmów UA na czas awarii NEPTUN-a (decyzja usera 21.12.2026 po awarii 2 h 40 min).
+# Źródło: publiczny podgląd kanału „єТривога”. Patrz backend/app/zapas_alarmy.py.
+ZAPAS_ALARMY_WLACZONY = os.getenv("STRAZNIK_ZAPAS_ALARMY", "1").strip() != "0"
+ZAPAS_ALARMY_KANAL = "UkraineAlarmSignal"
+ZAPAS_ALARMY_TYTUL = "єТривога"      # inna nazwa kanału = zapas niedostępny (przejęcie)
+# Ile punktów dają alarmy z zapasu, jako część punktów z NEPTUN-a: 1 = tyle samo (decyzja usera
+# 21.12.2026 po porównaniu 31 dni: 974 z 974 alarmów obwodów), 0 = tylko mapa. Czerwonego nie
+# dają nigdy (fusion.bez_zapasu).
+ZAPAS_ALARMY_PUNKTY = min(1.0, max(0.0, float(os.getenv("ZAPAS_ALARMY_PUNKTY", "1"))))
+# Początek tytułu każdego sygnału z zapasu, także w powiadomieniu
+ZAPAS_PREFIKS = "[zapas, dane przybliżone] "
+# Żółty z zapasu obiektów, tylko w awarii i tylko lubelskie/podkarpackie: app/zapas_punkty.py
+ZAPAS_OBIEKTY_ZOLTY = os.getenv("STRAZNIK_ZAPAS_OBIEKTY_ZOLTY", "1").strip() != "0"
+ZAPAS_OBIEKTY_KM = 100.0
+# Ta sama reguła dla powiatów tych województw, liczona do granicy powiatu (decyzja usera
+# 21.12.2026: telefony słuchają tematów powiatów). 80 km: druga połowa historii 85 z 212 żółtych,
+# 27 z 27 czerwonych, 16 fałszywych na 150; przy 100 km (pierwsza wersja reguły) 42 na 221.
+ZAPAS_POWIATY_KM = 80.0
+# Oba progi takie same jak w app/zapas_obiekty.py (pilnuje tego scripts/test_zapas_alarmy.py)
+ZAPAS_WLACZ_PO_S = 90            # tyle NEPTUN musi nie podawać alarmów
+ZAPAS_ODDAJ_PO_S = 120           # tyle NEPTUN musi znów działać, zanim odda mu się alarmy
+ZAPAS_INTERVAL = 15              # odpytywanie kanału w czasie awarii
+ZAPAS_INTERVAL_SPOKOJ = 60       # poza awarią: tylko pilnowanie źródła i ciągłości wpisów
+ZAPAS_SWIEZY_S = 90              # bez udanego odczytu dłużej = zapas niedostępny
+ZAPAS_CISZA_S = 45 * 60          # najdłuższa cisza kanału w 31 dniach: 32 min; dłuższa = niedostępny
+ZAPAS_ZAKLADKA_S = 180           # wpisy sprzed ostatniej listy NEPTUN-a, które nakładamy jeszcze raz
+ZAPAS_COFNIJ_S = 15 * 60         # pierwszy odczyt, gdy NEPTUN działa
+ZAPAS_COFNIJ_BEZ_LISTY_S = 12 * 3600  # bez listy NEPTUN-a (restart w awarii); najdłuższy alarm
+                                 # zachodniego rejonu w próbie trwał 11,7 h
+ZAPAS_STRON_MAX = 60             # po 20 wpisów; ok. doba zwykłego ruchu kanału
+ZAPAS_PRZERWA_STRON_S = 1.0
+ZAPAS_COFNIECIE_MAX = 50         # o tyle numery mogą się cofnąć po skasowaniu wpisów
+ZAPAS_MAX_BYTES = 2_000_000
 # PL-CAP / ALARM.SOIA (KG PSP) — TRYB CIENIA od 09.12.2026 (decyzja usera): tylko dziennik
 # obserwacji `plcap_alert`, bez punktów, mapy i powiadomień. Publiczne API bez logowania;
 # feed IoT (~5 KB, podpisywany co ~15 s, więc 304 rzadko), szczegóły tylko dla nowych komunikatów.
@@ -558,7 +583,9 @@ SOURCE_CAPS = {"media": 1.0, "rcb": 4.5,   # 4,5 = alert RCB poziomu 3 („znajd
                # całego lubelskiego. Odtworzenie 7–18.11 prawdziwą fuzją dało 27 → 21
                # powiadomień, wszystkie czerwone z nalotu 17.11 i żółty przy Alercie
                # RCB z 9.11 bez zmian. Przy 0 ten żółty by zniknął (RSO 1,5 < 2,0).
-               "ua_alert": 0.5}
+               "ua_alert": 0.5,
+               # Zapas obiektów w awarii NEPTUN-a: najwyżej próg żółtego (app/zapas_punkty.py)
+               "zapas": 2.0}
 
 # ── Propagacja na resztę kraju ────────────────────────────────────────────────
 # Zdarzenie na wschodzie dotyczy też regionów dalej na zachód (obiekt leci
