@@ -309,7 +309,9 @@ ZAPAS_ALARMY_TYTUL = "єТривога"      # inna nazwa kanału = zapas niedos
 # Ile punktów dają alarmy z zapasu, jako część punktów z NEPTUN-a: 0 = żadnych, tylko mapa
 # (tak uzgodniono na start), 1 = tak samo jak z NEPTUN-a. Czerwonego nie dają nigdy.
 ZAPAS_ALARMY_PUNKTY = min(1.0, max(0.0, float(os.getenv("ZAPAS_ALARMY_PUNKTY", "0"))))
-# progi włączenia i oddania (90 s / 120 s) są wspólne z zapasem obiektów: app/zapas_obiekty.py
+# Oba progi takie same jak w app/zapas_obiekty.py (pilnuje tego scripts/test_zapas_alarmy.py)
+ZAPAS_WLACZ_PO_S = 90            # tyle NEPTUN musi nie podawać alarmów
+ZAPAS_ODDAJ_PO_S = 120           # tyle NEPTUN musi znów działać, zanim odda mu się alarmy
 ZAPAS_INTERVAL = 15              # odpytywanie kanału w czasie awarii
 ZAPAS_INTERVAL_SPOKOJ = 60       # poza awarią: tylko pilnowanie źródła i ciągłości wpisów
 ZAPAS_SWIEZY_S = 90              # bez udanego odczytu dłużej = zapas niedostępny

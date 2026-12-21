@@ -452,7 +452,7 @@ z.przelacz(N, o("11:33:00"))
 st = z.dla_stanu(NEP, o("11:33:00"))
 sprawdz(st["alerts_zapas"] == {"od": round(o("11:17:00")), "zrodlo": "UkraineAlarmSignal"}, "pole mówi, że działa zapas i od kiedy (sekundy, jak w zapas_obiekty)")
 from app import zapas_obiekty                                             # noqa: E402
-sprawdz((z.WLACZ_PO_S, z.WYLACZ_PO_S) == (zapas_obiekty.WLACZ_PO_S, zapas_obiekty.WYLACZ_PO_S)
+sprawdz((config.ZAPAS_WLACZ_PO_S, config.ZAPAS_ODDAJ_PO_S) == (zapas_obiekty.WLACZ_PO_S, zapas_obiekty.WYLACZ_PO_S)
         and config.ZAPAS_ALARMY_KANAL.lower() not in zapas_obiekty.KANALY, "progi wspólne z zapasem obiektów, żaden kanał nie jest czytany dwa razy")
 sprawdz(all(set(a) == set(KOR) | {"z"} and a["z"] == "zapas" for a in st["alert_areas"]), "obszary w kształcie alert_areas, każdy z dopiskiem zapas")
 sprawdz(st["alert_oblasts"] == ["Волинська", "Житомирська", "Рівненська"], "obwody w kształcie alert_oblasts")

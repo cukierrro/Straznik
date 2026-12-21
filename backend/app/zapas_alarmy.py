@@ -7,8 +7,8 @@ i odwołanie alarmu dla każdego rejonu.
 
 Zasady ustalone z userem:
   * zapas działa TYLKO, gdy NEPTUN nie podaje alarmów (neptun.alerts_live()) przez
-    WLACZ_PO_S, i oddaje mu alarmy po WYLACZ_PO_S nieprzerwanego działania. Progi są
-    wspólne z zapasem obiektów (app/zapas_obiekty.py), ale samo wykrycie awarii osobne:
+    config.ZAPAS_WLACZ_PO_S, i oddaje mu alarmy po config.ZAPAS_ODDAJ_PO_S nieprzerwanego działania. Progi są
+    wspólne z zapasem obiektów, ale samo wykrycie awarii osobne:
     alarmy i obiekty NEPTUN podaje dwoma odczytami i mogą paść niezależnie;
   * wszystko, co podaje, jest oznaczone jako zapas;
   * sam nigdy nie daje czerwonego (fusion.compute_state i powiaty.oblicz liczą wtedy
@@ -39,7 +39,6 @@ from datetime import datetime, timezone
 
 from . import config, stealth
 from .rejony_ua import odleglosci, raion_key
-from .zapas_obiekty import WLACZ_PO_S, WYLACZ_PO_S      # jedne progi dla obu zapasów
 
 log = logging.getLogger("zapas_alarmy")
 
@@ -375,14 +374,14 @@ def przelacz(neptun_mod, now: float | None = None) -> None:
             _baza = (now, [dict(a) for a in neptun_mod.alert_areas or []])
             return
         _wrocil_od = _wrocil_od or now
-        if now - _wrocil_od >= WYLACZ_PO_S:
+        if now - _wrocil_od >= config.ZAPAS_ODDAJ_PO_S:
             _wrocil_od = None
             _wylacz(now, "NEPTUN działa")
             _baza = (now, [dict(a) for a in neptun_mod.alert_areas or []])
         return
     _wrocil_od = None
     _padl_od = _padl_od or now
-    if not status["aktywny"] and now - _padl_od >= WLACZ_PO_S and zrodlo_ok(now):
+    if not status["aktywny"] and now - _padl_od >= config.ZAPAS_WLACZ_PO_S and zrodlo_ok(now):
         _wlacz(now)
 
 
