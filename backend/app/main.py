@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion,
                load_guard,
                monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
-               weryfikator, zapas_obiekty)
+               weryfikator, zapas_alarmy, zapas_obiekty)
 from .collectors import (adsb, neighbours, neptun,
                          official_alerts, pansa, plcap, rcb, rso, rss_media, telegram_lt,
                          telegram_pszsu)
@@ -156,7 +156,8 @@ def build_state() -> dict:
         # offline (engine.js) go nie ma i niczego nie przełącza.
         "tematy": config.tematy_aplikacji(),
         "fusion": _fusion_z_powiatami(),
-        "neptun": neptun.public_state(),
+        # w czasie awarii NEPTUN-a alarmy UA z zapasu, podpisane polem `alerts_zapas`
+        "neptun": zapas_alarmy.dla_stanu(neptun.public_state()),
         # Zapas obiektów: pole jest TYLKO podczas awarii NEPTUN-a (osobne od `threats`,
         # więc starsze wersje nic nie rysują, a w zwykły dzień paczka jest bez zmian).
         **zapas_obiekty.publiczne(),
@@ -613,6 +614,7 @@ def _health_payload() -> dict:
         "swiadek": swiadek.status,
         "zapas_obiekty": zapas_obiekty.status,
         "rejony_ua": rejony_ua.status,
+        "zapas_alarmy": {**zapas_alarmy.status, "dziala": zapas_alarmy.dziala()},
         "by_entry_shadow": by_entry_shadow.status,
         "request_limits": request_limits.status,
         "notify": {"ntfy": config.NTFY_ENABLED and bool(config.NTFY_TOPIC),
@@ -797,6 +799,8 @@ async def startup():
         **({"zapas_obiekty": lambda: zapas_obiekty.run(neptun.threats_live)} if config.ZAPAS_OBIEKTY else {}),
         # Alarmy rejonów UA: tryb cienia od 13.12.2026, tylko dziennik obserwacji
         "rejony_ua": lambda: rejony_ua.run(neptun),
+        # Alarmy UA na czas awarii NEPTUN-a (21.12.2026); poza awarią tylko pilnuje źródła
+        "zapas_alarmy": lambda: zapas_alarmy.run(neptun),
         # PL-CAP / ALARM.SOIA (KG PSP): tryb cienia od 09.12.2026, tylko dziennik obserwacji; wyłączony
         # kolektor nie jest dodawany, bo nadzorca wznawiałby zadanie kończące się od razu
         **({"plcap": plcap.run} if plcap.configured() else {}),

@@ -410,7 +410,8 @@ def na_powiaty(s: dict, listy: Listy, ref_iso: str) -> list[dict]:
                 continue
             w = config.ua_alert_weight(km_)
             if w > 0 or typ == "ua_alert_end":
-                kopia(t, config.POINTS["ua_alert_border"] * w if typ != "ua_alert_end" else 0,
+                czesc = d.get("zapas", 1.0)        # alarm ze źródła zapasowego: część punktów
+                kopia(t, config.POINTS["ua_alert_border"] * w * czesc if typ != "ua_alert_end" else 0,
                       _tytul_ua(s.get("title"), km_), distance_km=round(km_))
         return out
     woj_pow = geometria()["woj_pow"].get(voiv, [])
@@ -513,6 +514,13 @@ def oblicz(signals: list[dict], ref: datetime, listy: Listy | None = None, *,
         c = max(clear.get(klucz(t), ""), krajowe)
         wynik[t] = {"score": score, "level": lvl, "red_key": rk, "signals": st["signals"],
                     "clear_at": fusion._parse_ts(c).timestamp() if c else None}
+    bez = fusion.bez_zapasu(signals)
+    if bez is not None and any(w["level"] == "high" for w in wynik.values()):
+        # źródło zapasowe nie przesądza o czerwonym: musi wystarczyć reszta sygnałów
+        bez_zapasu, _ = oblicz(bez, ref, listy, officials_extra=officials_extra, lost=lost)
+        for t, w in wynik.items():
+            if w["level"] == "high" and (bez_zapasu.get(t) or {}).get("level") != "high":
+                w.update(level="elevated", red_key=None)
     dziedzicz(wynik)
     return wynik, {"sygnalow": len(wejscie), "kopii": len(kopie)}
 

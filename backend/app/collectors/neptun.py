@@ -52,7 +52,9 @@ status = {"connected": False, "mode": "ws", "last_msg": None, "error": None,
           # D8: rekordy pominięte, bo rzuciły wyjątkiem (np. tekst zamiast liczby)
           "bad_records": 0, "last_bad": None,
           # 17.11.2026: ostatnie udane odczyty REST, gdy gniazdo leży
-          "rest_threats_at": None, "rest_alerts_at": None}
+          "rest_threats_at": None, "rest_alerts_at": None,
+          # ostatnia odebrana lista alarmów UA (gniazdo albo REST) — dla app/zapas_alarmy.py
+          "alerts_at": None}
 
 
 def _rest_fresh(key: str, now: float | None = None) -> bool:
@@ -157,7 +159,9 @@ def _norm_since(since: str | None) -> str:
         return _iso(time.time())
 
 
-async def _alert_start(oblast: str, episode: str):
+async def _alert_start(oblast: str, episode: str, zapas: float | None = None):
+    """`zapas` (app/zapas_alarmy.py) = część zwykłych punktów dla alarmu ze źródła zapasowego;
+    sygnał ma wtedy znacznik, po którym fuzja pilnuje, że nie dołoży się do czerwonego."""
     for voiv, km in config.UA_ALERT_OBLASTS[oblast].items():
         weight = config.ua_alert_weight(km)
         if weight <= 0:
@@ -166,9 +170,10 @@ async def _alert_start(oblast: str, episode: str):
             # OSOBNA klasa źródła: w klasie „neptun" (limit 8,0) trzy obwody naraz
             # dawały 3,0 pkt i żółty alarm bez obiektu na mapie (audyt 11.09.2026).
             source="ua_alert", event_type="ua_alert_border", voivodeship=voiv,
-            points=round(config.POINTS["ua_alert_border"] * weight, 2),
-            title=_alert_title(oblast, voiv, km),
-            details={"oblast": oblast, "distance_km": km, "episode": episode},
+            points=round(config.POINTS["ua_alert_border"] * weight * (1.0 if zapas is None else zapas), 2),
+            title=("" if zapas is None else "[zapas] ") + _alert_title(oblast, voiv, km),
+            details={"oblast": oblast, "distance_km": km, "episode": episode,
+                     **({} if zapas is None else {"zapas": zapas})},
             # klucz epizodu: restart serwera w trakcie alarmu nie tworzy drugiego wpisu
             dedup_key=f"neptun_alert:{oblast}:{voiv}:{episode}",
         )
@@ -212,6 +217,7 @@ async def _handle_alerts(data, now: float | None = None):
     od razu gasi punkty (fusion.ua_alert_factor)."""
     global alert_oblasts
     now = now or time.time()
+    status["alerts_at"] = now
     active = _active_alerts(data)
     for oblast, since in active.items():
         _absent_since.pop(oblast, None)
@@ -263,7 +269,7 @@ def restore_episodes(now: datetime | None = None):
         if (s.get("event_type") == "ua_alert_border" and d.get("episode")
                 and d.get("oblast") in config.UA_ALERT_OBLASTS
                 and (d["oblast"], d["episode"]) not in ended):
-            _episodes[d["oblast"]] = {"episode": d["episode"]}
+            _episodes[d["oblast"]] = {"episode": d["episode"], **({"zapas": True} if d.get("zapas") else {})}
     if _episodes:
         log.info("otwarte epizody alarmów obwodów po restarcie: %s", _episodes)
 

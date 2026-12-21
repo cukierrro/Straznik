@@ -591,6 +591,15 @@ def active_ua_alerts(candidates: list[dict], ref: datetime | None = None) -> lis
     return out
 
 
+def bez_zapasu(signals: list[dict]) -> list[dict] | None:
+    """Sygnały bez tych ze źródła zapasowego (app/zapas_alarmy.py) albo None, gdy ich nie ma.
+
+    Decyzja usera 21.12.2026: zapas nigdy nie daje czerwonego. Dlatego przy czerwonym
+    poziom liczymy drugi raz bez niego i czerwony zostaje tylko, gdy wychodzi także wtedy."""
+    out = [s for s in signals if not (s.get("details") or {}).get("zapas")]
+    return out if len(out) < len(signals) else None
+
+
 def _is_official(s: dict) -> bool:
     return (s.get("source") == "rcb" and s.get("event_type") in {"rso_alert", "rcb_alert"}
             and s.get("points", 0) > 0)
@@ -1251,6 +1260,9 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
                                           oficjalne_wczesniej), ref)
     levels = _levels()
     now = time.time()
+    bez = bez_zapasu(signals)
+    czysty = (apply_spillover(accumulate(bez, ref, lost_provider if live else None,
+                                         oficjalne_wczesniej), ref) if bez is not None else None)
     for voiv, st in per_voiv.items():
         # Kolor mapy podniesiony WYŁĄCZNIE przez sąsiadów (telefon w tym
         # województwie nie dzwoni) — aplikacja rysuje go inaczej niż własny alarm,
@@ -1258,6 +1270,15 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
         st["alert_level"] = alert_level(st["own_score"], st["score"], levels.get(voiv, "none"))
         # Czerwony tylko z kluczem: oficjalne wezwanie do schronienia albo bliski obiekt.
         klucz = red_key(st["signals"], ref) if "high" in (st["level"], st["alert_level"]) else None
+        if klucz and czysty is not None:
+            c = czysty[voiv]
+            if st["level"] == "high" and c["level"] != "high":
+                st["level"] = "elevated"
+            if (st["alert_level"] == "high"
+                    and alert_level(c["own_score"], c["score"], levels.get(voiv, "none")) != "high"):
+                st["alert_level"] = "elevated"
+            if "high" not in (st["level"], st["alert_level"]):
+                klucz = None
         st["red_key"] = klucz
         if not klucz:
             if st["level"] == "high":
