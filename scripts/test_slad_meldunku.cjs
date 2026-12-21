@@ -9,7 +9,7 @@ function srodowisko({ slady, nowa = true, jezyk = 0, cechy = {} }) {
   const api = new Function('state', 'ustawDane', 'nowaMapa', 'map', 'UI', 'cechyObiektu', 'openThreatPopup', 'ageAgoText',
     blok + '; return { sladyTeraz, cechySladu, rysujSlady, openSladCard, godzinaSladu, zniklHTML };')(
     { neptun: slady === undefined ? undefined : { threats: [], slady } }, (id, fc) => { w.dane[id] = fc; },
-    nowa ? { obrazSladu: (_, p) => 'nm|slad|' + (p.nm_jet ? 'jet' : p.type), obrazOka: () => 'nm|oko' } : null, {}, { t: (...x) => x[jezyk] },
+    nowa ? { obrazSladu: (_, p) => 'nm|slad|' + (p.nm_jet ? 'jet' : p.type), obrazOka: () => 'nm|oko', skalaIkon: () => 0.7 } : null, {}, { t: (...x) => x[jezyk] },
     // jak w aplikacji: cechy żywego obiektu, z dolotem i punktami
     (t) => ({ tid: String(t.id), type: t.type, heading: t.heading ?? 0, hdg_unknown: t.heading == null, counted: true, nm_eta: '5–9 min', eta: '<b>dolot</b>', sm_eta: 7,
       opis: 'opis', zgl: 3, distance_text: '9 km', ...cechy }),
