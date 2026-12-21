@@ -804,7 +804,8 @@ function torTematow() {
    Tryb wbudowany (engine.js, bez serwera) liczy tylko województwa — wtedy mapa
    pokazuje województwa niezależnie od ustawienia. */
 /* Lekki tryb (28.11.2026) — słabsze przeglądarki, zwłaszcza w telewizorach (user 25.11:
-   „na TV strasznie zamula”). TYLKO strona w przeglądarce, nigdy aplikacja. Pomiar na
+   „na TV strasznie zamula”). Od 1.8.23 także w aplikacji, ale tam tylko z wyboru w Ustawieniach,
+   nigdy sam (decyzja usera 19.12.2026, po uwadze czytelnika ze słabym telefonem). Pomiar na
    odtworzeniu nalotu 20.11 (rysowanie bez GPU, procesor 4× wolniej): zwykły widok 1,6
    klatki/s i strona zajęta 55 s na 60; lekki 17 klatek/s i 44 s — mapa rysuje się tylko
    przy zmianie, a między zmianami strona reaguje. Lekki tryb: płaska mapa i województwa
@@ -820,7 +821,9 @@ try {
   const q = new URLSearchParams(location.search).get("lekki");
   if (!IS_APP && (q === "1" || q === "0")) localStorage.setItem(LEKKI_KEY, q);
 } catch {}
-const LEKKI = !IS_APP && (lekkiWybor() === "1" || (lekkiWybor() !== "0" && lekkiAuto()));
+const LEKKI = lekkiWybor() === "1" || (lekkiWybor() !== "0" && lekkiAuto());
+// w aplikacji 1,5×, nie 1×: telefon ma 2–3 punkty na piksel i przy 1× napisy na mapie się rozmywały
+const LEKKI_OSTROSC = IS_APP ? 1.5 : 1;
 const PODZIAL_KEY = "straznik_mapa_podzial";
 function podzialMapy() {
   try {
@@ -903,20 +906,20 @@ function dodajWarstwePowiatow() {
         id: "pow-line", type: "line", source: "pow", layout: { visibility: "none" },
         // cieńsze niż granice województw — te zostają nad nimi jako główny podział
         // w 2D na kolorowym powiecie przygaszona kreska ginęła — tam jest jasna jak na dachach w 3D
-        paint: { "line-color": nowaMapa ? ["match", powPoziom, ["high", "elevated"], "#a9cfff", "rgba(125,150,205,.30)"] : "rgba(125,150,205,.30)",
+        paint: { "line-color": nowaMapa ? ["match", powPoziom, ["high", "elevated"], "#a9cfff", "rgba(125,150,205,.22)"] : "rgba(125,150,205,.30)",
           "line-width": nowaMapa ? ["interpolate", ["linear"], ["zoom"], 5, 0.4, 7, 1, 10, 1.6]
             : ["interpolate", ["linear"], ["zoom"], 5, 0.25, 8, 0.6, 10, 1] },
       }, "voiv-line");
       // obrys powiatów moich miejsc — filtr i widoczność w applyPodzialMapy()
       map.addLayer({ id: "my-pow-glow", type: "line", source: "pow", layout: { visibility: "none" },
         filter: ["in", ["get", "t"], ["literal", ["—"]]],
-        paint: { "line-color": "#7fb0ff", "line-opacity": 0.22, "line-width": 6, "line-blur": 3 } });
+        paint: { "line-color": "#7fb0ff", "line-opacity": 0.22, "line-width": obrysPoswiata(), "line-blur": 3 } });
       map.addLayer({ id: "my-pow", type: "line", source: "pow", layout: { visibility: "none" },
         filter: ["in", ["get", "t"], ["literal", ["—"]]],
-        paint: { "line-color": "#8ec0ff", "line-width": 2, "line-opacity": 0.9, "line-blur": 0.4 } });
+        paint: { "line-color": "#8ec0ff", "line-width": obrysLinia(), "line-opacity": 0.9, "line-blur": 0.4 } });
       map.on("click", "pow-extrude", (e) => {
         const hit = map.queryRenderedFeatures(e.point,
-          { layers: ["threats", "threats-glow", "adsb", "strefy-hit"] });
+          { layers: ["threats", "threats-glow", "slady", "adsb", "strefy-hit"] });
         if (hit.length) return;
         const t = e.features?.[0]?.properties?.t;
         if (t) openPowCard(t);
@@ -979,9 +982,11 @@ function tylkoBrylyZPunktami() {
 }
 function dodajPoleDotyku(zrodlo, otworz) {
   const bryla = zrodlo + "-extrude", dotyk = zrodlo + "-dotyk";
-  map.addLayer({ id: dotyk, type: "fill", source: zrodlo, paint: { "fill-color": "#000000", "fill-opacity": 0.001 } }, bryla);
+  // Krycie dokładnie 0: mapa tej warstwy nie rysuje, a dotyk nadal łapie. Przy 0,001 rysowała 380
+  // powiatów niewidocznie w każdej klatce (19.12.2026, słaby telefon: do 1/8 czasu klatki).
+  map.addLayer({ id: dotyk, type: "fill", source: zrodlo, paint: { "fill-color": "#000000", "fill-opacity": 0 } }, bryla);
   map.on("click", dotyk, (e) => {
-    const nad = [bryla, "threats", "threats-glow", "adsb", "strefy-hit"].filter(l => map.getLayer(l));
+    const nad = [bryla, "threats", "threats-glow", "slady", "adsb", "strefy-hit"].filter(l => map.getLayer(l));
     if (!map.queryRenderedFeatures(e.point, { layers: nad }).length) otworz(e.features?.[0]?.properties);
   });
 }
@@ -1067,7 +1072,15 @@ function nazwyWojewodztw(pow) {
    liczona z bieżącego przybliżenia (OBRYS_DACH_PX na ekranie), przeliczana po zmianie zoomu. */
 const OBRYS_KOLOR = "#8ec0ff";
 // 2,6 px było za grube (user 18.12.2026 wybrał 1,0); od kiedy obrys ma każdy powiat, mój jest o ton grubszy
-const OBRYS_DACH_PX = 1.7;
+/* Moje miejsca z daleka cieniej (user 21.12.2026: przy oddaleniu ramki kilku powiatów zlewały się w plamę,
+   z bliska wyglądały dobrze). Pełna grubość od przybliżenia 7,5; klasyczny wygląd bez zmian. */
+const OBRYS_DACH_PX = 1.7, OBRYS_ZOOM = [4.6, 0.7, 6.2, 1.05, 7.5, OBRYS_DACH_PX];
+const obrysDachPx = (z) => nowaMapa ? wgZoomu(OBRYS_ZOOM, z) : OBRYS_DACH_PX;
+const wgZoomu = ([z1, a, z2, b, z3, c], z) => z <= z1 ? a : z >= z3 ? c
+  : z < z2 ? a + (b - a) * (z - z1) / (z2 - z1) : b + (c - b) * (z - z2) / (z3 - z2);
+// ta sama zasada dla obrysu na ziemi (2D): linia i jej poświata
+const obrysLinia = () => nowaMapa ? ["interpolate", ["linear"], ["zoom"], 4.6, 0.8, 6.2, 1.2, 7.5, 2] : 2;
+const obrysPoswiata = () => nowaMapa ? ["interpolate", ["linear"], ["zoom"], 4.6, 1.6, 6.2, 3, 7.5, 6] : 6;
 const OBRYS_DACH_M = 60;
 let obrysDachKlucz = "";
 /* Odcinki granicy: [[a, b], …] ze wszystkich pierścieni wielokąta. Granice są stałe — w pamięci. */
@@ -1163,6 +1176,15 @@ function obrysyNaDachu() {
    Jeden jasny kolor dla wszystkich obrysów na dachach (user 18.12.2026: ciemne wewnątrz
    i jasne na brzegu wyglądały niespójnie); moje miejsca wyróżnia grubość. Zwraca [{h, lvl, odcinki}], pogrupowane — mało obiektów. */
 const DACH_GRANICA_PX = 1.0, DACH_GRANICA_M = 40;      // niżej niż obrys moich miejsc (OBRYS_DACH_M)
+/* Przy oddalonej mapie powiat ma kilkanaście pikseli i obrysy o stałej grubości zlewały się
+   w jasną plamę na pół Polski (19.12.2026, wąski telefon zaraz po starcie). Od DACH_Z_PELNY w dół
+   są coraz cieńsze i spokojniejsze; z bliska bez zmian. */
+const DACH_Z_PELNY = 6.2, DACH_Z_BLADY = 4.6, DACH_ZOOM = [DACH_Z_BLADY, 0.45, DACH_Z_PELNY, 0.7, 7.5, DACH_GRANICA_PX];
+const DACH_KOLOR_DALEKO = { high: "#cf93ab", elevated: "#d2bb8c", none: "#5577ae" };
+// z bliska: spokojne powiaty ciemniejszą linią, żółte i czerwone pełną (uwagi czytelników 21.12.2026: granice za mocno w oczy)
+const DACH_KOLOR_SPOKOJNY = "#6388c4";
+// nie cieniej niż piksel ekranu — taśma jest bryłą bez wygładzania i cieńsza by się rwała
+const dachGranicaPx = (z) => Math.max(wgZoomu(DACH_ZOOM, z), Math.min(DACH_GRANICA_PX, 1.1 / (window.devicePixelRatio || 1)));
 let krawedziePamiec = new Map();
 function krawedzieWspolne(rodzaj, cechy, pole) {
   if (krawedziePamiec.has(rodzaj)) return krawedziePamiec.get(rodzaj);
@@ -1198,7 +1220,7 @@ let graniceDachKlucz = "";
 function odswiezGraniceNaDachach(mpp) {
   const src = map.getSource("dach-granice");
   if (!src) return;
-  const hw = Math.max(30, Math.round(DACH_GRANICA_PX / 2 * mpp / 30) * 30);
+  const hw = Math.max(30, Math.round(dachGranicaPx(map.getZoom()) / 2 * mpp / 30) * 30);
   const pow = mapaPowiatow(), klucz = JSON.stringify([is3d, pow, hw, pow ? [...powStanyMapy] : [...stanyMapy.voiv]]);
   if (klucz === graniceDachKlucz) return;
   graniceDachKlucz = klucz;
@@ -1210,7 +1232,7 @@ function odswiezObrysNaDachu() {
   const cele = obrysyNaDachu();
   const mpp = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
   odswiezGraniceNaDachach(mpp);
-  const hw = Math.max(25, Math.round(OBRYS_DACH_PX / 2 * mpp / 25) * 25);   // m; zaokrąglone — mniej przebudów
+  const hw = Math.max(25, Math.round(obrysDachPx(map.getZoom()) / 2 * mpp / 25) * 25);   // m; zaokrąglone — mniej przebudów
   const klucz = JSON.stringify([cele.map(c => [c.k, Math.round(c.h), Math.round(c.g || 0)]), hw]);
   if (klucz === obrysDachKlucz) return;     // wołane przy każdym stanie — przebudowa tylko po zmianie
   obrysDachKlucz = klucz;
@@ -1791,6 +1813,7 @@ function normalizujTypy(lista) {
 
 function applyState(s) {
   normalizujTypy(s?.neptun?.threats);
+  normalizujTypy(s?.neptun?.slady);
   state = s;
   showNotice(s?.notice);
   applySwitches(s?.wylaczniki);
@@ -2111,7 +2134,7 @@ async function initMap() {
       container: "map", style,
       bounds: FIT_BOUNDS, fitBoundsOptions: { padding: FIT_PAD }, pitch: is3d ? 45 : 0, bearing: is3d ? -8 : 0,
       antialias: !LEKKI, attributionControl: false, maxPitch: 70,
-      ...(LEKKI ? { pixelRatio: Math.min(window.devicePixelRatio || 1, 1) } : {}),
+      ...(LEKKI ? { pixelRatio: Math.min(window.devicePixelRatio || 1, LEKKI_OSTROSC) } : {}),
     });
   } catch (e) {
     // WebGL bywa zgłaszany jako dostępny, a kontekst i tak się nie tworzy (np. zablokowany GPU)
@@ -2184,14 +2207,14 @@ async function initMap() {
     // Zdarzenie powietrzne u sąsiada z mediów: LT/LV/EE punktują ułamkami,
     // MD/RO/SK/CZ/SE/HU od 03.10.2026 na razie bez punktów (tryb cienia).
     map.addLayer({ id: "kraje-alert", type: "fill", source: "kraje",
-      paint: { "fill-color": "#ff4d5e",
+      paint: { "fill-color": "#ff4d5e", "fill-antialias": false,   // brzeg rysuje kraje-alert-line
         "fill-opacity": ["case", ["boolean", ["feature-state", "alert"], false], 0.22, 0] } });
     map.addLayer({ id: "kraje-alert-line", type: "line", source: "kraje",
       paint: { "line-color": "#ff4d5e", "line-width": 1.2, "line-dasharray": [2, 2],
         "line-opacity": ["case", ["boolean", ["feature-state", "alert"], false], 0.7, 0] } });
     map.on("click", "kraje-alert", (e) => {
       const hit = map.queryRenderedFeatures(e.point,
-        { layers: ["threats", "threats-glow", "adsb", "strefy-hit"].filter(l => map.getLayer(l)) });
+        { layers: ["threats", "threats-glow", "slady", "adsb", "strefy-hit"].filter(l => map.getLayer(l)) });
       if (hit.length) return;   // obiekt albo strefa w tym kraju ma pierwszeństwo
       const iso = e.features?.[0]?.properties?.iso;
       if (countryAlerts.has(iso)) openCountryAlert(countryAlerts.get(iso));
@@ -2281,18 +2304,19 @@ async function initMap() {
       const lvl = ["coalesce", ["feature-state", "alert"], ""];
       const col = ["match", lvl, "red", "#ff4d5e", "#ffb020"];
       map.addLayer({ id: "rejony-alert-fill", type: "fill", source: "rejony",
-        paint: { "fill-color": col,
+        paint: { "fill-color": col, "fill-antialias": false,   // brzeg rysuje rejony-alert-line
           "fill-opacity": ["match", lvl, "red", 0.2, "yellow", 0.16, 0] } });
       map.addLayer({ id: "rejony-alert-line", type: "line", source: "rejony",
         paint: { "line-color": col, "line-width": 0.8,
           "line-opacity": ["match", lvl, "red", 0.45, "yellow", 0.4, 0] } });
       map.on("click", "rejony-alert-fill", (e) => {
         const hit = map.queryRenderedFeatures(e.point,
-          { layers: ["threats", "threats-glow", "adsb", "obwody-fill"].filter(l => map.getLayer(l)) })
+          { layers: ["threats", "threats-glow", "slady", "adsb", "obwody-fill"].filter(l => map.getLayer(l)) })
           // obwody-fill ma geometrię zawsze — ustępujemy tylko obwodowi z punktowanym alarmem
           .filter(f => f.layer.id !== "obwody-fill" || oblastInfo.has(f.properties?.oblast));
         if (hit.length) return;
         const k = e.features?.[0]?.properties?.k;
+        if (k && window.Zapas?.ma(k)) return;      // kartę otwiera zapas.js, z dopiskiem o alarmie
         if (k && raionAlertInfo.has(k)) openRaionAlert(raionAlertInfo.get(k), e.lngLat);
       });
       paintRaionAlerts(histMode ? [] : state?.neptun?.alert_areas);
@@ -2308,7 +2332,7 @@ async function initMap() {
         paint: { "line-color": OBLAST_COLOR, "line-width": 1.4, "line-dasharray": [3, 2],
           "line-opacity": ["case", on, ["+", 0.35, ["*", 0.4, w]], 0] } });
       map.on("click", "obwody-fill", (e) => {
-        const hit = map.queryRenderedFeatures(e.point, { layers: ["threats", "threats-glow", "adsb"] });
+        const hit = map.queryRenderedFeatures(e.point, { layers: ["threats", "threats-glow", "slady", "adsb"] });
         if (hit.length) return;
         const p = e.features?.[0]?.properties;
         if (p && oblastInfo.has(p.oblast)) openOblastCard(p);
@@ -2386,6 +2410,20 @@ async function initMap() {
       paint: { "icon-opacity": ["case", ["==", ["get", "historicalOnly"], true], 0.48,
         ["interpolate", ["linear"], ["coalesce", ["get", "age_min"], 0], 10, 1, 60, 0.4]] },
     });
+    // Ślad „ostatni meldunek” — pod aktywnymi obiektami (rysujSlady)
+    map.addSource("slady", { type: "geojson", data: emptyFC() });
+    map.addLayer({ id: "slady", type: "symbol", source: "slady",
+      layout: { "icon-image": ["get", "ikona"], "icon-rotate": ["get", "kat"], "icon-rotation-alignment": "map",
+        "icon-pitch-alignment": "viewport", "icon-allow-overlap": true, "icon-ignore-placement": true,
+        "text-field": ["get", "godz"], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-anchor": "top",
+        "text-optional": true, ...(nowaMapa ? nowaMapa.ukladSladu : { "icon-size": 0.5, "text-offset": [0, 1.3] }) },
+      paint: { "icon-opacity": nowaMapa ? 1 : 0.4, "text-color": "#d6e2f5", "text-halo-color": "#0b1526", "text-halo-width": 1.8 } }, "threats-glow");
+    if (nowaMapa) map.addLayer({ id: "slady-oko", type: "symbol", source: "slady", layout: nowaMapa.ukladOka }, "threats-glow");
+    map.on("click", "slady", (e) => {
+      if (!map.queryRenderedFeatures(e.point, { layers: ["threats", "threats-glow"] }).length) openSladCard(e.features?.[0]?.properties?.sid);
+    });
+    map.on("mouseenter", "slady", () => map.getCanvas().style.cursor = "pointer");
+    map.on("mouseleave", "slady", () => map.getCanvas().style.cursor = "");
     /* Podpis pod ikoną. Dwie rzeczy naraz, bo miejsce jest jedno:
        — wiek meldunku, gdy zrobił się stary (jak dotąd, od 5 minut);
        — ODLEGŁOŚĆ OD GRANICY dla obiektu przygranicznego (nowe w 1.7.84).
@@ -2507,7 +2545,7 @@ async function initMap() {
     map.on("click", "voiv-extrude", (e) => {
       // nie otwieraj karty województwa, gdy kliknięto obiekt
       const hit = map.queryRenderedFeatures(e.point,
-        { layers: ["threats", "threats-glow", "adsb", "strefy-hit"] });
+        { layers: ["threats", "threats-glow", "slady", "adsb", "strefy-hit"] });
       if (hit.length) return;
       const name = e.features?.[0]?.properties?.nazwa;
       if (name) { openCard(name); }
@@ -2520,10 +2558,13 @@ async function initMap() {
     map.addLayer({ id: "strefy-tlo", type: "fill", source: "strefy",
       filter: ZONE_QUIET,
       paint: { "fill-color": "#b39ddb", "fill-opacity": 0.07 } });
+    map.addLayer({ id: "strefy-podklad", type: "line", source: "strefy",      // kontrast na żółtym i czerwonym
+      paint: { "line-color": "#081321", "line-opacity": ["case", ZONE_QUIET, 0.35, 0.8],
+        "line-width": ["case", ZONE_QUIET, 2.4, 4.4] } });
     map.addLayer({ id: "strefy-line", type: "line", source: "strefy",
       paint: { "line-color": ZONE_COLOR,
         "line-opacity": ["case", ZONE_QUIET, 0.7, 0.95],
-        "line-width": ["case", ZONE_QUIET, 1.2, 1.9] } });
+        "line-width": ["case", ZONE_QUIET, 1.2, 2.2] } });
     /* Przezroczysta warstwa dotyku: bryła strefy bywa schowana w bryle
        województwa, a w sam kontur (1,5 px) nikt palcem nie trafi. */
     map.addLayer({ id: "strefy-hit", type: "fill", source: "strefy",
@@ -2534,7 +2575,7 @@ async function initMap() {
        Otwieramy NAJMNIEJSZĄ pod palcem, a pozostałe podajemy w karcie. */
     map.on("click", "strefy-hit", (e) => {
       const hit = map.queryRenderedFeatures(e.point,
-        { layers: ["threats", "threats-glow", "adsb"] });
+        { layers: ["threats", "threats-glow", "slady", "adsb"] });
       if (hit.length) return;
       const names = [...new Set((e.features || []).map(f => f.properties?.designator).filter(Boolean))];
       const full = names.map(n => (aktywneStrefy()?.features || []).find(x => x.properties?.designator === n))
@@ -2550,16 +2591,19 @@ async function initMap() {
        glow niesie informację („to jest Twój region"), więc nie zaśmieca reszty. */
     map.addLayer({ id: "my-voiv-glow", type: "line", source: "voiv",
       filter: ["==", ["get", "nazwa"], myVoiv() || "—"],
-      paint: { "line-color": "#7fb0ff", "line-opacity": 0.22, "line-width": 6,
+      paint: { "line-color": "#7fb0ff", "line-opacity": 0.22, "line-width": obrysPoswiata(),
                "line-blur": 3 } });
     map.addLayer({ id: "my-voiv", type: "line", source: "voiv",
       filter: ["==", ["get", "nazwa"], myVoiv() || "—"],
-      paint: { "line-color": "#8ec0ff", "line-width": 2, "line-opacity": 0.9,
+      paint: { "line-color": "#8ec0ff", "line-width": obrysLinia(), "line-opacity": 0.9,
         "line-blur": 0.4 } });
     if (nowaMapa) {                // granice powiatów (województw) na dachach brył — odswiezGraniceNaDachach
-      map.addSource("dach-granice", { type: "geojson", data: emptyFC() });
+      // tolerance: domyślne upraszczanie (0,375) wyrzucało taśmy cieńsze niż ok. 0,7 px i obrysy znikały przy oddaleniu
+      map.addSource("dach-granice", { type: "geojson", data: emptyFC(), tolerance: 0.05 });
       map.addLayer({ id: "dach-granice", type: "fill-extrusion", source: "dach-granice",
-        paint: { "fill-extrusion-color": OBRYS_KOLOR, "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
+        paint: { "fill-extrusion-color": ["interpolate", ["linear"], ["zoom"],
+            DACH_Z_BLADY, ["match", ["get", "lvl"], "high", DACH_KOLOR_DALEKO.high, "elevated", DACH_KOLOR_DALEKO.elevated, DACH_KOLOR_DALEKO.none],
+            DACH_Z_PELNY, ["match", ["get", "lvl"], ["high", "elevated"], OBRYS_KOLOR, DACH_KOLOR_SPOKOJNY]], "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
           "fill-extrusion-base": ["get", "h"], "fill-extrusion-height": ["+", ["get", "h"], DACH_GRANICA_M] } });
     }
     // ten sam obrys w 3D: taśma na dachu bryły (odswiezObrysNaDachu)
@@ -2607,7 +2651,10 @@ const emptyFC = () => ({ type: "FeatureCollection", features: [] });
    sam kontur, a bryłę tylko to, co realnie właśnie włączono. */
 const ZONE_QUIET = ["any", ["==", ["get", "standing"], true],
                            ["==", ["get", "atBoot"], true]];
-const ZONE_COLOR = ["case", ZONE_QUIET, "#b39ddb", "#ffb020"];
+/* Świeża strefa była żółta jak „podwyższona uwaga” i ginęła na żółtym powiecie (uwaga czytelnika
+   21.12.2026). Teraz limonkowa z ciemną podkładką (wybór usera): tej barwy nie ma żaden poziom alarmu ani
+   fioletowa strefa stała. */
+const ZONE_COLOR = ["case", ZONE_QUIET, "#b39ddb", "#b8f135"];
 const ZONE_TTL_MS = 4 * 60 * 1000;
 let zonesData = null, zonesAt = 0, zonesPending = false;
 /* Strefy w historii (10.10.2026). Migawka niesie listę [klucz, since, atBoot],
@@ -2736,7 +2783,7 @@ function applyZones() {
   const dane = aktywneStrefy();
   const on = zonesOn() && !!dane;
   map.getSource("strefy").setData(on ? dane : emptyFC());
-  for (const id of ["strefy-3d", "strefy-tlo", "strefy-line", "strefy-hit"])
+  for (const id of ["strefy-3d", "strefy-tlo", "strefy-podklad", "strefy-line", "strefy-hit"])
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
 }
 
@@ -2843,7 +2890,7 @@ function openZoneCard(p, overlapping = []) {
      biała i te same barwy trzeba było przyciemniać. Na ciemnym szkle jasne wersje
      trzymają ponad 7:1. Predykat ten sam co na mapie (ZONE_QUIET), żeby kolor
      karty zgadzał się z kolorem konturu. */
-  const color = (standing || zastana) ? "#b9a6ee" : "#ffc04d";
+  const color = (standing || zastana) ? "#b9a6ee" : "#b8f135";
   /* „Od kiedy” bierzemy z chwili, w której Strażnik zobaczył strefę po raz
      pierwszy, a nie z pola startDate — plan dobowy PAŻP przepisuje tę samą
      strefę codziennie od 06:00 UTC, więc startDate kłamałby o świeżości. */
@@ -3236,7 +3283,7 @@ function openThreatPopup(lngLat, p) {
         <div class="thr-photo-note">${UI.t("grafika poglądowa typu — nie tego obiektu", "type reference — not this object", "оглядове зображення типу — не цього об'єкта")}</div></div>`)
     : "";
   // „W skrócie” nad zdjęciem: w małej karcie (domyślnej) zdjęcie zajmuje cały widok
-  showCard(`${nowaMapa ? malaKartaObiektu(p, meta.label, nmTyp) : ""}${skrotKartyHTML(p, meta.label)}${img}
+  showCard(`${nowaMapa ? malaKartaObiektu(p, meta.label, nmTyp) : ""}${p.znikl ? zniklHTML(p, meta.label) : skrotKartyHTML(p, meta.label)}${img}
       <b style="color:${meta.color}">◆ ${meta.label}</b><br>
       ${p.opis ? esc2(p.opis) + "<br>" : ""}
       ${p.pkt !== undefined ? kartaPozycjaHTML(p) : ""}
@@ -3267,6 +3314,7 @@ function malaKartaObiektu(p, nazwa, typ) {
     odl && `<b class="nm-odl">${esc2(odl)}</b>${nadPL ? "" : " " + UI.t("od granicy", "from the border", "від кордону")}`,
     p.nm_eta && `${UI.t("dolot do granicy", "to the border in", "підліт до кордону")}: <b>${esc2(p.nm_eta)}</b>`,
     smKm != null && p.sm_nazwa && `„${esc2(p.sm_nazwa)}”: ${smKm < 10 ? liczba1(smKm) : Math.round(smKm)} ${UI.t("km", "km", "км")}`,
+    p.znikl && `<b class="nm-znikl">${UI.t(`Zniknął o ${godzinaSladu(p.znikl)}`, `Lost at ${godzinaSladu(p.znikl)}`, `Зник о ${godzinaSladu(p.znikl)}`)}</b> · ${UI.t("nie wiadomo, gdzie jest teraz", "current position unknown", "де він зараз, невідомо")}`,
     `<span class="nm-cicho">${UI.t("meldunek", "report", "повідомлення")} ${ageAgoText(p.age_min)}</span>`,
     jest(p.counted) && `<span class="nm-punkty">${UI.t("Liczy się do punktów", "Counts towards the score", "Враховується в балах")}</span>`,
     jest(p.apx) && `<span class="nm-niepewna">${UI.t("Pozycja niepewna", "Uncertain position", "Позиція непевна")}</span>`,
@@ -3761,7 +3809,7 @@ async function wczytajGeoUA(ktore) {
     stanyMapy[ktore].clear();
     uaGeo[ktore] = "gotowe";
     // alarm był wcześniej niż geometria — malujemy jeszcze raz, już po danych
-    if (ktore === "rejony") paintRaionAlerts(ostatnieRejonyUA);
+    if (ktore === "rejony") { paintRaionAlerts(ostatnieRejonyUA); window.Zapas?.odswiez(); }
     else paintOblasts(ostatnieObwodyUA);
   } catch (err) {
     uaGeo[ktore] = null;
@@ -3947,6 +3995,7 @@ function updateVoivStates() {
   paintOblasts(allSigs);
   paintCountryAlerts(allSigs);
   paintRaionAlerts(state?.neptun?.alert_areas);
+  window.Zapas?.odswiez();
   for (const [name, st] of Object.entries(voivs)) {
     ustawStan("voiv", name, { score: Math.min(st.score, 8), level: st.level, spill: spillRaised(st) });
   }
@@ -4417,25 +4466,22 @@ function pozycjaIPunkty(t, sygnaly) {
     pkt: JSON.stringify(punktyObiektu(t.id, sygnaly)),
   };
 }
-/* Nowy wygląd: pod znakiem „!” co 4 s rozchodzi się miękka poświata (user 18.12.2026: „etykieta
+/* Nowy wygląd: pod znakiem „!” co 4 s zapala się i gaśnie miękka poświata (user 18.12.2026: „etykieta
    wykrzyknika mogłaby pulsować”). Jedno uderzenie, a nie ciągły ruch, bo każda klatka przerysowuje
    całą mapę. Stoi w historii, w tle, podczas przesuwania mapy, w lekkim trybie i przy „ogranicz ruch”. */
 const PULS_CO_MS = 4000, PULS_TRWA_MS = 1200;
 function pulsWykrzyknika(ts) {
-  if (!mapReady || !map.getLayer("threats-pulse")) return;
+  if (!mapReady || !map.getLayer("nm-puls")) return;
   const faza = ts % PULS_CO_MS;
   if (faza > PULS_TRWA_MS || document.hidden || histMode || !countedTracks.size || SPOKOJNY_RUCH || LEKKI || map.isMoving()) {
-    if (!pulseOff) map.setPaintProperty("threats-pulse", "circle-opacity", 0);   // raz, nie co klatkę
+    if (!pulseOff) map.setPaintProperty("nm-puls", "icon-opacity", 0);   // raz, nie co klatkę
     pulseOff = true;
     return;
   }
   if (ts - lastPulse < 50) return;
   lastPulse = ts;
-  const k = faza / PULS_TRWA_MS, bok = nowaMapa.bokPrzy(map.getZoom());
-  if (pulseOff) map.setPaintProperty("threats-pulse", "circle-translate", [0.375 * bok, 0.375 * bok]);   // środek „!”
   pulseOff = false;
-  map.setPaintProperty("threats-pulse", "circle-radius", bok * (0.24 + 0.4 * k));
-  map.setPaintProperty("threats-pulse", "circle-opacity", 0.65 * (1 - k));
+  map.setPaintProperty("nm-puls", "icon-opacity", 0.85 * Math.sin(Math.PI * faza / PULS_TRWA_MS));   // rozjaśnia się i gaśnie
 }
 const SPOKOJNY_RUCH = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const PULSE_MS = 1600;
@@ -4512,6 +4558,45 @@ function glidePosition(t, target, now) {
   return pos;
 }
 
+/* Właściwości znacznika i karty obiektu — te same dla żywego obiektu i śladu „ostatni meldunek”. */
+function cechyObiektu(t, now) {
+  const meta = TYPE_META[t.type] || { color: "#8a93a6" };
+  // Zgłoszenie 14.09.2026: dziób ikony (kurs NEPTUN-a „kursem na X”) pokazywał
+  // w inną stronę niż trasa i linia kierunku liczone z ruchu. Kurs zmierzony
+  // z ruchu ma pierwszeństwo — ikona, przesuwanie i karta mówią to samo.
+  const mh = measuredHeading(t);
+  const shownHdg = mh ?? t.heading;
+  const ageMin = threatAgeMin(t, now);
+  // kurs z ruchu „na Polskę”, którego ślad nie potwierdza (20.11.2026) — tylko opis karty
+  const zb = mh != null && t.pl_assessment?.toward_pl === true ? zblizanieDoGranicy(t) : null;
+  const zbProps = zb?.nieZbliza ? { zb_min: zb.min, zb_km: Math.round(zb.netKm * 10) / 10,
+    zb_unc: zb.uncKm, zb_a: Math.round(zb.distA * 10) / 10, zb_b: zb.distB } : {};
+  return { tid: String(t.id ?? ""), ...nmProps(t),
+    type: TYPE_META[t.type] ? t.type : "unknown", heading: shownHdg ?? 0,
+    hdg_unknown: mh == null && (t.heading == null || t.pl_assessment?.heading_known === false
+      || kursDomniemany(t)),
+    kurs_domn: mh == null && kursDomniemany(t) ? Math.round(t.heading) : null,
+    zgl: t.sourceCount ?? null, miejsce: t.locality ? placeName(t.locality) : "",
+    heading_measured: mh != null,
+    heading_source: t.heading ?? null,
+    color: meta.color,
+    confidence: t.confidenceLevel || "?", uncertainty: shownUncertaintyKm(t, now) ?? "?",
+    unc_lot: uncertaintyParts(t, now)?.lot ?? 0,
+    opis: threatDesc(t), dist_km: t.pl_assessment?.dist_km,
+    distance_text: threatDistanceText(t, t.pl_assessment?.dist_km),
+    // werdykt kursu jedzie razem ze znacznikiem, żeby karta obiektu mówiła
+    // to samo co lista sygnałów (zgłoszone 12.09.2026)
+    toward_pl: t.pl_assessment?.toward_pl === true,
+    heading_known: t.pl_assessment?.heading_known !== false,
+    counted: countedTracks.has(String(t.id ?? "")),
+    ...pozycjaIPunkty(t, fusionSignals(state)),
+    age_min: ageMin, age_label: ageLabel(ageMin),
+    course_off: courseOffsetDeg(t),
+    na_cel: naKursieDoCelu(t), cel: naKursieDoCelu(t) && t.locality ? placeName(t.locality) : "",
+    ...zbProps,
+    ...skrotMiejscaProps(t),
+    eta: etaHtml(t) };
+}
 let lastAnim = 0;
 // Ostatnio narysowany stan warstw obiektów (zgłoszenie 15.10.2026 — przycinanie
 // przy wielu obiektach). Cztery setData co 200 ms przebudowują i indeksują całe
@@ -4542,42 +4627,7 @@ function animate(ts) {
     const meta = TYPE_META[t.type] || { color: "#8a93a6" };
     present.add(String(t.id ?? ""));
     const p = glidePosition(t, { lat: t.lat, lon: t.lon }, now);
-    // Zgłoszenie 14.09.2026: dziób ikony (kurs NEPTUN-a „kursem na X”) pokazywał
-    // w inną stronę niż trasa i linia kierunku liczone z ruchu. Kurs zmierzony
-    // z ruchu ma pierwszeństwo — ikona, przesuwanie i karta mówią to samo.
-    const mh = measuredHeading(t);
-    const shownHdg = mh ?? t.heading;
-    const ageMin = threatAgeMin(t, now);
-    // kurs z ruchu „na Polskę”, którego ślad nie potwierdza (20.11.2026) — tylko opis karty
-    const zb = mh != null && t.pl_assessment?.toward_pl === true ? zblizanieDoGranicy(t) : null;
-    const zbProps = zb?.nieZbliza ? { zb_min: zb.min, zb_km: Math.round(zb.netKm * 10) / 10,
-      zb_unc: zb.uncKm, zb_a: Math.round(zb.distA * 10) / 10, zb_b: zb.distB } : {};
-    pts.push({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] },
-      properties: { tid: String(t.id ?? ""), ...nmProps(t),
-        type: TYPE_META[t.type] ? t.type : "unknown", heading: shownHdg ?? 0,
-        hdg_unknown: mh == null && (t.heading == null || t.pl_assessment?.heading_known === false
-          || kursDomniemany(t)),
-        kurs_domn: mh == null && kursDomniemany(t) ? Math.round(t.heading) : null,
-        zgl: t.sourceCount ?? null, miejsce: t.locality ? placeName(t.locality) : "",
-        heading_measured: mh != null,
-        heading_source: t.heading ?? null,
-        color: meta.color,
-        confidence: t.confidenceLevel || "?", uncertainty: shownUncertaintyKm(t, now) ?? "?",
-        unc_lot: uncertaintyParts(t, now)?.lot ?? 0,
-        opis: threatDesc(t), dist_km: t.pl_assessment?.dist_km,
-        distance_text: threatDistanceText(t, t.pl_assessment?.dist_km),
-        // werdykt kursu jedzie razem ze znacznikiem, żeby karta obiektu mówiła
-        // to samo co lista sygnałów (zgłoszone 12.09.2026)
-        toward_pl: t.pl_assessment?.toward_pl === true,
-        heading_known: t.pl_assessment?.heading_known !== false,
-        counted: countedTracks.has(String(t.id ?? "")),
-        ...pozycjaIPunkty(t, fusionSignals(state)),
-        age_min: ageMin, age_label: ageLabel(ageMin),
-        course_off: courseOffsetDeg(t),
-        na_cel: naKursieDoCelu(t), cel: naKursieDoCelu(t) && t.locality ? placeName(t.locality) : "",
-        ...zbProps,
-        ...skrotMiejscaProps(t),
-        eta: etaHtml(t) } });
+    pts.push({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] }, properties: cechyObiektu(t, now) });
     const uncKm = shownUncertaintyKm(t, now);
     if (uncKm)
       unc.push({ type: "Feature", properties: { color: meta.color, tid: String(t.id ?? ""),
@@ -4607,6 +4657,45 @@ function animate(ts) {
   ustawDane("trails", { type: "FeatureCollection", features: trails });
   ustawDane("course", { type: "FeatureCollection", features: course });
   ustawDane("uncertainty", { type: "FeatureCollection", features: unc });
+  rysujSlady(now);
+}
+/* Ślad „ostatni meldunek” (user 19.12.2026): obiekt, którego źródło przestało podawać blisko Polski,
+   zostaje przez SLAD_MIN minut jako blada ikona ze znakiem przekreślonego oka i godziną. Czerwony nad
+   pustą mapą wyglądał na błąd. Tylko rysunek: bez punktów, licznika, grup i alarmów. */
+const SLAD_MIN = 10;
+function sladyTeraz(now = Date.now()) {
+  return (state?.neptun?.slady || []).filter(t => Number.isFinite(t.lat) && Number.isFinite(t.lon)
+    && now - Date.parse(t.znikl) < SLAD_MIN * 60000);
+}
+/* Cechy jak u żywego obiektu, ale bez tego, co byłoby teraz nieprawdą: dolotu i „liczy się do punktów”. */
+function cechySladu(t, now = Date.now()) {
+  return { ...cechyObiektu(t, now), znikl: t.znikl, counted: false, nm_eta: null, eta: "", sm_eta: null };
+}
+function rysujSlady(now) {
+  ustawDane("slady", { type: "FeatureCollection", features: sladyTeraz(now).map(t => {
+    const p = cechySladu(t, now), znany = !p.hdg_unknown && p.heading != null;
+    return { type: "Feature", geometry: { type: "Point", coordinates: [t.lon, t.lat] },
+      properties: { sid: String(t.id), kat: znany ? p.heading : 0, godz: godzinaSladu(t.znikl),
+        ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk`, ...(nowaMapa ? { oko: nowaMapa.obrazOka(map) } : {}) } };
+  }) });
+}
+function godzinaSladu(iso) {
+  return new Date(iso).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+}
+function openSladCard(sid) {
+  const t = sladyTeraz().find(x => String(x.id) === sid);
+  if (t) openThreatPopup(null, cechySladu(t));
+}
+/* Pierwsze zdanie karty śladu: zamiast „leci w stronę…” mówi, kiedy źródło zamilkło. */
+function zniklHTML(p, typ) {
+  const g = godzinaSladu(p.znikl), temu = ageAgoText(Math.floor((Date.now() - Date.parse(p.znikl)) / 60000));
+  const nad = p.distance_text === UI.t("nad Polską", "over Poland", "над Польщею");
+  const gdzie = nad ? UI.t("nad Polską", "over Poland", "над Польщею") : p.distance_text
+    ? UI.t(`${p.distance_text} od granicy Polski`, `${p.distance_text} from the Polish border`, `${p.distance_text} від кордону Польщі`) : "";
+  return `<div class="karta-skrot karta-znikl"><b>${UI.t("Ostatni meldunek", "Last report", "Останнє повідомлення")}:</b> ${
+    UI.t(`${typ} — ${gdzie}. Źródło przestało podawać ten obiekt o <b>${g}</b> (${temu}). <b>Nie wiadomo, gdzie jest teraz.</b> Opis niżej pochodzi z ostatniego meldunku.`,
+      `${typ} — ${gdzie}. The source stopped reporting this object at <b>${g}</b> (${temu}). <b>Its current position is unknown.</b> The details below come from the last report.`,
+      `${typ} — ${gdzie}. Джерело перестало повідомляти про цей об'єкт о <b>${g}</b> (${temu}). <b>Де він зараз, невідомо.</b> Опис нижче — з останнього повідомлення.`)}</div>`;
 }
 
 function updateAdsb() {
@@ -5795,13 +5884,13 @@ function renderNeptunBadge() {
   }
   const od = Number.isFinite(last)
     ? new Date(od_).toLocaleTimeString(UI.t("pl-PL", "en-GB", "uk-UA"), { hour: "2-digit", minute: "2-digit" }) : "";
-  const txt = od
+  const txt = window.Zapas?.pasek(od) || (od
     ? UI.t(`NEPTUN nie odpowiada od ${od} — drony i alarmy UA na mapie mogą być nieaktualne`,
            `NEPTUN not responding since ${od} — drones and UA alerts on the map may be out of date`,
            `NEPTUN не відповідає з ${od} — дрони й тривоги UA на мапі можуть бути застарілими`)
     : UI.t("NEPTUN nie odpowiada — drony i alarmy UA na mapie mogą być nieaktualne",
            "NEPTUN not responding — drones and UA alerts on the map may be out of date",
-           "NEPTUN не відповідає — дрони й тривоги UA на мапі можуть бути застарілими");
+           "NEPTUN не відповідає — дрони й тривоги UA на мапі можуть бути застарілими"));
   if (el.textContent !== txt) {
     el.textContent = txt;
     if (el.classList.contains("hidden")) powiedz(a11yInfo, txt);
@@ -5896,6 +5985,15 @@ document.getElementById("ac-card-zoom")?.addEventListener("click", () => {
 
 /* ── alarm dźwiękowy przy poziomie WYSOKI ────────────────────────────────── */
 let lastMood = "none";
+/* Wejście z ekranu alarmu Androida (1.8.23). Alarm potwierdzony nad blokadą jest już
+   wyciszony przez człowieka, a otwierana aplikacja zaczyna z lastMood = "none", więc
+   z samego stanu włączała syrenę drugi raz, zanim dało się przejść do GROTY.
+   Przez 10 minut od potwierdzenia czerwony ZE STANU nie wyje ponownie; push z serwera
+   (onForegroundPush) tego nie sprawdza i dzwoni jak zawsze. */
+const PO_ALARMIE_CISZA_MS = 10 * 60000;
+let poAlarmieDo = 0;          // do tej chwili alarm jest potwierdzony na ekranie natywnym
+let poAlarmieCzeka = null;    // Promise, dopóki pytamy o to warstwę natywną (najwyżej 1,5 s)
+const potwierdzonyNatywnie = () => Date.now() < poAlarmieDo;
 /* Tor powiatów (etap 3): otwarta aplikacja alarmuje z poziomów POWIATÓW zapisanych
    miejsc (`fusion.powiaty` — serwer podaje tylko powiaty z poziomem), tak jak push.
    Bez tego otwarta aplikacja grałaby dla województwa, a push milczał dla powiatu. */
@@ -5918,7 +6016,8 @@ function updateAlarmMoodPowiaty(lista) {
     const gdzie = `${nazwaPowiatu(najw.terc)}, ${UI.t("woj.", "province", "воєв.")} ${UI.voiv(najw.woj || "")}`;
     if (level === "high") {
       const vst = state?.fusion?.voivodeships?.[najw.woj];
-      if (czerwonyTryb() === "zwykle") czerwonyZwykly(najw.woj, najw.score, gdzie);
+      if (potwierdzonyNatywnie()) { /* człowiek już go wyciszył */ }
+      else if (czerwonyTryb() === "zwykle") czerwonyZwykly(najw.woj, najw.score, gdzie);
       else showAlarm(najw.woj, { ...(vst || { signals: [] }), score: najw.score }, gdzie, najw.terc);
       document.getElementById("disclaimer").classList.remove("hidden");
     } else if (level === "elevated") {
@@ -5941,6 +6040,7 @@ function updateAlarmMoodPowiaty(lista) {
    granice; gdy się nie wczytają, zostaje województwo jak dotąd (żaden alarm nie przepada). */
 let alarmCzekaNaGranice = false;
 function updateAlarmMood() {
+  if (poAlarmieCzeka) { poAlarmieCzeka.then(updateAlarmMood); return; }
   if (IS_APP && torTematow() === "pow" && !standalone && !granicePowiatow && Powiaty) {
     if (!alarmCzekaNaGranice) {
       alarmCzekaNaGranice = true;
@@ -5968,7 +6068,8 @@ function ocenAlarmu() {
     if (level === "high") {
       const voiv = mine && pool.includes(mine) && alarmLevel(voivs[mine]) === "high" ? mine
         : pool.find(v => alarmLevel(voivs[v]) === "high");
-      if (czerwonyTryb() === "zwykle") czerwonyZwykly(voiv, voivs[voiv]?.score?.toFixed(1));
+      if (potwierdzonyNatywnie()) { /* człowiek już go wyciszył */ }
+      else if (czerwonyTryb() === "zwykle") czerwonyZwykly(voiv, voivs[voiv]?.score?.toFixed(1));
       else showAlarm(voiv, voivs[voiv]);   // ciągła syrena + popup do potwierdzenia
       // ostrzeżenie o nieoficjalnym źródle musi wrócić, gdy robi się poważnie
       document.getElementById("disclaimer").classList.remove("hidden");
@@ -6224,7 +6325,8 @@ function pokazMiejscaAlarmu(voiv, terc) {
   el.hidden = !linie.length;
 }
 
-function showAlarm(voiv, st, gdzie = "", terc = null) {
+/* `potwierdzony`: alarm wyciszony już na ekranie natywnym — bez syreny, od razu wybór. */
+function showAlarm(voiv, st, gdzie = "", terc = null, potwierdzony = false) {
   if (!voiv || !st) return;
   zdejmijZasloneAlarmu();
   pokazMiejscaAlarmu(voiv, terc);
@@ -6256,7 +6358,9 @@ function showAlarm(voiv, st, gdzie = "", terc = null) {
   alarmWyborReset();
   alarmOverlay.classList.remove("hidden");
   alarmFokus();                // czytnik przechodzi na treść alarmu, nie na mapę pod spodem
+  if (potwierdzony) { przygotujGrote(); alarmAck.onclick(); return; }
   airRaidSiren(true);          // ciągła — milknie po potwierdzeniu albo po ALARM_MAX_MIN
+  latarkaAlarmu(true);
   ustawLimitAlarmu();
   przygotujGrote();            // tylko wczytanie w tle; ekranu nie przejmuje
 }
@@ -6350,6 +6454,43 @@ document.getElementById("alarm-grota-inne")?.addEventListener("click", () => {
   zamknijAlarm();
   otworzGrote({ zakladka: "teraz", bezGps: true });
 });
+
+/* Android: wybór z natywnego ekranu alarmu (PoAlarmie.java) — „Gdzie się schronić”,
+   „Obserwuj mapę”, „Otwórz mapę i szczegóły”. Odbiera się raz. */
+async function odbierzPoAlarmie() {
+  if (!IS_APP || IS_IOS) return;
+  const d = await BG()?.poAlarmie?.();
+  if (!d?.cel) return;
+  const wiek = Date.now() - Number(d.kiedy);
+  if (!(wiek >= 0 && wiek < PO_ALARMIE_CISZA_MS)) return;
+  // test z ustawień nie może uciszyć prawdziwego alarmu, który trwa w tym samym czasie
+  if (!d.test) {
+    poAlarmieDo = Number(d.kiedy) + PO_ALARMIE_CISZA_MS;
+    if (!alarmOverlay.classList.contains("hidden")) { stopSiren(); zamknijAlarm(); }
+  }
+  przejdzPoAlarmie(d).catch(e => console.warn("po alarmie:", e));
+}
+async function przejdzPoAlarmie(d) {
+  if (d.cel !== "grota") { ukryjGrote(); setPanel(d.cel === "szczegoly"); return; }
+  if (grotaWylaczona()) { setPanel(false); return; }
+  przygotujGrote();
+  /* „Jestem tu (Dom)” wymaga stanu z serwera i granic powiatów. Czekamy krótko; bez nich
+     GROTA sama pyta o pozycję — nigdy nie zgadujemy, gdzie jest człowiek (12.12.2026). */
+  const koniec = Date.now() + 4000;
+  if (d.pow && !granicePowiatow && Powiaty) wczytajGranicePowiatow().catch(() => {});
+  while (Date.now() < koniec && (!state?.fusion || (d.pow && Powiaty && !granicePowiatow)))
+    await new Promise(r => setTimeout(r, 100));
+  if (!alarmOverlay.classList.contains("hidden")) return;      // przyszedł nowy alarm
+  const f = state?.fusion;
+  const zGps = f && miejscaAlarmu(d.voiv, d.pow || null).trafione.some(pl => pl.precision === "gps" && pl.gps);
+  if (!zGps) return otworzGrote({ zakladka: "teraz", bezGps: true });
+  const st = f.voivodeships?.[d.voiv] || { score: 0, signals: [] };
+  const pow = d.pow ? f.powiaty?.[d.pow] : null;
+  const gdzie = d.pow ? `${nazwaPowiatu(d.pow)}, ${UI.t("woj.", "province", "воєв.")} ${UI.voiv(d.voiv)}` : "";
+  // punkty zdążyły spaść? Nad „WYSOKIM PRIORYTETEM” stoją te z chwili alarmu, nie bieżące
+  const teraz = d.pow ? (pow?.level === "high" ? pow.score : null) : (alarmLevel(st) === "high" ? st.score : null);
+  showAlarm(d.voiv, { ...st, score: teraz ?? (Number(d.score) || st.score || 0) }, gdzie, d.pow || null, true);
+}
 
 let audioCtx = null;
 function ctx() {
@@ -6622,7 +6763,19 @@ function airRaidSiren(continuous = true, mimoCiszy = false) {
   } catch {}
 }
 
+/* Miganie latarką w otwartej aplikacji (19.12.2026: działało tylko na ekranie nad blokadą).
+   Czy opcja jest włączona, wie część natywna. Błąd nie może zatrzymać alarmu. */
+function latarkaAlarmu(on) {
+  if (!IS_APP || IS_IOS) return;
+  try { BG()?.torchAlarm?.({ on })?.catch?.(() => {}); } catch {}
+}
+document.addEventListener("visibilitychange", () => {   // wyjście z aplikacji gasi latarkę (MainActivity.onStop)
+  if (!document.hidden && !alarmOverlay.classList.contains("hidden") && !alarmOverlay.classList.contains("wyciszony"))
+    latarkaAlarmu(true);
+});
+
 function stopSiren() {
+  latarkaAlarmu(false);
   if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
   if (vibrateTimer) { clearInterval(vibrateTimer); vibrateTimer = null; }
   if (navigator.vibrate) { try { navigator.vibrate(0); } catch {} }
@@ -7662,6 +7815,7 @@ function showHistoryAt(idx) {
   paintCountryAlerts(sigs);
   // alarmów rejonów nie ma w migawkach — w historii nie udajemy, że trwały wtedy
   paintRaionAlerts([]);
+  window.Zapas?.odswiez();       // zapas jest tylko na żywo
   // strefy PAŻP z tamtej chwili (albo żadne, gdy migawka ich nie zapisała)
   histZonesData = strefyZMigawki(snap, when.getTime());
   zoneRefMs = when.getTime();
@@ -7758,6 +7912,7 @@ function showHistoryAt(idx) {
                     // przewijania; scrubTo dławi do jednej klatki (rAF), więc płynnie
     // Never leave a live followed-aircraft track over historical positions.
     ustawDane("adsb-trail", emptyFC());
+    ustawDane("slady", emptyFC());             // ślady „ostatni meldunek” są tylko na żywo
     // migawka nie zawiera śladów — rysujemy pozycje historyczne bez animacji
     ustawDane("threats", { type: "FeatureCollection",
       features: historyThreats.filter(t => t.lat != null).map(t => ({ type: "Feature",
@@ -9631,6 +9786,13 @@ document.getElementById("btn-native-test-yellow")?.addEventListener("click", () 
 // po deklaracji BG (const) — wcześniej byłby błąd strefy martwej
 if (IS_APP) {
   try { BG()?.addListener?.("fcmAlarm", onForegroundPush); } catch (e) { console.warn("fcmAlarm", e); }
+  if (!IS_IOS) {
+    // przed pierwszą oceną poziomu; gdy warstwa natywna milczy, alarm rusza po 1,5 s
+    poAlarmieCzeka = Promise.race([odbierzPoAlarmie(), new Promise(r => setTimeout(r, 1500))])
+      .catch(e => console.warn("poAlarmie", e)).then(() => { poAlarmieCzeka = null; });
+    try { BG()?.addListener?.("poAlarmie", () => odbierzPoAlarmie().catch(e => console.warn("poAlarmie", e))); }
+    catch (e) { console.warn("poAlarmie", e); }
+  }
 }
 for (const kind of ["neptun", "adsb"]) {
   const sel = document.getElementById(`set-trail-${kind}`);
@@ -9645,9 +9807,19 @@ for (const kind of ["neptun", "adsb"]) {
 {
   const sel = document.getElementById("set-lekki");
   if (sel) {
-    sel.value = lekkiWybor() === "1" ? "1" : lekkiWybor() === "0" ? "0" : "auto";
+    // „Automatycznie” rozpoznaje przeglądarki telewizorów — w aplikacji jest tylko włączony albo wyłączony
+    if (IS_APP) sel.querySelector('option[value="auto"]')?.remove();
+    sel.value = lekkiWybor() === "1" ? "1" : IS_APP || lekkiWybor() === "0" ? "0" : "auto";
     sel.addEventListener("change", () => {
-      try { if (sel.value === "auto") localStorage.removeItem(LEKKI_KEY); else localStorage.setItem(LEKKI_KEY, sel.value); } catch {}
+      try {
+        if (sel.value === "auto") localStorage.removeItem(LEKKI_KEY); else localStorage.setItem(LEKKI_KEY, sel.value);
+        // Dawny wybór „3D” albo „Powiaty” zostawiłby ciężką mapę mimo lekkiego trybu. Oba są domyślne
+        // w zwykłym widoku, więc po wyłączeniu wracają same; wybór zrobiony JUŻ w lekkim trybie zostaje.
+        if (sel.value === "1") {
+          if (localStorage.getItem("straznik_widok") === "3d") localStorage.removeItem("straznik_widok");
+          if (localStorage.getItem(PODZIAL_KEY) === "pow") localStorage.removeItem(PODZIAL_KEY);
+        }
+      } catch {}
       // rozdzielczość i wygładzanie ustawia się przy tworzeniu mapy — trzeba przeładować
       location.reload();
     });
@@ -9739,6 +9911,25 @@ document.getElementById("btn-3d").onclick = () => {
   pokazStan3d();
 };
 pokazStan3d();
+/* „Klasyczny wygląd” (1.8.23): mapa, ikony i karty sprzed 1.8.22. Styl mapy i układ ekranu powstają
+   przy starcie, więc zmiana przeładowuje aplikację. Alarmy i dane są w obu wyglądach te same. */
+{
+  const b = document.getElementById("btn-wyglad"), klasyczny = window.STRAZNIK_WYGLAD === "klasyczny";
+  if (b) {
+    b.classList.toggle("active", klasyczny);
+    b.setAttribute("aria-pressed", String(klasyczny));
+    b.title = UI.t("Mapa, ikony i karty jak przed wersją 1.8.22. Alarmy działają tak samo.",
+      "Map, icons and cards as before version 1.8.22. Alerts work the same.",
+      "Мапа, значки та картки як до версії 1.8.22. Тривоги працюють так само.");
+    b.onclick = () => {
+      try { localStorage.setItem("straznik_wyglad", klasyczny ? "nowy" : "klasyczny"); } catch {}
+      const u = new URL(location.href);
+      if (!u.searchParams.has("mapa")) return location.reload();
+      u.searchParams.delete("mapa");       // adres z ?mapa=… ma pierwszeństwo przed zapisanym wyborem
+      location.replace(u.href);
+    };
+  }
+}
 
 /* Dolne zakładki: „Mapa" jest stanem spoczynku — zamyka panel, historię i menu. */
 function syncTabs() {

@@ -2209,6 +2209,22 @@ dialog::-webkit-scrollbar-thumb, .upd-txt::-webkit-scrollbar-thumb,
   font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1;
   font-size: min(1rem, calc(18px / var(--zoom-sys, 1))); }
 #licznik[hidden] { display: none; }
+/* Klasyczny wygląd w aplikacji (1.8.23): belka zawsze w jednym wierszu, też na 320 px i przy stu
+   obiektach; w nowym wyglądzie pilnuje tego nowe-ekrany.css. */
+@media (max-width: 480px) {
+  .native-app body:not(.nowa-mapa) #topbar { flex-wrap: nowrap; }
+  .native-app body:not(.nowa-mapa) .brand { flex: 0 1 auto; min-width: 0; }
+  .native-app body:not(.nowa-mapa) #status-leds, .native-app body:not(.nowa-mapa) #licznik { flex: none; }
+}
+@media (max-width: 380px) {
+  .native-app body:not(.nowa-mapa) .brand-name { letter-spacing: .06em; }
+  .native-app body:not(.nowa-mapa) #licznik { padding: 0 7px 0 5px; gap: 5px; }
+}
+@media (max-width: 345px) {
+  .native-app body:not(.nowa-mapa) #topbar { gap: 6px 5px; padding-left: 9px; padding-right: 5px; }
+  .native-app body:not(.nowa-mapa) .brand-name { letter-spacing: 0; }
+  .native-app body:not(.nowa-mapa) #status-leds { gap: 2px; margin-left: 3px; padding-left: 0; padding-right: 0; }
+}
 #licznik + .top-actions { margin-left: 8px; }
 #licznik .lk-poz { display: inline-flex; align-items: center; gap: 5px; }
 #licznik .lk-poz.zero { opacity: 0.42; }

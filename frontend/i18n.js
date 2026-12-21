@@ -315,17 +315,17 @@
   function trailSection(en) {
     const head = document.getElementById("trail-head");
     if (head) head.textContent = en ? "Object tracks" : "Trasy obiektów";
-    // Lekki tryb (28.11.2026) — tylko strona w przeglądarce
+    // Lekki tryb (28.11.2026; w aplikacji od 1.8.23). Opcje po WARTOŚCI: w aplikacji nie ma „Automatycznie”
     const lekkiHead = document.getElementById("lekki-head");
     if (lekkiHead) lekkiHead.textContent = en ? "Light mode" : "Lekki tryb";
     const lekkiLabel = document.getElementById("lekki-label");
-    if (lekkiLabel?.firstChild) lekkiLabel.firstChild.nodeValue = (en ? "For weaker devices, e.g. a TV" : "Dla słabszych urządzeń, np. telewizora") + " ";
-    const lekkiOpts = document.getElementById("set-lekki")?.options;
-    if (lekkiOpts) (en ? ["Automatic", "On", "Off"] : ["Automatycznie", "Włączony", "Wyłączony"]).forEach((v, i) => { if (lekkiOpts[i]) lekkiOpts[i].textContent = v; });
+    if (lekkiLabel?.firstChild) lekkiLabel.firstChild.nodeValue = (en ? "For weaker phones, computers and TVs" : "Dla słabszych telefonów, komputerów i telewizorów") + " ";
+    const lekkiNazwy = en ? { auto: "Automatic", 1: "On", 0: "Off" } : { auto: "Automatycznie", 1: "Włączony", 0: "Wyłączony" };
+    for (const o of document.getElementById("set-lekki")?.options || []) o.textContent = lekkiNazwy[o.value];
     const lekkiNote = document.getElementById("lekki-note");
-    if (lekkiNote) lekkiNote.textContent = en
-      ? "Flat map, province colours, icons jump from report to report instead of gliding, no pulsing — the map redraws less often and the page responds faster. “Automatic” turns it on only in TV browsers. Changing it reloads the page."
-      : "Płaska mapa, kolory województw, ikony przeskakują od meldunku do meldunku zamiast płynnie jechać, bez pulsowania — mapa rysuje się rzadziej i strona szybciej reaguje. „Automatycznie” włącza go tylko w przeglądarkach telewizorów. Zmiana przeładowuje stronę.";
+    if (lekkiNote) lekkiNote.innerHTML = en
+      ? "Flat map, province colours, icons jump from report to report instead of gliding, no pulsing. The map is less sharp but draws faster. Alerts work as before. <span class=\"web-only\">“Automatic” turns it on only in TV browsers. Changing it reloads the page.</span><span class=\"app-only\">Changing it reloads the app.</span>"
+      : "Płaska mapa, kolory województw, ikony przeskakują od meldunku do meldunku zamiast płynnie jechać, bez pulsowania. Mapa jest mniej ostra, ale rysuje się szybciej. Alarmy działają bez zmian. <span class=\"web-only\">„Automatycznie” włącza go tylko w przeglądarkach telewizorów. Zmiana przeładowuje stronę.</span><span class=\"app-only\">Zmiana przeładowuje aplikację.</span>";
     // Podział mapy (1.8.10) — na górze tej samej sekcji
     const podzialHead = document.getElementById("podzial-head");
     if (podzialHead) podzialHead.textContent = en ? "Map division" : "Podział mapy";
@@ -335,8 +335,8 @@
     if (podzialOpts) (en ? ["Counties", "Provinces"] : ["Powiaty", "Województwa"]).forEach((v, i) => { if (podzialOpts[i]) podzialOpts[i].textContent = v; });
     const podzialNote = document.getElementById("podzial-note");
     if (podzialNote) podzialNote.innerHTML = en
-      ? "Alerts arrive for the <b>county</b> of a saved place, so by default the map shows the county levels. “Provinces” is the province score view as it was up to version 1.8.09. Province points are always in the Signals panel and on the county card. If the map stutters (a weaker phone), choose “Provinces” and turn off Menu → 3D view."
-      : "Alarmy przychodzą dla <b>powiatu</b> zapisanego miejsca, więc domyślnie mapa pokazuje poziom powiatów. „Województwa” to widok punktacji województw jak do wersji 1.8.09. Punkty województw są zawsze w panelu Sygnały i w karcie powiatu. Gdy mapa się zacina (słabszy telefon), pomaga „Województwa” i wyłączenie Menu → Widok 3D.";
+      ? "Alerts arrive for the <b>county</b> of a saved place, so by default the map shows the county levels. “Provinces” is the province score view as it was up to version 1.8.09. Province points are always in the Signals panel and on the county card. If the map stutters, “Light mode” above helps."
+      : "Alarmy przychodzą dla <b>powiatu</b> zapisanego miejsca, więc domyślnie mapa pokazuje poziom powiatów. „Województwa” to widok punktacji województw jak do wersji 1.8.09. Punkty województw są zawsze w panelu Sygnały i w karcie powiatu. Gdy mapa się zacina, pomaga „Lekki tryb” powyżej.";
     // Etykieta listy to pierwszy węzeł tekstowy <label>, przed samym <select>.
     const lead = (id, pl, eng) => {
       const el = document.getElementById(id);
@@ -514,7 +514,7 @@
     button("tr-label", "Miganie latarką przy czerwonym alarmie", "Flash the torch on a red alert");
     button("tr-sub", "Gdy telefon leży ekranem do dołu albo nie słyszysz syreny", "When the phone lies face down or you cannot hear the siren");
     button("jak-torch", "Kiedy miga latarka", "When the torch flashes");
-    button("tr-note", "Latarka miga raz na sekundę razem z alarmem na pełnym ekranie, czyli gdy telefon jest wygaszony lub zablokowany — także przy „Tylko wibracja” i w godzinach ciszy. Gaśnie po potwierdzeniu alarmu albo po 15 minutach. Przy „Zwykłym powiadomieniu” nie miga. Strażnik nie prosi o dostęp do aparatu i nie robi zdjęć.", "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.");
+    button("tr-note", "Latarka miga raz na sekundę razem z czerwonym alarmem: na ekranie nad blokadą i w otwartej aplikacji, do potwierdzenia albo przez 15 minut. Gdy telefon jest w użyciu i alarm przychodzi jako powiadomienie, miga przez 8 sekund. Działa też przy „Tylko wibracja” i w godzinach ciszy, ale nie przy „Zwykłym powiadomieniu”. Strażnik nie prosi o dostęp do aparatu i nie robi zdjęć.", "The torch flashes once a second with the red alert: on the screen over the lock and in the open app, until you acknowledge it or for 15 minutes. When the phone is in use and the alert arrives as a notification, it flashes for 8 seconds. It also works with “Vibration only” and during quiet hours, but not with “Regular notification”. Strażnik does not ask for camera access and takes no photos.");
     button("qh-label", "Godziny ciszy", "Quiet hours");
     button("qh-sub", "Np. w nocy: żółty bez dźwięku, czerwony tylko wibracją", "E.g. at night: yellow without sound, red vibration only");
     button("qh-od-l", "Od", "From");
@@ -562,9 +562,6 @@
      Bloki z pogrubieniami i odnosnikami stoja nizej, w HTML_UK — tam kolejnosc slow
      w zdaniu ukrainskim jest inna niz w angielskim i tlumaczenie po kawalku wyszloby zle. */
   const EN2UK = {
-    // PERUN w oknie „Źródła danych” (05.12.2026): węzeł tekstu za odnośnikiem perunsys.pl
-    ") — a backup source of air objects in test mode. The server compares its data with NEPTUN; it is not shown on the map and does not affect scores or alerts.":
-      ") — резервне джерело повітряних об’єктів у тестовому режимі. Сервер порівнює його дані з NEPTUN; вони не показуються на мапі й не впливають на бали чи тривоги.",
     // Wielkość tekstu (zgłoszenie #4). Klucz to CAŁY napis po angielsku.
     "Text size": "Розмір тексту",
     "Larger": "Більший",
@@ -660,7 +657,7 @@
     "Change language and restart": "Змінити мову й перезапустити",
     "Save address and restart": "Зберегти адресу й перезапустити",
     "Loading the map…": "Завантажую мапу…", "Loading the situation…": "Завантажую ситуацію…",
-    "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D",
+    "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D", "Classic look": "Класичний вигляд",
     "Foreign aircraft (RU/BY)": "Чужі літаки (РФ/РБ)", "Information": "Інформація",
     "GROTA — places of shelter in the app": "GROTA — місця укриття в застосунку",
     "Shelter — nearest": "Укриття — де найближче",
@@ -868,7 +865,7 @@
     "Flash the torch on a red alert": "Блимати ліхтариком при червоній тривозі",
     "When the phone lies face down or you cannot hear the siren": "Коли телефон лежить екраном донизу або ви не чуєте сирени",
     "When the torch flashes": "Коли блимає ліхтарик",
-    "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.": "Ліхтарик блимає раз на секунду разом із тривогою на весь екран, тобто коли екран телефона вимкнено або заблоковано — також у режимі «Лише вібрація» та в години тиші. Гасне після підтвердження тривоги або через 15 хвилин. У режимі «Звичайне сповіщення» не блимає. Strażnik не просить доступу до камери й не робить знімків.",
+    "The torch flashes once a second with the red alert: on the screen over the lock and in the open app, until you acknowledge it or for 15 minutes. When the phone is in use and the alert arrives as a notification, it flashes for 8 seconds. It also works with “Vibration only” and during quiet hours, but not with “Regular notification”. Strażnik does not ask for camera access and takes no photos.": "Ліхтарик блимає раз на секунду разом із червоною тривогою: на екрані над блокуванням і у відкритому застосунку, до підтвердження або протягом 15 хвилин. Коли телефон використовується і тривога приходить як сповіщення, він блимає 8 секунд. Працює також у режимі «Лише вібрація» та в години тиші, але не зі «Звичайним сповіщенням». Strażnik не просить доступу до камери й не робить знімків.",
     "Quiet hours": "Години тиші",
     "E.g. at night: yellow without sound, red vibration only": "Напр. уночі: жовтий без звуку, червоний лише вібрацією",
     "From": "Від",
@@ -1043,7 +1040,7 @@
     document.querySelector("#more-sheet .dlg-x")?.setAttribute("aria-label", "Close menu");
     set("#more-sheet .dlg-x span", "Close");
     set("#m-ustawienia", "Settings"); set("#m-powiadomienia", "Notifications");
-    set("#m-cap-mapa", "Map"); set("#m-legenda", "Legend"); set("#m-3d", "3D view");
+    set("#m-cap-mapa", "Map"); set("#m-legenda", "Legend"); set("#m-3d", "3D view"); set("#m-wyglad", "Classic look");
     set("#m-obce", "Foreign aircraft (RU/BY)");
     set("#m-cap-info", "Information"); set("#m-o-aplikacji", "About and scoring");
     set("#m-instrukcja", "User guide"); set("#m-kawa", "Support the author");
@@ -1080,7 +1077,6 @@
     const attr = document.getElementById("attr-text");
     if (attr) attr.innerHTML = 'Data: <a href="https://neptun.in.ua" target="_blank" rel="noopener">NEPTUN</a> — OSINT aggregator, not radar.<br>'
       + 'Aircraft: ADS-B © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, licence <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>; fallback <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a>, licence <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.<br>'
-      + 'Test-mode backup: <a href="https://www.perunsys.pl" target="_blank" rel="noopener">PERUN</a> — compared with NEPTUN, does not affect the map or alerts.<br>'
       + 'Map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'
       + ' © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>,'
       + ' data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -1200,7 +1196,6 @@
     { const el = document.getElementById("ab-gdzie-6"); if (el) el.innerHTML = "<b>LEDs and (i) at the top</b> — data-source status and map sources. Tap an object on the map to see its details."; }
     set("#about-close", "I understand — continue");
     set("#sources h3", "Data sources");
-    { const el = document.getElementById("src-perun"); if (el) el.innerHTML = '<b>PERUN</b> (<a href="https://www.perunsys.pl" target="_blank" rel="noopener">perunsys.pl</a>) — a backup source of air objects in test mode. The server compares its data with NEPTUN; it is not shown on the map and does not affect scores or alerts.'; }
     set("#sources > p:first-of-type", "Each LED at the top represents one data source. Fusion relies on agreement between several sources, so one unavailable source reduces confirmation rather than disabling warnings.");
     { const w = document.getElementById("watch-h"); if (w) w.lastChild.textContent = "Foreign aircraft over the eastern flank"; }
     setMany("#watch .watch-h", ["In range now", "Log — entered / disappeared from range"]);
@@ -1253,7 +1248,7 @@
     set("#tr-label", "Flash the torch on a red alert");
     set("#tr-sub", "When the phone lies face down or you cannot hear the siren");
     set("#jak-torch", "When the torch flashes");
-    set("#tr-note", "The torch flashes once a second together with the full-screen alert, that is when the phone screen is off or locked — also with “Vibration only” and during quiet hours. It stops when you acknowledge the alert or after 15 minutes. With “Regular notification” it does not flash. Strażnik does not ask for camera access and takes no photos.");
+    set("#tr-note", "The torch flashes once a second with the red alert: on the screen over the lock and in the open app, until you acknowledge it or for 15 minutes. When the phone is in use and the alert arrives as a notification, it flashes for 8 seconds. It also works with “Vibration only” and during quiet hours, but not with “Regular notification”. Strażnik does not ask for camera access and takes no photos.");
     set("#qh-label", "Quiet hours");
     set("#qh-sub", "E.g. at night: yellow without sound, red vibration only");
     set("#qh-od-l", "From");
@@ -1410,7 +1405,6 @@
     const attr = document.getElementById("attr-text");
     if (attr) attr.innerHTML = 'Дані: <a href="https://neptun.in.ua" target="_blank" rel="noopener">NEPTUN</a> — агрегатор OSINT, не радар.<br>'
       + 'Авіація: ADS-B © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, ліцензія <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>; резервно <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a>, ліцензія <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.<br>'
-      + 'Резерв у тестовому режимі: <a href="https://www.perunsys.pl" target="_blank" rel="noopener">PERUN</a> — порівнюється з NEPTUN, не впливає на мапу й тривоги.<br>'
       + 'Мапа: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>'
       + ' © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>,'
       + ' дані © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
@@ -1488,13 +1482,12 @@
     const lekkiHeadUk = document.getElementById("lekki-head");
     if (lekkiHeadUk) lekkiHeadUk.textContent = "Легкий режим";
     const lekkiLUk = document.getElementById("lekki-label");
-    if (lekkiLUk?.firstChild) lekkiLUk.firstChild.nodeValue = "Для слабших пристроїв, напр. телевізора ";
-    const lekkiOUk = document.getElementById("set-lekki")?.options;
-    if (lekkiOUk) ["Автоматично", "Увімкнено", "Вимкнено"].forEach((v, i) => { if (lekkiOUk[i]) lekkiOUk[i].textContent = v; });
+    if (lekkiLUk?.firstChild) lekkiLUk.firstChild.nodeValue = "Для слабших телефонів, комп’ютерів і телевізорів ";
+    for (const o of document.getElementById("set-lekki")?.options || []) o.textContent = { auto: "Автоматично", 1: "Увімкнено", 0: "Вимкнено" }[o.value];
     const lekkiNUk = document.getElementById("lekki-note");
-    if (lekkiNUk) lekkiNUk.textContent = "Пласка мапа, кольори воєводств, значки перескакують від повідомлення до "
-      + "повідомлення замість плавного руху, без пульсування — мапа перемальовується рідше, і сторінка швидше "
-      + "реагує. «Автоматично» вмикає його лише в браузерах телевізорів. Зміна перезавантажує сторінку.";
+    if (lekkiNUk) lekkiNUk.innerHTML = "Пласка мапа, кольори воєводств, значки перескакують від повідомлення до "
+      + "повідомлення замість плавного руху, без пульсування. Мапа менш чітка, але малюється швидше. "
+      + "Тривоги працюють без змін. <span class=\"web-only\">«Автоматично» вмикає його лише в браузерах телевізорів. Зміна перезавантажує сторінку.</span><span class=\"app-only\">Зміна перезавантажує застосунок.</span>";
     // Podział mapy (1.8.10)
     const podzialHeadUk = document.getElementById("podzial-head");
     if (podzialHeadUk) podzialHeadUk.textContent = "Поділ мапи";
@@ -1505,8 +1498,8 @@
     const podzialNUk = document.getElementById("podzial-note");
     if (podzialNUk) podzialNUk.innerHTML = "Тривоги приходять для <b>повіту</b> збереженого місця, тому типово мапа "
       + "показує рівень повітів. «Воєводства» — це вигляд балів воєводств, як до версії 1.8.09. Бали воєводств "
-      + "завжди є в панелі «Сигнали» і в картці повіту. Якщо мапа підвисає (слабший телефон), допоможуть "
-      + "«Воєводства» і вимкнення Меню → Вигляд 3D.";
+      + "завжди є в панелі «Сигнали» і в картці повіту. Якщо мапа підвисає, допоможе "
+      + "«Легкий режим» вище.";
     const trailN = document.getElementById("trail-neptun-label");
     if (trailN?.firstChild) trailN.firstChild.nodeValue = "Дрони й ракети (NEPTUN) ";
     const trailA = document.getElementById("trail-adsb-label");

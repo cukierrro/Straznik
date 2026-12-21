@@ -57,25 +57,24 @@ assert weryfikator.obwod_punktu(52.2297, 21.0122) == (None, None)            # W
 assert weryfikator.sprzeczne_czesci("NW", "E") and not weryfikator.sprzeczne_czesci("C", "E")
 assert not weryfikator.sprzeczne_czesci("NE", "E")
 
-# 10.12: punkt przy Lubomlu, PERUN go nie ma, Siły Powietrzne mówią o wschodzie Wołynia.
+# 10.12: punkt przy Lubomlu, Siły Powietrzne mówią o wschodzie Wołynia.
 nep = SimpleNamespace(alert_areas=[])
-per = SimpleNamespace(status={"ok": True, "last": T}, ostatnie={})
 luboml = {"id": "trk_00435984", "type": "uav", "lat": 51.253, "lon": 23.957, "locality": "Рівне"}
-weryfikator.zglos(luboml, {"dist_km": 12.6, "border_voiv": "lubelskie"}, 0.49, nep, per, now=T + 51)
-weryfikator.krok(per, now=T + 51 + config.WERYF_CZEKAJ_S)
+weryfikator.zglos(luboml, {"dist_km": 12.6, "border_voiv": "lubelskie"}, 0.49, nep, now=T + 51)
+weryfikator.krok(now=T + 51 + config.SWIADEK_CZEKAJ_S)
 w = [z for z in zapis if z[0] == "weryfikator"][-1][2]
-assert w["werdykt"] == "niepotwierdzony" and w["obwod"] == "Волинська" and w["czesc_obwodu"] == "W", w
+assert w["track_id"] == "trk_00435984" and w["obwod"] == "Волинська" and w["czesc_obwodu"] == "W", w
 assert w["pszsu_sprzeczne"] is True and w["pszsu"][0]["post"] == "kpszsu/103835", w
 
 # Ten sam trop drugi raz — bez nowej rejestracji (11.12 liczniki rosły od powtórek).
 n = weryfikator.status["zgloszone"]
-weryfikator.zglos(luboml, {"dist_km": 12.6}, 0.6, nep, per, now=T + 400)
+weryfikator.zglos(luboml, {"dist_km": 12.6}, 0.6, nep, now=T + 400)
 assert weryfikator.status["zgloszone"] == n
 
 # Punkt na wschodzie Wołynia przy tym samym komunikacie — zgodny, nie sprzeczny.
 wsch = {"id": "trk_w", "type": "uav", "lat": 51.2945, "lon": 25.5365}
-weryfikator.zglos(wsch, {"dist_km": 79.0}, 0.3, nep, per, now=T + 60)
-weryfikator.krok(per, now=T + 60 + config.WERYF_CZEKAJ_S)
+weryfikator.zglos(wsch, {"dist_km": 79.0}, 0.3, nep, now=T + 60)
+weryfikator.krok(now=T + 60 + config.SWIADEK_CZEKAJ_S)
 assert [z for z in zapis if z[0] == "weryfikator"][-1][2]["pszsu_sprzeczne"] is False
 
 assert stealth.RETENTION_DAYS.get("pszsu") == 365

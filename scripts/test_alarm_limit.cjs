@@ -60,7 +60,7 @@ test("aplikacja: po 15 min syrena gaśnie, ekran przestaje migać i mówi o tym"
   ctx.ustawLimitAlarmu(); zlecone.f();
   assert.equal(zatrzymano, 0, "zamknięty alarm nie jest ruszany");
   assert.match(css, /#alarm-overlay\.wyciszony \{ animation: none; \}/);
-  assert.match(app, /airRaidSiren\(true\);[^\n]*\n\s*ustawLimitAlarmu\(\);/, "limit startuje z syreną");
+  assert.match(app, /airRaidSiren\(true\);[^\n]*\n\s*(?:latarkaAlarmu\(true\);\s*)?ustawLimitAlarmu\(\);/, "limit startuje z syreną");
   assert.match(app, /alarmAck\.onclick = \(\) => \{\s*stopSiren\(\);\s*zdejmijLimitAlarmu\(\);\s*alarmOverlay\.classList\.add\("wyciszony"\)/,
     "potwierdzenie też wyłącza miganie");
 });

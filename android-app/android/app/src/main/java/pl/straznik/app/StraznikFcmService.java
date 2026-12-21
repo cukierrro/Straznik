@@ -163,7 +163,7 @@ public class StraznikFcmService extends FirebaseMessagingService {
                     reasons.add(ETA_PL.equals(line.trim()) ? Alarms.t(this, "eta_uwaga", ETA_PL) : line.trim());
 
         Alarms.createChannels(this);
-        Alarms.postAlarm(this, voiv, level, score, reasons, headline, sentAtMs, false, miejsce);
+        Alarms.postAlarm(this, voiv, level, score, reasons, headline, sentAtMs, false, miejsce, terc);
     }
 
     @Override

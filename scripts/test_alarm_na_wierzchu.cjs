@@ -75,7 +75,8 @@ sprawdz(!!kluczAck && i18n.split(`"${kluczAck[1]}"`).length - 1 >= 2,
   "napis przycisku potwierdzenia ma wpis w słowniku EN i UK");
 
 console.log("4. Fokus po potwierdzeniu");
-const ack = js.slice(js.indexOf("alarmAck.onclick"), js.indexOf("alarmAck.onclick") + 600);
+// przypisanie, nie wywołanie: od 1.8.23 showAlarm(…, potwierdzony) woła alarmAck.onclick()
+const ack = js.slice(js.indexOf("alarmAck.onclick = "), js.indexOf("alarmAck.onclick = ") + 600);
 sprawdz(/alarmWybor\.hidden = false;[\s\S]{0,300}\.focus\(\)/.test(ack),
   "po „POTWIERDZAM” fokus przechodzi na pierwszy widoczny wybór");
 // 15.10.2026, decyzja usera: „miejsce schronienia”, nie „schron” (wykaz PSP to miejsca schronienia)

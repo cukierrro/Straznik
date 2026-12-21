@@ -174,7 +174,7 @@
       };
       return [
         grupaWierszy(UI.t("Stan obiektu", "Object status", "Стан об'єкта"), "", [
-          ...["swiezy", "punkty", "niepewny", "stary", "historia"].map(znak),
+          ...["swiezy", "punkty", "niepewny", "stary", "slad", "historia"].map(znak),
         ]),
         grupaWierszy(UI.t("Grupy i kurs", "Groups and heading", "Групи й курс"), "", [
           ...["liczba", "kropka", "grot", "pytajnik", "nieznany"].map(znak),

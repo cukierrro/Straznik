@@ -857,9 +857,6 @@ async def przelicz() -> None:
     t0 = time.monotonic()
     wynik, licz = await asyncio.to_thread(_stan_na_zywo)
     ms = round((time.monotonic() - t0) * 1000)
-    # tryb cienia 13.12.2026: czerwony od miejsca drona, nie od celu (warianty A/B)
-    from . import czerwony_cien
-    czerwony_cien.ocen_regiony("pow", {t: (w["signals"], w.get("red_key")) for t, w in wynik.items()})
     _przejscia(wynik)
     status.update(ms=ms, ms_max=max(ms, status["ms_max"] or 0), przeliczen=status["przeliczen"] + 1,
                   aktywnych=len(_publiczne), at=db.now_iso(), error=None, **licz)

@@ -1304,10 +1304,6 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
                         "do": datetime.fromtimestamp(q + config.LEVEL_HOLD_MIN * 60,
                                                      timezone.utc).isoformat(timespec="seconds")}
         st["spill_raised"] = _ORDER.index(st["level"]) > _ORDER.index(st["alert_level"])
-    if live:
-        # tryb cienia 13.12.2026: czerwony od miejsca drona, nie od celu (warianty A/B)
-        from . import czerwony_cien
-        czerwony_cien.ocen_regiony("woj", {v: (st["signals"], st["red_key"]) for v, st in per_voiv.items()})
 
     # Alert RCB bez odwołania — dopisywany PO całej punktacji i po ustaleniu
     # poziomów, żeby nie mógł na nie wpłynąć. Zero punktów: Strażnik punktuje to,

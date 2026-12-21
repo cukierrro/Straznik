@@ -1,6 +1,7 @@
 /* Nowy wygląd mapy — od 1.8.22 domyślny (klasa „nowa-mapa” jest na <body> od początku).
    Poprzedni wygląd zostaje jako zabezpieczenie: wraca sam, gdy styl albo ikony się nie
-   wczytają, i na żądanie adresem ?mapa=stara (wtedy plik nie pobiera żadnych grafik).
+   wczytają, i z wyboru: Menu → „Klasyczny wygląd” albo ?mapa=stara (wyglad.js; wtedy plik
+   nie pobiera żadnych grafik).
 
    Wygląd: projekt „Midnight Plus” i ikony B+C v3 przygotowane dla Strażnika (styl, atlas
    ikon i ilustracje w assets/nowa-mapa/). Ustalenia z użytkownikiem z 18.12.2026:
@@ -11,9 +12,9 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm32";
+  const WERSJA = "nm38";
   const KATALOG = "assets/nowa-mapa/";
-  const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
+  const wlaczona = host.STRAZNIK_WYGLAD !== "klasyczny" && new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
 
   // kolejność pól w atlasie ikon (4 kolumny po 112 px)
@@ -25,10 +26,6 @@
   // kolor grotu i kropki; pierwszy pasujący stan od góry (projekt C, wartosci.json)
   const KOLOR = { historia: "#c4a9ff", punkty: "#ff6574", niepewny: "#ffca68", stary: "#b3c2d5", swiezy: "#77e4df" };
   const CIEMNY = "#081321";
-  /* Samoloty mają brzoskwiniowe poszycie (wybór usera 18.12.2026: srebrne
-     zlewały się z jasnoniebieskimi powiatami). Szyby, linie paneli i silniki zostają w oryginalnej
-     ciemnej szarości — barwa wchodzi dopiero powyżej jasności POSZYCIE[0], płynnie do POSZYCIE[1]. */
-  const SAMOLOT = [255, 200, 166], POSZYCIE = [0.52, 0.76];
   const STARY_OD_MIN = 10;
   /* Im starszy meldunek, tym bledsza ikona razem z grotem i plakietkami (uwaga usera 19.12.2026: „tylko
      lekko szary kolor”). Nie znika, dopóki źródło ją podaje: z 24 obiektów bez meldunku przez 20 min
@@ -115,17 +112,6 @@
     const c = plotno(Math.ceil(bok)), q = c.getContext("2d");
     q.imageSmoothingQuality = "high";
     q.drawImage(atlas, zx, zy, POLE, POLE, 0, 0, bok, bok);
-    const lata = n >= OBIEKTOW;
-    if (lata) {
-      const obraz = q.getImageData(0, 0, c.width, c.height), d = obraz.data;
-      for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {
-        const j = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255, [od, do_] = POSZYCIE;
-        const u = Math.min(1, Math.max(0, (j - od) / (do_ - od))), t = u * u * (3 - 2 * u);
-        const swiatlo = 0.74 + 0.26 * Math.min(1, Math.max(0, (j - od) / (1 - od)));   // cieniowanie kadłuba
-        for (let k = 0; k < 3; k++) d[i + k] = d[i + k] * (1 - t) + SAMOLOT[k] * swiatlo * t;
-      }
-      q.putImageData(obraz, 0, 0);
-    }
     const cien = plotno(Math.ceil(bok)), s = cien.getContext("2d");
     s.drawImage(c, 0, 0);
     s.globalCompositeOperation = "source-in";
@@ -172,6 +158,29 @@
   function obrazSylwetki(atlas, typ) {                 // bok 32 px ekranu w gęstości 4 = źródłowe 128 px
     const c = plotno(148); rysujIkone(c.getContext("2d"), atlas, typ, 74, 74, 128); return c;
   }
+  /* Ślad „ostatni meldunek”: ta sama sylwetka, wyblakła, ze znakiem przekreślonego oka (wybór usera
+     19.12.2026, bez okręgu) — tu obiekt był, źródło już go nie podaje. Oko stoi prosto w prawym dolnym
+     rogu, na miejscu „!”, które przy śladzie nie występuje. */
+  const OKO = { x: 14, y: 12, r: 9 };                  // px ekranu przy ikonie 32 px
+  function rysujWyblakla(g, atlas, typ, x, y, bok) {
+    const ikona = plotno(Math.ceil(bok)), q = ikona.getContext("2d");
+    rysujIkone(q, atlas, typ, bok / 2, bok / 2, bok);
+    const o = q.getImageData(0, 0, ikona.width, ikona.height), d = o.data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {   // bez barwy (filtr płótna nie działa w Safari)
+      const j = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      for (let k = 0; k < 3; k++) d[i + k] = Math.round(d[i + k] * 0.25 + j * 0.75);
+      d[i + 3] = Math.round(d[i + 3] * 0.6);
+    }
+    q.putImageData(o, 0, 0); g.drawImage(ikona, x - bok / 2, y - bok / 2);
+  }
+  function rysujOko(g, x, y, skala) {
+    g.save(); g.translate(x, y); g.scale(skala, skala); g.lineCap = g.lineJoin = "round";
+    g.beginPath(); g.arc(0, 0, OKO.r, 0, 7); g.fillStyle = "#e9eef8"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = CIEMNY; g.stroke();
+    g.strokeStyle = g.fillStyle = "#22324e"; g.lineWidth = 1.6; g.stroke(sciezka("M-6 0Q0 -6.4 6 0Q0 6.4 -6 0Z"));
+    g.beginPath(); g.arc(0, 0, 1.9, 0, 7); g.fill();
+    g.strokeStyle = "#e9eef8"; g.lineWidth = 3.6; g.stroke(sciezka("M-4.3 4.7L4.3 -4.7"));
+    g.strokeStyle = "#c2263a"; g.lineWidth = 1.9; g.stroke(sciezka("M-4.7 5.1L4.7 -5.1")); g.restore();
+  }
   function obrazGrotu(kolor, R) {
     const n = 2 * (R + 7) * GESTOSC, c = plotno(n); rysujGrot(c.getContext("2d"), n / 2, n / 2 - R * GESTOSC, 0, kolor, GESTOSC); return c;
   }
@@ -206,6 +215,7 @@
     const c = plotno(128), g = c.getContext("2d");
     if (id === "kropka") g.drawImage(obrazKropki(KOLOR.swiezy), 28, 28, 72, 72);
     else if (id === "nieznany") rysujIkone(g, atlas, "unknown", 64, 64, 100);
+    else if (id === "slad") { rysujWyblakla(g, atlas, "uav", 56, 56, 104); rysujOko(g, 56 + OKO.x * 3, 56 + OKO.y * 3.2, 3.1); }
     else if (PLAKIETKA[id]) {
       const bok = id === "liczba" ? 16 : 14;
       g.translate(64, 64); rysujPlakietke(g, { co: id, x: 0, y: 0, w: bok, h: bok, tekst: "3" }, 5.2);
@@ -354,6 +364,49 @@
     return { features: wynik, zajete: stoi.map(({ xy, r, rogi }) => ({ xy, r, ...(rogi ? { rogi } : {}) })) };
   }
 
+  /* Grupowanie wyłączone (21.12.2026, uwagi czytelników i pomysł usera): każdy obiekt ma własną ikonę, bez
+     kropek i liczb. Gdy jest ciasno, ikony maleją tak, żeby się nie stykać — najwyżej do MALA_IKONA px.
+     Żadna nie jest przesuwana poza swoje miejsce; tylko obiekty w tym samym punkcie (np. środek miasta)
+     stają ciasno obok siebie, inaczej jeden zakryłby drugi. */
+  const MALA_IKONA = 15;
+  /* Miejsce n-tego obiektu z tego samego punktu: środek, potem kolejne pierścienie po 6, 12, 18… */
+  function wPierscieniu(n) {
+    let m = 0;
+    while (n > 3 * m * (m + 1)) m++;
+    const kat = m ? (n - 3 * m * (m - 1) - 1) / (6 * m) * 2 * Math.PI : 0;
+    return { m, dx: m * Math.cos(kat), dy: m * Math.sin(kat) };
+  }
+  function oPiksele([lon, lat], dx, dy, w) {          // przesunięcie o (dx, dy) px ekranu, także na obróconej mapie
+    const st = 360 / (512 * 2 ** w.zoom), b = (w.bearing || 0) * Math.PI / 180;
+    return [lon + (dx * Math.cos(b) - dy * Math.sin(b)) * st,
+      lat - (dx * Math.sin(b) + dy * Math.cos(b)) * st * Math.cos(lat * Math.PI / 180)];
+  }
+  function ulozOsobno(features, w) {
+    const { zoom, wybrany, zajete = [], skala = 1 } = w, rzut = rzutowanie(w), r = promienPrzy(zoom) * skala;
+    const najmniej = Math.min(1, MALA_IKONA / (bokPrzy(zoom) * skala)), punkty = [];
+    const el = features.map((f) => ({ f, id: String(f.properties.tid ?? f.properties.hex ?? ""), xy: rzut(f.geometry.coordinates) }))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));   // układ nie zależy od kolejności danych
+    for (const e of el) {
+      e.g = punkty.find((g) => Math.hypot(g.xy[0] - e.xy[0], g.xy[1] - e.xy[1]) < 3);
+      if (!e.g) punkty.push(e.g = { xy: e.xy, ile: 0 });
+      e.nr = e.g.ile++;
+    }
+    for (const g of punkty) {
+      let miejsce = Infinity;                         // tyle px od środka ma ten punkt dla siebie
+      for (const x of punkty) if (x !== g) miejsce = Math.min(miejsce, Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) / 2);
+      for (const x of zajete) miejsce = Math.min(miejsce, Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) - x.r);
+      g.sk = Math.max(najmniej, Math.min(1 / Math.sqrt(g.ile), miejsce / r / (2 * wPierscieniu(g.ile - 1).m + 1)));
+    }
+    return {
+      features: el.map(({ f, id, nr, g }) => {
+        const sk = Math.round((id && id === wybrany ? 1 : g.sk) * 100) / 100, { m, dx, dy } = wPierscieniu(nr), krok = 2 * r * g.sk;
+        const p = sk < 1 ? { ...f.properties, nm_sk: sk } : f.properties;
+        return { ...f, properties: p, ...(m ? { geometry: { type: "Point", coordinates: oPiksele(f.geometry.coordinates, dx * krok, dy * krok, w) } } : {}) };
+      }),
+      zajete: punkty.map((g) => ({ xy: g.xy, r: r * g.sk * (2 * wPierscieniu(g.ile - 1).m + 1) })),
+    };
+  }
+
   function kontroler(styl, atlas) {
     const kraje = styl.metadata["straznik:country-colors"];
     const kolorKraju = ["match", ["get", "iso"], ...Object.entries(kraje).flat(), "#192639"];
@@ -399,8 +452,8 @@
     /* Układ znaczników dla bieżącego przybliżenia. Surowe dane zostają w `surowe`, żeby po
        przybliżeniu lub obrocie ułożyć je od nowa bez czekania na następny stan z serwera. */
     const surowe = new Map(), zajete = new Map();
-    let wybrany = null, grupuj = true, widok = "";
-    try { grupuj = localStorage.getItem("straznik_grupy_nm") !== "0"; } catch {}
+    let wybrany = null, grupuj = false, widok = "";   // domyślnie bez grupowania (decyzja usera 21.12.2026)
+    try { grupuj = localStorage.getItem("straznik_grupy_nm") === "1"; } catch {}
     const stanWidoku = (map) => ({ zoom: Math.floor(map.getZoom() * 4) / 4, bearing: Math.round(map.getBearing() / 15) * 15,
       pitch: Math.round(map.getPitch() / 10) * 10 });
     function uloz(map, zrodlo, fc, historia) {
@@ -408,19 +461,27 @@
       ozdob(zrodlo, fc, historia);
       const w = stanWidoku(map), skala = zrodlo === "adsb" ? skalaSamolotu(w.zoom) : 1;
       let features = fc.features;
-      if (w.zoom >= ROZLACZ_OD) zajete.delete(zrodlo);
+      if (grupuj && w.zoom >= ROZLACZ_OD) zajete.delete(zrodlo);
       else {
-        const u = ulozZnaczniki(features, { ...w, grupuj, wybrany, skala, zajete: zrodlo === "adsb" ? zajete.get("threats") : [] });
+        const u = (grupuj ? ulozZnaczniki : ulozOsobno)(features, { ...w, grupuj, wybrany, skala, zajete: zrodlo === "adsb" ? zajete.get("threats") : [] });
         zajete.set(zrodlo, u.zajete);
         features = u.features;
       }
-      return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala)) };
+      return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala * (f.properties.nm_sk || 1))) };
     }
+    const obrazSladu = (map, p) => { const typ = ikonaTypu(p, false);
+      return obraz(map, "nm|slad|" + typ, () => { const c = plotno(148); rysujWyblakla(c.getContext("2d"), atlas, typ, 74, 74, 128); return c; }, 4); };
+    const obrazOka = (map) => obraz(map, "nm|oko", () => { const n = 2 * (OKO.r + 2) * 4, c = plotno(n); rysujOko(c.getContext("2d"), n / 2, n / 2, 4); return c; }, 4);
+    const ukladSladu = { "icon-size": wgRozmiaru((d) => d / D_REGION),
+      "text-offset": wgRozmiaru((d) => ["literal", [0, ((OKO.y + OKO.r) * d / D_REGION + 2) / 12]]) };
+    // przesunięcie ikony MapLibre mnoży przez icon-size, więc oko trzyma się rogu przy każdym przybliżeniu
+    const ukladOka = { "icon-image": ["get", "oko"], "icon-size": ukladSladu["icon-size"], "icon-offset": [OKO.x, OKO.y],
+      "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport", "icon-allow-overlap": true, "icon-ignore-placement": true };
     let przelicz = () => {};
     function pilnujWidoku(map, ustaw) {
       przelicz = () => { for (const id of ["threats", "adsb"]) if (surowe.has(id)) ustaw(id, surowe.get(id)); };
       const sprawdz = () => {
-        const w = stanWidoku(map), k = w.zoom >= ROZLACZ_OD ? "blisko" : [w.zoom, w.bearing, w.pitch].join("|");
+        const w = stanWidoku(map), k = grupuj && w.zoom >= ROZLACZ_OD ? "blisko" : [w.zoom, w.bearing, w.pitch].join("|");
         if (k !== widok) { widok = k; przelicz(); }
       };
       map.on("zoom", sprawdz); map.on("moveend", sprawdz);
@@ -453,8 +514,11 @@
       b.lastElementChild.textContent = UI.t("grupuj", "group", "групи");
       const opisz = () => {
         b.setAttribute("aria-pressed", String(grupuj));
-        b.title = UI.t("Łącz te same obiekty w jedną ikonę z liczbą", "Merge identical objects into one icon with a count",
-          "Об'єднувати однакові об'єкти в один значок із числом");
+        b.title = grupuj
+          ? UI.t("Grupowanie włączone: te same obiekty mają jedną ikonę z liczbą. Dotknij, żeby pokazać każdy osobno", "Grouping is on: identical objects share one icon with a count. Tap to show each one separately",
+            "Групування ввімкнено: однакові об'єкти мають один значок із числом. Торкніться, щоб показати кожен окремо")
+          : UI.t("Każdy obiekt osobno; gdzie jest ciasno, ikony są mniejsze. Dotknij, żeby połączyć te same obiekty w jedną ikonę z liczbą", "Each object separately; icons get smaller where it is crowded. Tap to merge identical objects into one icon with a count",
+            "Кожен об'єкт окремо; де тісно, значки менші. Торкніться, щоб об'єднати однакові об'єкти в один значок із числом");
       };
       b.addEventListener("click", () => {
         grupuj = !grupuj;
@@ -470,7 +534,7 @@
       map.on("styleimagemissing", (e) => {
         if (e.id !== "nm-kropka" || map.hasImage(e.id)) return;
         const c = plotno(16), g = c.getContext("2d");
-        g.beginPath(); g.arc(8, 8, 5.5, 0, Math.PI * 2); g.fillStyle = "#dbe8f8"; g.fill();
+        g.beginPath(); g.arc(8, 8, 5.5, 0, Math.PI * 2); g.fillStyle = "#a9bace"; g.fill();
         g.lineWidth = 2.5; g.strokeStyle = "#090f1b"; g.stroke();
         map.addImage(e.id, g.getImageData(0, 0, 16, 16), { pixelRatio: 2 });
       });
@@ -496,14 +560,15 @@
       for (const id of ["threats", "adsb"]) {
         uklad(id, "icon-image", ["get", "nm_ikona"]);
         const bok = (d, z) => d * (id === "adsb" ? skalaSamolotu(z) : 1) / D_REGION;
-        uklad(id, "icon-size", wgRozmiaru((d, z) => ["case", ["has", "nm_kropka"], 1, bok(d, z)]));
+        const sk = ["coalesce", ["get", "nm_sk"], 1];
+        uklad(id, "icon-size", wgRozmiaru((d, z) => ["case", ["has", "nm_kropka"], 1, ["*", bok(d, z), sk]]));
         uklad(id, "icon-offset", ["match", ["coalesce", ["get", "nm_rog"], 0], 1, ["literal", [-14, -14]], 2, ["literal", [-19, 2]], 3, ["literal", [19, 2]], ["literal", [0, 0]]]);
         // grot (obraca się z kursem) i plakietki (zawsze prosto) — osobno nad sylwetką
         for (const [w, pole, obrot] of [["nm-grot-", "nm_grot", ["get", "nm_kurs"]], ["nm-plak-", "nm_plak", 0]])
           map.addLayer({ id: w + id, type: "symbol", source: id, filter: ["has", pole],
             layout: { "icon-image": ["get", pole], "icon-rotate": obrot, "icon-rotation-alignment": obrot ? "map" : "viewport",
               "icon-pitch-alignment": "viewport", "icon-allow-overlap": true, "icon-ignore-placement": true,
-              "icon-size": wgRozmiaru((d, z) => ["*", bok(d, z), ["coalesce", ["get", "nm_b"], 1]]) } });
+              "icon-size": wgRozmiaru((d, z) => ["*", bok(d, z), sk, ["coalesce", ["get", "nm_b"], 1]]) } });
         uklad(id, "icon-rotate", ["get", "nm_kat"]);
         uklad(id, "icon-pitch-alignment", "viewport");
         for (const w of ["", "nm-grot-", "nm-plak-"])
@@ -518,13 +583,20 @@
       for (const id of ["threats-glow", "threats-pulse", "threats-sel", "adsb-sel", "adsb-foreign"]) {
         farba(id, "circle-pitch-alignment", "viewport"); farba(id, "circle-pitch-scale", "viewport");
       }
-      // puls „!” (app.js, pulsWykrzyknika): czerwona poświata między sylwetką a plakietką
-      farba("threats-pulse", "circle-color", "#ff4d5e"); farba("threats-pulse", "circle-opacity", 0);
-      farba("threats-pulse", "circle-stroke-width", 0); farba("threats-pulse", "circle-blur", 0.35);
-      farba("threats-pulse", "circle-translate-anchor", "viewport");
-      if (map.getLayer("threats-pulse")) {
-        map.setFilter("threats-pulse", ["all", ["==", ["get", "counted"], true], ["!", ["has", "nm_kropka"]]]);
-        map.moveLayer("threats-pulse", "nm-plak-threats");
+      // puls „!” (app.js, pulsWykrzyknika): czerwona poświata między sylwetką a plakietką. Obrazek, nie krąg:
+      // przesunięcie kręgu jest wspólne dla warstwy, a zmniejszona ikona ma „!” bliżej środka
+      if (map.getLayer("threats-pulse")) uklad("threats-pulse", "visibility", "none");
+      if (map.getLayer("nm-plak-threats")) {
+        obraz(map, "nm|puls", () => {
+          const n = 128, c = plotno(n), g = c.getContext("2d"), s = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+          s.addColorStop(0, "rgba(255,77,94,1)"); s.addColorStop(0.55, "rgba(255,77,94,0.8)"); s.addColorStop(1, "rgba(255,77,94,0)");
+          g.fillStyle = s; g.fillRect(0, 0, n, n);
+          return c;
+        }, 4);
+        map.addLayer({ id: "nm-puls", type: "symbol", source: "threats", filter: ["all", ["==", ["get", "counted"], true], ["!", ["has", "nm_kropka"]]],
+          layout: { "icon-image": "nm|puls", "icon-offset": [12, 12], "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport",
+            "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-size": wgRozmiaru((d) => ["*", d / D_REGION, ["coalesce", ["get", "nm_sk"], 1]]) },
+          paint: { "icon-opacity": 0 } }, "nm-plak-threats");
       }
       // poświata zostaje jako niewidoczne, większe pole dotyku
       if (map.getLayer("threats-glow")) map.setFilter("threats-glow", ["!", ["has", "nm_rog"]]);
@@ -551,8 +623,9 @@
       punkty: [["Liczy się do punktów", "Counts towards the score", "Враховується в балах"],
         ["obiekt wpływa na punktację; to nie jest osobny alarm", "this object affects the score; it is not an alert by itself", "об'єкт впливає на бали; це не окрема тривога"]],
       niepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
-        ["okrąg pokazuje obszar możliwego położenia; obiekt liczy się słabiej", "the circle shows where the object might be; it counts less",
-          "коло показує, де може бути об'єкт; він важить менше"]],
+        ["miejsce na mapie jest przybliżone; karta podaje, jak daleko od niego obiekt może być. Obiekt liczy się słabiej",
+          "the place on the map is approximate; the card says how far from it the object might be. It counts less",
+          "місце на мапі приблизне; у картці вказано, як далеко від нього може бути об'єкт. Він важить менше"]],
       stary: [["Starszy meldunek", "Older report", "Давніше повідомлення"], ["od 10 minut; ikona blednie, a od 20 minut jeszcze bardziej. Przy niepewnej pozycji zamiast zegara jest ≈", "10 minutes or more; the icon fades, and from 20 minutes even more. If the position is uncertain, ≈ replaces the clock", "від 10 хвилин; значок блідне, а від 20 хвилин ще більше. Якщо позиція непевна, замість годинника є ≈"]],
       historia: [["Podgląd historii", "History view", "Перегляд історії"], ["fioletowy grot; pozostałe znaki bez zmian", "purple arrowhead; other marks stay the same", "фіолетова стрілка; решта позначок без змін"]],
       grot: [["Kurs znany", "Known heading", "Курс відомий"],
@@ -563,12 +636,16 @@
       nieznany: [["Nieznany rodzaj obiektu", "Unknown object type", "Невідомий тип об'єкта"],
         ["źródło nie podało, co to jest", "the source did not say what it is", "джерело не повідомило, що це"]],
       liczba: [["Grupa", "Group", "Група"],
-        ["tyle obiektów tego samego rodzaju; dotknij, żeby zobaczyć listę i je rozdzielić. „!” przy grupie: liczy się co najmniej jeden z nich. Liczba z plusem, np. +2, to osobna grupa, na którą z daleka brakuje miejsca",
-          "that many objects of the same type; tap to see the list and split them. “!” on a group: at least one of them counts. A number with a plus, e.g. +2, is a separate group with no room at this zoom",
-          "стільки об'єктів одного типу; торкніться, щоб побачити список і розділити їх. «!» біля групи: враховується щонайменше один із них. Число з плюсом, напр. +2, — це окрема група, якій здалеку бракує місця"]],
+        ["przy włączonym „grupuj”: tyle obiektów tego samego rodzaju; dotknij, żeby zobaczyć listę i je rozdzielić. „!” przy grupie: liczy się co najmniej jeden z nich. Liczba z plusem, np. +2, to osobna grupa, na którą z daleka brakuje miejsca",
+          "with “group” on: that many objects of the same type; tap to see the list and split them. “!” on a group: at least one of them counts. A number with a plus, e.g. +2, is a separate group with no room at this zoom",
+          "коли ввімкнено «групи»: стільки об'єктів одного типу; торкніться, щоб побачити список і розділити їх. «!» біля групи: враховується щонайменше один із них. Число з плюсом, напр. +2, — це окрема група, якій здалеку бракує місця"]],
       kropka: [["Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"],
-        ["osobny obiekt, na który z daleka brakuje miejsca — przybliż albo dotknij kropki", "a separate object with no room at this zoom — zoom in or tap the dot",
-          "окремий об'єкт, якому здалеку бракує місця — наблизьте або торкніться крапки"]],
+        ["przy włączonym „grupuj”: osobny obiekt, na który z daleka brakuje miejsca — przybliż albo dotknij kropki", "with “group” on: a separate object with no room at this zoom — zoom in or tap the dot",
+          "коли ввімкнено «групи»: окремий об'єкт, якому здалеку бракує місця — наблизьте або торкніться крапки"]],
+      slad: [["Ostatni meldunek", "Last report", "Останнє повідомлення"],
+        ["blada ikona z przekreślonym okiem: obiekt tu był, ale źródło już go nie podaje; pod spodem godzina. Tylko do 100 km od granicy Polski, przez 10 minut, bez wpływu na punkty",
+          "a pale icon with a crossed-out eye: the object was here, but the source no longer reports it; the time is below. Only within 100 km of the Polish border, for 10 minutes, with no effect on the score",
+          "бліда іконка з перекресленим оком: об'єкт був тут, але джерело вже про нього не повідомляє; під ним час. Лише до 100 км від кордону Польщі, протягом 10 хвилин, без впливу на бали"]],
       samolotNiepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
         ["sygnał położenia samolotu jest niewiarygodny, np. zakłócony", "the aircraft's position signal is unreliable, e.g. jammed",
           "сигнал положення літака ненадійний, напр. заглушений"]],
@@ -587,13 +664,13 @@
     function znakiKarty(p, samolot, historia, UI) {
       const s = opiszStan(p, samolot, historia);
       const wiersz = (src, [nazwa, opis]) => `<div class="nm-znak"><img alt="" width="64" height="64" src="${src}"><span><b>${nazwa}</b><small>${opis}</small></span></div>`;
-      const znaki = stanyObiektu(s), kurs = s.znak === "pytajnik" ? "pytajnik" : s.typ === "unknown" ? "nieznany" : "";
+      const znaki = [...(p.znikl ? ["slad"] : []), ...stanyObiektu(s)], kurs = s.znak === "pytajnik" ? "pytajnik" : s.typ === "unknown" ? "nieznany" : "";
       const ten = zPamieci(JSON.stringify(s), () => rysujZnacznik(atlas, s));
       return `<section class="nm-znaki"><h4>${UI.t("Co znaczą znaki na mapie", "What the map marks mean", "Що означають позначки на мапі")}</h4>${
         wiersz(ten, [UI.t("Ten obiekt na mapie", "This object on the map", "Цей об'єкт на мапі"),
           znaki.length || kurs ? UI.t("jego znaki są wyjaśnione niżej", "its marks are explained below", "його позначки пояснено нижче") : opisZnaku(s.historia ? "historia" : "swiezy", UI).join(" — ")])}${
         znaki.map((id) => wiersz(znakURL(id), opisZnaku(id === "niepewny" && samolot ? "samolotNiepewny" : id, UI))).join("")}${
-        kurs ? wiersz(znakURL(kurs), opisZnaku(kurs, UI)) : ""}${wiersz(znakURL("kropka"), opisZnaku("kropka", UI))}${wiersz(znakURL("liczba"), opisZnaku("liczba", UI))
+        kurs ? wiersz(znakURL(kurs), opisZnaku(kurs, UI)) : ""}${grupuj ? wiersz(znakURL("kropka"), opisZnaku("kropka", UI)) + wiersz(znakURL("liczba"), opisZnaku("liczba", UI)) : ""
         }<button type="button" class="chip nm-do-legendy">${UI.t("Wszystkie oznaczenia", "All map marks", "Усі позначки")}</button></section>`;
     }
     /* Karta grupy: stany wspólne wszystkim w nagłówku, a przy wierszu tylko to, co wyróżnia obiekt. */
@@ -699,11 +776,11 @@
             UI.t(`od ${STARY_OD_MIN} minut`, `${STARY_OD_MIN} minutes or more`, `від ${STARY_OD_MIN} хвилин`)),
           wiersz({ ...wzor, stan: "historia" }, UI.t("Podgląd historii", "History view", "Перегляд історії")),
           wiersz({ ...wzor, kropka: true }, UI.t("Kropka przy ikonie", "Dot next to an icon", "Крапка біля значка"),
-            UI.t("osobny obiekt, na który z daleka brakuje miejsca — przybliż", "a separate object with no room at this zoom — zoom in",
-              "окремий об'єкт, якому здалеку бракує місця — наблизьте")),
+            UI.t("przy włączonym „grupuj”: osobny obiekt, na który z daleka brakuje miejsca — przybliż", "with “group” on: a separate object with no room at this zoom — zoom in",
+              "коли ввімкнено «групи»: окремий об'єкт, якому здалеку бракує місця — наблизьте")),
           wiersz({ ...wzor, znak: "", liczba: 3 }, UI.t("Ikona z liczbą", "Icon with a number", "Значок із числом"),
-            UI.t("tyle takich samych obiektów; dotknij, żeby rozdzielić", "that many identical objects; tap to split them",
-              "стільки однакових об'єктів; торкніться, щоб розділити")));
+            UI.t("przy włączonym „grupuj”: tyle takich samych obiektów; dotknij, żeby rozdzielić", "with “group” on: that many identical objects; tap to split them",
+              "коли ввімкнено «групи»: стільки однакових об'єктів; торкніться, щоб розділити")));
         puls.remove();
       }
       const heli = document.querySelector(".lg-air[data-air=heli]")?.closest(".lg-row");
@@ -723,7 +800,7 @@
         heli.after(siatka);
       }
     }
-    return { styl, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
+    return { styl, obrazSladu, obrazOka, ukladSladu, ukladOka, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
   async function wczytaj() {
@@ -743,5 +820,5 @@
   }
 
   document.body?.classList[wlaczona ? "add" : "remove"]("nowa-mapa");
-  host.NowaMapa = { wlaczona, wczytaj, opiszStan, ulozPlakietki, wspolnyKurs, kartaSamolotu, klasaSamolotu, bokPrzy, promienPrzy, ulozZnaczniki };
+  host.NowaMapa = { wlaczona, wczytaj, opiszStan, ulozPlakietki, wspolnyKurs, kartaSamolotu, klasaSamolotu, bokPrzy, promienPrzy, ulozZnaczniki, ulozOsobno };
 })(window);

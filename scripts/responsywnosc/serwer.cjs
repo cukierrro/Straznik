@@ -22,8 +22,10 @@ function serwer(port = 0) {
       if (u.pathname === "/api/history/bundle") return json(dane.paczkaHistorii(teraz));
       if (u.pathname === "/api/zones") return json({ type: "FeatureCollection", features: [] });
       if (u.pathname.startsWith("/api/")) return json({});
-      let plik = path.normalize(path.join(FRONT, decodeURIComponent(u.pathname === "/" ? "/index.html" : u.pathname)));
-      if (!plik.startsWith(FRONT) || !fs.existsSync(plik) || fs.statSync(plik).isDirectory()) {
+      // moduł GROTY jest w repo obok frontend/, a w aplikacji leży pod grota/ (test_grota_miejsca.cjs)
+      const baza = u.pathname.startsWith("/grota/") ? path.dirname(FRONT) : FRONT;
+      let plik = path.normalize(path.join(baza, decodeURIComponent(u.pathname === "/" ? "/index.html" : u.pathname)));
+      if (!plik.startsWith(baza === FRONT ? FRONT : path.join(baza, "grota")) || !fs.existsSync(plik) || fs.statSync(plik).isDirectory()) {
         res.writeHead(404); return res.end();
       }
       res.writeHead(200, { "content-type": TYPY[path.extname(plik)] || "application/octet-stream" });

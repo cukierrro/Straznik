@@ -91,6 +91,8 @@ function stan(teraz) {
                  "0610": { level: "elevated", score: 2.4, name: "powiat łęczyński", woj: "lubelskie" } } },
     tematy: "woj",
     neptun: { status: { connected: true, mode: "ws", last_msg: teraz / 1000 }, threats: obiekty(teraz),
+      // ślad „ostatni meldunek”: obiekt, którego źródło przestało podawać 3 minuty temu
+      slady: [{ ...obiekty(teraz)[0], id: "slad1", lat: 50.2, lon: 23.9, znikl: new Date(teraz - 3 * 60000).toISOString() }],
       alert_oblasts: [], alert_areas: [{ w: "raion", k: "kovel", n: "Ковельський район", o: "Волинська область",
         l: "red", s: iso(teraz - 20 * 60000), r: "Загроза застосування БпЛА" }] },
     adsb: { aircraft: [

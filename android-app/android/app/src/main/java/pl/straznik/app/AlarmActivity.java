@@ -3,6 +3,7 @@ package pl.straznik.app;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -23,6 +24,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -48,6 +50,8 @@ public class AlarmActivity extends Activity {
     static final String EXTRA_VOIV = "voiv";
     /** Etap 3: „Lublin, woj. lubelskie” — alarm powiatowy; bez niego „woj. X” jak dotąd. */
     static final String EXTRA_MIEJSCE = "miejsce";
+    /** TERYT powiatu alarmu powiatowego — aplikacja dobiera po nim zapisane miejsce. */
+    static final String EXTRA_POW = "pow";
     static final String EXTRA_SCORE = "score";
     static final String EXTRA_VOIV_INDEX = "voiv_index";
     static final String EXTRA_TEST = "test";
@@ -68,15 +72,19 @@ public class AlarmActivity extends Activity {
 
     private MediaPlayer player;
     private Vibrator vibrator;
-    private Latarka latarka;
     private ValueAnimator blink;
     private PowerManager.WakeLock screenLock;
     private View root;
     private TextView autoNote;
+    private View wybor, pasPotwierdzenia, otworzMape;
+    private ScrollView przewijana;
     private final Handler limit = new Handler(Looper.getMainLooper());
     private final Runnable poLimicie = this::wyciszPoLimicie;
     /** Alarm skończony świadomie albo po limicie — syrena nie wraca do powiadomienia. */
     private boolean zakonczone;
+    /** „POTWIERDZAM” dotknięte: syrena milczy, na ekranie zostaje wybór, dokąd dalej. */
+    private boolean potwierdzony;
+    private static final long WYBOR_SWIECI_MS = 60_000L;
     private static java.lang.ref.WeakReference<AlarmActivity> biezacy;
 
     /** Wyciszenie spoza tego ekranu: „Wycisz alarm”, zsunięcie powiadomienia, limit. */
@@ -86,6 +94,7 @@ public class AlarmActivity extends Activity {
         a.runOnUiThread(() -> {
             Intent in = a.getIntent();
             if (in == null || in.getIntExtra(EXTRA_VOIV_INDEX, -1) != voiv) return;
+            if (a.potwierdzony) return;   // to nasze własne potwierdzenie — wybór ma zostać
             if (auto) { a.wyciszPoLimicie(); return; }
             a.zakonczone = true;
             a.stopAlarmSignals();
@@ -99,6 +108,13 @@ public class AlarmActivity extends Activity {
         wakeAndShowOverLockscreen();
         setContentView(buildUi());
         biezacy = new java.lang.ref.WeakReference<>(this);
+        // obrót telefonu tworzy ekran od nowa — potwierdzony alarm nie może znów zawyć
+        if (saved != null && saved.getBoolean("potwierdzony")) {
+            zakonczone = true;
+            potwierdzony = true;
+            pokazWybor();
+            return;
+        }
         Intent in = getIntent();
         int v = in != null ? in.getIntExtra(EXTRA_VOIV_INDEX, -1) : -1;
         Alarms.dziennik(this, "ekran", v >= 0 && v < Alarms.VOIVS.length ? Alarms.VOIVS[v] : null, "high", null);
@@ -259,6 +275,9 @@ public class AlarmActivity extends Activity {
                + Alarms.t(this, "android.ekran_godz", "godz. {godz}", "godz", czas));
         if (!podpis.isEmpty()) info.addView(text(podpis, 15, Color.parseColor("#d1c9da"), false), lp(dp(12)));
         String notka = in != null ? in.getStringExtra(EXTRA_NOTKA) : null;
+        wybor = wyborPoPotwierdzeniu();
+        info.addView(wybor, lp(dp(12)));
+
         if (notka != null) info.addView(text(notka, 16, Color.parseColor("#ffd98a"), true), lp(dp(12)));
 
         // Audyt B10: człowiek wybudzony w nocy ma wiedzieć, co zrobić — krótko.
@@ -276,10 +295,9 @@ public class AlarmActivity extends Activity {
             zakonczone = true;
             stopAlarmSignals();
             silenceNotification();
-            startActivity(new Intent(this, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
-            finish();
+            otworzAplikacje(PoAlarmie.SZCZEGOLY);
         });
+        otworzMape = open;
         info.addView(open, lp(dp(14)));
 
         if (title != null && !title.isEmpty()) {
@@ -318,6 +336,7 @@ public class AlarmActivity extends Activity {
 
         ScrollView sc = new ScrollView(this);
         sc.addView(naSrodku(info));
+        przewijana = sc;
         uklad.addView(sc, poziomo
             ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 58f)
             : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -349,6 +368,7 @@ public class AlarmActivity extends Activity {
 
         View zPasem = naSrodku(pas);
         zPasem.setBackgroundColor(PASEK);
+        pasPotwierdzenia = zPasem;
         uklad.addView(zPasem, poziomo
             ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 42f)
             : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -449,7 +469,7 @@ public class AlarmActivity extends Activity {
 
     /** Opcja z ustawień; działa też przy „tylko wibracja” i w godzinach ciszy. */
     private void startLatarka() {
-        if (latarka == null && Alarms.latarka(this)) latarka = Latarka.start(this);
+        Latarka.alarm(this, Latarka.EKRAN, Alarms.ALARM_MAX_MS);
     }
 
     private void startSiren() {
@@ -509,13 +529,80 @@ public class AlarmActivity extends Activity {
             vibrator = null;
         }
         if (blink != null) { blink.cancel(); blink = null; }
-        if (latarka != null) { latarka.stop(); latarka = null; }
+        Latarka.koniec(Latarka.EKRAN);
     }
 
     private void finishAlarm() {
         zakonczone = true;
+        potwierdzony = true;
         stopAlarmSignals();
         silenceNotification();
+        pokazWybor();
+    }
+
+    /**
+     * Wybór po potwierdzeniu (1.8.23) — ten sam co w otwartej aplikacji: przedtem ekran
+     * mówił „przejdź do miejsca schronienia” i po prostu się zamykał. Ukryty, dopóki gra
+     * alarm: człowiek wyrwany ze snu ma przed sobą jeden duży przycisk wyciszenia. Stoi
+     * u góry, daleko od „POTWIERDZAM”, żeby drugie dotknięcie niczego nie wybrało.
+     * Nazw zapisanych miejsc tu nie ma — ekran widać nad blokadą.
+     */
+    private View wyborPoPotwierdzeniu() {
+        LinearLayout w = new LinearLayout(this);
+        w.setOrientation(LinearLayout.VERTICAL);
+        w.setVisibility(View.GONE);
+        Button schron = przycisk(Alarms.t(this, "android.ekran_schronienie", "Gdzie się schronić"),
+            17, "#0b1424", "#8fd8ff", "#c4eaff", 58);
+        schron.setTypeface(Typeface.DEFAULT_BOLD);
+        schron.setOnClickListener(v -> otworzPoOdblokowaniu(PoAlarmie.GROTA));
+        w.addView(schron, lp(dp(8)));
+        Button mapa = przycisk(Alarms.t(this, "android.ekran_obserwuj", "Obserwuj mapę"),
+            15, "#e6f2ff", "#1a2e49", "#3c5371", 50);
+        mapa.setOnClickListener(v -> otworzPoOdblokowaniu(PoAlarmie.MAPA));
+        w.addView(mapa, lp(dp(8)));
+        Button bezpieczny = przycisk(Alarms.t(this, "android.ekran_bezpiecznie", "Jestem w bezpiecznym miejscu"),
+            15, "#e6f2ff", "#1a2e49", "#3c5371", 50);
+        bezpieczny.setOnClickListener(v -> finish());
+        w.addView(bezpieczny, lp(0));
+        return w;
+    }
+
+    private void pokazWybor() {
+        limit.removeCallbacks(poLimicie);
+        if (wybor == null) { finish(); return; }
+        if (root != null) root.setBackgroundColor(FLASH_DARK);
+        if (pasPotwierdzenia != null) pasPotwierdzenia.setVisibility(View.GONE);
+        if (otworzMape != null) otworzMape.setVisibility(View.GONE);   // zastępuje ją „Obserwuj mapę”
+        wybor.setVisibility(View.VISIBLE);
+        if (przewijana != null) przewijana.scrollTo(0, 0);
+        ((LinearLayout) wybor).getChildAt(0).sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+        // minuta na decyzję przy zapalonym ekranie, potem gaśnie jak zwykle; a po kwadransie
+        // ekran alarmu znika znad blokady sam
+        limit.postDelayed(() -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON), WYBOR_SWIECI_MS);
+        limit.postDelayed(this::finish, Alarms.ALARM_MAX_MS);
+    }
+
+    /** O odblokowanie prosimy dopiero po świadomym wyborze; anulowanie wraca do wyboru. */
+    private void otworzPoOdblokowaniu(String cel) {
+        KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || km == null || !km.isKeyguardLocked()) {
+            otworzAplikacje(cel);
+            return;
+        }
+        km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override public void onDismissSucceeded() { otworzAplikacje(cel); }
+            @Override public void onDismissError() { otworzAplikacje(cel); }
+        });
+    }
+
+    private void otworzAplikacje(String cel) {
+        Intent in = getIntent();
+        PoAlarmie.ustaw(cel, in != null ? in.getStringExtra(EXTRA_VOIV) : null,
+            in != null ? in.getStringExtra(EXTRA_POW) : null,
+            in != null ? in.getDoubleExtra(EXTRA_SCORE, 0) : 0,
+            in != null && in.getBooleanExtra(EXTRA_TEST, false));
+        startActivity(new Intent(this, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
         finish();
     }
 
@@ -529,15 +616,17 @@ public class AlarmActivity extends Activity {
 
     /** Cofnięcie nie może wyciszyć alarmu — musi być świadome potwierdzenie. */
     @Override
-    public void onBackPressed() { /* celowo puste */ }
+    public void onBackPressed() { if (potwierdzony) finish(); }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        limit.removeCallbacksAndMessages(null);   // także odliczanie wyboru po poprzednim alarmie
         setContentView(buildUi());
         // nowy alarm: znów pełne sygnały i nowy limit liczony od jego wystawienia
         zakonczone = false;
+        potwierdzony = false;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         wlaczSyrene();
         if (vibrator == null) startVibration();
@@ -547,8 +636,14 @@ public class AlarmActivity extends Activity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("potwierdzony", potwierdzony);
+    }
+
+    @Override
     protected void onDestroy() {
-        limit.removeCallbacks(poLimicie);
+        limit.removeCallbacksAndMessages(null);
         boolean gralaStad = player != null;
         stopAlarmSignals();
         // Ekran zniknął bez potwierdzenia (system go zamknął): alarm nie może zamilknąć.

@@ -44,9 +44,6 @@ def sprawdz(warunek, opis):
 DANE = json.loads((ROOT / "scripts" / "dane_testowe" / "zapas_alarmy_wpisy.json").read_text(encoding="utf-8"))
 AWARIA, OSOBNE = DANE["awaria"], DANE["osobne"]
 ts = lambda x: datetime.fromisoformat(x.replace("Z", "+00:00")).timestamp()      # noqa: E731
-wpis = lambda w: {"kanal": "UkraineAlarmSignal", "id": w["id"], "t": ts(w["t"]),   # noqa: E731
-                  "tekst": z.czysty(w["h"] or "")}
-WPISY = [wpis(w) for w in AWARIA]
 o = lambda s: ts(f"2026-12-21T{s}+00:00")                                          # noqa: E731
 stealth.record = lambda *a, **k: True
 
@@ -58,6 +55,13 @@ def strona(surowe, tytul="єТривога", kanal="UkraineAlarmSignal"):
         f'<div class="tgme_widget_message_text js-message_text" dir="auto">{w["h"]}</div>'
         f'<a class="tgme_widget_message_date" href="#"><time datetime="{w["t"]}" class="time">x</time></a></div></div>'
         for w in surowe) + "</body></html>")
+
+
+def wpis(surowy):
+    return z.wpisy(strona([surowy]))[0]
+
+
+WPISY = [wpis(w) for w in AWARIA]
 
 
 class Neptun:
@@ -169,7 +173,7 @@ for czesc in (0.0, 1.0):
     przed, zapis = asyncio.run(przebieg())
     if not czesc:
         sprawdz(not zapis[o("11:18:15")][0] and zapis[o("11:18:30")][0], "zapas włącza się po 90 s bez NEPTUN-a, nie wcześniej")
-        sprawdz(z._iso(z.status["od"])[11:19] == "11:18:30", "stan mówi, od kiedy działa zapas")
+        sprawdz(z._iso(z.status["od"])[11:19] == "11:17:00", "stan mówi, od kiedy nie ma alarmów z NEPTUN-a")
         sprawdz(list(zapis[o("11:18:30")][1]) == [(KOR["o"], KOR["n"])], "alarm sprzed awarii trwa dalej")
         sprawdz(("Волинська область", "Луцький район") in zapis[o("11:33:00")][1]
                 and ("Волинська область", "Камінь-Каширський район") in zapis[o("11:38:00")][1], "Wołyń 11:32–11:43: zapas widzi alarm przy granicy")
@@ -446,7 +450,10 @@ z.przelacz(N, o("11:17:00"))
 z.przyjmij([w for w in WPISY if w["t"] <= o("11:33:00")], o("11:33:00"))
 z.przelacz(N, o("11:33:00"))
 st = z.dla_stanu(NEP, o("11:33:00"))
-sprawdz(st["alerts_zapas"] == {"od": "2026-12-21T11:33:00+00:00", "zrodlo": "UkraineAlarmSignal"}, "pole mówi, że działa zapas i od kiedy")
+sprawdz(st["alerts_zapas"] == {"od": round(o("11:17:00")), "zrodlo": "UkraineAlarmSignal"}, "pole mówi, że działa zapas i od kiedy (sekundy, jak w zapas_obiekty)")
+from app import zapas_obiekty                                             # noqa: E402
+sprawdz((z.WLACZ_PO_S, z.WYLACZ_PO_S) == (zapas_obiekty.WLACZ_PO_S, zapas_obiekty.WYLACZ_PO_S)
+        and config.ZAPAS_ALARMY_KANAL.lower() not in zapas_obiekty.KANALY, "progi wspólne z zapasem obiektów, żaden kanał nie jest czytany dwa razy")
 sprawdz(all(set(a) == set(KOR) | {"z"} and a["z"] == "zapas" for a in st["alert_areas"]), "obszary w kształcie alert_areas, każdy z dopiskiem zapas")
 sprawdz(st["alert_oblasts"] == ["Волинська", "Житомирська", "Рівненська"], "obwody w kształcie alert_oblasts")
 sprawdz(next(a for a in st["alert_areas"] if a["n"] == KOR["n"])["s"] == KOR["s"], "trwający alarm zachowuje początek z NEPTUN-a")

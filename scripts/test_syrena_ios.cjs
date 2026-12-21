@@ -71,7 +71,7 @@ function uruchom({ ios, tryb, bezSyreny = false, poziom = null, mimoCiszy = fals
         createBiquadFilter: () => ({ type: '', frequency: { value: 0 }, connect: brak }),
       };
     },
-    sesjaAudioAlarmu: (w) => log.push('sesja:' + w),
+    sesjaAudioAlarmu: (w) => log.push('sesja:' + w), latarkaAlarmu: () => {},
     czerwonyBezSyreny: () => bezSyreny,
     scheduleSirenSweeps: (_o, od, cykli) => od + cykli * 4,
     BG: () => ({ dzwiekAlarmu: () => {} }),
@@ -150,7 +150,7 @@ test('stopSiren zwalnia sesję także bez węzłów Web Audio', () => {
   const kontekst = vm.createContext({
     sirenNodes: null, sirenTimer: null, vibrateTimer: null,
     navigator: { vibrate: () => {} }, clearInterval: () => {},
-    sesjaAudioAlarmu: (w) => log.push('sesja:' + w),
+    sesjaAudioAlarmu: (w) => log.push('sesja:' + w), latarkaAlarmu: () => {},
   });
   vm.runInContext(funkcja('stopSiren'), kontekst);
   vm.runInContext('stopSiren()', kontekst);

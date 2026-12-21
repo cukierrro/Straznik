@@ -7,7 +7,9 @@ i odwołanie alarmu dla każdego rejonu.
 
 Zasady ustalone z userem:
   * zapas działa TYLKO, gdy NEPTUN nie podaje alarmów (neptun.alerts_live()) przez
-    ZAPAS_WLACZ_PO_S, i oddaje mu alarmy po ZAPAS_ODDAJ_PO_S nieprzerwanego działania;
+    WLACZ_PO_S, i oddaje mu alarmy po WYLACZ_PO_S nieprzerwanego działania. Progi są
+    wspólne z zapasem obiektów (app/zapas_obiekty.py), ale samo wykrycie awarii osobne:
+    alarmy i obiekty NEPTUN podaje dwoma odczytami i mogą paść niezależnie;
   * wszystko, co podaje, jest oznaczone jako zapas;
   * sam nigdy nie daje czerwonego (fusion.compute_state i powiaty.oblicz liczą wtedy
     poziom drugi raz bez niego), a domyślnie nie daje żadnych punktów
@@ -37,6 +39,7 @@ from datetime import datetime, timezone
 
 from . import config, stealth
 from .rejony_ua import odleglosci, raion_key
+from .zapas_obiekty import WLACZ_PO_S, WYLACZ_PO_S      # jedne progi dla obu zapasów
 
 log = logging.getLogger("zapas_alarmy")
 
@@ -51,11 +54,6 @@ OBWODY = frozenset((
     "Харківська", "Херсонська", "Хмельницька", "Черкаська", "Чернівецька", "Чернігівська"))
 _POZIOM = {"🔴": "red", "🟡": "yellow", "🟢": "koniec"}
 
-_POST_RE = re.compile(r'data-post="([A-Za-z0-9_]{1,64})/(\d{1,12})"')
-_TEKST_RE = re.compile(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', re.S)
-_CZAS_RE = re.compile(r'<time[^>]*datetime="([^"]{10,40})"')
-_BR_RE = re.compile(r"<br\s*/?>")
-_TAG_RE = re.compile(r"<[^>]*>")
 _TYTUL_RE = re.compile(r'<meta property="og:title" content="([^"]{0,200})"')
 # „Ковельський район (Волинська обл.)”, także po „• ” w liście
 _REGION_RE = re.compile(r"^([А-ЩЬЮЯЄІЇҐа-щьюяєіїґ'’ʼ\- ]{2,50}?)\s*\(([А-ЩЬЮЯЄІЇҐа-щьюяєіїґ\-]{4,30}) обл\.?\)$")
@@ -74,24 +72,13 @@ def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds")
 
 
-def czysty(fragment: str) -> str:
-    """HTML wpisu → tekst z zachowanymi liniami (układ linii niesie znaczenie)."""
-    return html.unescape(_TAG_RE.sub("", _BR_RE.sub("\n", fragment or ""))).strip()
-
-
 def wpisy(strona: str) -> list[dict]:
-    """Wpisy z podglądu kanału, rosnąco po numerze: {kanal, id, t, tekst}."""
-    out = []
-    starty = list(_POST_RE.finditer(strona))
-    for i, m in enumerate(starty):
-        blok = strona[m.end():starty[i + 1].start() if i + 1 < len(starty) else len(strona)]
-        t, c = _TEKST_RE.search(blok), _CZAS_RE.search(blok)
-        czas = _sekundy(c.group(1)) if c else None
-        if czas is None:
-            continue
-        out.append({"kanal": m.group(1), "id": int(m.group(2)), "t": czas,
-                    "tekst": czysty(t.group(1)) if t else ""})
-    return sorted(out, key=lambda w: w["id"])
+    """Wpisy z podglądu kanału (wspólny czytnik telegram_lt), rosnąco po numerze:
+    {kanal, id, t, tekst}. Podział na linie zostaje, bo niesie znaczenie."""
+    from .collectors.telegram_lt import wpisy as czytaj
+    out = [{"kanal": w["kanal"], "id": w["id"], "t": _sekundy(w["czas"]), "tekst": w["tekst"]}
+           for w in czytaj(strona, linie=True)]
+    return sorted((w for w in out if w["t"] is not None), key=lambda w: w["id"])
 
 
 def tytul(strona: str) -> str | None:
@@ -266,7 +253,7 @@ def dla_stanu(neptun_stan: dict, now: float | None = None) -> dict:
         return neptun_stan
     return {**neptun_stan, "alert_areas": _alarmy.obszary(),
             "alert_oblasts": sorted(_alarmy.obwody()),
-            "alerts_zapas": {"od": _iso(status["od"]), "zrodlo": status["zrodlo"],
+            "alerts_zapas": {"od": status["od"], "zrodlo": status["zrodlo"],
                              **({"niepelny": True} if status["od_zera"] else {})}}
 
 
@@ -351,7 +338,7 @@ def _odtworz(now: float) -> None:
 
 def _wlacz(now: float) -> None:
     _odtworz(now)
-    status.update(aktywny=True, od=now, powod="NEPTUN nie podaje alarmów",
+    status.update(aktywny=True, od=round(_padl_od or now), powod="NEPTUN nie podaje alarmów",
                   wlaczen=status["wlaczen"] + 1)
     log.warning("ZAPAS ALARMÓW UA włączony (%s), trwa %d alarmów%s", status["zrodlo"],
                 len(_alarmy.czynne), ", stan niepełny" if status["od_zera"] else "")
@@ -388,14 +375,14 @@ def przelacz(neptun_mod, now: float | None = None) -> None:
             _baza = (now, [dict(a) for a in neptun_mod.alert_areas or []])
             return
         _wrocil_od = _wrocil_od or now
-        if now - _wrocil_od >= config.ZAPAS_ODDAJ_PO_S:
+        if now - _wrocil_od >= WYLACZ_PO_S:
             _wrocil_od = None
             _wylacz(now, "NEPTUN działa")
             _baza = (now, [dict(a) for a in neptun_mod.alert_areas or []])
         return
     _wrocil_od = None
     _padl_od = _padl_od or now
-    if not status["aktywny"] and now - _padl_od >= config.ZAPAS_WLACZ_PO_S and zrodlo_ok(now):
+    if not status["aktywny"] and now - _padl_od >= WLACZ_PO_S and zrodlo_ok(now):
         _wlacz(now)
 
 
