@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, czerwony_cien, db, escalation_shadow, fusion,
                load_guard,
                monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
-               weryfikator)
+               weryfikator, zapas_alarmy)
 from .collectors import (adsb, neighbours, neptun,
                          official_alerts, pansa, perun, plcap, rcb, rso, rss_media, telegram_lt,
                          telegram_pszsu)
@@ -156,7 +156,8 @@ def build_state() -> dict:
         # offline (engine.js) go nie ma i niczego nie przełącza.
         "tematy": config.tematy_aplikacji(),
         "fusion": _fusion_z_powiatami(),
-        "neptun": neptun.public_state(),
+        # w czasie awarii NEPTUN-a alarmy UA z zapasu, podpisane polem `alerts_zapas`
+        "neptun": zapas_alarmy.dla_stanu(neptun.public_state()),
         "adsb": {"aircraft": adsb.current_aircraft,
                  "counts": adsb.status["counts"], "baselines": adsb.status["baselines"],
                  "trails": adsb.trails},
@@ -610,6 +611,7 @@ def _health_payload() -> dict:
         "pszsu": telegram_pszsu.status,
         "swiadek": swiadek.status,
         "rejony_ua": rejony_ua.status,
+        "zapas_alarmy": {**zapas_alarmy.status, "dziala": zapas_alarmy.dziala()},
         "czerwony_cien": czerwony_cien.status,
         "by_entry_shadow": by_entry_shadow.status,
         "request_limits": request_limits.status,
@@ -793,6 +795,8 @@ async def startup():
         "swiadek": swiadek.run,
         # Alarmy rejonów UA: tryb cienia od 13.12.2026, tylko dziennik obserwacji
         "rejony_ua": lambda: rejony_ua.run(neptun),
+        # Alarmy UA na czas awarii NEPTUN-a (21.12.2026); poza awarią tylko pilnuje źródła
+        "zapas_alarmy": lambda: zapas_alarmy.run(neptun),
         # PERUN: tryb cienia, tylko gdy skonfigurowany w .env (zadanie, które kończy się
         # od razu, nadzorca wznawiałby co kilka sekund)
         **({"perun": perun.run} if perun.configured() else {}),

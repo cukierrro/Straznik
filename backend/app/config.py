@@ -309,6 +309,27 @@ WERYF_TRASA_KM = 300.0
 # Patrz backend/app/rejony_ua.py. Przegląd wyników ~20.12.
 REJONY_UA_WLACZONY = os.getenv("STRAZNIK_REJONY_UA", "1").strip() != "0"
 REJONY_UA_INTERVAL = 15
+# Zapas alarmów UA na czas awarii NEPTUN-a (decyzja usera 21.12.2026 po awarii 2 h 40 min).
+# Źródło: publiczny podgląd kanału „єТривога”. Patrz backend/app/zapas_alarmy.py.
+ZAPAS_ALARMY_WLACZONY = os.getenv("STRAZNIK_ZAPAS_ALARMY", "1").strip() != "0"
+ZAPAS_ALARMY_KANAL = "UkraineAlarmSignal"
+ZAPAS_ALARMY_TYTUL = "єТривога"      # inna nazwa kanału = zapas niedostępny (przejęcie)
+# Ile punktów dają alarmy z zapasu, jako część punktów z NEPTUN-a: 0 = żadnych, tylko mapa
+# (tak uzgodniono na start), 1 = tak samo jak z NEPTUN-a. Czerwonego nie dają nigdy.
+ZAPAS_ALARMY_PUNKTY = min(1.0, max(0.0, float(os.getenv("ZAPAS_ALARMY_PUNKTY", "0"))))
+ZAPAS_WLACZ_PO_S = 90            # tyle NEPTUN musi nie podawać alarmów
+ZAPAS_ODDAJ_PO_S = 120           # tyle NEPTUN musi znów działać, zanim odda mu się alarmy
+ZAPAS_INTERVAL = 15              # odpytywanie kanału w czasie awarii
+ZAPAS_INTERVAL_SPOKOJ = 60       # poza awarią: tylko pilnowanie źródła i ciągłości wpisów
+ZAPAS_SWIEZY_S = 90              # bez udanego odczytu dłużej = zapas niedostępny
+ZAPAS_CISZA_S = 65 * 60          # kanał ma wpis z mapą co godzinę; dłuższa cisza = niedostępny
+ZAPAS_ZAKLADKA_S = 180           # wpisy sprzed ostatniej listy NEPTUN-a, które nakładamy jeszcze raz
+ZAPAS_COFNIJ_S = 15 * 60         # pierwszy odczyt, gdy NEPTUN działa
+ZAPAS_COFNIJ_BEZ_LISTY_S = 6 * 3600   # pierwszy odczyt bez listy NEPTUN-a (restart w awarii)
+ZAPAS_STRON_MAX = 40             # po 20 wpisów; ok. pół doby zwykłego ruchu kanału
+ZAPAS_PRZERWA_STRON_S = 1.0
+ZAPAS_COFNIECIE_MAX = 50         # o tyle numery mogą się cofnąć po skasowaniu wpisów
+ZAPAS_MAX_BYTES = 2_000_000
 # Czerwony od MIEJSCA drona, nie od celu — TRYB CIENIA od 13.12.2026, próba 7 dni (zgoda usera
 # 13.12 po zestawieniu weryfikatora). Liczy obok dzisiejszego klucza czerwonego warianty A/B
 # i zapisuje zmiany w obserwacje.db (kind `czerwony_cien`). Patrz backend/app/czerwony_cien.py.
