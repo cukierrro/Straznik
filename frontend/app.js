@@ -913,10 +913,10 @@ function dodajWarstwePowiatow() {
       // obrys powiatów moich miejsc — filtr i widoczność w applyPodzialMapy()
       map.addLayer({ id: "my-pow-glow", type: "line", source: "pow", layout: { visibility: "none" },
         filter: ["in", ["get", "t"], ["literal", ["—"]]],
-        paint: { "line-color": "#7fb0ff", "line-opacity": 0.22, "line-width": 6, "line-blur": 3 } });
+        paint: { "line-color": "#7fb0ff", "line-opacity": 0.22, "line-width": obrysPoswiata(), "line-blur": 3 } });
       map.addLayer({ id: "my-pow", type: "line", source: "pow", layout: { visibility: "none" },
         filter: ["in", ["get", "t"], ["literal", ["—"]]],
-        paint: { "line-color": "#8ec0ff", "line-width": 2, "line-opacity": 0.9, "line-blur": 0.4 } });
+        paint: { "line-color": "#8ec0ff", "line-width": obrysLinia(), "line-opacity": 0.9, "line-blur": 0.4 } });
       map.on("click", "pow-extrude", (e) => {
         const hit = map.queryRenderedFeatures(e.point,
           { layers: ["threats", "threats-glow", "slady", "adsb", "strefy-hit"] });
@@ -1072,7 +1072,15 @@ function nazwyWojewodztw(pow) {
    liczona z bieżącego przybliżenia (OBRYS_DACH_PX na ekranie), przeliczana po zmianie zoomu. */
 const OBRYS_KOLOR = "#8ec0ff";
 // 2,6 px było za grube (user 18.12.2026 wybrał 1,0); od kiedy obrys ma każdy powiat, mój jest o ton grubszy
-const OBRYS_DACH_PX = 1.7;
+/* Moje miejsca z daleka cieniej (user 21.12.2026: przy oddaleniu ramki kilku powiatów zlewały się w plamę,
+   z bliska wyglądały dobrze). Pełna grubość od przybliżenia 7,5; klasyczny wygląd bez zmian. */
+const OBRYS_DACH_PX = 1.7, OBRYS_ZOOM = [4.6, 0.7, 6.2, 1.05, 7.5, OBRYS_DACH_PX];
+const obrysDachPx = (z) => nowaMapa ? wgZoomu(OBRYS_ZOOM, z) : OBRYS_DACH_PX;
+const wgZoomu = ([z1, a, z2, b, z3, c], z) => z <= z1 ? a : z >= z3 ? c
+  : z < z2 ? a + (b - a) * (z - z1) / (z2 - z1) : b + (c - b) * (z - z2) / (z3 - z2);
+// ta sama zasada dla obrysu na ziemi (2D): linia i jej poświata
+const obrysLinia = () => nowaMapa ? ["interpolate", ["linear"], ["zoom"], 4.6, 0.8, 6.2, 1.2, 7.5, 2] : 2;
+const obrysPoswiata = () => nowaMapa ? ["interpolate", ["linear"], ["zoom"], 4.6, 1.6, 6.2, 3, 7.5, 6] : 6;
 const OBRYS_DACH_M = 60;
 let obrysDachKlucz = "";
 /* Odcinki granicy: [[a, b], …] ze wszystkich pierścieni wielokąta. Granice są stałe — w pamięci. */
@@ -1171,14 +1179,12 @@ const DACH_GRANICA_PX = 1.0, DACH_GRANICA_M = 40;      // niżej niż obrys moic
 /* Przy oddalonej mapie powiat ma kilkanaście pikseli i obrysy o stałej grubości zlewały się
    w jasną plamę na pół Polski (19.12.2026, wąski telefon zaraz po starcie). Od DACH_Z_PELNY w dół
    są coraz cieńsze i spokojniejsze; z bliska bez zmian. */
-const DACH_Z_PELNY = 6.2, DACH_Z_BLADY = 4.6, DACH_PX_DALEKO = 0.6;
+const DACH_Z_PELNY = 6.2, DACH_Z_BLADY = 4.6, DACH_ZOOM = [DACH_Z_BLADY, 0.45, DACH_Z_PELNY, 0.7, 7.5, DACH_GRANICA_PX];
 const DACH_KOLOR_DALEKO = { high: "#cf93ab", elevated: "#d2bb8c", none: "#5577ae" };
 // z bliska: spokojne powiaty ciemniejszą linią, żółte i czerwone pełną (uwagi czytelników 21.12.2026: granice za mocno w oczy)
 const DACH_KOLOR_SPOKOJNY = "#6388c4";
-function dachGranicaPx(z) {
-  const k = Math.max(0, Math.min(1, (z - DACH_Z_BLADY) / (DACH_Z_PELNY - DACH_Z_BLADY)));
-  return DACH_PX_DALEKO + (DACH_GRANICA_PX - DACH_PX_DALEKO) * k;
-}
+// nie cieniej niż piksel ekranu — taśma jest bryłą bez wygładzania i cieńsza by się rwała
+const dachGranicaPx = (z) => Math.max(wgZoomu(DACH_ZOOM, z), Math.min(DACH_GRANICA_PX, 1.1 / (window.devicePixelRatio || 1)));
 let krawedziePamiec = new Map();
 function krawedzieWspolne(rodzaj, cechy, pole) {
   if (krawedziePamiec.has(rodzaj)) return krawedziePamiec.get(rodzaj);
@@ -1226,7 +1232,7 @@ function odswiezObrysNaDachu() {
   const cele = obrysyNaDachu();
   const mpp = 40075016.686 * Math.cos(map.getCenter().lat * Math.PI / 180) / (512 * 2 ** map.getZoom());
   odswiezGraniceNaDachach(mpp);
-  const hw = Math.max(25, Math.round(OBRYS_DACH_PX / 2 * mpp / 25) * 25);   // m; zaokrąglone — mniej przebudów
+  const hw = Math.max(25, Math.round(obrysDachPx(map.getZoom()) / 2 * mpp / 25) * 25);   // m; zaokrąglone — mniej przebudów
   const klucz = JSON.stringify([cele.map(c => [c.k, Math.round(c.h), Math.round(c.g || 0)]), hw]);
   if (klucz === obrysDachKlucz) return;     // wołane przy każdym stanie — przebudowa tylko po zmianie
   obrysDachKlucz = klucz;
@@ -2581,11 +2587,11 @@ async function initMap() {
        glow niesie informację („to jest Twój region"), więc nie zaśmieca reszty. */
     map.addLayer({ id: "my-voiv-glow", type: "line", source: "voiv",
       filter: ["==", ["get", "nazwa"], myVoiv() || "—"],
-      paint: { "line-color": "#7fb0ff", "line-opacity": 0.22, "line-width": 6,
+      paint: { "line-color": "#7fb0ff", "line-opacity": 0.22, "line-width": obrysPoswiata(),
                "line-blur": 3 } });
     map.addLayer({ id: "my-voiv", type: "line", source: "voiv",
       filter: ["==", ["get", "nazwa"], myVoiv() || "—"],
-      paint: { "line-color": "#8ec0ff", "line-width": 2, "line-opacity": 0.9,
+      paint: { "line-color": "#8ec0ff", "line-width": obrysLinia(), "line-opacity": 0.9,
         "line-blur": 0.4 } });
     if (nowaMapa) {                // granice powiatów (województw) na dachach brył — odswiezGraniceNaDachach
       // tolerance: domyślne upraszczanie (0,375) wyrzucało taśmy cieńsze niż ok. 0,7 px i obrysy znikały przy oddaleniu
@@ -4452,25 +4458,22 @@ function pozycjaIPunkty(t, sygnaly) {
     pkt: JSON.stringify(punktyObiektu(t.id, sygnaly)),
   };
 }
-/* Nowy wygląd: pod znakiem „!” co 4 s rozchodzi się miękka poświata (user 18.12.2026: „etykieta
+/* Nowy wygląd: pod znakiem „!” co 4 s zapala się i gaśnie miękka poświata (user 18.12.2026: „etykieta
    wykrzyknika mogłaby pulsować”). Jedno uderzenie, a nie ciągły ruch, bo każda klatka przerysowuje
    całą mapę. Stoi w historii, w tle, podczas przesuwania mapy, w lekkim trybie i przy „ogranicz ruch”. */
 const PULS_CO_MS = 4000, PULS_TRWA_MS = 1200;
 function pulsWykrzyknika(ts) {
-  if (!mapReady || !map.getLayer("threats-pulse")) return;
+  if (!mapReady || !map.getLayer("nm-puls")) return;
   const faza = ts % PULS_CO_MS;
   if (faza > PULS_TRWA_MS || document.hidden || histMode || !countedTracks.size || SPOKOJNY_RUCH || LEKKI || map.isMoving()) {
-    if (!pulseOff) map.setPaintProperty("threats-pulse", "circle-opacity", 0);   // raz, nie co klatkę
+    if (!pulseOff) map.setPaintProperty("nm-puls", "icon-opacity", 0);   // raz, nie co klatkę
     pulseOff = true;
     return;
   }
   if (ts - lastPulse < 50) return;
   lastPulse = ts;
-  const k = faza / PULS_TRWA_MS, bok = nowaMapa.bokPrzy(map.getZoom());
-  if (pulseOff) map.setPaintProperty("threats-pulse", "circle-translate", [0.375 * bok, 0.375 * bok]);   // środek „!”
   pulseOff = false;
-  map.setPaintProperty("threats-pulse", "circle-radius", bok * (0.24 + 0.4 * k));
-  map.setPaintProperty("threats-pulse", "circle-opacity", 0.65 * (1 - k));
+  map.setPaintProperty("nm-puls", "icon-opacity", 0.85 * Math.sin(Math.PI * faza / PULS_TRWA_MS));   // rozjaśnia się i gaśnie
 }
 const SPOKOJNY_RUCH = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const PULSE_MS = 1600;
