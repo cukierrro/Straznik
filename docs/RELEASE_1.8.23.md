@@ -12,6 +12,7 @@ versionCode 154, versionName 1.8.23. Grudzień 2026. Wspólny numer dla Androida
 - Nowe ikony obiektów: każdy rodzaj ma swój wyraźny kolor.
 - Każdy obiekt widać osobno, bez kropek i liczb. Grupy włącza przycisk „grupuj” na mapie.
 - Nowa mapa jest spokojniejsza: nazwy miast i państw oraz granice spokojnych powiatów nie odciągają już wzroku od obiektów.
+- Gdy NEPTUN nie działa, mapa pokazuje przybliżone kierunki lotu z kanałów ukraińskich.
 - Mapa rysuje się szybciej, a dla słabszych telefonów jest „Lekki tryb”.
 <!-- /zmiany -->
 
@@ -86,6 +87,16 @@ Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. M�
 ## Cieńsze obwódki z daleka
 
 - Obwódki moich miejsc i powiatów z punktami były tak samo grube przy każdym przybliżeniu, więc z daleka zlewały się w plamę. Teraz są cienkie na oddalonej mapie i grubieją po przybliżeniu.
+
+## Zapas na awarię NEPTUN-a
+
+21 grudnia 2026 NEPTUN nie działał łącznie ponad 2,5 godziny i mapa stała wtedy w miejscu. Teraz po 90 sekundach takiej awarii Strażnik zaczyna czytać publiczne kanały ukraińskie (m.in. Sił Powietrznych Ukrainy) i pokazuje przybliżone kierunki lotu nad zachodnią Ukrainą.
+
+- Turkusowy rejon i podpis „→ miejscowość” to cel lotu podany przez kanał. Drona nie stawiamy w celu, bo go tam jeszcze nie ma.
+- Blada ikona pojawia się tylko tam, gdzie kanał podał miejsce.
+- Pasek nad mapą mówi, od kiedy trwa awaria i czy zapas ma dane. Gdy zapas też nie działa, mówi to wprost.
+- Zapas nie dodaje punktów i nie wywołuje alarmów.
+- Sprawdzenie na 30 dniach historii: w 97% przypadków zapas wskazał ten sam obwód co NEPTUN. Rakiet kanały często nie podają, więc ich brak w zapasie nic nie znaczy.
 
 ## Koniec testów z PERUN-em (serwer)
 
