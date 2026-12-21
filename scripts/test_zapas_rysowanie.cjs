@@ -56,6 +56,10 @@ for (const [x, wzor, opis] of [[stan([wz('a', { cel })]), /przybliżone kierunki
   [stan([], { ok: false }), /zapas też nie ma danych — pusta mapa nie znaczy, że jest spokojnie/, 'pasek: zapas też nie działa']])
   ok(wzor.test(swiat(x).Z.pasek('12:00')), opis);
 { const s = swiat(stan([wz('a', { pokaz: 'miejsce', miejsce })]), { nowa: false }); s.Z.odswiez(); ok(s.zrodla.get('zapas').d.features[0].properties.ikona === 'dart-uav-unk', 'klasyczny wygląd rysuje własnymi ikonami'); }
+{ const s = swiat(null); s.g.state.neptun = { alerts_zapas: { od: 1, zrodlo: 'x' } };
+  ok(/Alarmy w Ukrainie są z zapasu; drony na mapie mogą być nieaktualne/.test(s.Z.pasek('12:00')), 'pasek: same alarmy z zapasu, drony mogą być nieaktualne');
+  s.g.state.zapas_obiekty = stan([wz('a', { cel })]); ok(/alarmy w Ukrainie i przybliżone kierunki lotu/.test(s.Z.pasek('12:00')), 'pasek: alarmy i kierunki z zapasu'); }
+ok(/a\.z === "zapas" \? UI\.t\("Alarm z zapasu: NEPTUN nie odpowiada/.test(app), 'karta alarmu mówi, że to zapas');
 ok(html.indexOf('<script src="zapas.js?v=') > html.indexOf('<script src="app.js?v='), 'zapas.js wczytywany po app.js, z kluczem wersji');
 ok((app.match(/window\.Zapas\?\.odswiez\(\)/g) || []).length === 3 && /window\.Zapas\?\.pasek\(od\)/.test(app), 'mapa, historia, granice i pasek wołają zapas');
 ok(!/alarm-overlay|syrena|vibrate|savedPlaces/.test(kod), 'zapas nie dotyka syreny ani alarmu');

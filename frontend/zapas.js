@@ -131,8 +131,14 @@ window.Zapas = (() => {
 
   /* Dopisek do paska „NEPTUN nie odpowiada od …” albo "" — wtedy pasek zostaje bez zmian. */
   function pasek(od) {
-    const z = dane();
-    if (!z || !od) return "";
+    const z = dane(), al = (typeof histMode === "undefined" || !histMode) && !!state?.neptun?.alerts_zapas;
+    if (!od || (!z && !al)) return "";
+    if (al && !(z?.ok && obiekty().length)) return UI.t(`NEPTUN nie odpowiada od ${od}. Alarmy w Ukrainie są z zapasu; drony na mapie mogą być nieaktualne`,
+      `NEPTUN not responding since ${od}. Alerts in Ukraine come from the backup; drones on the map may be out of date`,
+      `NEPTUN не відповідає з ${od}. Тривоги в Україні — з резерву; дрони на мапі можуть бути застарілими`);
+    if (al) return UI.t(`NEPTUN nie odpowiada od ${od}. Z zapasu: alarmy w Ukrainie i przybliżone kierunki lotu (turkusowe) na jej zachodzie`,
+      `NEPTUN not responding since ${od}. From the backup: alerts in Ukraine and approximate flight directions (turquoise) in its west`,
+      `NEPTUN не відповідає з ${od}. З резерву: тривоги в Україні та приблизні напрямки польоту (бірюзові) на заході`);
     if (!z.ok) return UI.t(`NEPTUN nie odpowiada od ${od}, a zapas też nie ma danych — pusta mapa nie znaczy, że jest spokojnie`,
       `NEPTUN not responding since ${od} and the backup has no data either — an empty map does not mean it is calm`,
       `NEPTUN не відповідає з ${od}, і резерв теж не має даних — порожня мапа не означає, що спокійно`);

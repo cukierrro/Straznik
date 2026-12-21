@@ -3888,7 +3888,8 @@ function openRaionAlert(a) {
     <div class="zone-head"><b style="color:${a.l === "red" ? "#ff6b78" : "#ffc04d"}">📢 ${esc2(where)}</b>
       <span style="color:#8fa3c4"><span class="kropka">· </span>${UI.t("alarm powietrzny w Ukrainie", "air-raid alert in Ukraine", "повітряна тривога в Україні")}</span></div>
     <span style="color:#8fa3c4">${UI.t(`Od ${t} · ${lvl}`, `Since ${t} · ${lvl}`, `Від ${t} · ${lvl}`)}${(() => { const r = raionReason(a.r); return r ? " · " + esc2(r) : ""; })()}</span><br>
-    <span style="color:#9aa6be">${UI.t("Tylko do obserwacji — nie dolicza punktów. Punkty dają wyłącznie alarmy w obwodach blisko Polski (różowy obrys). Źródło: NEPTUN.", "Shown for information only — it adds no points. Points come only from alerts in the oblasts near Poland (pink outline). Source: NEPTUN.", "Лише для спостереження — балів не додає. Бали дають тільки тривоги в областях поблизу Польщі (рожевий контур). Джерело: NEPTUN.")}</span>`);
+    <span style="color:#9aa6be">${a.z === "zapas" ? UI.t("Alarm z zapasu: NEPTUN nie odpowiada, więc Strażnik czyta ukraiński kanał alarmów powietrznych. Nie dolicza punktów.", "Alert from the backup: NEPTUN is not responding, so Strażnik reads a Ukrainian air-raid alert channel. It adds no points.", "Тривога з резерву: NEPTUN не відповідає, тому Strażnik читає український канал повітряних тривог. Балів не додає.")
+      : UI.t("Tylko do obserwacji — nie dolicza punktów. Punkty dają wyłącznie alarmy w obwodach blisko Polski (różowy obrys). Źródło: NEPTUN.", "Shown for information only — it adds no points. Points come only from alerts in the oblasts near Poland (pink outline). Source: NEPTUN.", "Лише для спостереження — балів не додає. Бали дають тільки тривоги в областях поблизу Польщі (рожевий контур). Джерело: NEPTUN.")}</span>`);
 }
 /* Kraje, które umiemy podświetlić: trzy bałtyckie (punktują) i sześć
    dołożonych 03.10.2026 w trybie cienia (karta i panel tak, punkty nie). */

@@ -12,7 +12,7 @@ versionCode 154, versionName 1.8.23. Grudzień 2026. Wspólny numer dla Androida
 - Nowe ikony obiektów: każdy rodzaj ma swój wyraźny kolor.
 - Każdy obiekt widać osobno, bez kropek i liczb. Grupy włącza przycisk „grupuj” na mapie.
 - Nowa mapa jest spokojniejsza: nazwy miast i państw oraz granice spokojnych powiatów nie odciągają już wzroku od obiektów.
-- Gdy NEPTUN nie działa, mapa pokazuje przybliżone kierunki lotu z kanałów ukraińskich.
+- Gdy NEPTUN nie działa, mapa pokazuje alarmy w Ukrainie i przybliżone kierunki lotu z kanałów ukraińskich.
 - Mapa rysuje się szybciej, a dla słabszych telefonów jest „Lekki tryb”.
 <!-- /zmiany -->
 
@@ -95,6 +95,7 @@ Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. M�
 - Turkusowy rejon i podpis „→ miejscowość” to cel lotu podany przez kanał. Drona nie stawiamy w celu, bo go tam jeszcze nie ma.
 - Blada ikona pojawia się tylko tam, gdzie kanał podał miejsce.
 - Pasek nad mapą mówi, od kiedy trwa awaria i czy zapas ma dane. Gdy zapas też nie działa, mówi to wprost.
+- Alarmy powietrzne w Ukrainie też mają zapas: z 31 dni kanał podał wszystkie 974 alarmy obwodów, zwykle 15 sekund po NEPTUN-ie. Karta alarmu mówi, że to zapas.
 - Zapas nie dodaje punktów i nie wywołuje alarmów.
 - Sprawdzenie na 30 dniach historii: w 97% przypadków zapas wskazał ten sam obwód co NEPTUN. Rakiet kanały często nie podają, więc ich brak w zapasie nic nie znaczy.
 
