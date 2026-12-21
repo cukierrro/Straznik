@@ -45,10 +45,14 @@ _APOSTROF = re.compile(r"[’'ʼ`]")
 _SLOWO = re.compile(r"[A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ’'ʼ]+")
 # słowa przed nazwą (małymi literami), sprawdzane od najdłuższych
 _CEL = ("курсом на", "курс на", "в напрямку", "у напрямку", "напрямок", "в бік", "у бік", "в сторону",
-        "на", "до")
+        "на", "до", "курсом", "курс")
+_STRZALKI = ("→", "➡", "⇒", "->", "—>", "–>")     # „Волинь → Луцьк”: strzałka pokazuje CEL, nie miejsce
 _POZYCJA = ("в районі", "у районі", "в р-ні", "у р-ні", "р-н", "район", "поблизу", "повз", "біля",
-            "над", "н.п.", "через", "пролітає", "в", "у")
-_SKAD = ("з", "із", "від", "зі")
+            "над", "н.п.", "через", "пролітає", "північніше", "південніше", "східніше", "західніше",
+            # „від Бродів”, „від Овруча курсом на Коростень” — dron jest przy tej miejscowości;
+            # „з Київщини” zostaje pochodzeniem (to kierunek nadejścia, nie miejsce)
+            "від", "в", "у")
+_SKAD = ("з", "із", "зі", "зі сторони", "з сторони")
 # nazwy obwodów i regionów — to nie miejscowości
 _NIE_MIEJSCOWOSC = ("волин", "рівненщ", "львівщ", "житомирщ", "тернопільщ", "хмельниччин", "вінниччин",
                     "буковин", "закарпат", "прикарпат", "франківщ", "київщ", "чернігівщ", "поліс",
@@ -91,14 +95,16 @@ def indeks() -> dict:
         dane = json.loads(p.read_text(encoding="utf-8"))["miejscowosci"]
         for nazwy, lat, lon, lud, ob in dane:
             glowna = min(nazwy, key=lambda n: (not re.search("[іїєґь]", n.lower()), len(n), n))
-            for n in nazwy:
+            for n in sorted(nazwy, key=lambda x: (bool(re.search("[ыэъё]|ица$|[^ь]ск$|ье$", x.lower())),
+                                                         len(x), not re.search("[іїєґь]", x.lower()))):
                 slowa = [w for w in re.split(r"[\s\-]+", n) if w]
                 if not slowa or len(slowa) > _DL_MAX:
                     continue
                 for w in _warianty(tuple(rdzen(s) for s in slowa)):
                     lst = out.setdefault(w, [])
                     if not any(x[1] == lat and x[2] == lon for x in lst):
-                        lst.append((glowna, lat, lon, lud, ob))
+                        # nazwa z wpisu („Коростень”), nie najkrótsza ze słownika („Корасцень”)
+                        lst.append((n, lat, lon, lud, ob))
         status["miejscowosci"] = len(dane)
     except Exception as exc:                          # noqa: BLE001
         log.warning("świadek: brak słownika miejscowości (%s)", exc)
@@ -107,7 +113,10 @@ def indeks() -> dict:
 
 
 def _rola(przed: str) -> str:
-    p = przed.lower().rstrip(" :,.-–—/")
+    p = przed.lower().replace("\ufe0f", "").rstrip()
+    if p.endswith(_STRZALKI):
+        return "cel"
+    p = p.rstrip(" :,.-–—/")
     for slowa, rola in ((_CEL, "cel"), (_POZYCJA, "pozycja"), (_SKAD, "skad")):
         for s in slowa:
             if p == s or p.endswith(" " + s) or p.endswith("/" + s):
@@ -133,20 +142,111 @@ def wschod(tekst: str) -> bool:
     return any(w in t for w in _WSCHOD)
 
 
+# Nagłówki obwodów („Рівненщина:”, „Львівська:”, „Запорізька область:”) — tylko nazwa obwodu,
+# nie miasta: „Рівне: реактивний БпЛА в напрямку міста” to miejscowość.
+_NAGL_ZACHOD = {"волин": "Волинська", "рівненщ": "Рівненська", "рівненськ": "Рівненська",
+                "житомирщ": "Житомирська", "житомирськ": "Житомирська", "львівщ": "Львівська",
+                "львівськ": "Львівська", "франківщ": "Івано-Франківська", "франківськ": "Івано-Франківська",
+                "прикарпат": "Івано-Франківська", "закарпат": "Закарпатська", "тернопільщ": "Тернопільська",
+                "тернопільськ": "Тернопільська", "буковин": "Чернівецька", "чернівецьк": "Чернівецька",
+                "вінничч": "Вінницька", "вінницьк": "Вінницька", "хмельничч": "Хмельницька",
+                "хмельницьк": "Хмельницька"}
+_NAGL_WSCHOD = ("київ", "чернігів", "сумщ", "сумськ", "харків", "полтав", "дніпр", "запоріз", "запоріж",
+                "одещ", "одеськ", "миколаїв", "херсон", "черкащ", "черкаськ", "кіровоград", "донеч", "донецьк",
+                "луган", "крим")
+_NAGL_RE = re.compile(r"^[^A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ]*([А-ЩЬЮЯЄІЇҐ][^:\n]{2,45}?)\s*:\s*(.*)$")
+
+
+def _naglowek(linia: str) -> tuple[frozenset, bool, str] | None:
+    """„Волинь: реактивний…” → (obwody zachodnie, czy wschód, reszta linii); None = to nie nagłówek."""
+    m = _NAGL_RE.match(linia)
+    if not m or len(m.group(1).split()) > 5:
+        return None
+    n = m.group(1).lower()
+    # „Реактивний БпЛА на півночі Волині: …” to zdanie, nie nagłówek
+    if any(w in n for w in ("бпла", "реакт", "ракет", "шахед", "поблизу", "курс")):
+        return None
+    ob = frozenset(v for r, v in _NAGL_ZACHOD.items() if r in n)
+    ws = any(w in n for w in _NAGL_WSCHOD)
+    return (ob, ws, m.group(2)) if ob or ws else None
+
+
+def sekcje(tekst: str) -> list[tuple[frozenset | None, bool, str]]:
+    """Podział wpisu na linie z obwodem z nagłówka: [(obwody albo None, czy wschód, linia)].
+
+    Kanały piszą „Волинь:” i pod spodem listę obiektów; „Рівне” pod nagłówkiem
+    „Кіровоградщина:” to nie miasto Równe."""
+    out, ob, ws = [], None, False
+    for linia in tekst.split("\n"):
+        linia = linia.strip()
+        if not linia:
+            continue
+        n = _naglowek(linia)
+        if n:
+            ob, ws, linia = n
+            if not linia:
+                continue
+        elif linia.endswith(":"):            # nagłówek miasta („Житомир:”) kończy sekcję obwodu
+            ob, ws = None, False
+        out.append((ob, ws, linia))
+    return out
+
+
 def wzmianki(tekst: str, ctx_poprzedni: set[str] | None = None) -> list[dict]:
-    """Miejscowości we wpisie z rolą: cel / pozycja / skad / wzmianka.
+    """Miejscowości we wpisie z rolą; wpis z nagłówkami obwodów czytany linia po linii."""
+    if "\n" in tekst:
+        s = sekcje(tekst)
+        if any(ob is not None for ob, _, _ in s):
+            out = []
+            for ob, _wsch, linia in s:
+                if ob is None:
+                    out += _wzmianki(linia, ctx_poprzedni)
+                elif ob:                     # nagłówek wschodniego obwodu — linia nas nie dotyczy
+                    out += _wzmianki(linia, None, set(ob))
+            return out
+    return _wzmianki(tekst, ctx_poprzedni)
+
+
+_ODMIANA_A = {"у": "а", "и": "а", "і": "а", "ю": "я"}
+
+
+def _szukaj(idx: dict, klucz: tuple[str, ...], ctx: set[str]) -> list | None:
+    """Rdzeń w słowniku; „Бродів” (dopełniacz liczby mnogiej) → „Броди”, chyba że w obwodzie,
+    o którym mówi wpis, jest miejscowość dosłownie o tej nazwie."""
+    wprost = idx.get(klucz)
+    if wprost and (not ctx or any(k[4] in ctx for k in wprost)):
+        return wprost
+    return _odmiana(idx, klucz) or wprost
+
+
+def _odmiana(idx: dict, klucz: tuple[str, ...]) -> list | None:
+    ost = klucz[-1]
+    if len(ost) >= 5 and ost.endswith("ів"):
+        return idx.get(klucz[:-1] + (ost[:-2],))
+    # „на Раву-Руську”, „на Гощу”: czteroliterowych słów rdzen() nie skraca
+    if any(len(s) == 4 and s[-1] in _ODMIANA_A for s in klucz):
+        return idx.get(tuple(s[:-1] + _ODMIANA_A[s[-1]] if len(s) == 4 and s[-1] in _ODMIANA_A else s for s in klucz))
+    return None
+
+
+_LACZNIK = re.compile(r"\s*(?:/|,|\bта\b|\bі\b|\bй\b)\s*")
+
+
+def _wzmianki(tekst: str, ctx_poprzedni: set[str] | None = None, ctx_nagl: set[str] | None = None) -> list[dict]:
+    """Miejscowości w jednym zdaniu z rolą: cel / pozycja / skad / wzmianka.
 
     Homonimy: kandydaci tylko z obwodów, o których mówi wpis (albo poprzedni wpis kanału
     sprzed kilku minut); bez takiego kontekstu tylko miasta od DUZE mieszkańców. Wpis
     wyłącznie o wschodzie Ukrainy nie daje wzmianek.
     """
     idx = indeks()
-    ctx = kontekst(tekst)
+    ctx = set(ctx_nagl) if ctx_nagl else kontekst(tekst)
     if not ctx and wschod(tekst):
         return []
     ctx = ctx or set(ctx_poprzedni or ())
     tokeny = [(m.group(0), m.start(), m.end()) for m in _SLOWO.finditer(tekst)]
     out, i = [], 0
+    poprz: tuple[int, str] | None = None         # (koniec poprzedniej nazwy, jej rola)
     while i < len(tokeny):
         trafienie = None
         if tokeny[i][0][:1].isupper():
@@ -160,12 +260,19 @@ def wzmianki(tekst: str, ctx_poprzedni: set[str] | None = None) -> list[dict]:
                 klucz = tuple(rdzen(t[0]) for t in kawalek)
                 if dl == 1 and any(klucz[0].startswith(n) for n in _NIE_MIEJSCOWOSC):
                     break
-                if klucz in idx:
-                    trafienie = (dl, idx[klucz], tekst[kawalek[0][1]:kawalek[-1][2]])
+                kand_idx = _szukaj(idx, klucz, ctx)
+                if kand_idx:
+                    trafienie = (dl, kand_idx, tekst[kawalek[0][1]:kawalek[-1][2]])
                     break
         if trafienie:
             dl, kand, nazwa = trafienie
             duze = [k for k in kand if k[3] >= DUZE]
+            if ctx_nagl:
+                # w obwodzie z nagłówka; dopiero gdy tam jej nie ma — nazwa jedyna na całym zachodzie
+                # („Рівненська: Берестечко” — leci z rówieńskiego do miasta na Wołyniu)
+                tu = [k for k in kand if k[4] in ctx_nagl]
+                kand = tu or (kand if len(kand) == 1 else [])
+                duze = [k for k in kand if k[3] >= DUZE] or ([k for k in kand] if not tu else [])
             if not ctx and len(duze) == 1:
                 ctx = {duze[0][4]}
             # „поблизу Рівного” to miasto, nie wieś Рівне pod Lubomlem — jak reguła homonimów
@@ -177,6 +284,10 @@ def wzmianki(tekst: str, ctx_poprzedni: set[str] | None = None) -> list[dict]:
             rola = _rola(przed)
             if rola == "wzmianka" and tekst[tokeny[i + dl - 1][2]:tokeny[i + dl - 1][2] + 2].startswith(":"):
                 rola = "pozycja"
+            # „курс на Млинів/Демидівку”, „на Немирів, Вінницю” — druga nazwa dziedziczy rolę pierwszej
+            if rola == "wzmianka" and poprz and _LACZNIK.fullmatch(tekst[poprz[0]:start]):
+                rola = poprz[1]
+            poprz = (tokeny[i + dl - 1][2], rola)
             # „Луцький район”, „Ковельського району” — nazwa rejonu, nie miejsce drona
             nastepne = tokeny[i + dl][0].lower() if i + dl < len(tokeny) else ""
             if kand and not nastepne.startswith("район"):
@@ -244,7 +355,7 @@ def wzmianki_kanalu(kanal: str, tekst: str, t: float) -> list[dict]:
 def przetworz(strona: str, widziane: set, teraz: float) -> int:
     from .collectors.telegram_lt import _sekundy, wpisy
     nowe = 0
-    for w in sorted(wpisy(strona), key=lambda x: x["id"]):
+    for w in sorted(wpisy(strona, linie=True), key=lambda x: x["id"]):
         klucz = (w["kanal"], w["id"])
         if klucz in widziane:
             continue
