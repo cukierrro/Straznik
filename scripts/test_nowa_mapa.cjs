@@ -202,6 +202,17 @@ function uruchom(search, fetchAtrapa) {
     const ik = u.filter((f) => !f.properties.nm_kropka).map((f) => px(f.geometry.coordinates));
     ik.forEach((a, i) => ik.slice(i + 1).forEach((b) => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.84 * 2 * r(z)) kolizje++; }));
   }
+  {
+    // 21.12.2026: „+2” wchodziło pod liczbę sąsiedniej ikony
+    const ROGI = JSON.parse(modul.match(/const ROGI = (\[\[[^;]*\]\]);/)[1]), z = 5, px = ([lon, lat]) => [512 * 2 ** z * lon / 360, -512 * 2 ** z * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / (2 * Math.PI)];
+    const u = uloz(fala.slice(0, 40), { zoom: z }), D = zla.api.bokPrzy(z);
+    const pola = u.filter((f) => f.properties.nm_kropka || f.properties.nm_n > 1).map((f) => { const p = px(f.geometry.coordinates), q = f.properties, c = 3.5 * String(q.nm_n || 1).length;
+      const o = q.nm_kropka ? ROGI[q.nm_rog || 0] : [0.4 * D, -0.4 * D]; return [p[0] + o[0], p[1] + o[1], q.nm_kropka ? (q.nm_n ? 9 + c : 5) : 4 + c, q.nm_kropka && !q.nm_n ? 5 : 8]; });
+    let nad = 0; pola.forEach((a, i) => pola.slice(i + 1).forEach((b) => { if (Math.abs(a[0] - b[0]) < a[2] + b[2] - 1 && Math.abs(a[1] - b[1]) < a[3] + b[3] - 1) nad++; }));
+    const wLewo = u.filter((f) => f.properties.nm_kropka && !f.properties.nm_pl && ROGI[f.properties.nm_rog || 0][0] < -14).length;
+    ok(wLewo === 0, `znaki spoza Polski odsuwają się najpierw na wschód, nie na Polskę (w lewo: ${wLewo})`);
+    ok(nad <= 2, `liczby i kropki grup nie nakładają się na siebie (${nad} par z ${pola.length} znaków)`);
+  }
   ok(calosc, 'fala 150 obiektów: przy każdym przybliżeniu ikony, liczby i kropki dają razem 150');
   ok(kolizje === 0, 'ikony — także grup — nie zachodzą na siebie');
   ok(powtorne, 'układ nie zależy od kolejności danych (nic nie skacze między stanami)');
@@ -266,6 +277,13 @@ function uruchom(search, fetchAtrapa) {
   ok(idy.indexOf('place_state') < idy.indexOf('mp-main-cities'), 'nazwy regionów ustępują nazwom miast');
   // Szybkość w 2D (19.12.2026, uwaga czytelnika ze słabym telefonem): klatka w 1.8.22 rysowała się o 30–70% dłużej niż w 1.8.21
   const warstwa = (id) => styl.layers.find((l) => l.id === id);
+  {
+    // 21.12.2026 (user): nazwa państwa ma się mieścić w jego granicach, a odległe państwa nie mogą przyciągać wzroku
+    const k = warstwa('mp-country-names'), t = JSON.stringify(k.layout['text-size']);
+    ok(/"min"/.test(t) && /iso_a2/.test(t) && /"length"/.test(t) && /"zoom"/.test(JSON.stringify(k.filter)), 'nazwa państwa dopasowana do jego szerokości; gdy się nie mieści, nie jest pokazywana');
+    ok(k.paint['text-opacity'][3] > k.paint['text-opacity'][4], 'nazwy odległych państw bledsze');
+    ok(['mp-main-cities', 'mp-cities'].every((id) => /"within"/.test(JSON.stringify(warstwa(id).paint['text-opacity']))), 'miasta poza obszarem Strażnika bledsze');
+  }
   ok(['mp-woods', 'mp-urban'].every((id) => warstwa(id).paint['fill-antialias'] === false), 'lasy i zabudowa bez wygładzania brzegów (połowa kosztu tych warstw)');
   ok(styl.layers.filter((l) => l.type === 'line').every((l) => l.layout['line-join'] !== 'round' && l.layout['line-cap'] !== 'round'), 'linie tła bez zaokrąglanych łączeń');
   ok(/id: dotyk, type: "fill"[^\n]*"fill-opacity": 0 \}/.test(app), 'warstwa dotyku ma krycie dokładnie 0 — mapa jej nie rysuje');

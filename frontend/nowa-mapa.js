@@ -12,7 +12,7 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm39";
+  const WERSJA = "nm40";
   const KATALOG = "assets/nowa-mapa/";
   const wlaczona = host.STRAZNIK_WYGLAD !== "klasyczny" && new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
@@ -289,6 +289,8 @@
     };
   }
   /* Czysta funkcja: wejście = obiekty z nm_* z ozdob(), wyjście = nowe obiekty do narysowania. */
+  // przesunięcia kropki od jej miejsca, w px: 0 = w miejscu, dalej kolejne boki ikony
+  const ROGI = [[0, 0], [-14, -14], [-19, 2], [19, 2], [0, 19], [-28, -10], [28, 14], [-26, 18], [0, 32], [34, -4], [-40, 4], [16, 34]];
   function ulozZnaczniki(features, w) {
     const { zoom, grupuj, wybrany, zajete = [], skala = 1 } = w;
     if (zoom >= ROZLACZ_OD) return { features, zajete: [] };
@@ -350,13 +352,24 @@
       g.kropka = !g.sam && stoi.some((x) => styka(x, g));
       if (!g.kropka) stoi.push(g);
     }
+    /* Kropki i liczby bez ikony nie mogą się nakładać na siebie ani na liczbę sąsiedniej ikony (user
+       21.12.2026: przy oddaleniu „+2” wchodziło pod „2”). Zajęte prostokąty na ekranie: [x, y, pół szer., pół wys.]. */
+    const bok = promien / 0.55, cyfr = (g) => String(g.lista.length).length, pola = [];
+    const zaslania = (p) => pola.reduce((a, q) => a + Math.max(0, p[2] + q[2] - Math.abs(p[0] - q[0])) * Math.max(0, p[3] + q[3] - Math.abs(p[1] - q[1])), 0);
+    for (const g of osobne) if (!g.kropka && g.lista.length > 1) pola.push([g.xy[0] + 0.4 * bok, g.xy[1] - 0.4 * bok, 8 + 3.5 * (cyfr(g) - 1), 9]);
     for (const g of osobne) {
       const out = narysuj(g);
       if (g.kropka) {
         // dwa obiekty w TYM SAMYM miejscu (np. środek miasta): kropka na środku zasłaniałaby ikonę,
         // więc staje przy jej brzegu — wciąż w obrębie tej samej ikony, kolejne w kolejnych rogach
         const pod = stoi.find((x) => Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) < 0.75 * x.r);
-        const rog = pod ? (pod.rogi = Math.min((pod.rogi || 0) + 1, 3)) : 0;
+        const n = g.lista.length, pole = (i) => [g.xy[0] + ROGI[i][0], g.xy[1] + ROGI[i][1], n > 1 ? 10 + 3.5 * cyfr(g) : 6, n > 1 ? 9 : 6];
+        const wybor = ROGI.map((_, i) => i).slice(pod ? Math.min((pod.rogi || 0) + 1, 3) : 0);
+        // obiekty spoza Polski odsuwamy najpierw na prawo: „+8” znad Ukrainy nie może stanąć na Polsce
+        if (!pod && !g.lista[0].p.nm_pl) wybor.sort((a, b) => (ROGI[a][0] < 0) - (ROGI[b][0] < 0));
+        const rog = wybor.find((i) => !zaslania(pole(i))) ?? wybor.reduce((a, i) => (zaslania(pole(i)) < zaslania(pole(a)) ? i : a));
+        if (pod) pod.rogi = Math.max(pod.rogi || 0, Math.min(rog, 3));
+        pola.push(pole(rog));
         wynik.push({ ...out, properties: { ...out.properties, nm_kropka: true, nm_kat: 0, ...(rog ? { nm_rog: rog } : {}) } });
       }
       else wynik.push(out);
@@ -569,7 +582,7 @@
         const bok = (d, z) => d * (id === "adsb" ? skalaSamolotu(z) : 1) / D_REGION;
         const sk = ["coalesce", ["get", "nm_sk"], 1];
         uklad(id, "icon-size", wgRozmiaru((d, z) => ["case", ["has", "nm_kropka"], 1, ["*", bok(d, z), sk]]));
-        uklad(id, "icon-offset", ["match", ["coalesce", ["get", "nm_rog"], 0], 1, ["literal", [-14, -14]], 2, ["literal", [-19, 2]], 3, ["literal", [19, 2]], ["literal", [0, 0]]]);
+        uklad(id, "icon-offset", ["match", ["coalesce", ["get", "nm_rog"], 0], ...ROGI.slice(1).flatMap((o, i) => [i + 1, ["literal", o]]), ["literal", ROGI[0]]]);
         // grot (obraca się z kursem) i plakietki (zawsze prosto) — osobno nad sylwetką
         for (const [w, pole, obrot] of [["nm-grot-", "nm_grot", ["get", "nm_kurs"]], ["nm-plak-", "nm_plak", 0]])
           map.addLayer({ id: w + id, type: "symbol", source: id, filter: ["has", pole],
