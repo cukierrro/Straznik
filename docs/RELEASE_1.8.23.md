@@ -81,7 +81,7 @@ Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. M�
 
 ## Strefy PAŻP w innym kolorze
 
-- Strefa włączona ostatnio była żółta, tak samo jak powiat z podwyższoną uwagą, i na nim ginęła. Teraz jest jaskrawofioletowa z ciemną obwódką. Strefy stałe zostają jasnofioletowe.
+- Strefa włączona ostatnio była żółta, tak samo jak powiat z podwyższoną uwagą, i na nim ginęła. Teraz jest ciemnopomarańczowa z ciemną obwódką. Strefy stałe zostają fioletowe.
 
 ## Cieńsze obwódki z daleka
 
