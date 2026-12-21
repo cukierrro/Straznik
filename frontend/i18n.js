@@ -660,7 +660,7 @@
     "Change language and restart": "Змінити мову й перезапустити",
     "Save address and restart": "Зберегти адресу й перезапустити",
     "Loading the map…": "Завантажую мапу…", "Loading the situation…": "Завантажую ситуацію…",
-    "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D",
+    "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D", "Classic look": "Класичний вигляд",
     "Foreign aircraft (RU/BY)": "Чужі літаки (РФ/РБ)", "Information": "Інформація",
     "GROTA — places of shelter in the app": "GROTA — місця укриття в застосунку",
     "Shelter — nearest": "Укриття — де найближче",
@@ -1043,7 +1043,7 @@
     document.querySelector("#more-sheet .dlg-x")?.setAttribute("aria-label", "Close menu");
     set("#more-sheet .dlg-x span", "Close");
     set("#m-ustawienia", "Settings"); set("#m-powiadomienia", "Notifications");
-    set("#m-cap-mapa", "Map"); set("#m-legenda", "Legend"); set("#m-3d", "3D view");
+    set("#m-cap-mapa", "Map"); set("#m-legenda", "Legend"); set("#m-3d", "3D view"); set("#m-wyglad", "Classic look");
     set("#m-obce", "Foreign aircraft (RU/BY)");
     set("#m-cap-info", "Information"); set("#m-o-aplikacji", "About and scoring");
     set("#m-instrukcja", "User guide"); set("#m-kawa", "Support the author");

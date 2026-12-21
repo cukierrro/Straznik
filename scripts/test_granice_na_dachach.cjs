@@ -45,10 +45,12 @@ test('cała Polska w alarmie liczy się szybko', () => {
   console.log(`   ${ile} odcinków, ${ms.toFixed(1)} ms`);
   assert.ok(ile > 5000 && ms < 400);
 });
-test('wszystkie obrysy na dachach mają z bliska jeden kolor', () => {
+test('obrysy żółtych i czerwonych dachów mają z bliska jeden kolor, spokojne są przygaszone', () => {
   // 19.12.2026: przy oddalonej mapie granice powiatów (nie obrys moich miejsc) są spokojniejsze
   assert.equal((app.match(/"fill-extrusion-color": OBRYS_KOLOR/g) || []).length, 1, 'obrys moich miejsc');
-  assert.match(app, /"fill-extrusion-color": \["interpolate", \["linear"\], \["zoom"\],\s*DACH_Z_BLADY, \["match"[^\n]*\],\s*DACH_Z_PELNY, OBRYS_KOLOR\]/, 'granice powiatów z bliska');
+  assert.match(app, /"fill-extrusion-color": \["interpolate", \["linear"\], \["zoom"\],\s*DACH_Z_BLADY, \["match"[^\n]*\],\s*DACH_Z_PELNY, \["match", \["get", "lvl"\], \["high", "elevated"\], OBRYS_KOLOR, DACH_KOLOR_SPOKOJNY\]\]/, 'granice powiatów z bliska');
+  // 21.12.2026, uwagi czytelników: spokojne powiaty mają ciemniejszą linię, żółte i czerwone pełną
+  assert.match(app, /const DACH_KOLOR_SPOKOJNY = "#6388c4";/, 'spokojne powiaty przygaszone');
 });
 test('w 3D bryły leżą nad płaskimi liniami, w 2D pod granicami; przebudowa tylko po zmianie', () => {
   const u = wytnij('function ulozBrylyNadLiniami()', '/* Nazwa „woj');

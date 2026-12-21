@@ -1,6 +1,7 @@
 /* Nowy wygląd mapy — od 1.8.22 domyślny (klasa „nowa-mapa” jest na <body> od początku).
    Poprzedni wygląd zostaje jako zabezpieczenie: wraca sam, gdy styl albo ikony się nie
-   wczytają, i na żądanie adresem ?mapa=stara (wtedy plik nie pobiera żadnych grafik).
+   wczytają, i z wyboru: Menu → „Klasyczny wygląd” albo ?mapa=stara (wyglad.js; wtedy plik
+   nie pobiera żadnych grafik).
 
    Wygląd: projekt „Midnight Plus” i ikony B+C v3 przygotowane dla Strażnika (styl, atlas
    ikon i ilustracje w assets/nowa-mapa/). Ustalenia z użytkownikiem z 18.12.2026:
@@ -11,9 +12,9 @@
    Moduł tylko RYSUJE: nie liczy punktów, odległości ani czasu i nie zmienia danych obiektu. */
 (function (host) {
   "use strict";
-  const WERSJA = "nm36";
+  const WERSJA = "nm37";
   const KATALOG = "assets/nowa-mapa/";
-  const wlaczona = new URLSearchParams(location.search).get("mapa") !== "stara";
+  const wlaczona = host.STRAZNIK_WYGLAD !== "klasyczny" && new URLSearchParams(location.search).get("mapa") !== "stara";
   const adres = (plik) => `${KATALOG}${plik}?v=${WERSJA}`;
 
   // kolejność pól w atlasie ikon (4 kolumny po 112 px)
@@ -502,7 +503,7 @@
       map.on("styleimagemissing", (e) => {
         if (e.id !== "nm-kropka" || map.hasImage(e.id)) return;
         const c = plotno(16), g = c.getContext("2d");
-        g.beginPath(); g.arc(8, 8, 5.5, 0, Math.PI * 2); g.fillStyle = "#dbe8f8"; g.fill();
+        g.beginPath(); g.arc(8, 8, 5.5, 0, Math.PI * 2); g.fillStyle = "#a9bace"; g.fill();
         g.lineWidth = 2.5; g.strokeStyle = "#090f1b"; g.stroke();
         map.addImage(e.id, g.getImageData(0, 0, 16, 16), { pixelRatio: 2 });
       });
@@ -583,8 +584,9 @@
       punkty: [["Liczy się do punktów", "Counts towards the score", "Враховується в балах"],
         ["obiekt wpływa na punktację; to nie jest osobny alarm", "this object affects the score; it is not an alert by itself", "об'єкт впливає на бали; це не окрема тривога"]],
       niepewny: [["Pozycja niepewna", "Uncertain position", "Непевна позиція"],
-        ["okrąg pokazuje obszar możliwego położenia; obiekt liczy się słabiej", "the circle shows where the object might be; it counts less",
-          "коло показує, де може бути об'єкт; він важить менше"]],
+        ["miejsce na mapie jest przybliżone; karta podaje, jak daleko od niego obiekt może być. Obiekt liczy się słabiej",
+          "the place on the map is approximate; the card says how far from it the object might be. It counts less",
+          "місце на мапі приблизне; у картці вказано, як далеко від нього може бути об'єкт. Він важить менше"]],
       stary: [["Starszy meldunek", "Older report", "Давніше повідомлення"], ["od 10 minut; ikona blednie, a od 20 minut jeszcze bardziej. Przy niepewnej pozycji zamiast zegara jest ≈", "10 minutes or more; the icon fades, and from 20 minutes even more. If the position is uncertain, ≈ replaces the clock", "від 10 хвилин; значок блідне, а від 20 хвилин ще більше. Якщо позиція непевна, замість годинника є ≈"]],
       historia: [["Podgląd historii", "History view", "Перегляд історії"], ["fioletowy grot; pozostałe znaki bez zmian", "purple arrowhead; other marks stay the same", "фіолетова стрілка; решта позначок без змін"]],
       grot: [["Kurs znany", "Known heading", "Курс відомий"],

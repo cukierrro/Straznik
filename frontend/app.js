@@ -906,7 +906,7 @@ function dodajWarstwePowiatow() {
         id: "pow-line", type: "line", source: "pow", layout: { visibility: "none" },
         // cieńsze niż granice województw — te zostają nad nimi jako główny podział
         // w 2D na kolorowym powiecie przygaszona kreska ginęła — tam jest jasna jak na dachach w 3D
-        paint: { "line-color": nowaMapa ? ["match", powPoziom, ["high", "elevated"], "#a9cfff", "rgba(125,150,205,.30)"] : "rgba(125,150,205,.30)",
+        paint: { "line-color": nowaMapa ? ["match", powPoziom, ["high", "elevated"], "#a9cfff", "rgba(125,150,205,.22)"] : "rgba(125,150,205,.30)",
           "line-width": nowaMapa ? ["interpolate", ["linear"], ["zoom"], 5, 0.4, 7, 1, 10, 1.6]
             : ["interpolate", ["linear"], ["zoom"], 5, 0.25, 8, 0.6, 10, 1] },
       }, "voiv-line");
@@ -1172,7 +1172,9 @@ const DACH_GRANICA_PX = 1.0, DACH_GRANICA_M = 40;      // niżej niż obrys moic
    w jasną plamę na pół Polski (19.12.2026, wąski telefon zaraz po starcie). Od DACH_Z_PELNY w dół
    są coraz cieńsze i spokojniejsze; z bliska bez zmian. */
 const DACH_Z_PELNY = 6.2, DACH_Z_BLADY = 4.6, DACH_PX_DALEKO = 0.6;
-const DACH_KOLOR_DALEKO = { high: "#cf93ab", elevated: "#d2bb8c", none: "#6f97d6" };
+const DACH_KOLOR_DALEKO = { high: "#cf93ab", elevated: "#d2bb8c", none: "#5577ae" };
+// z bliska: spokojne powiaty ciemniejszą linią, żółte i czerwone pełną (uwagi czytelników 21.12.2026: granice za mocno w oczy)
+const DACH_KOLOR_SPOKOJNY = "#6388c4";
 function dachGranicaPx(z) {
   const k = Math.max(0, Math.min(1, (z - DACH_Z_BLADY) / (DACH_Z_PELNY - DACH_Z_BLADY)));
   return DACH_PX_DALEKO + (DACH_GRANICA_PX - DACH_PX_DALEKO) * k;
@@ -2591,7 +2593,7 @@ async function initMap() {
       map.addLayer({ id: "dach-granice", type: "fill-extrusion", source: "dach-granice",
         paint: { "fill-extrusion-color": ["interpolate", ["linear"], ["zoom"],
             DACH_Z_BLADY, ["match", ["get", "lvl"], "high", DACH_KOLOR_DALEKO.high, "elevated", DACH_KOLOR_DALEKO.elevated, DACH_KOLOR_DALEKO.none],
-            DACH_Z_PELNY, OBRYS_KOLOR], "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
+            DACH_Z_PELNY, ["match", ["get", "lvl"], ["high", "elevated"], OBRYS_KOLOR, DACH_KOLOR_SPOKOJNY]], "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": 1,
           "fill-extrusion-base": ["get", "h"], "fill-extrusion-height": ["+", ["get", "h"], DACH_GRANICA_M] } });
     }
     // ten sam obrys w 3D: taśma na dachu bryły (odswiezObrysNaDachu)
@@ -9897,6 +9899,25 @@ document.getElementById("btn-3d").onclick = () => {
   pokazStan3d();
 };
 pokazStan3d();
+/* „Klasyczny wygląd” (1.8.23): mapa, ikony i karty sprzed 1.8.22. Styl mapy i układ ekranu powstają
+   przy starcie, więc zmiana przeładowuje aplikację. Alarmy i dane są w obu wyglądach te same. */
+{
+  const b = document.getElementById("btn-wyglad"), klasyczny = window.STRAZNIK_WYGLAD === "klasyczny";
+  if (b) {
+    b.classList.toggle("active", klasyczny);
+    b.setAttribute("aria-pressed", String(klasyczny));
+    b.title = UI.t("Mapa, ikony i karty jak przed wersją 1.8.22. Alarmy działają tak samo.",
+      "Map, icons and cards as before version 1.8.22. Alerts work the same.",
+      "Мапа, значки та картки як до версії 1.8.22. Тривоги працюють так само.");
+    b.onclick = () => {
+      try { localStorage.setItem("straznik_wyglad", klasyczny ? "nowy" : "klasyczny"); } catch {}
+      const u = new URL(location.href);
+      if (!u.searchParams.has("mapa")) return location.reload();
+      u.searchParams.delete("mapa");       // adres z ?mapa=… ma pierwszeństwo przed zapisanym wyborem
+      location.replace(u.href);
+    };
+  }
+}
 
 /* Dolne zakładki: „Mapa" jest stanem spoczynku — zamyka panel, historię i menu. */
 function syncTabs() {
