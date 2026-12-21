@@ -79,6 +79,10 @@ Uwagi czytelników z 20 i 21 grudnia 2026: nazwy miast i państw oraz jasne gran
 
 Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. Mówi, że miejsce na mapie jest przybliżone, a odległość możliwego błędu podaje karta.
 
+## Cieńsze obwódki z daleka
+
+- Obwódki moich miejsc i powiatów z punktami były tak samo grube przy każdym przybliżeniu, więc z daleka zlewały się w plamę. Teraz są cienkie na oddalonej mapie i grubieją po przybliżeniu.
+
 ## Koniec testów z PERUN-em (serwer)
 
 PERUN, zapasowe źródło obiektów w trybie testowym od 1.8.18, znika z aplikacji i serwera, bo autor zamyka serwis. Przez cały czas był tylko porównywany z NEPTUN-em. Mapa, punkty i alarmy działają bez zmian.

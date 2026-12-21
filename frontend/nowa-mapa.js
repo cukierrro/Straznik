@@ -670,7 +670,7 @@
         wiersz(ten, [UI.t("Ten obiekt na mapie", "This object on the map", "Цей об'єкт на мапі"),
           znaki.length || kurs ? UI.t("jego znaki są wyjaśnione niżej", "its marks are explained below", "його позначки пояснено нижче") : opisZnaku(s.historia ? "historia" : "swiezy", UI).join(" — ")])}${
         znaki.map((id) => wiersz(znakURL(id), opisZnaku(id === "niepewny" && samolot ? "samolotNiepewny" : id, UI))).join("")}${
-        kurs ? wiersz(znakURL(kurs), opisZnaku(kurs, UI)) : ""}${wiersz(znakURL("kropka"), opisZnaku("kropka", UI))}${wiersz(znakURL("liczba"), opisZnaku("liczba", UI))
+        kurs ? wiersz(znakURL(kurs), opisZnaku(kurs, UI)) : ""}${grupuj ? wiersz(znakURL("kropka"), opisZnaku("kropka", UI)) + wiersz(znakURL("liczba"), opisZnaku("liczba", UI)) : ""
         }<button type="button" class="chip nm-do-legendy">${UI.t("Wszystkie oznaczenia", "All map marks", "Усі позначки")}</button></section>`;
     }
     /* Karta grupy: stany wspólne wszystkim w nagłówku, a przy wierszu tylko to, co wyróżnia obiekt. */

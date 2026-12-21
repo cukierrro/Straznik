@@ -266,10 +266,16 @@ function uruchom(search, fetchAtrapa) {
   ok(['kraje-alert', 'rejony-alert-fill'].every((id) => new RegExp(`id: "${id}", type: "fill"[^}]*?"fill-antialias": false`).test(app.replace(/\r/g, ''))), 'wypełnienia alarmów bez drugiego rysowania brzegu');
   // Obrysy na dachach przy oddalonej mapie (19.12.2026: zlewały się w jasną plamę na pół Polski)
   {
-    const kod = app.replace(/\r/g, ''), px = new Function(kod.match(/const DACH_GRANICA_PX = [^\n]*/)[0] + '\n'
-      + kod.slice(kod.indexOf('const DACH_Z_PELNY'), kod.indexOf('let krawedziePamiec')) + '; return dachGranicaPx;')();
-    ok(px(6.2) === 1 && px(9) === 1, 'obrysy z bliska: grubość bez zmian');
-    ok(px(4) === 0.6 && px(5.4) > 0.6 && px(5.4) < 1, 'obrysy przy oddaleniu: cieńsze, płynnie');
+    const kod = app.replace(/\r/g, ''), kawalek = (od, do_) => kod.slice(kod.indexOf(od), kod.indexOf(do_, kod.indexOf(od)));
+    const licz = (nowa, dpr) => new Function('nowaMapa', 'window', kawalek('const OBRYS_DACH_PX', 'const OBRYS_DACH_M') + kod.match(/const DACH_GRANICA_PX = [^\n]*/)[0] + '\n'
+      + kawalek('const DACH_Z_PELNY', 'let krawedziePamiec') + '; return { dachGranicaPx, obrysDachPx, obrysLinia, obrysPoswiata };')(nowa, { devicePixelRatio: dpr });
+    const { dachGranicaPx: px, obrysDachPx: moje, obrysLinia } = licz(true, 2.6);
+    ok(px(7.5) === 1 && px(9) === 1 && moje(7.5) === 1.7 && moje(9) === 1.7, 'obrysy z bliska: pełna grubość');
+    ok(px(4) < 0.5 && px(5.4) > px(4) && px(6.2) > px(5.4) && px(6.2) < 1, 'granice powiatów z punktami przy oddaleniu: cieńsze, płynnie');
+    ok(moje(4) <= 0.7 && moje(5.4) > moje(4) && moje(6.2) < 1.2 && moje(6.2) > px(6.2) && moje(4) > px(4), 'moje miejsca przy oddaleniu: cieńsze, ale nadal grubsze od granic obok');
+    ok(licz(true, 1).dachGranicaPx(4) === 1, 'na zwykłym monitorze obrys nie schodzi poniżej piksela');
+    ok(obrysLinia()[0] === 'interpolate' && licz(false, 2.6).obrysLinia() === 2 && licz(false, 2.6).obrysPoswiata() === 6 && licz(false, 2.6).obrysDachPx(4) === 1.7,
+      'klasyczny wygląd: obrys moich miejsc bez zmian');
     ok(/addSource\("dach-granice", \{ type: "geojson", data: emptyFC\(\), tolerance: 0\.05 \}\)/.test(kod), 'cienkich obrysów mapa nie upraszcza (inaczej znikają)');
   }
   const zrodla = Object.values(styl.sources).map((z) => z.url || z.tiles?.[0]);
