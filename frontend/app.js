@@ -2651,9 +2651,9 @@ const emptyFC = () => ({ type: "FeatureCollection", features: [] });
 const ZONE_QUIET = ["any", ["==", ["get", "standing"], true],
                            ["==", ["get", "atBoot"], true]];
 /* Świeża strefa była żółta jak „podwyższona uwaga” i ginęła na żółtym powiecie (uwaga czytelnika
-   21.12.2026). Teraz ciemny pomarańcz z ciemną podkładką: inny niż żółty powiat i — co ważne — inny
-   kolor, a nie odcień, niż fioletowa strefa stała (decyzja usera). */
-const ZONE_COLOR = ["case", ZONE_QUIET, "#b39ddb", "#f2600c"];
+   21.12.2026). Teraz limonkowa z ciemną podkładką (wybór usera): tej barwy nie ma żaden poziom alarmu ani
+   fioletowa strefa stała. */
+const ZONE_COLOR = ["case", ZONE_QUIET, "#b39ddb", "#b8f135"];
 const ZONE_TTL_MS = 4 * 60 * 1000;
 let zonesData = null, zonesAt = 0, zonesPending = false;
 /* Strefy w historii (10.10.2026). Migawka niesie listę [klucz, since, atBoot],
@@ -2889,7 +2889,7 @@ function openZoneCard(p, overlapping = []) {
      biała i te same barwy trzeba było przyciemniać. Na ciemnym szkle jasne wersje
      trzymają ponad 7:1. Predykat ten sam co na mapie (ZONE_QUIET), żeby kolor
      karty zgadzał się z kolorem konturu. */
-  const color = (standing || zastana) ? "#b9a6ee" : "#ff9a5c";
+  const color = (standing || zastana) ? "#b9a6ee" : "#b8f135";
   /* „Od kiedy” bierzemy z chwili, w której Strażnik zobaczył strefę po raz
      pierwszy, a nie z pola startDate — plan dobowy PAŻP przepisuje tę samą
      strefę codziennie od 06:00 UTC, więc startDate kłamałby o świeżości. */
