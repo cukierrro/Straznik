@@ -1,4 +1,20 @@
-# Guide screenshots — release 1.8.22 (current series)
+# Guide screenshots — release 1.8.23 (current series)
+
+`1823/*-{pl,en,uk}.jpg` — 37 screens in three languages used by `docs/index.html`, `docs/en.html` and `docs/uk.html`
+(the iPhone guides use the Polish and English ones). From `1822/` the guides keep only `set-alarmy`, `dziennik`
+and `history-panel`: those screens did not change.
+
+- Where: Pixel 7 emulator, Android 14, 1080 x 2400, 21 December 2026, 17:33 to 17:46 (Europe/Warsaw).
+  Unchanged `screencap` frames, only encoded as JPEG (quality 88).
+- What: debug build of 1.8.23 with the same interface code as the release.
+- Data: live server data, except `alarm`, `alarm2`, `mapa-powiaty`, `karta-powiatu`, `panel-powiaty`, `panel-powiat`
+  and `panel-woj` — a server state replayed from 12 December 2026, 21:05, served from a local server.
+- New: `klasyczny` (Menu → Classic look, switched on with a real tap) and `alarm-wybor` (the choice after acknowledging
+  a red alert over the lock screen; a local test alert on the emulator, nobody received a notification).
+- Places Home/Dom, Work/Praca, Cabin/Działka and Parents/Rodzice are examples. Live data changed between languages, so
+  every language describes its own frame in the alt text.
+
+# Release 1.8.22
 
 `1822/*-{pl,en,uk}.jpg` — 38 screens in three languages, the complete set used by `docs/index.html`,
 `docs/en.html` and `docs/uk.html`. The older directories below are history: they stay in the repository
