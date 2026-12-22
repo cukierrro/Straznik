@@ -3597,9 +3597,22 @@ function drawFollowTrail() {
   const hexes = mode === "off" ? (followHex ? [followHex] : []) : [...adsbTrails.keys()];
   const features = [];
   for (const h of hexes) {
-    const arr = adsbTrails.get(h);
-    if (arr && arr.length >= 2) features.push({ type: "Feature", properties: {},
-      geometry: { type: "LineString", coordinates: arr.map(q => [q.lon, q.lat]) } });
+    // Odcinek dłuższy niż 60 km między sąsiednimi punktami to dziura w danych (maszyna
+    // poza zasięgiem odbiorników, aplikacja uśpiona), nie przelot — tam linię przerywamy.
+    // Przy odczycie co 2–15 s i zapisie serwera co minutę odrzutowiec robi kilkanaście km.
+    const czesci = [];
+    let biezaca = [];
+    for (const q of adsbTrails.get(h) || []) {
+      const pop = biezaca[biezaca.length - 1];
+      if (pop && Math.hypot((q.lat - pop[1]) * 110.57,
+          (q.lon - pop[0]) * 111.32 * Math.cos(q.lat * Math.PI / 180)) > 60) {
+        czesci.push(biezaca); biezaca = [];
+      }
+      biezaca.push([q.lon, q.lat]);
+    }
+    czesci.push(biezaca);
+    for (const c of czesci) if (c.length >= 2) features.push({ type: "Feature", properties: {},
+      geometry: { type: "LineString", coordinates: c } });
   }
   ustawDane("adsb-trail", { type: "FeatureCollection", features });
   // kierunek: kurs i prędkość z transpondera są zmierzone, więc linia na 15 min
@@ -4690,6 +4703,13 @@ function updateAdsb() {
   if (histMode) return;   // pozycje maszyn pochodzą wtedy z migawki
   const planes = state?.adsb?.aircraft || [];
   const now = Date.now(), alive = new Set(), nowForeign = new Set();
+  const PRZERWA_MS = 3 * 60e3;   // stan przychodzi co 2–15 s
+  // Przerwa w odczytach (telefon zablokowany, aplikacja w tle) = stare ślady na śmietnik.
+  // 22.12.2026: BRIO66 dostał prostą kreskę od pozycji sprzed 47 minut spod Garwolina
+  // do bieżącej nad Bałtykiem, przez Królewiec, którędy wcale nie leciał. Po przerwie
+  // ślad bierzemy od nowa z serwera, który trzyma tylko ostatnie 30 minut.
+  if (now - (updateAdsb.ostatni || now) > PRZERWA_MS) adsbTrails.clear();
+  updateAdsb.ostatni = now;
   adsbByHex.clear();
   for (const p of planes) {
     if (!p.hex) continue;
