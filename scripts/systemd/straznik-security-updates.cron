@@ -1,4 +1,4 @@
-# Strażnik (ruth121) — codzienne poprawki bezpieczeństwa, audyt 26.09.2026.
+# Strażnik (serwer produkcyjny) — codzienne poprawki bezpieczeństwa, audyt 26.09.2026.
 # Na VPS: /etc/cron.d/straznik-security-updates (właściciel root, prawa 644).
 #
 # Mikrus ma w obrazie zamaskowane unattended-upgrades.service i timery apt-daily —

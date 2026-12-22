@@ -37,7 +37,7 @@ gniazdem.
 ## Publikacja (bez restartu usługi)
 
 ```bash
-ssh ruth121 'cat > /opt/straznik/backend/data/notice-stare-wersje.json' < docs/notice-stare-wersje.json
+ssh <serwer> 'cat > /opt/straznik/backend/data/notice-stare-wersje.json' < docs/notice-stare-wersje.json
 ```
 
 Plik czytany jest przy każdym odświeżeniu stanu, więc komunikat pojawia się w ciągu sekund.
