@@ -2124,6 +2124,13 @@ body.dane-stare .led i { background: #6b7385 !important; box-shadow: none !impor
   background: linear-gradient(180deg, rgba(14, 19, 33, 0), rgba(14, 19, 33, 0.96) 28%);
   border-top: 1px solid rgba(170, 195, 245, 0.10); }
 #about-close { min-height: 44px; }
+/* instrukcja dla Androida i iPhone'a w oknie „O aplikacji” (22.12.2026) */
+.about-instrukcje { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 6px; }
+.about-instrukcje .about-instr-t { grid-column: 1 / -1; font-size: 0.8667rem; font-weight: 600; color: var(--muted); }
+.about-instrukcje .chip { display: flex; align-items: center; justify-content: center; min-height: 44px;
+  text-decoration: none; text-align: center; }
+html.tekst-duzy .about-instrukcje { grid-template-columns: 1fr; }
+.ios-app .about-instrukcje #ab-instr-iphone { grid-column: 1 / -1; }
 
 /* ── „O aplikacji” / powitanie w stylu v4 (uwaga usera 14.10.2026: „brzydko,
    nieprofesjonalnie”) ──

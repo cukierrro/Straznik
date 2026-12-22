@@ -926,6 +926,8 @@
     "By default the app uses the Strażnik server (straznik.eu) — data and fusion are computed once on the server. When the server is unavailable, the app switches to its built-in mode and computes on the device. Enter your own HTTPS address (e.g. https://straznik.your-domain.pl) only if you want to use your own backend. HTTP and certificates added manually to the phone are not supported in the production build.":
       "Типово застосунок користується сервером Strażnika (straznik.eu) — дані й синтез рахуються один раз на сервері. Коли сервер недоступний, застосунок переходить у вбудований режим і рахує сам на пристрої. Власну адресу HTTPS (напр. https://straznik.ваш-домен.pl) вказуйте лише тоді, коли хочете користуватися власним сервером. HTTP і сертифікати, додані до телефону вручну, у виробничому випуску не підтримуються.",
     "User guide ↗": "Інструкція ↗",
+    "User guide": "Інструкція користувача",
+    "Android and web ↗": "Android і сайт ↗",
     "Changelog ↗": "Історія змін ↗",
     "Support the author ☕": "Підтримати автора ☕",
     "Cancel": "Скасувати",
@@ -1195,6 +1197,13 @@
     { const el = document.getElementById("ab-gdzie-5"); if (el) el.innerHTML = "<b>Menu</b> — settings (province, permissions, sound<span class='android-only'>, quiet hours</span>, language), legend, 3D view, foreign aircraft, user guide."; }
     { const el = document.getElementById("ab-gdzie-6"); if (el) el.innerHTML = "<b>LEDs and (i) at the top</b> — data-source status and map sources. Tap an object on the map to see its details."; }
     set("#about-close", "I understand — continue");
+    set("#ab-instr-t", "User guide");
+    set("#ab-instr-android", "Android and web ↗");
+    { // ukraińska instrukcja jest tylko dla Androida i strony; iPhone — angielska
+      const a = document.getElementById("ab-instr-android"), i = document.getElementById("ab-instr-iphone");
+      if (a) a.href = "https://cukierrro.github.io/Straznik/" + (lang === "uk" ? "uk.html" : "en.html");
+      if (i) i.href = "https://cukierrro.github.io/Straznik/iphone-en.html";
+    }
     set("#sources h3", "Data sources");
     set("#sources > p:first-of-type", "Each LED at the top represents one data source. Fusion relies on agreement between several sources, so one unavailable source reduces confirmation rather than disabling warnings.");
     { const w = document.getElementById("watch-h"); if (w) w.lastChild.textContent = "Foreign aircraft over the eastern flank"; }

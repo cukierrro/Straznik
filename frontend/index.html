@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png?v=b">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=b">
 <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=1.7.82">
-<link rel="stylesheet" href="style.css?v=1.8.23b">
+<link rel="stylesheet" href="style.css?v=1.8.23c">
 <link rel="stylesheet" href="nowe-ekrany.css?v=nm36">
 </head>
 <body class="nowa-mapa">
@@ -601,6 +601,16 @@
       alertów RCB ani RSO. W razie realnego zagrożenia kieruj się oficjalnymi
       kanałami — ta aplikacja ma dać Ci <b>dodatkowy, wcześniejszy sygnał</b>,
       nic więcej.
+    </div>
+
+    <!-- 22.12.2026 (user): instrukcja osobno dla Androida i iPhone'a, prosto z okna powitalnego.
+         Android pod index.html, nie pod gołym adresem: instrukcja.js na iPhonie podmienia
+         każdy link „…/Straznik/” na instrukcję iPhone'a, a ten ma zostać androidowy.
+         W aplikacji na iPhone'a link androidowy jest ukryty (App Store nie lubi odsyłania do innych platform). -->
+    <div class="about-instrukcje">
+      <span class="about-instr-t" id="ab-instr-t">Instrukcja użytkownika</span>
+      <a class="chip no-ios" id="ab-instr-android" href="https://cukierrro.github.io/Straznik/index.html" target="_blank" rel="noopener">Android i strona ↗</a>
+      <a class="chip" id="ab-instr-iphone" href="https://cukierrro.github.io/Straznik/iphone.html" target="_blank" rel="noopener">iPhone ↗</a>
     </div>
 
     <details class="about-sec">
@@ -1361,7 +1371,7 @@
      Cloudflare, więc po każdym wydaniu wystarczy podbić ?v= i przeglądarki
      dostają nowe app.js/engine.js OD RAZU, bez ręcznego czyszczenia cache CF.
      Podbijaj ?v= razem z versionName w build.gradle. -->
-<script src="i18n.js?v=1.8.23d"></script>
+<script src="i18n.js?v=1.8.23e"></script>
 <!-- kontur Polski dla engine.js (audyt A2b, scripts/build_pl_outline.py) -->
 <script src="pl-outline.js?v=1.7.82"></script>
 <script src="voiv-outline.js?v=1.7.97"></script>
