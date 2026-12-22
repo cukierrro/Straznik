@@ -1199,10 +1199,10 @@
     set("#about-close", "I understand — continue");
     set("#ab-instr-t", "User guide");
     set("#ab-instr-android", "Android and web ↗");
-    { // ukraińska instrukcja jest tylko dla Androida i strony; iPhone — angielska
+    { // od 22.12.2026 instrukcja iPhone'a jest też po ukraińsku
       const a = document.getElementById("ab-instr-android"), i = document.getElementById("ab-instr-iphone");
       if (a) a.href = "https://cukierrro.github.io/Straznik/" + (lang === "uk" ? "uk.html" : "en.html");
-      if (i) i.href = "https://cukierrro.github.io/Straznik/iphone-en.html";
+      if (i) i.href = "https://cukierrro.github.io/Straznik/" + (lang === "uk" ? "iphone-uk.html" : "iphone-en.html");
     }
     set("#sources h3", "Data sources");
     set("#sources > p:first-of-type", "Each LED at the top represents one data source. Fusion relies on agreement between several sources, so one unavailable source reduces confirmation rather than disabling warnings.");

@@ -74,10 +74,14 @@ class Page(HTMLParser):
 
 def main():
     pages = {name: Page(ROOT / name)
-             for name in ("index.html", "en.html", "uk.html", "zmiany.html", "zmiany-en.html")}
+             for name in ("index.html", "en.html", "uk.html", "zmiany.html", "zmiany-en.html",
+                          "iphone.html", "iphone-en.html", "iphone-uk.html")}
     # trzy języki instrukcji: polski (źródło), angielski, ukraiński (od 23.09.2026)
     assert pages["index.html"].sections == pages["en.html"].sections
     assert pages["index.html"].sections == pages["uk.html"].sections
+    # instrukcja iPhone'a: te same rozdziały w trzech językach (ukraińska od 22.12.2026)
+    assert pages["iphone.html"].sections == pages["iphone-en.html"].sections
+    assert pages["iphone.html"].sections == pages["iphone-uk.html"].sections
     # historia zmian: te same wydania w obu językach, każde z własną sekcją
     assert pages["zmiany.html"].sections == pages["zmiany-en.html"].sections
     assert len(pages["zmiany.html"].sections) >= 12, pages["zmiany.html"].sections
@@ -105,11 +109,15 @@ def main():
     for file, expected in [(ROOT / "index.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
                            (ROOT / "en.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
                            (ROOT / "uk.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
+                           (ROOT / "iphone.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
+                           (ROOT / "iphone-en.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
+                           (ROOT / "iphone-uk.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
                            (ROOT.parent / "frontend/index.html", "https://straznik.eu/assets/share-straznik-v3.jpg")]:
         html = file.read_text(encoding="utf-8")
         assert f'property="og:image" content="{expected}"' in html
         assert f'name="twitter:image" content="{expected}"' in html
-    print(f"OK: 3 languages, {len(pages['index.html'].sections)} matching sections, "
+    print(f"OK: 3 languages, {len(pages['index.html'].sections)} matching sections "
+          f"+ iPhone guide in 3 languages ({len(pages['iphone.html'].sections)} sections), "
           f"{EXPECTED_SHOTS} screenshots, local links, alt text and shared 1200x630 preview.")
 
 
