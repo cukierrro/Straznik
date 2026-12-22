@@ -2131,6 +2131,9 @@ body.dane-stare .led i { background: #6b7385 !important; box-shadow: none !impor
   text-decoration: none; text-align: center; }
 html.tekst-duzy .about-instrukcje { grid-template-columns: 1fr; }
 .ios-app .about-instrukcje #ab-instr-iphone { grid-column: 1 / -1; }
+/* user 22.12: aplikacja pokazuje tylko swoją instrukcję — iPhone bez Androida, Android bez iPhone'a; strona obie */
+.native-app:not(.ios-app) .about-instrukcje #ab-instr-iphone { display: none; }
+.native-app:not(.ios-app) .about-instrukcje #ab-instr-android { grid-column: 1 / -1; }
 
 /* ── „O aplikacji” / powitanie w stylu v4 (uwaga usera 14.10.2026: „brzydko,
    nieprofesjonalnie”) ──
