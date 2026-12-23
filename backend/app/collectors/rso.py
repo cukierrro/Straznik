@@ -34,7 +34,10 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 
 # Komunikat musi POCHODZIĆ od RCB — to odsiewa IMGW/drogi/wodę, które też są w RSO.
 RSO_ORIGIN = ("alert rcb", "uwaga! uwaga! uwaga", "uwaga!uwaga!uwaga",
-              "spo-", "rcb/", " rcb ", "(rcb", "rcb ")
+              "spo-", "rcb/", " rcb ", "(rcb", "rcb ",
+              # 23.12.2026: komunikaty z nowego systemu RCB (alarm.gov.pl) podpisuje pełna
+              # nazwa nadawcy, a „Możliwe zagrożenie z powietrza (drony)” ma jedno „UWAGA!”
+              "rządowe centrum bezpieczeństwa", "rzadowe centrum bezpieczenstwa")
 # …i mieć kontekst POWIETRZNY (RCB alarmuje też o powodziach, upałach itp.).
 RSO_AIR = ("powietrzn", "z powietrza", "dron", "bezzałogow", "bezzalogow", "bsp",
            "shahed", "geran", "rakiet", "pocisk", "nalot", "ostrzał", "ostrzal",
@@ -326,7 +329,14 @@ async def _process(items: list):
 # z alertów 20.08–16.09.2026; nieznane brzmienie trafia do dziennika jako „unknown”,
 # żeby wyłapać zmiany formatu, zanim etap wpłynie na punktację.
 STAGE_CLEAR = ("zakończył się", "zakonczyl sie", "odwołano", "odwolano", "brak zagrożenia",
-               "brak zagrozenia")
+               "brak zagrozenia",
+               # 23.12.2026, nowy system RCB (alarm.gov.pl): odwołanie ma nagłówek
+               # „ODWOŁANIE: Zagrożenie atakiem z powietrza” — bez tych zwrotów etap wychodził
+               # „action”, bo nagłówek zawiera słowa najwyższego poziomu. Z dwukropkiem,
+               # żeby nie łapać „obowiązuje do odwołania” z żywego alertu.
+               "odwołanie:", "odwolanie:", "odwołanie ostrzeżenia", "odwolanie ostrzezenia",
+               "zagrożenie ustąpiło", "zagrozenie ustapilo", "komunikat odwołany",
+               "komunikat odwolany")
 STAGE_ACTION = ("udaj się w bezpieczne miejsce", "udaj sie w bezpieczne miejsce",
                 "zagrożenie atakiem z powietrza", "zagrozenie atakiem z powietrza", "schron",
                 "ukryj się", "ukryj sie", "pozostań w domu", "pozostan w domu",
@@ -350,7 +360,8 @@ STAGE_ACTION = ("udaj się w bezpieczne miejsce", "udaj sie w bezpieczne miejsce
 # (5 wpisów do 10.10; te same teksty przed 04.10 miały poprawnie „monitor”).
 # Ostrzeżeniem jest tylko zwrot z przymiotnikiem „potencjalne”.
 STAGE_WARNING = ("potencjalne zagrożenie z powietrza", "potencjalne zagrozenie z powietrza")
-STAGE_MONITOR = ("sytuacja jest monitorowana", "operuje polskie lotnictwo", "śledź komunikaty",
+STAGE_MONITOR = ("sytuacja jest monitorowana", "możliwe zagrożenie z powietrza",
+                 "mozliwe zagrozenie z powietrza", "operuje polskie lotnictwo", "śledź komunikaty",
                  "sledz komunikaty", "oczekuj dalszych komunikatów", "oczekuj dalszych komunikatow",
                  "zachowaj czujność", "zachowaj czujnosc", "trwa zmasowany")
 
