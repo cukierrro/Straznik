@@ -68,7 +68,39 @@
     "neptun_pow_eta": {"pl": ", dolot ok. {eta} min", "en": ", arrives in approx. {eta} min", "uk": ", підліт приблизно {eta} хв"},
     "ua_obwod": {"pl": "Alarm powietrzny w obwodzie {obw} (Ukraina)", "en": "Air raid alert in {obw} Oblast (Ukraine)", "uk": "Повітряна тривога у {obw} області (Україна)"},
     "media": {"pl": "Doniesienia mediów o zagrożeniu z powietrza", "en": "Media reports of an air threat", "uk": "Повідомлення ЗМІ про загрозу з повітря"},
+    "zapas_obwod": {
+      "pl": "Alarm powietrzny w obwodzie {obw} (Ukraina)",
+      "en": "Air raid alert in {obw} Oblast (Ukraine)",
+      "uk": "Повітряна тривога у {obw} області (Україна)"
+    },
+    "zapas_obiekt": {
+      "pl": "{rodzaj}, {co}: {m} (woj. {woj} — {gdzie})",
+      "en": "{rodzaj}, {co}: {m} ({woj} province — {gdzie})",
+      "uk": "{rodzaj}, {co}: {m} (воєв. {woj} — {gdzie})"
+    },
+    "zapas_obiekt_pow": {
+      "pl": "{rodzaj}, {co}: {m} ({gdzie})",
+      "en": "{rodzaj}, {co}: {m} ({gdzie})",
+      "uk": "{rodzaj}, {co}: {m} ({gdzie})"
+    },
     "kilka": {"pl": "Kilka sygnałów pomocniczych naraz", "en": "Several supporting signals at once", "uk": "Кілька допоміжних сигналів одночасно"}
+  },
+  "zapas": {
+    "_opis": "Nagłówki z zapasu NEPTUN-a (1.8.24): przedrostek, rodzaj obiektu, „kierunek lotu” / „w okolicy” i odległość. Nazwa miejscowości (m) przychodzi łacinką z serwera.",
+    "prefiks": {"pl": "[zapas, dane przybliżone] ", "en": "[backup, approximate data] ", "uk": "[резерв, приблизні дані] "},
+    "rodzaj": {
+      "jet": {"pl": "Dron odrzutowy", "en": "Jet drone", "uk": "Реактивний дрон"},
+      "uav": {"pl": "Dron", "en": "Drone", "uk": "Дрон"},
+      "missile": {"pl": "Rakieta", "en": "Missile", "uk": "Ракета"},
+      "ballistic": {"pl": "Rakieta balistyczna", "en": "Ballistic missile", "uk": "Балістична ракета"},
+      "_": {"pl": "Obiekt", "en": "Object", "uk": "Об’єкт"}
+    },
+    "cel": {"pl": "kierunek lotu", "en": "heading towards", "uk": "напрямок польоту"},
+    "okol": {"pl": "w okolicy", "en": "near", "uk": "поблизу"},
+    "woj_przy": {"pl": "przy granicy", "en": "at the border", "uk": "біля кордону"},
+    "woj_km": {"pl": "ok. {km} km", "en": "approx. {km} km", "uk": "приблизно {km} км"},
+    "pow_przy": {"pl": "przy granicy powiatu", "en": "at the county border", "uk": "біля межі повіту"},
+    "pow_km": {"pl": "ok. {km} km od powiatu", "en": "approx. {km} km from the county", "uk": "приблизно за {km} км від повіту"}
   },
   "android": {
     "spoznione_tytul": {"pl": " — spóźnione o {min} min", "en": " — {min} min late", "uk": " — запізнилася на {min} хв"},
