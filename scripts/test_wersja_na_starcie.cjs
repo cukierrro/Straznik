@@ -5,8 +5,13 @@ const F = (p) => fs.readFileSync(path.join(__dirname, "..", "frontend", p), "utf
 const app = F("app.js"), html = F("index.html");
 let ok = 0;
 const sprawdz = (opis, f) => { f(); ok++; console.log("OK  " + opis); };
-const od = app.indexOf("function wpiszWersjeApki("), koniec = app.indexOf("\n}\n", od) + 2;
-const zrodlo = app.slice(od, koniec);
+// Koniec funkcji wzorcem, nie dosłownym "\n}\n": przy core.autocrlf=true (domyślne w Git for
+// Windows) plik ma CRLF, indexOf dawał -1, wycinek był pusty i test padał na „wpiszWersjeApki
+// is not defined” — czyli nie sprawdzał nic. Test, nie kod (AGENTS.md pkt 7).
+const od = app.indexOf("function wpiszWersjeApki(");
+const zamkniecie = /\r?\n\}\r?\n/.exec(app.slice(od));
+assert.ok(od >= 0 && zamkniecie, "nie znalazłem funkcji wpiszWersjeApki w app.js");
+const zrodlo = app.slice(od, od + zamkniecie.index + zamkniecie[0].indexOf("}") + 1);
 function proba(w, jezyk = "pl") {
   const el = [{ hidden: true, textContent: "" }, { hidden: true, textContent: "" }];
   const UI = { t: (pl, en, uk) => (jezyk === "en" ? en : jezyk === "uk" ? uk : pl) };
