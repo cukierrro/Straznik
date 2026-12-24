@@ -13,7 +13,9 @@ and `grota/g38-podpowiedzi` (720 x 1600 like the rest of the GROTA series).
   (Krakowskie Przedmieście 5) came from the GUGiK address search, the route from the routing service, as in the app.
 - The emulator found one bug before the series: the Object icons window showed Polish set names in English and Ukrainian
   (fixed in 53305a9, all frames come from the fixed build).
-- The other 1.8.23 frames did not change and stay in `1823/`; the iPhone guides keep `1823/menu` and `1823/about` until iOS 1.8.24.
+- The other 1.8.23 frames did not change and stay in `1823/`. The iPhone guides moved to `1824/menu` and `1824/about`
+  with iOS 1.8.24 and also took `1824/ikony`, `1824/ikony-wybor` and `1824/daltonizm`; `1823/menu-*` and `1823/about-*`
+  are no longer used anywhere and stay in the repository, like the older unused frames (`EXPECTED_SHOTS` 145 → 139).
 
 # Guide screenshots — release 1.8.23 (current series)
 
