@@ -134,7 +134,9 @@
   }
 
   /* ——— okno wyboru ——— */
-  const T = (pl, en, uk) => (host.UI?.t ? host.UI.t(pl, en, uk) : pl);
+  // Tłumaczenia: window.I18N z i18n.js (w app.js to samo jest stałą UI, której NIE ma w window — na
+  // emulatorze 24.12.2026 okno po angielsku i ukraińsku miało przez to polskie nazwy). Bez I18N — po polsku.
+  const T = (pl, en, uk) => (host.I18N && typeof host.I18N.t === "function" ? host.I18N.t(pl, en, uk) : pl);
   const NAZWY = {
     "MIX": ["Mix", "Мікс"], "Stal i kolor": ["Steel and colour", "Сталь і колір"],
     "Rysunek techniczny": ["Technical drawing", "Технічне креслення"], "Szeroki kadłub": ["Wide body", "Широкий фюзеляж"],

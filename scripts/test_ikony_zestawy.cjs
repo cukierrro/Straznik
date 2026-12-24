@@ -110,4 +110,11 @@ sprawdz("tłumaczenia okna: EN w i18n.js i UK w słowniku", () => {
   for (const t of ['set("#m-ikony", "Object icons")', 'set("#iz-dalt-t", "Colour-blind mode")', '"Object icons": "Значки', '"Colour-blind mode": "Режим'])
     assert.ok(s.includes(t), t);
 });
+sprawdz("okno tłumaczy przez window.I18N, nie window.UI (na emulatorze 24.12 EN/UK miały polskie nazwy)", () => {
+  const src = czytaj("ikony-zestawy.js");
+  assert.ok(/host\.I18N\.t\(pl, en, uk\)/.test(src) && !/host\.UI\b/.test(src));
+  assert.ok(/window\.I18N\s*=/.test(czytaj("i18n.js")), "i18n.js ustawia window.I18N");
+  const h = czytaj("index.html");
+  assert.ok(h.indexOf('src="i18n.js') > 0 && h.indexOf('src="i18n.js') < h.indexOf('src="ikony-zestawy.js'), "i18n.js przed modułem");
+});
 console.log(`\n${ok} testów zestawów ikon zaliczonych`);
