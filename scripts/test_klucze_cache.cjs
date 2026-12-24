@@ -125,6 +125,22 @@ for (const { nazwa, plik, klucz, zrodlo } of ZASOBY) {
     assert.ok(cKlucz, `nie znalazłem w historii ${zrodlo} linii z ${nazwa}?v=`);
     let ok = true;
     try { git('merge-base', '--is-ancestor', cPlik, cKlucz); } catch { ok = false; }
+    /* Rodzeństwo z przeszczepu. Ta sama zmiana bywa na dwóch gałęziach jako DWA
+       commity o różnych identyfikatorach — `acbce4f` i `6bd0877` z 20.11.2026 mają
+       ten sam opis i tę samą treść. Gałąź iOS ma w historii oba, więc
+       `git log -1 -- plik` trafia w ten, który nie jest przodkiem commitu klucza,
+       choć klucz podbito dokładnie dla TEJ treści i rozdano ją już użytkownikom.
+       Przepuszczamy wyłącznie wtedy, gdy plik ma IDENTYCZNY blob w obu commitach
+       i żaden z nich nie jest przodkiem drugiego. Prawdziwy pad — klucz starszy od
+       NOWEJ treści pliku — zostaje czerwony: tam commit klucza JEST przodkiem
+       commitu pliku, a bloby się różnią. (Dopisane 24.12.2026 przy iOS 1.8.24,
+       uzgodnione z sesją główną; asercja bez zmian.) */
+    if (!ok) {
+      let kluczPrzodkiem = true;
+      try { git('merge-base', '--is-ancestor', cKlucz, cPlik); } catch { kluczPrzodkiem = false; }
+      const blobPliku = tresc(cPlik, plik);
+      if (!kluczPrzodkiem && blobPliku && blobPliku === tresc(cKlucz, plik)) return;
+    }
     assert.ok(ok,
       `${plik} zmieniono w ${cPlik.slice(0, 7)} (${git('log', '-1', '--format=%ad', '--date=short', cPlik)}), `
       + `a klucz ?v=${klucz} ostatnio ruszono w ${cKlucz.slice(0, 7)} `
