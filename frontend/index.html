@@ -592,7 +592,7 @@
         <h2 id="about-h">STRAŻNIK</h2>
         <p class="about-sub">nieoficjalna mapa zagrożeń z powietrza dla Polski</p>
         <!-- 1.8.24 (zgłoszenie z FB 22.12.2026): numer wersji od razu na starcie; wypełnia app.js -->
-        <p class="about-wersja app-only" data-wersja-apki hidden></p>
+        <p class="about-wersja app-only" id="ab-wersja" data-wersja-apki hidden></p>
       </div>
     </div>
 
@@ -1409,7 +1409,7 @@
      Cloudflare, więc po każdym wydaniu wystarczy podbić ?v= i przeglądarki
      dostają nowe app.js/engine.js OD RAZU, bez ręcznego czyszczenia cache CF.
      Podbijaj ?v= razem z versionName w build.gradle. -->
-<script src="i18n.js?v=1.8.24c"></script>
+<script src="i18n.js?v=1.8.24d"></script>
 <!-- kontur Polski dla engine.js (audyt A2b, scripts/build_pl_outline.py) -->
 <script src="pl-outline.js?v=1.7.82"></script>
 <script src="voiv-outline.js?v=1.7.97"></script>

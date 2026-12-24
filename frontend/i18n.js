@@ -1061,6 +1061,8 @@
     set("#m-ustawienia", "Settings"); set("#m-powiadomienia", "Notifications");
     set("#m-cap-mapa", "Map"); set("#m-legenda", "Legend"); set("#m-3d", "3D view"); set("#m-wyglad", "Classic look");
     set("#m-ikony", "Object icons"); set("#iz-h", "Object icons");
+    // #ab-wersja i wersja pod Menu: numer z telefonu, napis składa app.js (wpiszWersjeApki) w bieżącym języku
+    try { if (typeof window.wpiszWersjeApki === "function") window.wpiszWersjeApki(localStorage.getItem("straznik_wersja_apki")); } catch (e) {}
     set("#iz-opis", "Shape and colours of the icons on the map, in cards and in the legend. Points, alerts and the number of objects do not change.");
     document.getElementById("iz-podglad")?.setAttribute("aria-label", "Preview: drone, Shahed, cruise missile, ballistic missile, KAB, airliner");
     document.querySelector("#ikony-okno .dlg-x")?.setAttribute("aria-label", "Close");

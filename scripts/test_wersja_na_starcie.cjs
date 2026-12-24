@@ -22,7 +22,7 @@ sprawdz("brak albo dziwny zapis: napisy ukryte (nic nie wstawiamy z pamięci bez
   for (const w of [null, "", "abc", "1.8.24<b>", "1", "9999.1"]) assert.ok(proba(w).every((e) => e.hidden), String(w));
 });
 sprawdz("miejsca: okno „O aplikacji” (otwiera się na starcie) i Menu; tylko w aplikacji, ukryte do odczytu", () => {
-  const m = html.match(/<p class="(about|menu)-wersja app-only" data-wersja-apki hidden><\/p>/g) || [];
+  const m = (html.match(/<p class="(about|menu)-wersja app-only"[^>]*>/g) || []).filter((t) => /data-wersja-apki/.test(t) && /\shidden[\s>]/.test(t));
   assert.strictEqual(m.length, 2);
   assert.ok(html.indexOf('class="about-wersja') > html.indexOf('id="about"') && html.indexOf('class="menu-wersja') > html.indexOf('id="more-h"'));
 });
