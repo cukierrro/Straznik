@@ -2465,6 +2465,10 @@ body.panel-open:has(#panel.pp-szeroki) #map-actions { right: calc(720px + 22px);
 
 @media (prefers-reduced-motion: reduce) { .pp-strony, .pp-tor, .pp-kropki i, .pp-chev { transition: none; } }
 
+/* Numer wersji na starcie (1.8.24): pod podtytułem okna „O aplikacji” i pod nagłówkiem Menu. */
+.about-wersja { margin: 3px 0 0; font-size: 0.7667rem; color: var(--muted); letter-spacing: .03em; }
+.menu-wersja { margin: -8px 0 10px 2px; font-size: 0.7667rem; color: var(--muted); }
+
 /* ── Tryb dla daltonistów (1.8.24): klasa „daltonizm” na <html> z wyglad.js, w OBU wyglądach ──
    Paleta jak na mapie (wyglad.js, KOLORY_DALT): czerwony ciemniejszy cynober, żółty jasny, „działa” niebieskie.
    Poza barwą: baner ma koło / trójkąt / kwadrat (już wcześniej), dioda błędu jest kwadratem, a nie kołem. */

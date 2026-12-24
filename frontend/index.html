@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png?v=b">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=b">
 <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=1.7.82">
-<link rel="stylesheet" href="style.css?v=1.8.24d">
+<link rel="stylesheet" href="style.css?v=1.8.24e">
 <link rel="stylesheet" href="nowe-ekrany.css?v=nm36">
 </head>
 <body class="nowa-mapa">
@@ -352,6 +352,7 @@
 <dialog id="more-sheet" class="sheet" aria-labelledby="more-h">
   <button type="button" class="dlg-x dlg-x-slowo" aria-label="Zamknij menu"><span>Zamknij</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h3 id="more-h">Menu</h3>
+  <p class="menu-wersja app-only" data-wersja-apki hidden></p>
   <div class="sheet-list">
     <button type="button" id="btn-settings" class="sheet-row" data-kolor="niebieski"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
       <span id="m-ustawienia">Ustawienia</span></button>
@@ -590,6 +591,8 @@
       <div>
         <h2 id="about-h">STRAŻNIK</h2>
         <p class="about-sub">nieoficjalna mapa zagrożeń z powietrza dla Polski</p>
+        <!-- 1.8.24 (zgłoszenie z FB 22.12.2026): numer wersji od razu na starcie; wypełnia app.js -->
+        <p class="about-wersja app-only" data-wersja-apki hidden></p>
       </div>
     </div>
 
@@ -1429,7 +1432,7 @@
 <script src="nowa-mapa.js?v=nm43"></script>
 <script src="nowa-legenda.js?v=nm21"></script>
 <script src="nowe-ekrany.js?v=nm25"></script>
-<script src="app.js?v=1.8.24b"></script>
+<script src="app.js?v=1.8.24c"></script>
 <script src="panel-powiaty.js?v=1.8.23a"></script>
 <script src="zapas.js?v=1.8.23c"></script>
 <script src="instrukcja.js?v=1.8.04a"></script>

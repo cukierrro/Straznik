@@ -3177,6 +3177,28 @@ function odslonSpodKarty(lngLat, p) {
     } catch {}
   });
 }
+/* Numer wersji aplikacji na starcie (1.8.24, zgłoszenie z FB 22.12.2026): w nagłówku okna
+   „O aplikacji”, które otwiera się przy pierwszym uruchomieniu, i pod nagłówkiem Menu — oprócz
+   dotychczasowego miejsca w Ustawieniach. Ostatnio odczytana wersja jest w pamięci, żeby napis był
+   od pierwszej chwili; potem i tak czytamy ją z telefonu (po aktualizacji się zmienia). */
+const WERSJA_KLUCZ = "straznik_wersja_apki";
+function wpiszWersjeApki(w) {
+  const ok = typeof w === "string" && /^\d{1,3}(\.\d{1,4}){1,3}$/.test(w);
+  for (const el of document.querySelectorAll("[data-wersja-apki]")) {
+    el.hidden = !ok;
+    if (ok) el.textContent = UI.t(`wersja ${w}`, `version ${w}`, `версія ${w}`);
+  }
+}
+if (IS_APP) {
+  try { wpiszWersjeApki(localStorage.getItem(WERSJA_KLUCZ)); } catch {}
+  setTimeout(async () => {
+    try {
+      const s = await BG()?.status();
+      const w = s?.appVersion || s?.iosAppVersion;
+      if (w) { try { localStorage.setItem(WERSJA_KLUCZ, w); } catch {} wpiszWersjeApki(w); }
+    } catch {}
+  }, 800);
+}
 function hideCard() {
   const card = document.getElementById("ac-card");
   if (card) { card.classList.add("hidden"); card.dataset.forceBig = ""; }
