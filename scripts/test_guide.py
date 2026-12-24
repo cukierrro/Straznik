@@ -32,6 +32,8 @@ OTHER_IMAGES = {"mikrus-logo.svg": (86, 14)}
 #         karta-powiatu, mapa-powiaty, panel-powiaty PL/EN/UK zastąpione kadrami z docs/screens/1815
 #         — bez zmiany liczby; stare pliki zostają w repo
 # 1.8.23: seria docs/screens/1823, nowe klasyczny i alarm-wybor (+6); z 1822 zostają set-alarmy, dziennik, history-panel
+# 1.8.24: menu, about, set-mapa, set-aplikacja z docs/screens/1824; nowe ikony, ikony-wybor, ikony-mapa, daltonizm (+12);
+#         instrukcje iPhone’a (iOS 1.8.24 jeszcze nie wyszło) dalej pokazują menu i about z 1823 — razem +18
 # 1.8.18: attr PL/EN/UK (okienko „Źródła mapy” z PERUN-em) zastąpione kadrami z docs/screens/1818 —
 #         bez zmiany liczby; pliki 1795 zostają w repo. Emulator do zrzutów (Pixel_7_zrzuty) ma
 #         ekran 1080×2340, nie 2400 — rozmiar jest tu wpisany jawnie dla każdego takiego kadru.
@@ -43,7 +45,7 @@ SIZE = {f"screens/1818/attr-{lang}.jpg": (1080, 2340) for lang in ("pl", "en", "
 # 1.8.22 (nowy wygląd): cała seria nowa — 38 ekranów × PL/EN/UK w docs/screens/1822, w tym trzy nowe
 #         (karta grupy, „Co znaczą znaki na mapie”, zakładka Oznaczenia); z dawnych serii w instrukcji nic
 #         nie zostało, 7 archiwalnych jest tylko w historii zmian. Stare pliki zostają w repo (iPhone).
-EXPECTED_SHOTS = 127
+EXPECTED_SHOTS = 145
 
 
 class Page(HTMLParser):
