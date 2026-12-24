@@ -32,6 +32,8 @@ OTHER_IMAGES = {"mikrus-logo.svg": (86, 14)}
 #         karta-powiatu, mapa-powiaty, panel-powiaty PL/EN/UK zastąpione kadrami z docs/screens/1815
 #         — bez zmiany liczby; stare pliki zostają w repo
 # 1.8.23: seria docs/screens/1823, nowe klasyczny i alarm-wybor (+6); z 1822 zostają set-alarmy, dziennik, history-panel
+# 1.8.24: menu, about, set-mapa, set-aplikacja z docs/screens/1824; nowe ikony, ikony-wybor, ikony-mapa, daltonizm (+12);
+#         instrukcje iPhone’a (iOS 1.8.24 jeszcze nie wyszło) dalej pokazują menu i about z 1823 — razem +18
 # 1.8.18: attr PL/EN/UK (okienko „Źródła mapy” z PERUN-em) zastąpione kadrami z docs/screens/1818 —
 #         bez zmiany liczby; pliki 1795 zostają w repo. Emulator do zrzutów (Pixel_7_zrzuty) ma
 #         ekran 1080×2340, nie 2400 — rozmiar jest tu wpisany jawnie dla każdego takiego kadru.
@@ -43,7 +45,10 @@ SIZE = {f"screens/1818/attr-{lang}.jpg": (1080, 2340) for lang in ("pl", "en", "
 # 1.8.22 (nowy wygląd): cała seria nowa — 38 ekranów × PL/EN/UK w docs/screens/1822, w tym trzy nowe
 #         (karta grupy, „Co znaczą znaki na mapie”, zakładka Oznaczenia); z dawnych serii w instrukcji nic
 #         nie zostało, 7 archiwalnych jest tylko w historii zmian. Stare pliki zostają w repo (iPhone).
-EXPECTED_SHOTS = 127
+# 1.8.24: osiem nowych ekranów × PL/EN/UK w docs/screens/1824. Instrukcje iPhone'a przeszły z 1823/menu
+#         i 1823/about na 1824 (te same ekrany się zmieniły), więc sześć plików 1823 przestało być
+#         używane i liczba spadła ze 145 do 139. Pliki zostają w repo, jak setki starszych.
+EXPECTED_SHOTS = 139
 
 
 class Page(HTMLParser):
@@ -74,10 +79,14 @@ class Page(HTMLParser):
 
 def main():
     pages = {name: Page(ROOT / name)
-             for name in ("index.html", "en.html", "uk.html", "zmiany.html", "zmiany-en.html")}
+             for name in ("index.html", "en.html", "uk.html", "zmiany.html", "zmiany-en.html",
+                          "iphone.html", "iphone-en.html", "iphone-uk.html")}
     # trzy języki instrukcji: polski (źródło), angielski, ukraiński (od 23.09.2026)
     assert pages["index.html"].sections == pages["en.html"].sections
     assert pages["index.html"].sections == pages["uk.html"].sections
+    # instrukcja iPhone'a: te same rozdziały w trzech językach (ukraińska od 22.12.2026)
+    assert pages["iphone.html"].sections == pages["iphone-en.html"].sections
+    assert pages["iphone.html"].sections == pages["iphone-uk.html"].sections
     # historia zmian: te same wydania w obu językach, każde z własną sekcją
     assert pages["zmiany.html"].sections == pages["zmiany-en.html"].sections
     assert len(pages["zmiany.html"].sections) >= 12, pages["zmiany.html"].sections
@@ -105,11 +114,15 @@ def main():
     for file, expected in [(ROOT / "index.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
                            (ROOT / "en.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
                            (ROOT / "uk.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
+                           (ROOT / "iphone.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
+                           (ROOT / "iphone-en.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
+                           (ROOT / "iphone-uk.html", "https://cukierrro.github.io/Straznik/share-straznik-v3.jpg"),
                            (ROOT.parent / "frontend/index.html", "https://straznik.eu/assets/share-straznik-v3.jpg")]:
         html = file.read_text(encoding="utf-8")
         assert f'property="og:image" content="{expected}"' in html
         assert f'name="twitter:image" content="{expected}"' in html
-    print(f"OK: 3 languages, {len(pages['index.html'].sections)} matching sections, "
+    print(f"OK: 3 languages, {len(pages['index.html'].sections)} matching sections "
+          f"+ iPhone guide in 3 languages ({len(pages['iphone.html'].sections)} sections), "
           f"{EXPECTED_SHOTS} screenshots, local links, alt text and shared 1200x630 preview.")
 
 

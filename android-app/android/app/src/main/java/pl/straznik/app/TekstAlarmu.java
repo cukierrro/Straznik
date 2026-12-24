@@ -127,6 +127,28 @@ final class TekstAlarmu {
             case "media":
             case "kilka":
                 return sz(ng, n, j);
+            // 1.8.24: zapas NEPTUN-a — przedrostek „[zapas, dane przybliżone]”, jak push_tresc._baza
+            case "zapas_obwod": {
+                JSONObject z = sz.getJSONObject("zapas");
+                String obw = t.getString("obw");
+                JSONObject obwody = sz.getJSONObject("obwody");
+                String nazwa = obwody.has(obw) ? obwody.getJSONObject(obw).getString(j) : obw;
+                return z.getJSONObject("prefiks").getString(j) + wstaw(sz(ng, n, j), new JSONObject(), "obw", nazwa);
+            }
+            case "zapas_obiekt":
+            case "zapas_obiekt_pow": {
+                JSONObject z = sz.getJSONObject("zapas");
+                String r = t.getString("r");
+                if (!"cel".equals(r) && !"okol".equals(r)) throw new IllegalArgumentException("r");
+                JSONObject rodzaje = z.getJSONObject("rodzaj");
+                String o = t.optString("o", "");
+                String gdzie = ("zapas_obiekt".equals(n) ? "woj_" : "pow_") + ("1".equals(t.optString("przy")) ? "przy" : "km");
+                JSONObject par = new JSONObject(t.toString());
+                par.put("rodzaj", (rodzaje.has(o) ? rodzaje.getJSONObject(o) : rodzaje.getJSONObject("_")).getString(j));
+                par.put("co", z.getJSONObject(r).getString(j));
+                par.put("gdzie", wstaw(z.getJSONObject(gdzie).getString(j), t, null, null));
+                return z.getJSONObject("prefiks").getString(j) + wstaw(sz(ng, n, j), par, null, null);
+            }
             default:
                 throw new IllegalArgumentException("rodzaj " + n);
         }

@@ -73,12 +73,13 @@ function srodowisko({ podzial = 'pow', standalone = false, geo = true, isApp = f
   const UI = { lang: 'pl', t(pl, en, uk) { return this.lang === 'en' ? en : this.lang === 'uk' ? uk : pl; } };
   const powGeoDane = geo ? mapa : null;
   // is3d: od 18.12.2026 obrys moich miejsc w 3D leży na dachu bryły (warstwa moje-dach), w 2D — linia
-  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI', 'is3d', 'odswiezKartePowiatu',
+  // kd: kolory trybu dla daltonistów (1.8.24); tryb wyłączony = dotychczasowe barwy
+  const fn = new Function('map', 'mapReady', 'localStorage', 'UI', 'standalone', 'IS_APP', 'powiatyDoTematow', 'powGeoStart', 'LEKKI', 'is3d', 'odswiezKartePowiatu', 'kd',
     `${blok}
      powGeo = powGeoStart;
      return { updatePowStates, applyPodzialMapy, podzialMapy, mapaPowiatow, nazwaPowiatuMapy,
               get powStanyMapy() { return powStanyMapy; } };`);
-  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki, is3d, () => { wywolania.karta++; });
+  const api = fn(map, true, localStorage, UI, standalone, isApp, () => moje, powGeoDane, lekki, is3d, () => { wywolania.karta++; }, (k, z) => z);
   return { api, stany, widocznosc, filtry, UI, wywolania };
 }
 

@@ -82,8 +82,19 @@ ok(/function lekkiAuto\(\) \{ return !IS_APP && /.test(app), "rozpoznanie tylko 
 ok(/if \(!IS_APP && \(q === "1" \|\| q === "0"\)\)/.test(app), "parametr ?lekki zapisywany tylko poza aplikacją");
 ok(/<h3 id="lekki-head">/.test(html) && /<label id="lekki-label">/.test(html)
    && /class="fineprint" id="lekki-note"/.test(html), "ustawienie widoczne na stronie i w aplikacji");
+// Liczone w samym opisie lekkiego trybu (od 1.8.24 to samo zdanie ma też opis trybu dla daltonistów)
+// Koniec opisu szukany wzorcem, nie dosłownym '";\n': przy core.autocrlf=true (domyślne w Git
+// for Windows) plik ma CRLF, dopasowania nie było i wycinek biegł dalej, aż w opisie daltonizmu
+// znalazł kolejne pary web-only/app-only — 5 zamiast 3. Test, nie kod (AGENTS.md pkt 7).
+const KONIEC_OPISU = /";\r?\n/;
+const opisyLekkiego = (t) => [...t.matchAll(/id="lekki-note"|lekkiNote\.innerHTML|lekkiNUk\.innerHTML/g)]
+  .map((m) => {
+    if (m[0].startsWith("id=")) return t.slice(m.index, t.indexOf("</div>", m.index));
+    const dalej = KONIEC_OPISU.exec(t.slice(m.index));
+    return t.slice(m.index, dalej ? m.index + dalej.index : t.length);
+  }).join("\n");
 for (const [plik, t] of [["index.html", html], ["i18n.js", i18n]])
-  ok((t.match(/<span class=\\?"web-only\\?">[^<]*<\/span><span class=\\?"app-only\\?">/g) || []).length === (plik === "index.html" ? 1 : 3), `${plik}: osobne zdanie dla strony i aplikacji`);
+  ok((opisyLekkiego(t).match(/<span class=\\?"web-only\\?">[^<]*<\/span><span class=\\?"app-only\\?">/g) || []).length === (plik === "index.html" ? 1 : 3), `${plik}: osobne zdanie dla strony i aplikacji`);
 ok(!/lekkiOpts\[i\]|lekkiOUk\[i\]/.test(i18n), "nazwy opcji po wartości, nie po kolejności (w aplikacji nie ma „Automatycznie”)");
 
 // 3. wybór użytkownika ma pierwszeństwo przed lekkim trybem

@@ -51,6 +51,8 @@ function maluj(points) {
     // 14.10.2026: paintTimeline odświeża też wykres 12 h nad suwakiem — tu badamy
     // tylko gradient toru, wykres ma własny test (test_licznik_dronow.cjs)
     wykres12Odswiez: () => {},
+    // 1.8.24: kolory przez kd() (tryb dla daltonistów, domyślnie wyłączony = dotychczasowe barwy)
+    kd: (klucz, zwykly) => zwykly,
   };
   vm.createContext(ctx);
   vm.runInContext(funkcja('paintTimeline'), ctx);

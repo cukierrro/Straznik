@@ -53,18 +53,18 @@
      żeby wersja sklepowa nie mrugnęła odnośnikiem do zbiórki. -->
 <script src="wariant.js?v=1.7.80"></script>
 <script src="silnik.js?v=1.8.04a"></script>
-<script src="start.js?v=1.8.04a"></script>
+<script src="start.js?v=1.8.24a"></script>
 <link rel="manifest" href="manifest.json">
 <!-- ikona w karcie przeglądarki — ta sama co w aplikacji (wcześniej był domyślny globus) -->
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=b">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png?v=b">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=b">
 <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=1.7.82">
-<link rel="stylesheet" href="style.css?v=1.8.23b">
+<link rel="stylesheet" href="style.css?v=1.8.24e">
 <link rel="stylesheet" href="nowe-ekrany.css?v=nm36">
 </head>
 <body class="nowa-mapa">
-<script src="wyglad.js?v=1.8.23a"></script>
+<script src="wyglad.js?v=1.8.24a"></script>
 
 <header id="topbar">
   <div class="brand" tabindex="0" role="button" aria-label="O aplikacji Strażnik">
@@ -352,6 +352,7 @@
 <dialog id="more-sheet" class="sheet" aria-labelledby="more-h">
   <button type="button" class="dlg-x dlg-x-slowo" aria-label="Zamknij menu"><span>Zamknij</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h3 id="more-h">Menu</h3>
+  <p class="menu-wersja app-only" data-wersja-apki hidden></p>
   <div class="sheet-list">
     <button type="button" id="btn-settings" class="sheet-row" data-kolor="niebieski"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></svg>
       <span id="m-ustawienia">Ustawienia</span></button>
@@ -368,6 +369,9 @@
          Decyduje wyglad.js przed pierwszym rysowaniem, przełączenie przeładowuje stronę. -->
     <button type="button" id="btn-wyglad" class="sheet-row" data-kolor="fiolet" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15M6.5 9h2.5M6.5 12.5h2.5M15 9h2.5M15 12.5h2.5"/></svg>
       <span id="m-wyglad">Klasyczny wygląd</span><span class="sw-mini" aria-hidden="true"></span></button>
+    <!-- Zestawy ikon (1.8.24): okno #ikony-okno, logika w ikony-zestawy.js; w klasycznym wyglądzie ukryty. -->
+    <button type="button" id="btn-ikony" class="sheet-row" data-kolor="morski"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14 9l5.5 1.6L14 12.4 12 20.5 10 12.4 4.5 10.6 10 9z"/></svg>
+      <span id="m-ikony">Ikony obiektów</span></button>
     <button type="button" id="btn-watch" class="sheet-row" data-kolor="szary"><svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 2.9a1.4 1.4 0 0 1 2.8 0V9l7.6 4.3v2.2l-7.6-2.3v4.2l2.6 1.7v1.7L12 19.9l-4 .9v-1.7l2.6-1.7v-4.2L3 15.5v-2.2l7.6-4.3z"/></svg>
       <span id="m-obce">Obce maszyny (RU/BY)</span><span id="watch-badge" class="badge" style="display:none"></span></button>
   </div>
@@ -587,6 +591,8 @@
       <div>
         <h2 id="about-h">STRAŻNIK</h2>
         <p class="about-sub">nieoficjalna mapa zagrożeń z powietrza dla Polski</p>
+        <!-- 1.8.24 (zgłoszenie z FB 22.12.2026): numer wersji od razu na starcie; wypełnia app.js -->
+        <p class="about-wersja app-only" id="ab-wersja" data-wersja-apki hidden></p>
       </div>
     </div>
 
@@ -601,6 +607,16 @@
       alertów RCB ani RSO. W razie realnego zagrożenia kieruj się oficjalnymi
       kanałami — ta aplikacja ma dać Ci <b>dodatkowy, wcześniejszy sygnał</b>,
       nic więcej.
+    </div>
+
+    <!-- 22.12.2026 (user): instrukcja osobno dla Androida i iPhone'a, prosto z okna powitalnego.
+         Android pod index.html, nie pod gołym adresem: instrukcja.js na iPhonie podmienia
+         każdy link „…/Straznik/” na instrukcję iPhone'a, a ten ma zostać androidowy.
+         Aplikacja pokazuje tylko swoją instrukcję (iPhone bez Androida, Android bez iPhone'a), strona obie. -->
+    <div class="about-instrukcje">
+      <span class="about-instr-t" id="ab-instr-t">Instrukcja użytkownika</span>
+      <a class="chip no-ios" id="ab-instr-android" href="https://cukierrro.github.io/Straznik/index.html" target="_blank" rel="noopener">Android i strona ↗</a>
+      <a class="chip" id="ab-instr-iphone" href="https://cukierrro.github.io/Straznik/iphone.html" target="_blank" rel="noopener">iPhone ↗</a>
     </div>
 
     <details class="about-sec">
@@ -839,6 +855,23 @@
   <button type="button" class="dlg-x dlg-x-slowo"><span>Zamknij</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h3 id="national-info-head"></h3>
   <p id="national-info-body"></p>
+</dialog>
+
+<!-- Zestaw, paleta i tryb dla daltonistów (1.8.24). Napisy po id ustawia i18n.js; listy i podgląd
+     wypełnia ikony-zestawy.js. Zmiana zapisuje się od razu, mapa wczytuje się ponownie po zamknięciu okna. -->
+<dialog id="ikony-okno" class="sheet" aria-labelledby="iz-h">
+  <button type="button" class="dlg-x dlg-x-slowo"><span>Zamknij</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button type="button" class="set-wstecz do-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="do-menu-t">Menu</span></button>
+  <h3 id="iz-h">Ikony obiektów</h3>
+  <p id="iz-opis" class="iz-drobne">Kształt i kolory ikon na mapie, w kartach i w legendzie. Punkty, alarmy i liczba obiektów się nie zmieniają.</p>
+  <div id="iz-podglad" class="iz-podglad" role="img" aria-label="Podgląd: dron, Shahed, pocisk manewrujący, rakieta balistyczna, KAB, samolot pasażerski"></div>
+  <p id="iz-blad" class="iz-blad" role="status"></p>
+  <label class="iz-przelacznik"><input type="checkbox" id="iz-daltonizm"><span><b id="iz-dalt-t">Tryb dla daltonistów</b>
+    <span id="iz-dalt-o" class="iz-drobne">Kolory łatwiejsze do odróżnienia przy zaburzeniach widzenia barw — ikony, poziomy alarmu, diody i banery. To samo ustawienie co w Ustawienia → Mapa.</span></span></label>
+  <fieldset class="iz-blok"><legend id="iz-zestaw-t">Zestaw</legend><div id="iz-zestawy" class="iz-lista"></div></fieldset>
+  <fieldset class="iz-blok" id="iz-palety-blok"><legend id="iz-paleta-t">Paleta</legend>
+    <p id="iz-palety-uwaga" class="iz-drobne"></p><div id="iz-palety" class="iz-lista"></div></fieldset>
+  <p id="iz-stopka" class="iz-drobne">Po zamknięciu okna mapa wczyta się ponownie z nowymi ikonami.</p>
 </dialog>
 
 <dialog id="watch" aria-labelledby="watch-h">
@@ -1197,6 +1230,19 @@
          więc domyślnie mapa pokazuje powiaty. Napisy w trzech językach: i18n.js (trailSection
          i ukraiński blok), po id — nie po kolejności. -->
     <!-- Lekki tryb (28.11.2026; w aplikacji od 1.8.23, bez opcji „Automatycznie”). Tłumaczenia: i18n.js. -->
+    <!-- Tryb dla daltonistów (1.8.24): w obu wyglądach; ten sam wybór co w oknie „Ikony obiektów”.
+         Kolory w wyglad.js (KOLORY_DALT). Tłumaczenia: i18n.js (trailSection i blok ukraiński). -->
+    <h3 id="dalt-head">Tryb dla daltonistów</h3>
+    <label id="dalt-label">Kolory łatwiejsze do odróżnienia
+      <select id="set-daltonizm">
+        <option value="0">Wyłączony</option>
+        <option value="1">Włączony</option>
+      </select>
+    </label>
+    <div class="fineprint" id="dalt-note">Poziomy alarmu, ikony i groty obiektów, alarmy w Ukrainie, diody źródeł
+      i banery w kolorach dobranych pod zaburzenia widzenia barw. Czerwony jest ciemniejszy, żółty jaśniejszy,
+      więc różnią się też jasnością. Działa w obu wyglądach, alarmy i punkty bez zmian.
+      <span class="web-only">Zmiana przeładowuje stronę.</span><span class="app-only">Zmiana przeładowuje aplikację.</span></div>
     <h3 id="lekki-head">Lekki tryb</h3>
     <label id="lekki-label">Dla słabszych telefonów, komputerów i telewizorów
       <select id="set-lekki">
@@ -1275,12 +1321,14 @@
          (kontrakt wyglądu 1.7.89). `aria-pressed` mówi czytnikowi, która jest
          włączona — sama klasa `.active` jest wyłącznie wizualna. -->
     <div class="seg" role="group" id="text-size" aria-label="Wielkość tekstu">
+      <button type="button" id="ts-0" class="chip" data-skala="0.87" aria-pressed="false">Mniejsza</button>
       <button type="button" id="ts-1" class="chip" data-skala="1" aria-pressed="true">Normalna</button>
       <button type="button" id="ts-2" class="chip" data-skala="1.15" aria-pressed="false">Większa</button>
       <button type="button" id="ts-3" class="chip" data-skala="1.3" aria-pressed="false">Największa</button>
     </div>
+    <p class="fineprint web-only" id="ts-auto" hidden>Okno jest małe, więc napisy są mniejsze. Wybór wielkości wyłącza to dopasowanie.</p>
     <details class="jak"><summary id="jak-ts">Czego dotyczy to ustawienie</summary>
-    <div class="fineprint" id="ts-note">Powiększa <b>wszystkie napisy</b> naraz — w panelu, na kartach,
+    <div class="fineprint" id="ts-note">Zmienia wielkość <b>wszystkich napisów</b> naraz — w panelu, na kartach,
       w legendzie i na ekranie alarmu. Odstępy i przyciski zostają tej samej wielkości, żeby układ się
       nie rozjechał. Działa od razu, bez zapisywania i bez restartu. Na Androidzie <b>mnoży się</b>
       z systemowym rozmiarem czcionki, więc przy dużej czcionce w systemie zwykle wystarcza „Normalna".
@@ -1361,7 +1409,7 @@
      Cloudflare, więc po każdym wydaniu wystarczy podbić ?v= i przeglądarki
      dostają nowe app.js/engine.js OD RAZU, bez ręcznego czyszczenia cache CF.
      Podbijaj ?v= razem z versionName w build.gradle. -->
-<script src="i18n.js?v=1.8.23d"></script>
+<script src="i18n.js?v=1.8.24d"></script>
 <!-- kontur Polski dla engine.js (audyt A2b, scripts/build_pl_outline.py) -->
 <script src="pl-outline.js?v=1.7.82"></script>
 <script src="voiv-outline.js?v=1.7.97"></script>
@@ -1380,12 +1428,13 @@
 <div id="a11y-alert" class="sr-only" role="status" aria-live="assertive" aria-atomic="true"></div>
 <div id="a11y-info" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<script src="nowa-mapa.js?v=nm41"></script>
+<script src="ikony-zestawy.js?v=iz3"></script>
+<script src="nowa-mapa.js?v=nm43"></script>
 <script src="nowa-legenda.js?v=nm21"></script>
 <script src="nowe-ekrany.js?v=nm25"></script>
-<script src="app.js?v=1.8.23j"></script>
+<script src="app.js?v=1.8.24c"></script>
 <script src="panel-powiaty.js?v=1.8.23a"></script>
 <script src="zapas.js?v=1.8.23c"></script>
-<script src="instrukcja.js?v=1.8.04a"></script>
+<script src="instrukcja.js?v=1.8.24a"></script>
 </body>
 </html>

@@ -24,7 +24,12 @@
   const OBIEKTOW = 10;                                // tyle pierwszych pól to drony i rakiety, dalej lotnictwo
   const POLE = 128, KOLUMNY = 4;
   // kolor grotu i kropki; pierwszy pasujący stan od góry (projekt C, wartosci.json)
-  const KOLOR = { historia: "#c4a9ff", punkty: "#ff6574", niepewny: "#ffca68", stary: "#b3c2d5", swiezy: "#77e4df" };
+  /* Tryb dla daltonistów (wyglad.js): groty rozróżnialne przy protanopii, deuteranopii i tritanopii
+     (najmniejsza różnica między stanami ΔE 5 → 15); stany mają też własne plakietki-znaki. */
+  const DK = host.KOLORY_DALT;
+  const KOLOR = DK
+    ? { historia: DK.grotHistoria, punkty: DK.grotPunkty, niepewny: DK.grotNiepewny, stary: "#b3c2d5", swiezy: DK.grotSwiezy }
+    : { historia: "#c4a9ff", punkty: "#ff6574", niepewny: "#ffca68", stary: "#b3c2d5", swiezy: "#77e4df" };
   const CIEMNY = "#081321";
   const STARY_OD_MIN = 10;
   /* Im starszy meldunek, tym bledsza ikona razem z grotem i plakietkami (uwaga usera 19.12.2026: „tylko
@@ -128,7 +133,7 @@
     g.lineJoin = "round"; g.lineWidth = 1.2; g.strokeStyle = CIEMNY; g.fillStyle = kolor; g.fill(p); g.stroke(p);
     g.restore();
   }
-  const PLAKIETKA = { punkty: "#da2547", niepewny: "#ffca68", stary: "#b3c2d5", pytajnik: "#f3eaff", liczba: "#dfebf7" };
+  const PLAKIETKA = { punkty: DK ? DK.plakietkaPunkty : "#da2547", niepewny: DK ? DK.grotNiepewny : "#ffca68", stary: "#b3c2d5", pytajnik: "#f3eaff", liczba: "#dfebf7" };
   function rysujPlakietke(g, p, skala) {
     g.save(); g.translate(p.x * skala, p.y * skala); g.scale(skala, skala);
     const j = p.h / (p.co === "liczba" ? 16 : 14), w = p.w / j, h = p.h / j, o = 0.6, rr = p.co === "liczba" ? 4.8 : 4;
@@ -782,8 +787,9 @@
           UI.t("gdy źródło tak go oznaczy", "when the source marks it", "якщо джерело так його позначить")));
       // kolory poziomów dokładnie takie jak bryły na mapie
       const progi = document.querySelector("details[data-legenda=regiony]");
-      for (const [dawny, lvl] of [["#ffb020", "elevated"], ["#ff4d5e", "high"]])
-        progi?.querySelector(`.sq[style*="${dawny}"]`)?.style.setProperty("--c", bryly[lvl]);
+      // (w trybie dla daltonistów app.js zdążył już wpisać kolory klasyczne z palety trybu)
+      for (const [dawny, lvl] of [["#ffb020", "elevated"], ["#ff4d5e", "high"], [DK?.zolty, "elevated"], [DK?.czerwony, "high"]])
+        if (dawny) progi?.querySelector(`.sq[style*="${dawny}" i]`)?.style.setProperty("--c", bryly[lvl]);
       // spokojne województwo ma na nowej mapie jaśniejszy granat niż dotąd
       document.querySelector("details[data-legenda=regiony] .sq")?.style.setProperty("--c", "#35578f");
       const puls = document.querySelector(".lg-row .pulse-ic")?.closest(".lg-row");
@@ -823,12 +829,30 @@
     return { styl, skalaIkon, obrazSladu, obrazOka, ukladSladu, ukladOka, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
+  /* Zestaw ikon wybrany w Menu → „Ikony obiektów” (ikony-zestawy.js, 1.8.24). Ten sam układ pól co
+     ikony.webp. Gdy wybranego zestawu nie da się złożyć w 3 s — obecne ikony, nigdy brak mapy. */
+  async function atlasIkon() {
+    const z = host.IkonyZestawy;
+    if (z && z.rysowany(z.wybor())) {
+      try {
+        const czas = new Promise((_, zle) => setTimeout(() => zle(new Error("zestaw ikon: przekroczony czas")), 3000));
+        const a = await Promise.race([z.atlas(z.wybor()), czas]);
+        if (a) return a;
+      } catch (e) { console.warn("wybrany zestaw ikon niedostępny, zostają obecne:", e); }
+    }
+    return obrazek("ikony.webp");
+  }
+  /* Podgląd w oknie wyboru: sama sylwetka z tym samym obrysem co na mapie. */
+  function podgladIkon(atlas, typ) {
+    const c = plotno(96); rysujIkone(c.getContext("2d"), atlas, typ, 48, 48, 84); return c;
+  }
+
   async function wczytaj() {
     if (!wlaczona) return null;
     try {
       const limit = new Promise((_, zle) => setTimeout(() => zle(new Error("przekroczony czas wczytywania")), 6000));
       const styl = fetch(adres("styl.json")).then((r) => { if (!r.ok) throw new Error("styl HTTP " + r.status); return r.json(); });
-      const [s, atlas] = await Promise.race([Promise.all([styl, obrazek("ikony.webp")]), limit]);
+      const [s, atlas] = await Promise.race([Promise.all([styl, atlasIkon()]), limit]);
       if (s.version !== 8 || !s.metadata?.["straznik:country-colors"]) throw new Error("niepełny styl");
       return kontroler(s, atlas);
     } catch (e) {
@@ -840,5 +864,5 @@
   }
 
   document.body?.classList[wlaczona ? "add" : "remove"]("nowa-mapa");
-  host.NowaMapa = { wlaczona, wczytaj, opiszStan, ulozPlakietki, wspolnyKurs, kartaSamolotu, klasaSamolotu, bokPrzy, promienPrzy, ulozZnaczniki, ulozOsobno };
+  host.NowaMapa = { wlaczona, wczytaj, podgladIkon, adresIkon: adres("ikony.webp"), opiszStan, ulozPlakietki, wspolnyKurs, kartaSamolotu, klasaSamolotu, bokPrzy, promienPrzy, ulozZnaczniki, ulozOsobno };
 })(window);

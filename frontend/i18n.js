@@ -315,6 +315,16 @@
   function trailSection(en) {
     const head = document.getElementById("trail-head");
     if (head) head.textContent = en ? "Object tracks" : "Trasy obiektów";
+    // Tryb dla daltonistów (1.8.24)
+    const daltHead = document.getElementById("dalt-head");
+    if (daltHead) daltHead.textContent = en ? "Colour-blind mode" : "Tryb dla daltonistów";
+    const daltLabel = document.getElementById("dalt-label");
+    if (daltLabel?.firstChild) daltLabel.firstChild.nodeValue = (en ? "Colours that are easier to tell apart" : "Kolory łatwiejsze do odróżnienia") + " ";
+    for (const o of document.getElementById("set-daltonizm")?.options || []) o.textContent = en ? { 1: "On", 0: "Off" }[o.value] : { 1: "Włączony", 0: "Wyłączony" }[o.value];
+    const daltNote = document.getElementById("dalt-note");
+    if (daltNote) daltNote.innerHTML = en
+      ? "Alert levels, object icons and arrows, alerts in Ukraine, source lights and banners in colours chosen for colour vision deficiency. Red is darker and yellow lighter, so they also differ in brightness. Works in both looks; alerts and points do not change. <span class=\"web-only\">Changing it reloads the page.</span><span class=\"app-only\">Changing it reloads the app.</span>"
+      : "Poziomy alarmu, ikony i groty obiektów, alarmy w Ukrainie, diody źródeł i banery w kolorach dobranych pod zaburzenia widzenia barw. Czerwony jest ciemniejszy, żółty jaśniejszy, więc różnią się też jasnością. Działa w obu wyglądach, alarmy i punkty bez zmian. <span class=\"web-only\">Zmiana przeładowuje stronę.</span><span class=\"app-only\">Zmiana przeładowuje aplikację.</span>";
     // Lekki tryb (28.11.2026; w aplikacji od 1.8.23). Opcje po WARTOŚCI: w aplikacji nie ma „Automatycznie”
     const lekkiHead = document.getElementById("lekki-head");
     if (lekkiHead) lekkiHead.textContent = en ? "Light mode" : "Lekki tryb";
@@ -393,15 +403,17 @@
     button("set-h-wersja", "Wersja aplikacji", "App version");
     button("set-h-wersja-www", "Wersja", "Version");
     button("ts-head", "Wielkość tekstu", "Text size");
+    button("ts-0", "Mniejsza", "Smaller");
     button("ts-1", "Normalna", "Normal");
+    button("ts-auto", "Okno jest małe, więc napisy są mniejsze. Wybór wielkości wyłącza to dopasowanie.", "The window is small, so the text is smaller. Choosing a size turns this off.");
     button("ts-2", "Większa", "Larger");
     button("ts-3", "Największa", "Largest");
     button("jak-ts", "Czego dotyczy to ustawienie", "What this setting covers");
     {
       const ts = document.getElementById("ts-note");
       if (ts) ts.innerHTML = en
-        ? "Enlarges <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them."
-        : "Powiększa <b>wszystkie napisy</b> naraz — w panelu, na kartach, w legendzie i na ekranie alarmu. Odstępy i przyciski zostają tej samej wielkości, żeby układ się nie rozjechał. Działa od razu, bez zapisywania i bez restartu. Na Androidzie <b>mnoży się</b> z systemowym rozmiarem czcionki, więc przy dużej czcionce w systemie zwykle wystarcza „Normalna”. Napisy na samej mapie pochodzą z serwera map i tym ustawieniem się nie zmieniają.";
+        ? "Changes the size of <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them."
+        : "Zmienia wielkość <b>wszystkich napisów</b> naraz — w panelu, na kartach, w legendzie i na ekranie alarmu. Odstępy i przyciski zostają tej samej wielkości, żeby układ się nie rozjechał. Działa od razu, bez zapisywania i bez restartu. Na Androidzie <b>mnoży się</b> z systemowym rozmiarem czcionki, więc przy dużej czcionce w systemie zwykle wystarcza „Normalna”. Napisy na samej mapie pochodzą z serwera map i tym ustawieniem się nie zmieniają.";
     }
     // Sekcja tras stoi poza selektorami pozycyjnymi (nagłówek po identyfikatorze,
     // opis w <div>, a nie w <p>) — ustawia ją w całości trailSection.
@@ -564,7 +576,8 @@
   const EN2UK = {
     // Wielkość tekstu (zgłoszenie #4). Klucz to CAŁY napis po angielsku.
     "Text size": "Розмір тексту",
-    "Larger": "Більший",
+    "Larger": "Більший", "Smaller": "Менший",
+    "The window is small, so the text is smaller. Choosing a size turns this off.": "Вікно мале, тож написи менші. Вибір розміру вимикає це припасування.",
     "Largest": "Найбільший",
     "Version": "Версія",
     "In practice the source does not tell Shaheds apart from ordinary UAVs — they arrive as “Drone / UAV”. A jet drone is recognised from the description and marked on the object card.": "На практиці джерело не розрізняє «шахеди» і звичайні БпЛА — вони надходять як «Дрон / БпЛА». Реактивний дрон розпізнаємо з опису і позначаємо на картці об’єкта.",
@@ -657,7 +670,11 @@
     "Change language and restart": "Змінити мову й перезапустити",
     "Save address and restart": "Зберегти адресу й перезапустити",
     "Loading the map…": "Завантажую мапу…", "Loading the situation…": "Завантажую ситуацію…",
-    "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D", "Classic look": "Класичний вигляд",
+    "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D", "Classic look": "Класичний вигляд", "Object icons": "Значки об'єктів",
+    "Shape and colours of the icons on the map, in cards and in the legend. Points, alerts and the number of objects do not change.": "Форма й кольори значків на мапі, у картках і в легенді. Бали, тривоги й кількість об'єктів не змінюються.",
+    "Preview: drone, Shahed, cruise missile, ballistic missile, KAB, airliner": "Попередній перегляд: дрон, Shahed, крилата ракета, балістична ракета, КАБ, пасажирський літак",
+    "Colour-blind mode": "Режим для дальтоніків", "Colours that are easier to tell apart with colour vision deficiency: icons, alert levels, lights and banners. The same setting as in Settings → Map.": "Кольори, які легше розрізнити при порушеннях кольорового зору: значки, рівні тривоги, індикатори й банери. Те саме налаштування, що в Налаштування → Мапа.",
+    "Set": "Набір", "Palette": "Палітра", "After the window closes, the map reloads with the new icons.": "Після закриття вікна мапа перезавантажиться з новими значками.",
     "Foreign aircraft (RU/BY)": "Чужі літаки (РФ/РБ)", "Information": "Інформація",
     "GROTA — places of shelter in the app": "GROTA — місця укриття в застосунку",
     "Shelter — nearest": "Укриття — де найближче",
@@ -926,6 +943,8 @@
     "By default the app uses the Strażnik server (straznik.eu) — data and fusion are computed once on the server. When the server is unavailable, the app switches to its built-in mode and computes on the device. Enter your own HTTPS address (e.g. https://straznik.your-domain.pl) only if you want to use your own backend. HTTP and certificates added manually to the phone are not supported in the production build.":
       "Типово застосунок користується сервером Strażnika (straznik.eu) — дані й синтез рахуються один раз на сервері. Коли сервер недоступний, застосунок переходить у вбудований режим і рахує сам на пристрої. Власну адресу HTTPS (напр. https://straznik.ваш-домен.pl) вказуйте лише тоді, коли хочете користуватися власним сервером. HTTP і сертифікати, додані до телефону вручну, у виробничому випуску не підтримуються.",
     "User guide ↗": "Інструкція ↗",
+    "User guide": "Інструкція користувача",
+    "Android and web ↗": "Android і сайт ↗",
     "Changelog ↗": "Історія змін ↗",
     "Support the author ☕": "Підтримати автора ☕",
     "Cancel": "Скасувати",
@@ -1041,6 +1060,16 @@
     set("#more-sheet .dlg-x span", "Close");
     set("#m-ustawienia", "Settings"); set("#m-powiadomienia", "Notifications");
     set("#m-cap-mapa", "Map"); set("#m-legenda", "Legend"); set("#m-3d", "3D view"); set("#m-wyglad", "Classic look");
+    set("#m-ikony", "Object icons"); set("#iz-h", "Object icons");
+    // #ab-wersja i wersja pod Menu: numer z telefonu, napis składa app.js (wpiszWersjeApki) w bieżącym języku
+    try { if (typeof window.wpiszWersjeApki === "function") window.wpiszWersjeApki(localStorage.getItem("straznik_wersja_apki")); } catch (e) {}
+    set("#iz-opis", "Shape and colours of the icons on the map, in cards and in the legend. Points, alerts and the number of objects do not change.");
+    document.getElementById("iz-podglad")?.setAttribute("aria-label", "Preview: drone, Shahed, cruise missile, ballistic missile, KAB, airliner");
+    document.querySelector("#ikony-okno .dlg-x")?.setAttribute("aria-label", "Close");
+    set("#ikony-okno .dlg-x span", "Close");
+    set("#iz-dalt-t", "Colour-blind mode"); set("#iz-dalt-o", "Colours that are easier to tell apart with colour vision deficiency: icons, alert levels, lights and banners. The same setting as in Settings → Map.");
+    set("#iz-zestaw-t", "Set"); set("#iz-paleta-t", "Palette");
+    set("#iz-stopka", "After the window closes, the map reloads with the new icons.");
     set("#m-obce", "Foreign aircraft (RU/BY)");
     set("#m-cap-info", "Information"); set("#m-o-aplikacji", "About and scoring");
     set("#m-instrukcja", "User guide"); set("#m-kawa", "Support the author");
@@ -1195,6 +1224,13 @@
     { const el = document.getElementById("ab-gdzie-5"); if (el) el.innerHTML = "<b>Menu</b> — settings (province, permissions, sound<span class='android-only'>, quiet hours</span>, language), legend, 3D view, foreign aircraft, user guide."; }
     { const el = document.getElementById("ab-gdzie-6"); if (el) el.innerHTML = "<b>LEDs and (i) at the top</b> — data-source status and map sources. Tap an object on the map to see its details."; }
     set("#about-close", "I understand — continue");
+    set("#ab-instr-t", "User guide");
+    set("#ab-instr-android", "Android and web ↗");
+    { // od 22.12.2026 instrukcja iPhone'a jest też po ukraińsku
+      const a = document.getElementById("ab-instr-android"), i = document.getElementById("ab-instr-iphone");
+      if (a) a.href = "https://cukierrro.github.io/Straznik/" + (lang === "uk" ? "uk.html" : "en.html");
+      if (i) i.href = "https://cukierrro.github.io/Straznik/" + (lang === "uk" ? "iphone-uk.html" : "iphone-en.html");
+    }
     set("#sources h3", "Data sources");
     set("#sources > p:first-of-type", "Each LED at the top represents one data source. Fusion relies on agreement between several sources, so one unavailable source reduces confirmation rather than disabling warnings.");
     { const w = document.getElementById("watch-h"); if (w) w.lastChild.textContent = "Foreign aircraft over the eastern flank"; }
@@ -1272,13 +1308,15 @@
     set("#set-h-wersja", "App version");
     set("#set-h-wersja-www", "Version");
     set("#ts-head", "Text size");
+    set("#ts-0", "Smaller");
     set("#ts-1", "Normal");
+    set("#ts-auto", "The window is small, so the text is smaller. Choosing a size turns this off.");
     set("#ts-2", "Larger");
     set("#ts-3", "Largest");
     set("#jak-ts", "What this setting covers");
     {
       const tsNote = document.getElementById("ts-note");
-      if (tsNote) tsNote.innerHTML = "Enlarges <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them.";
+      if (tsNote) tsNote.innerHTML = "Changes the size of <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them.";
     }
     set("#yv-head", "Attention sound volume (yellow)");
     set("#yv-normal", "Normal");
@@ -1383,7 +1421,7 @@
     const ts1 = document.getElementById("ts-1");
     if (ts1) ts1.textContent = "Звичайний";
     const tsNote = document.getElementById("ts-note");
-    if (tsNote) tsNote.innerHTML = "Збільшує <b>всі написи</b> одразу — на панелі, на картках, у легенді та на екрані тривоги. Відступи й кнопки залишаються того самого розміру, щоб розмітка не розповзлася. Діє відразу, без збереження і без перезапуску. На Android він <b>множиться</b> із системним розміром шрифту, тож за великого системного шрифту зазвичай вистачає «Звичайний». Написи на самій мапі надходять із сервера мап і це налаштування їх не змінює.";
+    if (tsNote) tsNote.innerHTML = "Змінює розмір <b>усіх написів</b> одразу — на панелі, на картках, у легенді та на екрані тривоги. Відступи й кнопки залишаються того самого розміру, щоб розмітка не розповзлася. Діє відразу, без збереження і без перезапуску. На Android він <b>множиться</b> із системним розміром шрифту, тож за великого системного шрифту зазвичай вистачає «Звичайний». Написи на самій мапі надходять із сервера мап і це налаштування їх не змінює.";
     const yvNote = document.getElementById("yv-note");
     if (yvNote) yvNote.innerHTML = "Стосується лише <b>жовтого</b> сигналу уваги. Червону тривогу це не вимикає — вона має власне налаштування. «Без звуку» залишає банер і вібрацію.";
     const placeName = document.getElementById("place-name");
@@ -1478,6 +1516,16 @@
       + "Польщі — там воно показує, чи може об’єкт уже бути над Польщею. Радіус кожного об’єкта є також у його картці.";
     const okregiL = document.getElementById("okregi-label");
     if (okregiL?.firstChild) okregiL.firstChild.nodeValue = "Кола невизначеності (NEPTUN) ";
+    // Tryb dla daltonistów (1.8.24)
+    const daltHeadUk = document.getElementById("dalt-head");
+    if (daltHeadUk) daltHeadUk.textContent = "Режим для дальтоніків";
+    const daltLUk = document.getElementById("dalt-label");
+    if (daltLUk?.firstChild) daltLUk.firstChild.nodeValue = "Кольори, які легше розрізнити ";
+    for (const o of document.getElementById("set-daltonizm")?.options || []) o.textContent = { 1: "Увімкнено", 0: "Вимкнено" }[o.value];
+    const daltNUk = document.getElementById("dalt-note");
+    if (daltNUk) daltNUk.innerHTML = "Рівні тривоги, значки й стрілки об’єктів, тривоги в Україні, індикатори джерел і банери "
+      + "в кольорах, підібраних для порушень кольорового зору. Червоний темніший, жовтий світліший, тож вони різняться й яскравістю. "
+      + "Працює в обох виглядах, тривоги й бали без змін. <span class=\"web-only\">Зміна перезавантажує сторінку.</span><span class=\"app-only\">Зміна перезавантажує застосунок.</span>";
     // Lekki tryb (28.11.2026)
     const lekkiHeadUk = document.getElementById("lekki-head");
     if (lekkiHeadUk) lekkiHeadUk.textContent = "Легкий режим";

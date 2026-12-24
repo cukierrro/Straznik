@@ -308,7 +308,11 @@ async def scenariusz():
     ok(not {"lat", "lon", "eta_border_min", "track_id"} & set(d), "sygnał bez współrzędnych i czasu dolotu")
     inne = {k: v["level"] for k, v in fusion.compute_state()["voivodeships"].items() if k != "lubelskie"}
     ok(set(inne.values()) == {"none"}, "sąsiednie województwa bez zmian (nic nie przechodzi dalej)")
-    ok(push_tresc.naglowek_woj(s["signals"]) is None, "telefon w innym języku dostaje polski nagłówek, nie „Kilka sygnałów”")
+    # od 1.8.24 nagłówek z zapasu ma własny rodzaj (przedtem: brak pola = polski); nigdy „Kilka sygnałów”
+    t = push_tresc.naglowek_woj(s["signals"])
+    ok(t is not None and t.get("n") == "zapas_obiekt" and push_tresc.zloz({"v": 1, **t}, "pl") == wyslane[0][3]
+       and push_tresc.zloz({"v": 1, **t}, "en").startswith("[backup, approximate data] "),
+       f"telefon w innym języku: nagłówek z zapasu w swoim języku, polski = wysłany, nie „Kilka sygnałów” ({t})")
 
     print("3. ważność, przedłużanie, limit")
     wpis("kudy_letyt", 11, KOWEL)

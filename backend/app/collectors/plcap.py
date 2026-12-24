@@ -165,6 +165,8 @@ def parse_detail(raw: bytes) -> dict:
     out = {
         "cap_status": _txt(d.get("capStatus"), 20), "state": _txt(d.get("state"), 20),
         "msg_type": _txt(d.get("msgType"), 20), "references": _txt(d.get("references"), 400),
+        # „notice” = osobny komunikat kończący, „sync” = odwołanie wysłane razem z Cancel (23.12)
+        "spo13_closure": _txt(d.get("spo13Closure"), 20),
         "sent_at": _iso(d.get("sentAt")), "published_at": _iso(d.get("publishedAt")),
         "effective_at": _iso(d.get("effectiveAt")), "expires_at": _iso(d.get("expiresAt")),
         "priority": _txt(d.get("priority"), 4), "event_code": _txt(d.get("eventCode"), 40),
@@ -185,6 +187,57 @@ def is_test(e: dict) -> bool:
         return True
     tekst = " ".join(str(e.get(k) or "") for k in ("headline", "short"))
     return TEST_PREFIX in tekst.upper() or "ĆWICZENIE" in tekst.upper()
+
+
+# ── Ocena komunikatu na poziom Strażnika — W CIENIU (zgoda usera 23.12.2026) ──────────
+# Z PÓL komunikatu, nie ze słów. Reguły RSO zgadują po treści i na prawdziwych
+# komunikatach PL-CAP z 20–21.12 przegapiłyby „Możliwe zagrożenie z powietrza (drony)”
+# i WSZYSTKIE odwołania (zarówno Cancel „ODWOŁANIE: …”, jak i osobny Alert
+# „Odwołanie ostrzeżenia przed atakiem z powietrza”). Wynik trafia wyłącznie do
+# dziennika obserwacji — żadnych punktów, sygnałów ani powiadomień.
+# Priorytet → poziom RCB (config.RCB_LEVEL_POINTS): P1 to „Zagrożenie atakiem z powietrza.
+# Znajdź bezpieczne miejsce” = poziom 3; P2 „Możliwe zagrożenie z powietrza (drony)” ma
+# opis słowo w słowo jak RSO „Sytuacja jest monitorowana…” = poziom 1.
+_POZIOM_Z_PRIORYTETU = {"P1": 3, "P2": 1, "P3": 1, "P4": 1}
+_KOD_WOJ = {v: k for k, v in {"dolnośląskie": "02", "kujawsko-pomorskie": "04", "lubelskie": "06",
+            "lubuskie": "08", "łódzkie": "10", "małopolskie": "12", "mazowieckie": "14",
+            "opolskie": "16", "podkarpackie": "18", "podlaskie": "20", "pomorskie": "22",
+            "śląskie": "24", "świętokrzyskie": "26", "warmińsko-mazurskie": "28",
+            "wielkopolskie": "30", "zachodniopomorskie": "32"}.items()}
+
+
+def odwolywane(references: str | None) -> list[str]:
+    """Identyfikatory z pola CAP `references` („nadawca,identyfikator,czas” rozdzielone spacją)."""
+    out = []
+    for trojka in (references or "").split():
+        czesci = trojka.split(",")
+        if len(czesci) >= 2 and ID_RE.match(czesci[1]):
+            out.append(czesci[1])
+    return out
+
+
+def ocena(w: dict) -> dict | None:
+    """Poziom Strażnika dla komunikatu o zagrożeniu z powietrza; None dla innych zdarzeń.
+
+    rodzaj: „alert” albo „odwolanie”. Odwołanie rozpoznajemy po polach (Cancel,
+    spo13Closure, odwołania w `references`) i dopiero na końcu po nagłówku zaczynającym
+    się od „Odwołanie”/„ODWOŁANIE” — nagłówek „Zagrożenie atakiem z powietrza” zawiera
+    słowa poziomu 3 także w odwołaniu „ODWOŁANIE: Zagrożenie atakiem z powietrza”."""
+    if (w.get("event_code") or "") != "SECURITY-AIR":
+        return None
+    naglowek = (w.get("headline") or "").strip().lower()
+    odwolanie = ((w.get("msg_type") or "") == "Cancel"
+                 or (w.get("spo13_closure") or "") in ("notice", "sync")
+                 or naglowek.startswith("odwołani") or naglowek.startswith("odwolani"))
+    poziom = 0 if odwolanie else _POZIOM_Z_PRIORYTETU.get(w.get("priority") or "", 1)
+    if not odwolanie and any(m in naglowek for m in config.RCB_LEVEL_MARKERS[2]):
+        poziom = max(poziom, 2)
+    powiaty = sorted({g["teryt"][:4] for g in w.get("geocodes") or [] if len(g.get("teryt", "")) >= 4})
+    return {"rodzaj": "odwolanie" if odwolanie else "alert", "poziom": poziom,
+            "punkty": 0.0 if odwolanie else config.RCB_LEVEL_POINTS.get(poziom, 1.5),
+            "wojewodztwa": sorted({_KOD_WOJ[k] for k in w.get("woj") or [] if k in _KOD_WOJ}),
+            "powiaty": powiaty, "odwoluje": odwolywane(w.get("references")),
+            "testowy": bool(w.get("testowy"))}
 
 
 def _rso_context() -> list[dict]:
@@ -223,6 +276,12 @@ async def record_new(client: httpx.AsyncClient, e: dict, odebrano: str, bootstra
     wpis = {**{k: v for k, v in e.items() if k != "id" and v not in (None, "")}, **det,
             "odebrano": odebrano, "bootstrap": bootstrap}
     wpis["testowy"] = is_test(wpis)
+    try:
+        oc = ocena(wpis)
+    except Exception as exc:                           # noqa: BLE001 — cień nie może psuć zapisu
+        oc = {"blad": repr(exc)[:120]}
+    if oc:
+        wpis["ocena"] = oc
     if not bootstrap:
         wpis["opoznienie_od_wyslania_s"] = _seconds_between(wpis.get("sent_at"), odebrano)
         wpis["opoznienie_od_publikacji_s"] = _seconds_between(wpis.get("published_at"), odebrano)
@@ -237,9 +296,9 @@ async def record_new(client: httpx.AsyncClient, e: dict, odebrano: str, bootstra
         if not wpis["testowy"]:
             status["actual_real_total"] += 1
             status["last_actual_real"] = odebrano
-            log.warning("PL-CAP (cień): PRAWDZIWY komunikat %s %s %s — %s",
+            log.warning("PL-CAP (cień): PRAWDZIWY komunikat %s %s %s — %s; ocena %s",
                         wpis.get("priority"), wpis.get("msg_type"), wpis.get("event_code"),
-                        wpis.get("area"))
+                        wpis.get("area"), wpis.get("ocena"))
     return nowy
 
 

@@ -2124,6 +2124,16 @@ body.dane-stare .led i { background: #6b7385 !important; box-shadow: none !impor
   background: linear-gradient(180deg, rgba(14, 19, 33, 0), rgba(14, 19, 33, 0.96) 28%);
   border-top: 1px solid rgba(170, 195, 245, 0.10); }
 #about-close { min-height: 44px; }
+/* instrukcja dla Androida i iPhone'a w oknie „O aplikacji” (22.12.2026) */
+.about-instrukcje { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 6px; }
+.about-instrukcje .about-instr-t { grid-column: 1 / -1; font-size: 0.8667rem; font-weight: 600; color: var(--muted); }
+.about-instrukcje .chip { display: flex; align-items: center; justify-content: center; min-height: 44px;
+  text-decoration: none; text-align: center; }
+html.tekst-duzy .about-instrukcje { grid-template-columns: 1fr; }
+.ios-app .about-instrukcje #ab-instr-iphone { grid-column: 1 / -1; }
+/* user 22.12: aplikacja pokazuje tylko swoją instrukcję — iPhone bez Androida, Android bez iPhone'a; strona obie */
+.native-app:not(.ios-app) .about-instrukcje #ab-instr-iphone { display: none; }
+.native-app:not(.ios-app) .about-instrukcje #ab-instr-android { grid-column: 1 / -1; }
 
 /* ── „O aplikacji” / powitanie w stylu v4 (uwaga usera 14.10.2026: „brzydko,
    nieprofesjonalnie”) ──
@@ -2455,6 +2465,22 @@ body.panel-open:has(#panel.pp-szeroki) #map-actions { right: calc(720px + 22px);
 
 @media (prefers-reduced-motion: reduce) { .pp-strony, .pp-tor, .pp-kropki i, .pp-chev { transition: none; } }
 
+/* Numer wersji na starcie (1.8.24): pod podtytułem okna „O aplikacji” i pod nagłówkiem Menu. */
+.about-wersja { margin: 3px 0 0; font-size: 0.7667rem; color: var(--muted); letter-spacing: .03em; }
+.menu-wersja { margin: -8px 0 10px 2px; font-size: 0.7667rem; color: var(--muted); }
+
+/* ── Tryb dla daltonistów (1.8.24): klasa „daltonizm” na <html> z wyglad.js, w OBU wyglądach ──
+   Paleta jak na mapie (wyglad.js, KOLORY_DALT): czerwony ciemniejszy cynober, żółty jasny, „działa” niebieskie.
+   Poza barwą: baner ma koło / trójkąt / kwadrat (już wcześniej), dioda błędu jest kwadratem, a nie kołem. */
+html.daltonizm body, html.daltonizm body.nowa-mapa { --amber: #FFE14D; --red: #E0561B; --green: #56B4E9; --dl-amber: #FFE14D; --dl-red: #E0561B; }
+html.daltonizm body.nowa-mapa .led { --green: #56B4E9; --red: #E0561B; }
+html.daltonizm .led.err i, html.daltonizm .src-row.err .src-head i { border-radius: 1px; }
+html.daltonizm .lg-row .sq.oblast-ic { background: rgba(204, 121, 167, .22); border-color: #CC79A7; }
+html.daltonizm #my-banner.level-high, html.daltonizm body.nowa-mapa #my-banner.level-high { background: #5a1c06; border-color: #E0561B; }
+html.daltonizm #my-banner.level-elevated { border-color: rgba(255, 225, 77, .55); }
+html.daltonizm .voiv-card.level-high, html.daltonizm .pp-pow.level-high { border-color: rgba(224, 86, 27, .8); }
+html.daltonizm .voiv-card.level-elevated, html.daltonizm .pp-pow.level-elevated { border-color: rgba(255, 225, 77, .6); }
+
 /* ── Nowy wygląd mapy — wersja testowa (?mapa=nowa, nowa-mapa.js), 18.12.2026 ──
    Wszystko pod body.nowa-mapa: bez parametru w adresie żadna z tych reguł nie działa. */
 #map-actions .map-toggle .nm-suwaki { display: none; }
@@ -2655,3 +2681,29 @@ body.nowa-mapa #legend.nm-l-aktywna > :not(.nm-l), body.nowa-mapa #legend.nm-l-a
   body.nowa-mapa.nm-l-otwarta #bottom-stack { left: calc(min(480px, 50vw) + 16px + var(--safe-l)); }
   body.nowa-mapa:has(#more-sheet[open]) #bottom-stack { left: calc(min(480px, 50vw) + 16px + var(--safe-l)); }
 }
+
+/* Ikony obiektów (1.8.24): zestaw, paleta, tryb dla daltonistów. Zaznaczenie widać też bez koloru:
+   kółko z kropką i pogrubiony napis. */
+body.nowa-mapa #ikony-okno { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+body.nowa-mapa #ikony-okno.z-menu #iz-h { margin-top: 40px; }
+body.nowa-mapa #ikony-okno h3 { margin: 4px 0 6px; }
+body.nowa-mapa .iz-drobne { font-size: .8rem; line-height: 1.45; color: var(--muted, #9fb0c6); margin: 4px 0 8px; }
+body.nowa-mapa .iz-drobne:empty, body.nowa-mapa .iz-blad:empty { display: none; }
+body.nowa-mapa .iz-blad { font-size: .8rem; color: #ffca68; margin: 4px 0 8px; }
+body.nowa-mapa .iz-podglad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 8px; margin: 8px 0;
+  border-radius: 14px; background: #111a26; border: 1px solid rgba(255,255,255,.08); }
+body.nowa-mapa .iz-podglad canvas { width: 100%; max-width: 56px; height: auto; aspect-ratio: 1; justify-self: center; }
+body.nowa-mapa .iz-blok { border: 0; padding: 0; margin: 12px 0 0; min-width: 0; }
+body.nowa-mapa .iz-blok legend { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8; padding: 0; margin-bottom: 6px; }
+body.nowa-mapa .iz-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+body.nowa-mapa .iz-opcja { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); cursor: pointer; font-size: .85rem; }
+body.nowa-mapa .iz-opcja input { accent-color: var(--cyan, #77e4df); width: 18px; height: 18px; flex: none; margin: 0; }
+body.nowa-mapa .iz-opcja:has(input:checked) { border-color: var(--cyan, #77e4df); background: rgba(119,228,223,.08); font-weight: 700; }
+body.nowa-mapa .iz-opcja:has(input:focus-visible) { outline: 2px solid var(--cyan, #77e4df); outline-offset: 2px; }
+body.nowa-mapa .iz-wylaczone .iz-opcja { opacity: .45; cursor: default; }
+body.nowa-mapa .iz-przelacznik { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 0; padding: 10px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.12); cursor: pointer; }
+body.nowa-mapa .iz-przelacznik input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--cyan, #77e4df); }
+body.nowa-mapa .iz-przelacznik .iz-drobne { display: block; margin: 2px 0 0; }
+html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }

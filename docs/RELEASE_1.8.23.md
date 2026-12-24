@@ -1,6 +1,6 @@
 # Wydanie 1.8.23 — z ekranu czerwonego alarmu prosto do miejsca schronienia
 
-versionCode 154, versionName 1.8.23. Grudzień 2026. Wspólny numer dla Androida i iPhone'a.
+versionCode 154, versionName 1.8.23. 21 grudnia 2026. Wspólny numer dla Androida i iPhone'a.
 
 <!-- zmiany -->
 - Czerwony alarm na zablokowanym telefonie: po „POTWIERDZAM” można od razu wybrać „Gdzie się schronić”, „Obserwuj mapę” albo „Jestem w bezpiecznym miejscu”.
@@ -12,7 +12,7 @@ versionCode 154, versionName 1.8.23. Grudzień 2026. Wspólny numer dla Androida
 - Nowe ikony obiektów: każdy rodzaj ma swój wyraźny kolor.
 - Każdy obiekt widać osobno, bez kropek i liczb. Grupy włącza przycisk „grupuj” na mapie.
 - Nowa mapa jest spokojniejsza: nazwy miast i państw oraz granice spokojnych powiatów nie odciągają już wzroku od obiektów.
-- Gdy NEPTUN nie działa, mapa pokazuje alarmy w Ukrainie i przybliżone kierunki lotu z kanałów ukraińskich.
+- Gdy główne źródło danych o obiektach nie działa, mapa pokazuje alarmy w Ukrainie i przybliżone kierunki lotu z kanałów ukraińskich.
 - Mapa rysuje się szybciej, a dla słabszych telefonów jest „Lekki tryb”.
 <!-- /zmiany -->
 
@@ -88,9 +88,9 @@ Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. M�
 
 - Obwódki moich miejsc i powiatów z punktami były tak samo grube przy każdym przybliżeniu, więc z daleka zlewały się w plamę. Teraz są cienkie na oddalonej mapie i grubieją po przybliżeniu.
 
-## Zapas na awarię NEPTUN-a
+## Zapas na awarię głównego źródła
 
-21 grudnia 2026 NEPTUN nie działał łącznie ponad 2,5 godziny i mapa stała wtedy w miejscu. Teraz po 90 sekundach takiej awarii Strażnik zaczyna czytać publiczne kanały ukraińskie (m.in. Sił Powietrznych Ukrainy) i pokazuje przybliżone kierunki lotu nad zachodnią Ukrainą.
+21 grudnia 2026 główne źródło danych o obiektach przez ponad 2,5 godziny nie podawało nic nowego i mapa stała wtedy w miejscu. Teraz po 90 sekundach takiej awarii Strażnik zaczyna czytać publiczne kanały ukraińskie (m.in. Sił Powietrznych Ukrainy) i pokazuje przybliżone kierunki lotu nad zachodnią Ukrainą.
 
 - Turkusowy rejon i podpis „→ miejscowość” to cel lotu podany przez kanał. Drona nie stawiamy w celu, bo go tam jeszcze nie ma.
 - Blada ikona pojawia się tylko tam, gdzie kanał podał miejsce.
@@ -104,3 +104,5 @@ Opis znaku „≈” nie odsyła już do okręgu, którego zwykle nie widać. M�
 ## Koniec testów z PERUN-em (serwer)
 
 PERUN, zapasowe źródło obiektów w trybie testowym od 1.8.18, znika z aplikacji i serwera, bo autor zamyka serwis. Przez cały czas był tylko porównywany z NEPTUN-em. Mapa, punkty i alarmy działają bez zmian.
+
+<!-- w-play -->

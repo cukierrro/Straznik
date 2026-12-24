@@ -100,6 +100,41 @@
    "uk": "Повітряна тривога у Київська області (Україна)"
   },
   {
+   "opis": "zapas: alarm obwodu",
+   "tresc": "{\"v\":1,\"n\":\"zapas_obwod\",\"obw\":\"Волинська\"}",
+   "pl": "[zapas, dane przybliżone] Alarm powietrzny w obwodzie wołyńskim (Ukraina)",
+   "en": "[backup, approximate data] Air raid alert in Volyn Oblast (Ukraine)",
+   "uk": "[резерв, приблизні дані] Повітряна тривога у Волинській області (Україна)"
+  },
+  {
+   "opis": "zapas: obiekt, kierunek lotu",
+   "tresc": "{\"v\":1,\"n\":\"zapas_obiekt\",\"o\":\"uav\",\"r\":\"cel\",\"m\":\"Kowel\",\"woj\":\"lubelskie\",\"km\":\"38\"}",
+   "pl": "[zapas, dane przybliżone] Dron, kierunek lotu: Kowel (woj. lubelskie — ok. 38 km)",
+   "en": "[backup, approximate data] Drone, heading towards: Kowel (lubelskie province — approx. 38 km)",
+   "uk": "[резерв, приблизні дані] Дрон, напрямок польоту: Kowel (воєв. lubelskie — приблизно 38 км)"
+  },
+  {
+   "opis": "zapas: odrzutowy przy granicy",
+   "tresc": "{\"v\":1,\"n\":\"zapas_obiekt\",\"o\":\"jet\",\"r\":\"okol\",\"m\":\"Szehyni\",\"woj\":\"podkarpackie\",\"przy\":\"1\"}",
+   "pl": "[zapas, dane przybliżone] Dron odrzutowy, w okolicy: Szehyni (woj. podkarpackie — przy granicy)",
+   "en": "[backup, approximate data] Jet drone, near: Szehyni (podkarpackie province — at the border)",
+   "uk": "[резерв, приблизні дані] Реактивний дрон, поблизу: Szehyni (воєв. podkarpackie — біля кордону)"
+  },
+  {
+   "opis": "zapas: powiat, rakieta 12,5 km",
+   "tresc": "{\"v\":1,\"n\":\"zapas_obiekt_pow\",\"o\":\"missile\",\"r\":\"cel\",\"m\":\"Luck\",\"km\":\"12\"}",
+   "pl": "[zapas, dane przybliżone] Rakieta, kierunek lotu: Luck (ok. 12 km od powiatu)",
+   "en": "[backup, approximate data] Missile, heading towards: Luck (approx. 12 km from the county)",
+   "uk": "[резерв, приблизні дані] Ракета, напрямок польоту: Luck (приблизно за 12 км від повіту)"
+  },
+  {
+   "opis": "zapas: powiat, nieznany typ przy granicy",
+   "tresc": "{\"v\":1,\"n\":\"zapas_obiekt_pow\",\"o\":\"_\",\"r\":\"okol\",\"m\":\"Ustyluh\",\"przy\":\"1\"}",
+   "pl": "[zapas, dane przybliżone] Obiekt, w okolicy: Ustyluh (przy granicy powiatu)",
+   "en": "[backup, approximate data] Object, near: Ustyluh (at the county border)",
+   "uk": "[резерв, приблизні дані] Об’єкт, поблизу: Ustyluh (біля межі повіту)"
+  },
+  {
    "opis": "media",
    "tresc": "{\"v\":1,\"n\":\"media\"}",
    "pl": "Doniesienia mediów o zagrożeniu z powietrza",

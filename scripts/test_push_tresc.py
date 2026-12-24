@@ -42,7 +42,7 @@ from app import config, db  # noqa: E402
 _tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 config.DB_PATH = Path(_tmp.name) / "straznik.db"
 db.init()
-from app import fusion, notify, powiaty, push_tresc  # noqa: E402
+from app import fusion, notify, powiaty, push_tresc, zapas_punkty  # noqa: E402
 from app.collectors import neptun  # noqa: E402
 
 bledy = []
@@ -84,10 +84,21 @@ for grupa in ("poziom", "ogon", "obiekty", "obwody", "android"):
         trzy(w, f"{grupa}.{k}")
 for k in ("woj", "pkt", "test", "eta_uwaga"):
     trzy(SZ[k], k)
+# 1.8.24: grupa „zapas” (przedrostek, rodzaje, kierunek, odległość); polskie = serwer
+for k, w in SZ["zapas"].items():
+    if k == "_opis":
+        continue
+    for kk, ww in (w.items() if k == "rodzaj" else [(k, w)]):
+        trzy(ww, f"zapas.{kk}")
+ok(SZ["zapas"]["prefiks"]["pl"] == config.ZAPAS_PREFIKS, "przedrostek zapasu = config.ZAPAS_PREFIKS")
+ok({k: v["pl"] for k, v in SZ["zapas"]["rodzaj"].items()}
+   == {"jet": zapas_punkty.rodzaj({"jet": True}), "uav": zapas_punkty.rodzaj({"typ": "uav"}),
+       "missile": zapas_punkty.rodzaj({"typ": "missile"}), "ballistic": zapas_punkty.rodzaj({"typ": "ballistic"}),
+       "_": zapas_punkty.rodzaj({})}, "rodzaje obiektów zapasu = zapas_punkty.rodzaj")
 ok(not [b for b in bledy], "każdy szablon ma pl, en i uk z tymi samymi polami")
 wymagane = {"rcb_woj", "rcb_pow", "rcb_spozniony", "neptun", "neptun_km", "neptun_eta", "neptun_pow_ile",
             "neptun_pow_nad", "neptun_pow_km", "neptun_pow_nad_wokol", "neptun_pow_km_wokol",
-            "neptun_pow_eta", "ua_obwod", "media", "kilka"}
+            "neptun_pow_eta", "ua_obwod", "media", "kilka", "zapas_obwod", "zapas_obiekt", "zapas_obiekt_pow"}
 ok(wymagane <= set(SZ["naglowki"]), f"wszystkie szablony nagłówków ({sorted(wymagane - set(SZ['naglowki']))})")
 ok({k: SZ["poziom"][k]["pl"] for k in ("high", "elevated")}
    == {k: fusion.LEVEL_LABELS[k] for k in ("high", "elevated")}, "etykiety poziomów = fusion.LEVEL_LABELS")
@@ -156,6 +167,21 @@ PRZYPADKI = [
                           details={"oblast": "Волинська"})]),
     ("obwód spoza listy", [sygn(source="ua_alert", event_type="ua_alert_border",
                                 details={"oblast": "Київська"})]),
+    # 1.8.24: zapas NEPTUN-a (alarm obwodu z kanału zapasowego, obiekt z zapasu) — przedrostek „[zapas…]”
+    ("zapas: alarm obwodu", [sygn(source="ua_alert", event_type="ua_alert_border",
+                                  details={"oblast": "Волинська", "zapas": 1.0})]),
+    ("zapas: obiekt, kierunek lotu", [sygn(source="zapas", event_type="zapas_obiekt",
+        title=zapas_punkty.tytul({"rola": "cel", "nazwa": "Ковель", "dist_km": 37.6, "typ": "uav", "jet": False}, "lubelskie"),
+        details={"zapas": 1.0, "rola": "cel", "nazwa": "Ковель", "dist_km": 37.6, "typ": "uav", "jet": False})]),
+    ("zapas: odrzutowy przy granicy", [sygn(source="zapas", event_type="zapas_obiekt", voivodeship="podkarpackie",
+        title=zapas_punkty.tytul({"rola": "pozycja", "nazwa": "Шегині", "dist_km": 0.4, "typ": "uav", "jet": True}, "podkarpackie"),
+        details={"zapas": 1.0, "rola": "pozycja", "nazwa": "Шегині", "dist_km": 0.4, "typ": "uav", "jet": True})]),
+    ("zapas: powiat, rakieta 12,5 km", [sygn(source="zapas", event_type="zapas_pow", voivodeship="pow_0603",
+        title=zapas_punkty.tytul_pow({"rola": "cel", "nazwa": "Луцьк", "typ": "missile", "jet": False}, 12.5),
+        details={"zapas": 1.0, "rola": "cel", "nazwa": "Луцьк", "typ": "missile", "jet": False, "dist_km": 12.5})]),
+    ("zapas: powiat, nieznany typ przy granicy", [sygn(source="zapas", event_type="zapas_pow", voivodeship="pow_0603",
+        title=zapas_punkty.tytul_pow({"rola": "okolica", "nazwa": "Устилуг", "typ": "balon", "jet": False}, 0.2),
+        details={"zapas": 1.0, "rola": "okolica", "nazwa": "Устилуг", "typ": "balon", "jet": False, "dist_km": 0.2})]),
     ("media", [sygn(source="media", event_type="media_alert")]),
     ("kilka sygnałów", [sygn(source="adsb", event_type="adsb_mil")]),
     ("nic nie liczone", [sygn(counted_points=0)]),

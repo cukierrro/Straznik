@@ -6,6 +6,11 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.24: Menu → „Ikony obiektów” — 10 zestawów ikon i 10 palet do wyboru (domyślnie obecne); tryb dla
+daltonistów w obu wyglądach (Ustawienia → Mapa); GROTA: trasa z Twojej pozycji pod dowolny adres i podpowiedzi
+miejscowości z telefonu; wielkość tekstu „Mniejsza” i dopasowanie do małych okien na stronie; numer wersji na starcie.
+Szczegóły: `docs/RELEASE_1.8.24.md`.
+
 Wersja 1.8.23: z ekranu czerwonego alarmu prosto do miejsca schronienia (Android); Menu → „Klasyczny wygląd”
 przywraca mapę i ikony sprzed 1.8.22; spokojniejsza i szybsza mapa, „Lekki tryb” w aplikacji; ślad „ostatni
 meldunek” przy granicy; nowe kolorowe ikony, każdy obiekt osobno; GROTA z trasą od razu na liście miejsc. Szczegóły: `docs/RELEASE_1.8.23.md`.

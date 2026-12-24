@@ -28,7 +28,8 @@ log = logging.getLogger("push_tresc")
 WERSJA = 1
 MAX_B = 400
 JEZYKI = ("pl", "en", "uk")
-RODZAJE = ("rcb", "rcb_spozniony", "neptun", "neptun_pow", "ua_obwod", "media", "kilka")
+RODZAJE = ("rcb", "rcb_spozniony", "neptun", "neptun_pow", "ua_obwod", "media", "kilka",
+           "zapas_obwod", "zapas_obiekt", "zapas_obiekt_pow")   # zapas_*: od 1.8.24
 PONOWIENIA = ("rcb", "blizej", "inne")
 
 _szablony: dict | None = None
@@ -72,6 +73,16 @@ def _baza(t: dict, jezyk: str, sz: dict) -> str:
         return _wstaw(ng["ua_obwod"][jezyk], {"obw": obw})
     if n in ("media", "kilka"):
         return ng[n][jezyk]
+    if n in ("zapas_obwod", "zapas_obiekt", "zapas_obiekt_pow"):
+        z = sz["zapas"]
+        if n == "zapas_obwod":
+            obw = sz["obwody"].get(t["obw"], {}).get(jezyk, t["obw"])
+            return z["prefiks"][jezyk] + _wstaw(ng[n][jezyk], {"obw": obw})
+        r = {"cel": "cel", "okol": "okol"}[t["r"]]
+        gdzie = ("woj_" if n == "zapas_obiekt" else "pow_") + ("przy" if t.get("przy") == "1" else "km")
+        par = {**t, "rodzaj": z["rodzaj"].get(t.get("o") or "", z["rodzaj"]["_"])[jezyk], "co": z[r][jezyk],
+               "gdzie": _wstaw(z[gdzie][jezyk], t)}
+        return z["prefiks"][jezyk] + _wstaw(ng[n][jezyk], par)
     raise ValueError(f"nieznany rodzaj nagłówka: {n!r}")
 
 
@@ -126,13 +137,34 @@ def naglowek_woj(signals: list[dict]) -> dict | None:
             if d.get("eta_alarm") and d.get("eta_border_min") is not None:
                 t["eta"] = str(d["eta_border_min"])
             return t
-        if d.get("zapas"):
-            return None       # dopisku o zapasie szablony w telefonie nie znają — idzie polski nagłówek
+        if x.get("event_type") in ("zapas_obiekt", "zapas_pow"):
+            return zapas_obiekt(x)      # notify: tytuł sygnału (zapas_punkty.tytul / tytul_pow)
         if x.get("event_type") == "ua_alert_border" and d.get("oblast"):
-            return {"n": "ua_obwod", "obw": d["oblast"]}
+            return {"n": "zapas_obwod" if d.get("zapas") else "ua_obwod", "obw": d["oblast"]}
         if x.get("source") == "media":
             return {"n": "media"}
     return {"n": "kilka"}
+
+
+def zapas_obiekt(x: dict) -> dict | None:
+    """Jak zapas_punkty.tytul (województwo) i tytul_pow (kopia sygnału na powiat, `dist_km` = km do
+    powiatu). Bez rozpoznanego układu — brak pola (polski nagłówek, jak przed 1.8.24)."""
+    from .zapas_punkty import po_polsku
+    d = x.get("details") or {}
+    if not d.get("rola") or d.get("dist_km") is None or not d.get("nazwa"):
+        return None
+    o = "jet" if d.get("jet") else d.get("typ") if d.get("typ") in ("uav", "missile", "ballistic") else "_"
+    t = {"n": "zapas_obiekt" if x.get("event_type") == "zapas_obiekt" else "zapas_obiekt_pow",
+         "o": o, "r": "cel" if d["rola"] == "cel" else "okol", "m": po_polsku(d["nazwa"])}   # jak zapas_punkty._co
+    if t["n"] == "zapas_obiekt":
+        if not x.get("voivodeship"):
+            return None
+        t["woj"] = x["voivodeship"]
+    if d["dist_km"] < 1:
+        t["przy"] = "1"
+    else:
+        t["km"] = str(round(d["dist_km"]))
+    return t
 
 
 def neptun_pow(d: dict, km: float, eta) -> dict:

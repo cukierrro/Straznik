@@ -53,7 +53,22 @@ const TYPE_META = {
   // biało-szary: po nowej sylwetce BpSP żółty rozpoznawczy za bardzo go przypominał
   recon:    { label: "Dron rozpoznawczy",  color: "#c9d1dc" },
   unknown:  { label: "Obiekt powietrzny",  color: "#8a93a6" },
-};
+};/* Tryb dla daltonistów (1.8.24, wyglad.js): kolory z palety dobranej symulacją; poza trybem — dotychczasowe. */
+const DALT = window.KOLORY_DALT || null;
+const kd = (klucz, zwykly) => (DALT && DALT[klucz]) || zwykly;
+if (DALT) for (const [t, k] of Object.entries(DALT.typy)) if (TYPE_META[t]) TYPE_META[t].color = k;
+/* Legenda w trybie dla daltonistów: te same kolory co na mapie. Pierwszą sekcję w nowym wyglądzie
+   przemalowuje jeszcze nowa-mapa.js (barwy pełnych brył, BRYLA_KOLOR). */
+if (DALT) document.querySelectorAll('details[data-legenda="regiony"]').forEach((d, i) => {
+  d.querySelectorAll('.sq[style*="--c"]').forEach((sq) => {
+    const c = sq.style.getPropertyValue("--c").trim().toLowerCase(), przer = sq.style.borderStyle === "dashed";
+    const nowy = przer ? DALT.alarm
+      : c === "#ffb020" ? (i === 1 ? DALT.rejonZolty : DALT.zolty)
+      : c === "#ff4d5e" ? (i === 1 ? DALT.rejonCzerwony : DALT.czerwony) : null;
+    if (nowy) sq.style.setProperty("--c", nowy);
+  });
+});
+
 /* Ilustracje AI klas obiektów — nie zdjęcia ani wzorzec identyfikacji.
    WebP 900x600 zamiast PNG 1536x1024 (27.09.2026): karta rysuje je na 285 px,
    więc 900 px starcza na ekrany 3x, a plik waży ~12 KB zamiast ~1,6 MB.
@@ -484,7 +499,7 @@ function approxPositionNote(t) {
           "position derived by the source from the target and course, not observed — the object may be anywhere on its route to the target",
           "позицію визначило джерело за ціллю й курсом, її не спостерігали — об'єкт може бути будь-де на шляху до цілі"))
     : (UI.t("przybliżony rejon zgłoszenia", "approximate report area", "приблизний район повідомлення"));
-  return `<span style="color:#ffb020"><b>${heading}</b> — ${UI.t("brak potwierdzonej trasy i czasu dolotu", "no confirmed route or arrival time", "немає підтвердженого маршруту й часу підльоту")}</span>`;
+  return `<span style="color:var(--dl-amber,#ffb020)"><b>${heading}</b> — ${UI.t("brak potwierdzonej trasy i czasu dolotu", "no confirmed route or arrival time", "немає підтвердженого маршруту й часу підльоту")}</span>`;
 }
 /* Separator dziesiętny bierze się z języka, nie z JavaScriptu. Od 1.7.84 ta
    liczba stoi na mapie pod ikoną, więc „0.2 km" rzucało się w oczy: po polsku
@@ -681,8 +696,8 @@ function localPlaceHtml(t, kursNieznany = false) {
     // niego wyglądało na pomyłkę, bo 189 km przy 800 km/h to 14,2 min
     if (info.etaMin != null) detail = ` · ⏱ <b>${etaTxt(info.etaMin)}</b> <span style="color:#95a1b7">(${distance} ${
       UI.t("km", "km", "км")} ÷ ${Math.round(speed)} ${UI.t("km/h", "km/h", "км/год")} − ${liczba1(ETA_SOURCE_BUFFER_MIN)} ${UI.t("min", "min", "хв")})</span>`;
-    else if (info.reason === "course") detail = ` · <span style="color:#ffb020">${UI.t("kurs nie prowadzi do tego punktu", "not heading towards this point", "курс не веде до цієї точки")}</span>`;
-    else detail = ` · <span style="color:#ffb020">${UI.t("brak ETA — za mało danych o kursie lub prędkości", "ETA unavailable — insufficient heading or speed data", "немає ETA — замало даних про курс або швидкість")}</span>`;
+    else if (info.reason === "course") detail = ` · <span style="color:var(--dl-amber,#ffb020)">${UI.t("kurs nie prowadzi do tego punktu", "not heading towards this point", "курс не веде до цієї точки")}</span>`;
+    else detail = ` · <span style="color:var(--dl-amber,#ffb020)">${UI.t("brak ETA — za mało danych o kursie lub prędkości", "ETA unavailable — insufficient heading or speed data", "немає ETA — замало даних про курс або швидкість")}</span>`;
     return `<div><b>${esc2(place.name)}</b>: ${distance} km${detail}</div>`;
   }).filter(Boolean).join("");
   if (!rows) return "";
@@ -697,9 +712,9 @@ function etaHtml(t) {
   const e = etaInfo(t);
   if (!e || e.border == null) {
     const base = t.pl_assessment && t.pl_assessment.heading_known === false
-      ? `<span style="color:#ffb020">${UI.t("kurs nieznany — czasu dolotu nie szacujemy", "unknown heading — arrival time is not estimated", "курс невідомий — часу підльоту не оцінюємо")}</span><br>`
+      ? `<span style="color:var(--dl-amber,#ffb020)">${UI.t("kurs nieznany — czasu dolotu nie szacujemy", "unknown heading — arrival time is not estimated", "курс невідомий — часу підльоту не оцінюємо")}</span><br>`
       : isPresumedCourse(t) && t.pl_assessment?.toward_pl
-      ? `<span style="color:#ffb020">${UI.t("kurs domniemany (na cel), niepotwierdzony ruchem — czasu dolotu nie szacujemy", "presumed heading towards a target, not confirmed by movement — arrival time is not estimated", "курс припущений (на ціль), не підтверджений рухом — часу підльоту не оцінюємо")}</span><br>`
+      ? `<span style="color:var(--dl-amber,#ffb020)">${UI.t("kurs domniemany (na cel), niepotwierdzony ruchem — czasu dolotu nie szacujemy", "presumed heading towards a target, not confirmed by movement — arrival time is not estimated", "курс припущений (на ціль), не підтверджений рухом — часу підльоту не оцінюємо")}</span><br>`
       : "";
     return base + localPlaceHtml(t, base !== "");
   }
@@ -850,7 +865,7 @@ let powHistoriaPkt = null;
 let histWoj = null;             // {woj: {score, level}} z wybranej chwili — karta powiatu w historii
 /* Nowy wygląd: bryły są pełne, więc czysta czerwień i bursztyn świeciły na pół ekranu
    (user 18.12.2026: „zbyt jaskrawy”). Ten sam odcień, spokojniejszy; legenda bierze go stąd. */
-const BRYLA_KOLOR = { high: "#bd3b4f", elevated: "#c98e2a" };
+const BRYLA_KOLOR = { high: kd("brylaCzerwona", "#bd3b4f"), elevated: kd("brylaZolta", "#c98e2a") };
 const kolorBryly = (lvl, dawny) => (nowaMapa ? BRYLA_KOLOR[lvl] : dawny);
 function mapaPowiatow() { return podzialMapy() === "pow" && !!powGeo && !standalone; }
 function powCecha(terc) { return powGeo?.features?.find(f => f.properties.t === terc) || null; }
@@ -893,7 +908,7 @@ function dodajWarstwePowiatow() {
         id: "pow-extrude", type: "fill-extrusion", source: "pow", layout: { visibility: "none" },
         paint: {
           // poniżej progu odcień jaśnieje z punktami — sąsiednie powiaty różnią się też kolorem
-          "fill-extrusion-color": ["match", powPoziom, "high", kolorBryly("high", "#ff4d5e"), "elevated", kolorBryly("elevated", "#ffb020"),
+          "fill-extrusion-color": ["match", powPoziom, "high", kolorBryly("high", kd("czerwony", "#ff4d5e")), "elevated", kolorBryly("elevated", kd("zolty", "#ffb020")),
             ["interpolate", ["linear"], ["coalesce", ["feature-state", "score"], 0],
               0, nowaMapa ? "#264377" : "#233252", 2.5, nowaMapa ? "#3d5fa3" : "#3a5288"]],
           "fill-extrusion-height": wysBryly("pow-extrude"),
@@ -2194,10 +2209,10 @@ async function initMap() {
     // Zdarzenie powietrzne u sąsiada z mediów: LT/LV/EE punktują ułamkami,
     // MD/RO/SK/CZ/SE/HU od 03.10.2026 na razie bez punktów (tryb cienia).
     map.addLayer({ id: "kraje-alert", type: "fill", source: "kraje",
-      paint: { "fill-color": "#ff4d5e", "fill-antialias": false,   // brzeg rysuje kraje-alert-line
+      paint: { "fill-color": kd("alarm", "#ff4d5e"), "fill-antialias": false,   // brzeg rysuje kraje-alert-line
         "fill-opacity": ["case", ["boolean", ["feature-state", "alert"], false], 0.22, 0] } });
     map.addLayer({ id: "kraje-alert-line", type: "line", source: "kraje",
-      paint: { "line-color": "#ff4d5e", "line-width": 1.2, "line-dasharray": [2, 2],
+      paint: { "line-color": kd("alarm", "#ff4d5e"), "line-width": 1.2, "line-dasharray": [2, 2],
         "line-opacity": ["case", ["boolean", ["feature-state", "alert"], false], 0.7, 0] } });
     map.on("click", "kraje-alert", (e) => {
       const hit = map.queryRenderedFeatures(e.point,
@@ -2239,7 +2254,7 @@ async function initMap() {
           ["match", ["coalesce", ["feature-state", "level"], "none"],
             "high", "#7d4f59", "elevated", "#7c6a45", nowaMapa ? "#35578f" : "#233252"],
           ["match", ["coalesce", ["feature-state", "level"], "none"],
-            "high", kolorBryly("high", "#ff4d5e"), "elevated", kolorBryly("elevated", "#ffb020"), nowaMapa ? "#35578f" : "#233252"]],
+            "high", kolorBryly("high", kd("czerwony", "#ff4d5e")), "elevated", kolorBryly("elevated", kd("zolty", "#ffb020")), nowaMapa ? "#35578f" : "#233252"]],
         "fill-extrusion-height": wysBryly("voiv-extrude"),
         "fill-extrusion-base": 0,
         "fill-extrusion-opacity": nowaMapa ? kryciePelnychBryl() : 0.55,
@@ -2289,7 +2304,7 @@ async function initMap() {
       // raz, przy starcie, i nic nie może wylądować nad Polską.
       map.addSource("rejony", { type: "geojson", data: emptyFC(), promoteId: "k" });
       const lvl = ["coalesce", ["feature-state", "alert"], ""];
-      const col = ["match", lvl, "red", "#ff4d5e", "#ffb020"];
+      const col = ["match", lvl, "red", kd("rejonCzerwony", "#ff4d5e"), kd("rejonZolty", "#ffb020")];
       map.addLayer({ id: "rejony-alert-fill", type: "fill", source: "rejony",
         paint: { "fill-color": col, "fill-antialias": false,   // brzeg rysuje rejony-alert-line
           "fill-opacity": ["match", lvl, "red", 0.2, "yellow", 0.16, 0] } });
@@ -2369,7 +2384,7 @@ async function initMap() {
     map.addLayer({ id: "threats-pulse", type: "circle", source: "threats",
       filter: ["==", ["get", "counted"], true],
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 12, 8, 22],
-        "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#ff4d5e",
+        "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": kd("alarm", "#ff4d5e"),
         "circle-stroke-width": 2.5, "circle-stroke-opacity": 0 } });
     /* Zaznaczony obiekt: biały pierścień POD ikoną. Bez tego po dotknięciu
        kilku dronów obok siebie nie było wiadomo, którego dotyczy karta. */
@@ -2497,9 +2512,9 @@ async function initMap() {
       filter: ["==", ["get", "foreign"], true],
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 10, 8, 20],
         // niepewna pozycja (11.12.2026, IŁ-62 „pod Winnicą”): szare kółko zamiast czerwonego
-        "circle-color": ["case", ["==", ["get", "niepewna"], true], "#8a93a6", "#ff4d5e"],
+        "circle-color": ["case", ["==", ["get", "niepewna"], true], "#8a93a6", kd("alarm", "#ff4d5e")],
         "circle-opacity": ["case", ["==", ["get", "historicalOnly"], true], 0.08, 0.18],
-        "circle-stroke-color": ["case", ["==", ["get", "niepewna"], true], "#8a93a6", "#ff4d5e"],
+        "circle-stroke-color": ["case", ["==", ["get", "niepewna"], true], "#8a93a6", kd("alarm", "#ff4d5e")],
         "circle-stroke-width": 1.6, "circle-stroke-opacity": 0.85 } });
     map.addLayer({ id: "adsb-sel", type: "circle", source: "adsb",
       filter: ["==", ["get", "hex"], "__none__"],
@@ -3140,6 +3155,50 @@ function showCard(html, opts) {
   applyCardSize(opts && opts.big === true);
   if (nowaMapa) NoweEkrany.karta(body);
 }
+/* Niskie i wąskie okna (zgłoszenie z FB 21.12.2026, laptop z podzielonym ekranem): mała karta stała
+   na środku mapy i zasłaniała właśnie dotknięty obiekt. Gdy punkt jest pod kartą, mapa przesuwa się
+   raz, przy otwarciu — nad kartę albo obok niej. Rozwiniętej karty to nie dotyczy (zasłania i tak
+   prawie cały ekran), a ruchu mapy w trakcie animacji nie przerywamy. */
+function odslonSpodKarty(lngLat, p) {
+  requestAnimationFrame(() => {
+    try {
+      const card = document.getElementById("ac-card");
+      if (!mapReady || !card || card.classList.contains("hidden") || card.classList.contains("big") || map.isMoving()) return;
+      const lon = Number(p?.lon ?? p?.lng), lat = Number(p?.lat);
+      const gdzie = Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : lngLat;
+      if (!gdzie) return;
+      const pt = map.project(gdzie), r = card.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+      const x = pt.x + m.left, y = pt.y + m.top, zapas = 28;
+      if (x < r.left - zapas || x > r.right + zapas || y < r.top - zapas || y > r.bottom + zapas) return;
+      const gora = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 70) + 30;
+      const dy = y - (r.top - 44), dx = x - (r.right + 44);
+      if (r.top - 44 >= gora) map.panBy([0, dy], { duration: 300 });          // nad kartę
+      else if (r.right + 44 < innerWidth - 60) map.panBy([dx, 0], { duration: 300 });   // obok karty
+    } catch {}
+  });
+}
+/* Numer wersji aplikacji na starcie (1.8.24, zgłoszenie z FB 22.12.2026): w nagłówku okna
+   „O aplikacji”, które otwiera się przy pierwszym uruchomieniu, i pod nagłówkiem Menu — oprócz
+   dotychczasowego miejsca w Ustawieniach. Ostatnio odczytana wersja jest w pamięci, żeby napis był
+   od pierwszej chwili; potem i tak czytamy ją z telefonu (po aktualizacji się zmienia). */
+const WERSJA_KLUCZ = "straznik_wersja_apki";
+function wpiszWersjeApki(w) {
+  const ok = typeof w === "string" && /^\d{1,3}(\.\d{1,4}){1,3}$/.test(w);
+  for (const el of document.querySelectorAll("[data-wersja-apki]")) {
+    el.hidden = !ok;
+    if (ok) el.textContent = UI.t(`wersja ${w}`, `version ${w}`, `версія ${w}`);
+  }
+}
+if (IS_APP) {
+  try { wpiszWersjeApki(localStorage.getItem(WERSJA_KLUCZ)); } catch {}
+  setTimeout(async () => {
+    try {
+      const s = await BG()?.status();
+      const w = s?.appVersion || s?.iosAppVersion;
+      if (w) { try { localStorage.setItem(WERSJA_KLUCZ, w); } catch {} wpiszWersjeApki(w); }
+    } catch {}
+  }, 800);
+}
 function hideCard() {
   const card = document.getElementById("ac-card");
   if (card) { card.classList.add("hidden"); card.dataset.forceBig = ""; }
@@ -3287,6 +3346,7 @@ function openThreatPopup(lngLat, p) {
       ${maKursDomniemany(p) ? kartaDomniemanyHTML(p) : courseVerdictHTML(p) + (p.eta || "")}
       ${kartaPunktyHTML(p)}
       <span style="color:#9aa6be">${UI.t("Dane: NEPTUN — agregator OSINT, nie radar wojskowy", "Data: NEPTUN — OSINT aggregator, not military radar", "Дані: NEPTUN — агрегатор OSINT, а не військовий радар")}</span>${nowaMapa ? nowaMapa.znakiKarty(p, false, histMode, UI) : ""}`);
+  odslonSpodKarty(lngLat, p);
 }
 
 /* Mała karta nowego wyglądu: odległość od granicy i czas dolotu od razu, bez rozwijania.
@@ -3327,7 +3387,7 @@ function courseVerdictHTML(p) {
   const naCel = p.na_cel === true || p.na_cel === "true";
   if (toward && naCel) {
     const cel = p.cel ? `: ${esc(String(p.cel))}` : "";
-    return `<span style="color:#ffb020"><b>${UI.t("kurs na cel", "heading to a target", "курс на ціль")}${cel}</b> — ${
+    return `<span style="color:var(--dl-amber,#ffb020)"><b>${UI.t("kurs na cel", "heading to a target", "курс на ціль")}${cel}</b> — ${
       UI.t("przedłużenie trasy prowadzi w stronę Polski", "the extended track points towards Poland", "продовження траси веде в бік Польщі")}</span><br>`;
   }
   /* 20.11.2026: rakieta pod Lwowem miała „kurs z ruchu 335°” i czerwone „kurs na
@@ -3336,7 +3396,7 @@ function courseVerdictHTML(p) {
      potwierdza, karta mówi to wprost. Punktacja serwera się nie zmienia. */
   const zb = kursZRuchuNiepotwierdzony(p);
   if (toward && zb) {
-    return `<span style="color:#ffb020"><b>${UI.t("kurs niepewny", "uncertain heading", "курс непевний")}</b> — ${UI.t(
+    return `<span style="color:var(--dl-amber,#ffb020)"><b>${UI.t("kurs niepewny", "uncertain heading", "курс непевний")}</b> — ${UI.t(
       `obiekt nie zbliża się do granicy (≈${liczba1(zb.a)} → ${liczba1(zb.b)} km w ${zb.min} min)`,
       `the object is not approaching the border (≈${liczba1(zb.a)} → ${liczba1(zb.b)} km in ${zb.min} min)`,
       `об'єкт не наближається до кордону (≈${liczba1(zb.a)} → ${liczba1(zb.b)} км за ${zb.min} хв)`)}</span><br>`;
@@ -3378,7 +3438,7 @@ function kursZRuchuNiepotwierdzony(p) {
 function kursZRuchuNotkaHTML(p) {
   const zb = kursZRuchuNiepotwierdzony(p);
   if (!zb) return "";
-  return ` <span style="color:#ffb020">(${UI.t(
+  return ` <span style="color:var(--dl-amber,#ffb020)">(${UI.t(
     `niepewny — w ciągu ${zb.min} min przesunięcie ${liczba1(zb.km)} km (niepewność ±${liczba1(zb.unc)} km), odległość od granicy ≈${liczba1(zb.a)} → ${liczba1(zb.b)} km`,
     `uncertain — in ${zb.min} min it moved ${liczba1(zb.km)} km (uncertainty ±${liczba1(zb.unc)} km), distance from the border ≈${liczba1(zb.a)} → ${liczba1(zb.b)} km`,
     `непевний — за ${zb.min} хв зміщення ${liczba1(zb.km)} км (невизначеність ±${liczba1(zb.unc)} км), відстань від кордону ≈${liczba1(zb.a)} → ${liczba1(zb.b)} км`)})</span>`;
@@ -3528,10 +3588,10 @@ function planePopupHTML(p, heli, uid) {
       ${row(UI.t("tryby nav", "nav modes", "режими навігації"), nav ? esc2(nav) : "")}
       ${row(UI.t("sygnał", "signal", "сигнал"), `${esc2(p.source || "ADS-B/MLAT")}${Number.isFinite(+p.rssi) && p.rssi !== null ? ` · ${+p.rssi} dBFS` : ""}${Number.isFinite(+p.messages) && p.messages !== null ? ` · ${+p.messages} msg/s` : ""}`)}
     </table>
-    ${p.niepewna ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("Niepewna pozycja: przestrzeń powietrzna tego państwa jest zamknięta dla rosyjskich i białoruskich maszyn. Taka pozycja to zwykle błąd (zakłócony GPS maszyny albo odbiornika), ale nie da się wykluczyć nietypowego, uzgodnionego lotu. Inne źródła jej nie potwierdzają, dlatego ikona jest szara.", "Uncertain position: this country's airspace is closed to Russian and Belarusian aircraft. Such a position is usually an error (the aircraft's or a receiver's GPS being jammed), but an unusual, agreed flight cannot be ruled out. Other sources do not confirm it, so the icon is grey.", "Непевна позиція: повітряний простір цієї держави закритий для російських і білоруських літаків. Така позиція зазвичай є помилкою (заглушений GPS літака або приймача), але не можна виключити незвичний погоджений політ. Інші джерела її не підтверджують, тому значок сірий.")}</div>` : ""}
-    ${p.held ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("Pozycja wstrzymana: ostatni meldunek odrzucony jako niemożliwy skok (maszyna nie przeleciałaby tego dystansu w tym czasie). Pokazujemy ostatnią wiarygodną pozycję do czasu poprawnego meldunku.", "Position held: the latest report was rejected as an impossible jump (the aircraft could not cover that distance in that time). We show the last credible position until a sound report arrives.", "Позицію утримано: останнє повідомлення відхилено як неможливий стрибок (машина не подолала б цю відстань за такий час). Показуємо останню достовірну позицію до коректного повідомлення.")}</div>` : ""}
-    ${p.source === "MLAT" ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("Pozycja z MLAT: policzona przez odbiorniki z różnic czasu dotarcia sygnału, a nie podana przez maszynę. Poza zasięgiem odbiorników — nad Białorusią, Rosją, morzem — potrafi odbiec od prawdziwej o kilkadziesiąt kilometrów. Wysokość, prędkość i kurs schodzą z pokładu i są wiarygodne.", "MLAT position: computed by ground receivers from signal time differences, not reported by the aircraft. Outside receiver coverage — over Belarus, Russia, open sea — it can be tens of kilometres off. Altitude, speed and heading come from the aircraft itself and are reliable.", "Позиція з MLAT: обчислена приймачами з різниці часу надходження сигналу, а не передана самим літаком. Поза зоною приймачів — над Білоруссю, Росією, морем — вона може відхилятися на десятки кілометрів. Висота, швидкість і курс надходять з борту і є достовірними.")}</div>` : ""}
-    ${p.source === "MLAT" && p.alt === "ground" ? `<div style="color:#ffb020;font-size:0.7333rem;margin-bottom:5px">${UI.t("„Na ziemi” przy pozycji z MLAT: jeśli w tym miejscu nie ma lotniska, to najpewniej błąd wyliczenia pozycji, a nie lądowanie. Maszyna mogła stać na lotnisku albo być w powietrzu gdzie indziej.", "“On the ground” with an MLAT position: if there is no airfield at this spot, it is most likely a position computation error, not a landing. The aircraft may be parked at an airfield or airborne elsewhere.", "«На землі» при позиції з MLAT: якщо в цьому місці немає аеродрому, це найімовірніше помилка обчислення позиції, а не посадка. Літак міг стояти на аеродромі або бути в повітрі деінде.")}</div>` : ""}
+    ${p.niepewna ? `<div style="color:var(--dl-amber,#ffb020);font-size:0.7333rem;margin-bottom:5px">${UI.t("Niepewna pozycja: przestrzeń powietrzna tego państwa jest zamknięta dla rosyjskich i białoruskich maszyn. Taka pozycja to zwykle błąd (zakłócony GPS maszyny albo odbiornika), ale nie da się wykluczyć nietypowego, uzgodnionego lotu. Inne źródła jej nie potwierdzają, dlatego ikona jest szara.", "Uncertain position: this country's airspace is closed to Russian and Belarusian aircraft. Such a position is usually an error (the aircraft's or a receiver's GPS being jammed), but an unusual, agreed flight cannot be ruled out. Other sources do not confirm it, so the icon is grey.", "Непевна позиція: повітряний простір цієї держави закритий для російських і білоруських літаків. Така позиція зазвичай є помилкою (заглушений GPS літака або приймача), але не можна виключити незвичний погоджений політ. Інші джерела її не підтверджують, тому значок сірий.")}</div>` : ""}
+    ${p.held ? `<div style="color:var(--dl-amber,#ffb020);font-size:0.7333rem;margin-bottom:5px">${UI.t("Pozycja wstrzymana: ostatni meldunek odrzucony jako niemożliwy skok (maszyna nie przeleciałaby tego dystansu w tym czasie). Pokazujemy ostatnią wiarygodną pozycję do czasu poprawnego meldunku.", "Position held: the latest report was rejected as an impossible jump (the aircraft could not cover that distance in that time). We show the last credible position until a sound report arrives.", "Позицію утримано: останнє повідомлення відхилено як неможливий стрибок (машина не подолала б цю відстань за такий час). Показуємо останню достовірну позицію до коректного повідомлення.")}</div>` : ""}
+    ${p.source === "MLAT" ? `<div style="color:var(--dl-amber,#ffb020);font-size:0.7333rem;margin-bottom:5px">${UI.t("Pozycja z MLAT: policzona przez odbiorniki z różnic czasu dotarcia sygnału, a nie podana przez maszynę. Poza zasięgiem odbiorników — nad Białorusią, Rosją, morzem — potrafi odbiec od prawdziwej o kilkadziesiąt kilometrów. Wysokość, prędkość i kurs schodzą z pokładu i są wiarygodne.", "MLAT position: computed by ground receivers from signal time differences, not reported by the aircraft. Outside receiver coverage — over Belarus, Russia, open sea — it can be tens of kilometres off. Altitude, speed and heading come from the aircraft itself and are reliable.", "Позиція з MLAT: обчислена приймачами з різниці часу надходження сигналу, а не передана самим літаком. Поза зоною приймачів — над Білоруссю, Росією, морем — вона може відхилятися на десятки кілометрів. Висота, швидкість і курс надходять з борту і є достовірними.")}</div>` : ""}
+    ${p.source === "MLAT" && p.alt === "ground" ? `<div style="color:var(--dl-amber,#ffb020);font-size:0.7333rem;margin-bottom:5px">${UI.t("„Na ziemi” przy pozycji z MLAT: jeśli w tym miejscu nie ma lotniska, to najpewniej błąd wyliczenia pozycji, a nie lądowanie. Maszyna mogła stać na lotnisku albo być w powietrzu gdzie indziej.", "“On the ground” with an MLAT position: if there is no airfield at this spot, it is most likely a position computation error, not a landing. The aircraft may be parked at an airfield or airborne elsewhere.", "«На землі» при позиції з MLAT: якщо в цьому місці немає аеродрому, це найімовірніше помилка обчислення позиції, а не посадка. Літак міг стояти на аеродромі або бути в повітрі деінде.")}</div>` : ""}
     <button class="btn-follow chip" style="font-size:0.7333rem;padding:3px 8px;margin-bottom:4px">${followHex === p.hex
       ? (UI.t("■ przestań śledzić", "■ stop tracking", "■ припинити стеження")) : (UI.t("📍 śledź trasę", "📍 follow track", "📍 стежити за шляхом"))}</button>
     <div style="color:#9aa6be;font-size:0.7333rem">${UI.t("publiczny transponder ADS-B/MLAT — pozycja emisji, nie namierzanie. Telemetria: dostawcy ADS-B.", "public ADS-B/MLAT transponder — emitted position, not active tracking. Telemetry: ADS-B providers.", "відкритий транспондер ADS-B/MLAT — позиція випромінювання, а не радарне стеження. Телеметрія: постачальники ADS-B.")}${nowaMapa ? "" : " " + UI.t("Zdjęcie modelu: biblioteka lokalna; źródło i licencja powyżej.", "Model photo: local library; source and license above.", "Фото моделі: локальна бібліотека; джерело й ліцензія вище.")}</div>
@@ -3555,6 +3615,7 @@ function openPlanePopup(lngLat, props) {
   ], UI) : "";
   const nmZnaki = nowaMapa ? nowaMapa.znakiKarty({ ...p, heli, nm_klasa: nowaMapa.klasaSamolotu(p.type, heli, acRole(p.type, p.desc)) }, true, histMode, UI) : "";
   showCard(nmMaszyna + timeNote + planePopupHTML(p, heli, uid) + nmZnaki);
+  odslonSpodKarty(lngLat, p);
   if (histMode) document.querySelector("#ac-card .btn-follow")?.remove();
   document.querySelector("#ac-card .btn-follow")
     ?.addEventListener("click", () => { toggleFollow(p.hex); hideCard(); });
@@ -3597,9 +3658,22 @@ function drawFollowTrail() {
   const hexes = mode === "off" ? (followHex ? [followHex] : []) : [...adsbTrails.keys()];
   const features = [];
   for (const h of hexes) {
-    const arr = adsbTrails.get(h);
-    if (arr && arr.length >= 2) features.push({ type: "Feature", properties: {},
-      geometry: { type: "LineString", coordinates: arr.map(q => [q.lon, q.lat]) } });
+    // Odcinek dłuższy niż 60 km między sąsiednimi punktami to dziura w danych (maszyna
+    // poza zasięgiem odbiorników, aplikacja uśpiona), nie przelot — tam linię przerywamy.
+    // Przy odczycie co 2–15 s i zapisie serwera co minutę odrzutowiec robi kilkanaście km.
+    const czesci = [];
+    let biezaca = [];
+    for (const q of adsbTrails.get(h) || []) {
+      const pop = biezaca[biezaca.length - 1];
+      if (pop && Math.hypot((q.lat - pop[1]) * 110.57,
+          (q.lon - pop[0]) * 111.32 * Math.cos(q.lat * Math.PI / 180)) > 60) {
+        czesci.push(biezaca); biezaca = [];
+      }
+      biezaca.push([q.lon, q.lat]);
+    }
+    czesci.push(biezaca);
+    for (const c of czesci) if (c.length >= 2) features.push({ type: "Feature", properties: {},
+      geometry: { type: "LineString", coordinates: c } });
   }
   ustawDane("adsb-trail", { type: "FeatureCollection", features });
   // kierunek: kurs i prędkość z transpondera są zmierzone, więc linia na 15 min
@@ -3718,7 +3792,7 @@ function toggleFollow(hex) {
    Podświetlamy obwód, dopóki jego alarm daje punkty któremuś województwu —
    te same sygnały co w panelu, więc mapa i lista mówią to samo. Alarm liczy się
    do 60 min od ogłoszenia (serwer nie dostaje dziś jego zakończenia). */
-const OBLAST_COLOR = "#ff6f91";
+const OBLAST_COLOR = kd("obwod", "#ff6f91");
 let oblastInfo = new Map();
 /* Stan obszarów, który mapa już ma (źródło → id → wartość jako tekst). Pomiar 26.11.2026:
    co aktualizację stanu (kilka razy na minutę) ustawialiśmy od nowa wszystkie rejony UA
@@ -4690,6 +4764,13 @@ function updateAdsb() {
   if (histMode) return;   // pozycje maszyn pochodzą wtedy z migawki
   const planes = state?.adsb?.aircraft || [];
   const now = Date.now(), alive = new Set(), nowForeign = new Set();
+  const PRZERWA_MS = 3 * 60e3;   // stan przychodzi co 2–15 s
+  // Przerwa w odczytach (telefon zablokowany, aplikacja w tle) = stare ślady na śmietnik.
+  // 22.12.2026: BRIO66 dostał prostą kreskę od pozycji sprzed 47 minut spod Garwolina
+  // do bieżącej nad Bałtykiem, przez Królewiec, którędy wcale nie leciał. Po przerwie
+  // ślad bierzemy od nowa z serwera, który trzyma tylko ostatnie 30 minut.
+  if (now - (updateAdsb.ostatni || now) > PRZERWA_MS) adsbTrails.clear();
+  updateAdsb.ostatni = now;
   adsbByHex.clear();
   for (const p of planes) {
     if (!p.hex) continue;
@@ -5208,8 +5289,8 @@ function renderObservationLists(viewState) {
       <b style="color:${m.color}">${esc(UI.type(t.type, m.label))}</b>
       — ${threatDistanceText(t, a.dist_km)} ${UI.t("od granicy", "from the border", "від кордону")} (${esc(UI.voiv(a.border_voiv))})${
         a.heading_known === false
-          ? ` · <b style='color:#ffb020'>${UI.t("kurs nieznany", "unknown heading", "курс невідомий")}</b>`
-          : (a.toward_pl ? ` · <b style='color:#ff4d5e'>${UI.t("kurs na PL", "heading towards Poland", "курс на Польщу")}</b>` : "")}
+          ? ` · <b style='color:var(--dl-amber,#ffb020)'>${UI.t("kurs nieznany", "unknown heading", "курс невідомий")}</b>`
+          : (a.toward_pl ? ` · <b style='color:var(--dl-red,#ff4d5e)'>${UI.t("kurs na PL", "heading towards Poland", "курс на Польщу")}</b>` : "")}
       ${(() => { const e = etaInfo(t);
         return e && e.border != null
           ? `<div class="meta eta-row">${nowaMapa ? "" : "⏱ "}${UI.t("do granicy", "to border", "до кордону")} <b>${etaRangeTxt(e.borderLo, e.border)}</b>${
@@ -7703,8 +7784,8 @@ function paintTimeline(points) {
   wykres12Odswiez();
   const slider = document.getElementById("tb-slider");
   if (!points?.length) { slider.style.removeProperty("--tl"); return; }
-  const color = (p) => p.level === "high" ? "#ff4d5e"
-    : p.level === "elevated" ? "#ffb020"
+  const color = (p) => p.level === "high" ? kd("czerwony", "#ff4d5e")
+    : p.level === "elevated" ? kd("zolty", "#ffb020")
     : p.score > 0 ? "#4a5c86" : "#2a3550";
   const n = points.length;
   /* Zgłoszenie #8 (30.09.2026): Firefox 156 na Windows 11 zawieszał się albo
@@ -9630,15 +9711,22 @@ addEventListener("resize", zmierzPasekTytulu);
    się mieścić (ten sam problem, który łataliśmy przez `--dlg-max`).
    Wartość ustawia też skrypt w nagłówku strony, przed pierwszym odmalowaniem;
    tutaj jest druga połowa: sterowanie i zapis. */
-const SKALE_TEKSTU = ["1", "1.15", "1.3"];
-function skalaTekstu() {
-  try {
-    const v = localStorage.getItem("straznik_skala_tekstu");
-    return SKALE_TEKSTU.includes(v) ? v : "1";
-  } catch { return "1"; }
+const SKALE_TEKSTU = ["0.87", "1", "1.15", "1.3"];
+/* „Mniejsza” i automat dla małych okien (1.8.24, zgłoszenie z FB: laptop z podzielonym ekranem).
+   Dopóki nikt nie wybrał wielkości, w przeglądarce na komputerze (wskaźnik myszy) w oknie niższym niż
+   700 px albo węższym niż 760 px napisy są „Mniejsze”. Ten sam warunek liczy start.js przed
+   pierwszym odmalowaniem. W aplikacji i na telefonach bez zmian. */
+function oknoMale() {
+  try { return !IS_APP && matchMedia("(pointer: fine)").matches && (innerHeight < 700 || innerWidth < 760); } catch { return false; }
 }
+function skalaWybrana() {
+  try { const v = localStorage.getItem("straznik_skala_tekstu"); return SKALE_TEKSTU.includes(v) ? v : null; } catch { return null; }
+}
+function skalaTekstu() { return skalaWybrana() || (oknoMale() ? "0.87" : "1"); }
 function renderSkalaTekstu() {
   const wybrana = skalaTekstu();
+  const auto = document.getElementById("ts-auto");
+  if (auto) auto.hidden = !(skalaWybrana() === null && wybrana === "0.87");
   document.documentElement.style.setProperty("--skala-tekstu", wybrana);
   zmierzPasekTytulu();   // większy tekst = wyższy pasek = niżej atrybucja
   zmierzPowiekszenieSystemu();
@@ -9658,6 +9746,11 @@ for (const b of document.querySelectorAll("#text-size .chip")) {
   });
 }
 renderSkalaTekstu();
+{
+  let czeka = false;   // zmiana rozmiaru okna włącza albo wyłącza automat — raz na klatkę
+  addEventListener("resize", () => { if (skalaWybrana() !== null || czeka) return; czeka = true;
+    requestAnimationFrame(() => { czeka = false; if (getComputedStyle(document.documentElement).getPropertyValue("--skala-tekstu").trim() !== skalaTekstu()) renderSkalaTekstu(); }); });
+}
 
 /* ── głośność żółtego sygnału uwagi ───────────────────────────────────────── */
 function renderYellowLevel() {
@@ -9808,6 +9901,17 @@ for (const kind of ["neptun", "adsb"]) {
     if (kind === "adsb" && mapReady) drawFollowTrail();
     odswiezWartosciUstawien();
   });
+}
+{
+  // Tryb dla daltonistów (1.8.24): kolory ustala wyglad.js przy starcie, więc zmiana przeładowuje
+  const sel = document.getElementById("set-daltonizm");
+  if (sel) {
+    sel.value = window.STRAZNIK_DALTONIZM ? "1" : "0";
+    sel.addEventListener("change", () => {
+      try { if (sel.value === "1") localStorage.setItem("straznik_daltonizm", "1"); else localStorage.removeItem("straznik_daltonizm"); } catch {}
+      location.reload();
+    });
+  }
 }
 {
   const sel = document.getElementById("set-lekki");

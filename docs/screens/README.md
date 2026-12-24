@@ -1,3 +1,22 @@
+# Guide screenshots — release 1.8.24 (changes on top of 1.8.23)
+
+`1824/*-{pl,en,uk}.jpg` — 8 screens in three languages: `menu` (version under the heading, the new Object icons row),
+`about` (version under the subtitle), `set-mapa` (Colour-blind mode at the top), `set-aplikacja` (text size Smaller),
+and the new `ikony`, `ikony-wybor` (set 04 and the Signal palette chosen with real taps), `ikony-mapa` (the map
+after the window closed and the app reloaded) and `daltonizm` (colour-blind mode switched on). GROTA: `grota/g37-trasa-adres`
+and `grota/g38-podpowiedzi` (720 x 1600 like the rest of the GROTA series).
+
+- Where: Pixel 7 emulator (AVD Pixel_7_zrzuty_1213), Android 14, 1080 x 2400, 24 December 2026, 16:40 to 17:00 (Europe/Warsaw).
+  Unchanged `screencap` frames, only encoded as JPEG (quality 88); GROTA frames scaled to 720 x 1600.
+- What: debug build of 1.8.24 (code 155) from branch `ikony-zestawy-1824`, the same interface code as the release.
+- Data: live server data. The GROTA route uses the emulator's test GPS position on the Old Town in Lublin; the destination
+  (Krakowskie Przedmieście 5) came from the GUGiK address search, the route from the routing service, as in the app.
+- The emulator found one bug before the series: the Object icons window showed Polish set names in English and Ukrainian
+  (fixed in 53305a9, all frames come from the fixed build).
+- The other 1.8.23 frames did not change and stay in `1823/`. The iPhone guides moved to `1824/menu` and `1824/about`
+  with iOS 1.8.24 and also took `1824/ikony`, `1824/ikony-wybor` and `1824/daltonizm`; `1823/menu-*` and `1823/about-*`
+  are no longer used anywhere and stay in the repository, like the older unused frames (`EXPECTED_SHOTS` 145 → 139).
+
 # Guide screenshots — release 1.8.23 (current series)
 
 `1823/*-{pl,en,uk}.jpg` — 37 screens in three languages used by `docs/index.html`, `docs/en.html` and `docs/uk.html`

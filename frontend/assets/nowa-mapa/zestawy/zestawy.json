@@ -1,0 +1,1657 @@
+{
+ "wersja": 1,
+ "zestawy": [
+  {
+   "id": "01",
+   "nazwa": "MIX",
+   "cieniowanie": true
+  },
+  {
+   "id": "02",
+   "nazwa": "Stal i kolor",
+   "cieniowanie": true
+  },
+  {
+   "id": "03",
+   "nazwa": "Rysunek techniczny",
+   "cieniowanie": true
+  },
+  {
+   "id": "04",
+   "nazwa": "Szeroki kadłub",
+   "cieniowanie": true
+  },
+  {
+   "id": "05",
+   "nazwa": "Strategia"
+  },
+  {
+   "id": "06",
+   "nazwa": "Szlif 3D"
+  },
+  {
+   "id": "07",
+   "nazwa": "Kokpit"
+  },
+  {
+   "id": "08",
+   "nazwa": "Drogowskazy"
+  },
+  {
+   "id": "09",
+   "nazwa": "Prześwit"
+  },
+  {
+   "id": "10",
+   "nazwa": "Znaki B"
+  }
+ ],
+ "palety": [
+  {
+   "id": "01-sygnal",
+   "nazwa": "Sygnał",
+   "kolory": {
+    "uav": [
+     "#FFEA50",
+     "#322D1D",
+     "#FF9B18"
+    ],
+    "shahed": [
+     "#FF9C5A",
+     "#281B1A",
+     "#FFF4D8"
+    ],
+    "jet": [
+     "#53EE9E",
+     "#092A32",
+     "#CEFFF6"
+    ],
+    "fpv": [
+     "#BAB2FF",
+     "#1B1B35",
+     "#F3E9FF"
+    ],
+    "recon": [
+     "#EAF5FF",
+     "#10273C",
+     "#5382BD"
+    ],
+    "cruise": [
+     "#FF94A3",
+     "#301827",
+     "#FF243B"
+    ],
+    "ballistic": [
+     "#FF8CDB",
+     "#2A162F",
+     "#CF106F"
+    ],
+    "kab": [
+     "#7AB9FF",
+     "#101F37",
+     "#ECFCFF"
+    ],
+    "mig31k": [
+     "#D49DFF",
+     "#1B1B38",
+     "#8146CB"
+    ],
+    "unknown": [
+     "#B4B6BB",
+     "#19202A",
+     "#F4F4F4"
+    ],
+    "aircraft": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "helicopter": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "fighter": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "tanker": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "awacs": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "heli-attack": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "trainer": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "transport-jet": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "transport-prop4": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "transport-prop2": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "patrol": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "bizjet": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "airliner": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "light-prop": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "heli-tandem": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ],
+    "uav-hale": [
+     "#65EADC",
+     "#0F2C3B",
+     "#DDFFF7"
+    ]
+   }
+  },
+  {
+   "id": "02-bursztyn",
+   "nazwa": "Bursztyn",
+   "kolory": {
+    "uav": [
+     "#FCFFA1",
+     "#45391A",
+     "#E6A810"
+    ],
+    "shahed": [
+     "#F693FF",
+     "#2C1A14",
+     "#F37035"
+    ],
+    "jet": [
+     "#2AEEFA",
+     "#083539",
+     "#049881"
+    ],
+    "fpv": [
+     "#E7F1FF",
+     "#2F2A56",
+     "#9974E2"
+    ],
+    "recon": [
+     "#75C5FF",
+     "#0D1F2E",
+     "#3182B5"
+    ],
+    "cruise": [
+     "#FF9D64",
+     "#351521",
+     "#F84050"
+    ],
+    "ballistic": [
+     "#F9B3CF",
+     "#3F1A3C",
+     "#D13786"
+    ],
+    "kab": [
+     "#93FFB4",
+     "#182D51",
+     "#447ECB"
+    ],
+    "mig31k": [
+     "#C3ADFF",
+     "#1D193A",
+     "#784FBD"
+    ],
+    "unknown": [
+     "#B6C3D0",
+     "#191E26",
+     "#848D98"
+    ],
+    "aircraft": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "helicopter": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "fighter": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "tanker": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "awacs": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "heli-attack": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "trainer": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "transport-jet": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "transport-prop4": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "transport-prop2": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "patrol": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "bizjet": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "airliner": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "light-prop": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "heli-tandem": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ],
+    "uav-hale": [
+     "#FFE6BB",
+     "#113947",
+     "#39A3AB"
+    ]
+   }
+  },
+  {
+   "id": "03-zmierzch",
+   "nazwa": "Zmierzch",
+   "kolory": {
+    "uav": [
+     "#FFECA3",
+     "#23231F",
+     "#E6A610"
+    ],
+    "shahed": [
+     "#FFAA66",
+     "#251E22",
+     "#F47225"
+    ],
+    "jet": [
+     "#F896C8",
+     "#0A212C",
+     "#198F7C"
+    ],
+    "fpv": [
+     "#D7B2ED",
+     "#1A1D38",
+     "#976EE0"
+    ],
+    "recon": [
+     "#85DED1",
+     "#0E1F32",
+     "#3285B1"
+    ],
+    "cruise": [
+     "#FF9696",
+     "#251828",
+     "#F84055"
+    ],
+    "ballistic": [
+     "#F78CFF",
+     "#20162D",
+     "#D0338B"
+    ],
+    "kab": [
+     "#B1CBFF",
+     "#101E36",
+     "#4779D3"
+    ],
+    "mig31k": [
+     "#FFCCC1",
+     "#161933",
+     "#7E53B7"
+    ],
+    "unknown": [
+     "#BBB1B4",
+     "#161E2B",
+     "#848B95"
+    ],
+    "aircraft": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "helicopter": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "fighter": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "tanker": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "awacs": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "heli-attack": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "trainer": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "transport-jet": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "transport-prop4": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "transport-prop2": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "patrol": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "bizjet": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "airliner": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "light-prop": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "heli-tandem": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ],
+    "uav-hale": [
+     "#E2F19C",
+     "#0E2332",
+     "#36A5A8"
+    ]
+   }
+  },
+  {
+   "id": "04-atrament",
+   "nazwa": "Atrament",
+   "kolory": {
+    "uav": [
+     "#FFD442",
+     "#1C1F20",
+     "#E6A307"
+    ],
+    "shahed": [
+     "#712D02",
+     "#FFB471",
+     "#FFFFFF"
+    ],
+    "jet": [
+     "#005044",
+     "#6AFFCF",
+     "#FFFFFF"
+    ],
+    "fpv": [
+     "#C1A6FF",
+     "#161B32",
+     "#956CE2"
+    ],
+    "recon": [
+     "#7ABEFF",
+     "#0D1C2E",
+     "#3182B5"
+    ],
+    "cruise": [
+     "#FF969C",
+     "#1E1726",
+     "#F84056"
+    ],
+    "ballistic": [
+     "#88104E",
+     "#FFA8D9",
+     "#FFFFFF"
+    ],
+    "kab": [
+     "#52EFCD",
+     "#0F1B31",
+     "#3D7DCE"
+    ],
+    "mig31k": [
+     "#ECF0FF",
+     "#13182F",
+     "#7C56BD"
+    ],
+    "unknown": [
+     "#45464A",
+     "#E6E7F2",
+     "#FFFFFF"
+    ],
+    "aircraft": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "helicopter": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "fighter": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "tanker": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "awacs": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "heli-attack": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "trainer": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "transport-jet": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "transport-prop4": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "transport-prop2": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "patrol": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "bizjet": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "airliner": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "light-prop": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "heli-tandem": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ],
+    "uav-hale": [
+     "#B3D0F9",
+     "#0D1F2E",
+     "#31A1B1"
+    ]
+   }
+  },
+  {
+   "id": "05-limonka",
+   "nazwa": "Limonka",
+   "kolory": {
+    "uav": [
+     "#E6FF20",
+     "#141411",
+     "#FFFFFF"
+    ],
+    "shahed": [
+     "#FF9C69",
+     "#151014",
+     "#FFFFFF"
+    ],
+    "jet": [
+     "#00FFBB",
+     "#02131B",
+     "#FFFFFF"
+    ],
+    "fpv": [
+     "#D1A0FF",
+     "#0D1023",
+     "#FFFFFF"
+    ],
+    "recon": [
+     "#FFFFFF",
+     "#05111F",
+     "#FFFFFF"
+    ],
+    "cruise": [
+     "#FF95AD",
+     "#160C18",
+     "#FFFFFF"
+    ],
+    "ballistic": [
+     "#FA8CFC",
+     "#120B1C",
+     "#FFFFFF"
+    ],
+    "kab": [
+     "#00CAFF",
+     "#071022",
+     "#FFFFFF"
+    ],
+    "mig31k": [
+     "#AEACFF",
+     "#0B0D20",
+     "#FFFFFF"
+    ],
+    "unknown": [
+     "#ABB5C0",
+     "#0C121D",
+     "#FFFFFF"
+    ],
+    "aircraft": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "helicopter": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "fighter": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "tanker": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "awacs": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "heli-attack": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "trainer": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "transport-jet": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "transport-prop4": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "transport-prop2": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "patrol": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "bizjet": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "airliner": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "light-prop": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "heli-tandem": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ],
+    "uav-hale": [
+     "#70FD62",
+     "#05141F",
+     "#FFFFFF"
+    ]
+   }
+  },
+  {
+   "id": "06-szron",
+   "nazwa": "Szron",
+   "kolory": {
+    "uav": [
+     "#FFF7CC",
+     "#3F351B",
+     "#E6A714"
+    ],
+    "shahed": [
+     "#FFC09E",
+     "#432922",
+     "#F4742B"
+    ],
+    "jet": [
+     "#9BEBD6",
+     "#083136",
+     "#10977E"
+    ],
+    "fpv": [
+     "#DBC6FF",
+     "#2B2850",
+     "#9870E2"
+    ],
+    "recon": [
+     "#F0F4FA",
+     "#122D44",
+     "#3D87B5"
+    ],
+    "cruise": [
+     "#FFA9AA",
+     "#341623",
+     "#F84257"
+    ],
+    "ballistic": [
+     "#FFACDE",
+     "#391939",
+     "#D13688"
+    ],
+    "kab": [
+     "#A7C9F0",
+     "#172A4C",
+     "#4679D1"
+    ],
+    "mig31k": [
+     "#B3B1F8",
+     "#1D1B3B",
+     "#7750BD"
+    ],
+    "unknown": [
+     "#B4BFC6",
+     "#191F28",
+     "#838D97"
+    ],
+    "aircraft": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "helicopter": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "fighter": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "tanker": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "awacs": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "heli-attack": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "trainer": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "transport-jet": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "transport-prop4": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "transport-prop2": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "patrol": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "bizjet": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "airliner": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "light-prop": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "heli-tandem": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ],
+    "uav-hale": [
+     "#BBF0FA",
+     "#113543",
+     "#32A4B1"
+    ]
+   }
+  },
+  {
+   "id": "07-lawenda",
+   "nazwa": "Lawenda",
+   "kolory": {
+    "uav": [
+     "#FFDF44",
+     "#29271E",
+     "#E6A507"
+    ],
+    "shahed": [
+     "#FE9C72",
+     "#271D1F",
+     "#F47126"
+    ],
+    "jet": [
+     "#9FFF5E",
+     "#09252E",
+     "#109972"
+    ],
+    "fpv": [
+     "#F3D0A1",
+     "#1E1F3D",
+     "#9A71D9"
+    ],
+    "recon": [
+     "#9DCCF5",
+     "#0F2236",
+     "#3583B4"
+    ],
+    "cruise": [
+     "#7F2610",
+     "#FDD1D6",
+     "#FFFFFF"
+    ],
+    "ballistic": [
+     "#FF90DE",
+     "#261730",
+     "#D13388"
+    ],
+    "kab": [
+     "#61E6C7",
+     "#12213B",
+     "#3F7CCD"
+    ],
+    "mig31k": [
+     "#563B69",
+     "#DED4EE",
+     "#FFFFFF"
+    ],
+    "unknown": [
+     "#EDEBE2",
+     "#1B2433",
+     "#89919A"
+    ],
+    "aircraft": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "helicopter": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "fighter": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "tanker": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "awacs": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "heli-attack": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "trainer": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "transport-jet": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "transport-prop4": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "transport-prop2": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "patrol": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "bizjet": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "airliner": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "light-prop": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "heli-tandem": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ],
+    "uav-hale": [
+     "#CBA4FF",
+     "#0C212D",
+     "#349DB2"
+    ]
+   }
+  },
+  {
+   "id": "08-srebro",
+   "nazwa": "Srebro",
+   "kolory": {
+    "uav": [
+     "#FFFC69",
+     "#1C1F20",
+     "#E6A70B"
+    ],
+    "shahed": [
+     "#FFB500",
+     "#1E1B23",
+     "#F4731B"
+    ],
+    "jet": [
+     "#64ECB1",
+     "#0A1E29",
+     "#0A977A"
+    ],
+    "fpv": [
+     "#ACD6FF",
+     "#161B32",
+     "#9371E2"
+    ],
+    "recon": [
+     "#FCF7E6",
+     "#0D1C2E",
+     "#3E87B3"
+    ],
+    "cruise": [
+     "#FF9784",
+     "#1E1726",
+     "#F84053"
+    ],
+    "ballistic": [
+     "#FD94C1",
+     "#1A162A",
+     "#D13485"
+    ],
+    "kab": [
+     "#6CCAFF",
+     "#0F1B31",
+     "#4079D3"
+    ],
+    "mig31k": [
+     "#D4A0FF",
+     "#13182F",
+     "#7A4EBD"
+    ],
+    "unknown": [
+     "#C0B4A9",
+     "#141D2C",
+     "#858C94"
+    ],
+    "aircraft": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "helicopter": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "fighter": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "tanker": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "awacs": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "heli-attack": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "trainer": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "transport-jet": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "transport-prop4": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "transport-prop2": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "patrol": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "bizjet": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "airliner": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "light-prop": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "heli-tandem": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ],
+    "uav-hale": [
+     "#E9F5FC",
+     "#0D1F2E",
+     "#69C1FF"
+    ]
+   }
+  },
+  {
+   "id": "09-polnoc",
+   "nazwa": "Północ",
+   "kolory": {
+    "uav": [
+     "#92F2FF",
+     "#3F351B",
+     "#DBA61A"
+    ],
+    "shahed": [
+     "#7DE3AA",
+     "#432922",
+     "#E7782C"
+    ],
+    "jet": [
+     "#E6FF70",
+     "#083136",
+     "#179974"
+    ],
+    "fpv": [
+     "#C8ADFF",
+     "#1E1C38",
+     "#966DE2"
+    ],
+    "recon": [
+     "#FFFFFF",
+     "#122D44",
+     "#3E88B5"
+    ],
+    "cruise": [
+     "#FF9F5B",
+     "#341623",
+     "#F8414F"
+    ],
+    "ballistic": [
+     "#FF94A4",
+     "#301530",
+     "#D13482"
+    ],
+    "kab": [
+     "#E9A0F8",
+     "#101D36",
+     "#4C75D2"
+    ],
+    "mig31k": [
+     "#A5B1FF",
+     "#1D1B3B",
+     "#7550BD"
+    ],
+    "unknown": [
+     "#BECAD4",
+     "#27303E",
+     "#848E99"
+    ],
+    "aircraft": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "helicopter": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "fighter": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "tanker": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "awacs": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "heli-attack": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "trainer": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "transport-jet": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "transport-prop4": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "transport-prop2": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "patrol": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "bizjet": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "airliner": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "light-prop": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "heli-tandem": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ],
+    "uav-hale": [
+     "#FFDA86",
+     "#113543",
+     "#39A2A6"
+    ]
+   }
+  },
+  {
+   "id": "10-jasne-i-ciemne",
+   "nazwa": "Jasne i ciemne",
+   "kolory": {
+    "uav": [
+     "#FAFFB6",
+     "#1A1E21",
+     "#FFFFFF"
+    ],
+    "shahed": [
+     "#772D00",
+     "#FCDDCB",
+     "#FFFFFF"
+    ],
+    "jet": [
+     "#52FAB2",
+     "#0A1D29",
+     "#FFFFFF"
+    ],
+    "fpv": [
+     "#F3ECFA",
+     "#141A30",
+     "#FFFFFF"
+    ],
+    "recon": [
+     "#B4DEFF",
+     "#0D1B2D",
+     "#FFFFFF"
+    ],
+    "cruise": [
+     "#871B27",
+     "#FDD1D6",
+     "#FFFFFF"
+    ],
+    "ballistic": [
+     "#FF9BDF",
+     "#191529",
+     "#FFFFFF"
+    ],
+    "kab": [
+     "#1F4864",
+     "#D2DEF4",
+     "#FFFFFF"
+    ],
+    "mig31k": [
+     "#D2A4FF",
+     "#12172D",
+     "#FFFFFF"
+    ],
+    "unknown": [
+     "#3E474E",
+     "#E1E3E6",
+     "#FFFFFF"
+    ],
+    "aircraft": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "helicopter": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "fighter": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "tanker": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "awacs": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "heli-attack": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "trainer": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "transport-jet": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "transport-prop4": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "transport-prop2": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "patrol": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "bizjet": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "airliner": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "light-prop": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "heli-tandem": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ],
+    "uav-hale": [
+     "#84F2FF",
+     "#0D1E2C",
+     "#FFFFFF"
+    ]
+   }
+  },
+  {
+   "id": "daltonizm",
+   "nazwa": "Daltonizm",
+   "kolory": {
+    "uav": [
+     "#FFF377",
+     "#1A1E21",
+     "#787238"
+    ],
+    "shahed": [
+     "#642500",
+     "#FCDDCB",
+     "#FFFFFF"
+    ],
+    "jet": [
+     "#67BCFC",
+     "#0A1D29",
+     "#305876"
+    ],
+    "fpv": [
+     "#FAC3E1",
+     "#141A30",
+     "#765C6A"
+    ],
+    "recon": [
+     "#FBFFF6",
+     "#0D1B2D",
+     "#767874"
+    ],
+    "cruise": [
+     "#FF9C8B",
+     "#1C1626",
+     "#784941"
+    ],
+    "ballistic": [
+     "#630047",
+     "#F3CEE1",
+     "#FFFFFF"
+    ],
+    "kab": [
+     "#154765",
+     "#D2DEF4",
+     "#FFFFFF"
+    ],
+    "mig31k": [
+     "#A1E6BE",
+     "#12172D",
+     "#4C6C59"
+    ],
+    "unknown": [
+     "#454545",
+     "#E1E3E6",
+     "#FFFFFF"
+    ],
+    "aircraft": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "helicopter": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "fighter": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "tanker": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "awacs": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "heli-attack": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "trainer": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "transport-jet": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "transport-prop4": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "transport-prop2": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "patrol": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "bizjet": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "airliner": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "light-prop": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "heli-tandem": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ],
+    "uav-hale": [
+     "#C3CEFF",
+     "#0D1E2C",
+     "#5C6178"
+    ]
+   }
+  }
+ ],
+ "klatki": {
+  "uav": [
+   0,
+   0
+  ],
+  "shahed": [
+   128,
+   0
+  ],
+  "jet": [
+   256,
+   0
+  ],
+  "fpv": [
+   384,
+   0
+  ],
+  "recon": [
+   512,
+   0
+  ],
+  "cruise": [
+   640,
+   0
+  ],
+  "ballistic": [
+   768,
+   0
+  ],
+  "kab": [
+   0,
+   128
+  ],
+  "mig31k": [
+   128,
+   128
+  ],
+  "unknown": [
+   256,
+   128
+  ],
+  "aircraft": [
+   384,
+   128
+  ],
+  "helicopter": [
+   512,
+   128
+  ],
+  "fighter": [
+   640,
+   128
+  ],
+  "tanker": [
+   768,
+   128
+  ],
+  "awacs": [
+   0,
+   256
+  ],
+  "heli-attack": [
+   128,
+   256
+  ],
+  "trainer": [
+   256,
+   256
+  ],
+  "transport-jet": [
+   384,
+   256
+  ],
+  "transport-prop4": [
+   512,
+   256
+  ],
+  "transport-prop2": [
+   640,
+   256
+  ],
+  "patrol": [
+   768,
+   256
+  ],
+  "bizjet": [
+   0,
+   384
+  ],
+  "airliner": [
+   128,
+   384
+  ],
+  "light-prop": [
+   256,
+   384
+  ],
+  "heli-tandem": [
+   384,
+   384
+  ],
+  "uav-hale": [
+   512,
+   384
+  ]
+ },
+ "atlas": [
+  896,
+  512
+ ]
+}
