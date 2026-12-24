@@ -45,7 +45,10 @@ SIZE = {f"screens/1818/attr-{lang}.jpg": (1080, 2340) for lang in ("pl", "en", "
 # 1.8.22 (nowy wygląd): cała seria nowa — 38 ekranów × PL/EN/UK w docs/screens/1822, w tym trzy nowe
 #         (karta grupy, „Co znaczą znaki na mapie”, zakładka Oznaczenia); z dawnych serii w instrukcji nic
 #         nie zostało, 7 archiwalnych jest tylko w historii zmian. Stare pliki zostają w repo (iPhone).
-EXPECTED_SHOTS = 145
+# 1.8.24: osiem nowych ekranów × PL/EN/UK w docs/screens/1824. Instrukcje iPhone'a przeszły z 1823/menu
+#         i 1823/about na 1824 (te same ekrany się zmieniły), więc sześć plików 1823 przestało być
+#         używane i liczba spadła ze 145 do 139. Pliki zostają w repo, jak setki starszych.
+EXPECTED_SHOTS = 139
 
 
 class Page(HTMLParser):
