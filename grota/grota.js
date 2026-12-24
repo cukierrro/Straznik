@@ -138,6 +138,8 @@
     addrPlace: { q: "" },                // to samo dla „Dodaj miejsce”
     addrEdit: { q: "" },                 // zmiana położenia zapisanego miejsca
     addrCel: { q: "" },                  // adres umówionego miejsca spotkania
+    addrSpr: { q: "" },                  // „Trasa do adresu” na ekranie Mapa (1.8.24) — sprawdzenie, nic się nie zapisuje
+    spr: null, sprOpen: false, sprSzuka: false, sprBlad: null,
     wybraneRecznie: null,                // punkt wskazany ręcznie z „Innych opcji" — stoi wtedy pierwszy
     rysujeTrase: false,                  // ustalamy pozycję pod trasę rysowaną z karty punktu na mapie
     trasaBlad: null,
@@ -796,7 +798,8 @@
   /* Celem trasy może być punkt PSP albo miejsce umówione przez użytkownika („cel”) —
      to drugie nie istnieje w bazie, więc podstawiamy je tu, a reszta rysowania działa bez zmian. */
   const celPunkt = () => (S.cel ? { id: "cel", lat: S.cel.lat, lon: S.cel.lon, adres: S.cel.label } : null);
-  const punktCelu = (id) => (id === "cel" ? celPunkt() : S.byId.get(id));
+  const sprPunkt = () => (S.spr ? { id: "spr", lat: S.spr.lat, lon: S.spr.lon, adres: S.spr.label } : null);
+  const punktCelu = (id) => (id === "cel" ? celPunkt() : id === "spr" ? sprPunkt() : S.byId.get(id));
 
   /* Przy znanym czasie do zagrożenia trasa mówi to samo co komunikat na ekranie: czerwona — nie zdążysz,
      zielona — zdążysz. Liczymy z czasu tej samej trasy, który pokazują ostrzeżenie i karta, więc kolor
@@ -1430,6 +1433,7 @@
         <p class="small">${T("Publiczne dane PSP nie rozróżniają schronu, ukrycia i miejsca doraźnego schronienia — pełna ewidencja (CEOZO) z mocy ustawy nie jest informacją publiczną.")}</p>
         <button class="btn ghost" data-act="info-more">${I("book-open")}${T("Wyjaśnienie i źródła")}</button>
       </div>` : ""}
+      ${sprCard()}
       <div class="row map-bar">
         <button type="button" class="btn ghost grow map-tools-btn" data-act="map-tools" aria-expanded="${S.mapToolsOpen}">
           ${I("sliders-horizontal")}<span class="grow">${T("Filtry i widok")}</span>${filterSummary()}${I(S.mapToolsOpen ? "chevron-up" : "chevron-down")}</button>
@@ -1795,7 +1799,7 @@
 
   const ADDR_SRC = { gugik: "adres z bazy GUGiK", spis: "środek miejscowości (spis OpenStreetMap)" };
 
-  const ADDR_STATE = { live: "addr", place: "addrPlace", edit: "addrEdit", cel: "addrCel" };
+  const ADDR_STATE = { live: "addr", place: "addrPlace", edit: "addrEdit", cel: "addrCel", spr: "addrSpr" };
 
   function addrBox(title = "Wpisz, gdzie jesteś", ctx = "live") {
     const A = S[ADDR_STATE[ctx]];
@@ -1810,7 +1814,82 @@
       <div class="row"><input type="text" id="addr-q-${ctx}" data-ctx="${ctx}" class="grow addr-q" autocomplete="street-address" enterkeyhint="search"
         placeholder="${esc(T("np. Warszawa, Marszałkowska 100 · Zalesie Górne"))}" value="${esc(A.q)}">
         <button class="btn" type="submit"${A.loading ? " disabled" : ""}>${I("search")}${A.loading ? T("Szukam…") : T("Szukaj")}</button></div>
+      <div class="addr-podp" id="addr-podp-${ctx}"></div>
       ${note}${results}</form>`;
+  }
+
+  /* Podpowiedzi miejscowości w trakcie pisania (1.8.24, user 24.12.2026: „tylko z telefonu”).
+     Z wbudowanego spisu — wpisywane litery NIE wychodzą z telefonu; ulica i numer idą do GUGiK
+     dopiero po „Szukaj”, jak dotąd. Nazwę miejscowości bierzemy z początku albo z końca wpisu,
+     bo ludzie piszą „Lublin Narutowicza 5” i „Narutowicza 5 Lublin”. Gmina i województwo przy każdej,
+     żeby odróżnić miejscowości o tej samej nazwie (powiatu spis w telefonie nie zna). */
+  const PODP_MAX = 5;
+  function kandydaciMiejscowosci(q) {
+    if (q.includes(",")) return [];                           // „Miejscowość, ulica” — już rozdzielone
+    const t = q.split(" ").filter(Boolean), cyfra = t.findIndex((x) => /\d/.test(x));
+    if (cyfra < 0) return [t.join(" "), ...[3, 2, 1].filter((n) => n < t.length).map((n) => t.slice(0, n).join(" "))];
+    const ostatnia = t.length - 1 - [...t].reverse().findIndex((x) => /\d/.test(x));
+    const przed = t.slice(0, cyfra), po = t.slice(ostatnia + 1);
+    return [po.join(" "), przed.join(" "), ...[2, 1].filter((n) => n < przed.length).map((n) => przed.slice(0, n).join(" "))];
+  }
+  function podpowiedzi(el) {
+    const ctx = el.dataset.ctx, box = document.getElementById(`addr-podp-${ctx}`);
+    if (!box) return;
+    let lista = [];
+    if (S.localities && el.value.trim().length >= 2) {
+      const ref = S.userPos || (S.places[0] ? { lat: S.places[0].lat, lon: S.places[0].lon } : null);
+      for (const k of kandydaciMiejscowosci(el.value.trim().replace(/\s+/g, " "))) {
+        if (k.length < 2) continue;
+        lista = C.findLocalities(S.localities, k, ref, PODP_MAX);
+        if (lista.length) break;
+      }
+    }
+    S.podp = { ctx, lista, q: el.value };
+    box.innerHTML = lista.length ? `<p class="small muted podp-tytul">${T("Miejscowości (podpowiedzi z telefonu):")}</p>`
+      + lista.map((it, i) => `<button type="button" class="addr-item podp" data-act="addr-podp" data-ctx="${ctx}" data-i="${i}">${I("map")}
+          <span class="grow"><b>${esc(it.label)}</b><span class="small muted">${esc(it.woj ? it.detail.replace(` · ${it.woj}`, "") : it.detail)}${it.woj ? ` · ${esc(T("woj. {w}", { w: it.woj }))}` : ""}</span></span></button>`).join("") : "";
+  }
+  function wybierzPodpowiedz(b) {
+    const ctx = b.dataset.ctx, it = S.podp?.ctx === ctx ? S.podp.lista[Number(b.dataset.i)] : null;
+    const el = document.getElementById(`addr-q-${ctx}`);
+    if (!it || !el) return;
+    // reszta wpisu (ulica i numer) zostaje, miejscowość idzie na początek: „Lublin, Narutowicza 5”
+    const q = el.value.trim().replace(/\s+/g, " "), f = C.fold(it.label);
+    const slowa = q.split(" ").filter((w) => !C.fold(it.label).split(" ").includes(C.fold(w)));
+    const reszta = C.fold(q).includes(f) ? slowa.join(" ") : "";
+    el.value = `${it.label}, ${reszta}`.replace(/,\s*$/, ", ");
+    S[ADDR_STATE[ctx]] = { ...S[ADDR_STATE[ctx]], q: el.value, miejscowosc: { lat: it.lat, lon: it.lon, label: it.label } };
+    document.getElementById(`addr-podp-${ctx}`).innerHTML = "";
+    el.focus(); el.setSelectionRange?.(el.value.length, el.value.length);
+  }
+
+  /* „Trasa do adresu” na ekranie Mapa (1.8.24, user 24.12.2026): z miejsca, w którym jesteś, pod dowolny
+     adres — jako zwykłe sprawdzenie. Nic się nie zapisuje (inaczej niż „Umówione miejsce”) i nie zmienia
+     alarmu; pozycja jak przy „Rysuj trasę”: ustalona już wcześniej albo GPS po naciśnięciu przycisku. */
+  function sprCard() {
+    if (!S.spr) return `<div class="card spr-card">
+        <div class="row"><b class="grow">${T("Trasa do adresu")}</b>
+          <button class="btn ghost" data-act="spr-open" aria-expanded="${S.sprOpen}">${I(S.sprOpen ? "x" : "route")}${S.sprOpen ? T("Schowaj") : T("Wpisz adres")}</button></div>
+        ${S.sprOpen ? `<p class="small muted">${T("Sprawdzenie drogi z miejsca, w którym jesteś, pod dowolny adres. Nic się nie zapisuje i nie zmienia alarmów.")}</p>
+          ${addrBox("Dokąd — adres albo miejscowość", "spr")}` : ""}
+      </div>`;
+    const R = S.route?.id === "spr" ? S.route : null;
+    const odl = S.userPos ? C.distanceM(S.userPos.lat, S.userPos.lon, S.spr.lat, S.spr.lon) : null;
+    return `<div class="card sel spr-card">
+      <div class="row"><b class="grow">${T("Trasa do adresu")}</b>
+        <button class="btn ghost place-btn" data-act="spr-clear">${I("x")}${T("Zakończ")}</button></div>
+      <p class="cel-adres">${I("map-pin")}<span>${esc(T(S.spr.label))}</span></p>
+      ${odl != null ? `<div class="row"><b>${fmtDist(odl)}</b><span class="small">· ${T("w linii prostej")}</span></div>` : `<p class="small muted">${T("Ustal swoją pozycję, żeby wyznaczyć trasę.")}</p>`}
+      ${R?.loading ? `<p class="small muted route-info">${I("route")}${T("Wyznaczam wstępną trasę…")}</p>` : ""}
+      ${R && !R.loading && R.failed ? `<p class="small muted route-info">${I("route")}${T("Nie udało się wyznaczyć trasy (brak sieci?). Na mapie linia prosta.")}</p>` : ""}
+      ${R && !R.loading && !R.failed && R.coords ? `<p class="route-info">${I("route")}<b>${T("Trasa {d} · ok. {m} min", { d: fmtDist(R.distM), m: R.durMin })}</b>${R.lokalna ? ` <span class="small muted">${T("— z mapy w telefonie")}</span>` : ""}</p>` : ""}
+      ${S.sprBlad ? `<p class="sim">${esc(S.sprBlad)}</p>` : ""}
+      <div class="row">
+        <button class="btn ghost" data-act="spr-route"${S.sprSzuka ? " disabled" : ""}>${I("route")}${S.sprSzuka ? T("Ustalam pozycję…") : S.userPos ? T("Pokaż trasę") : T("Ustal pozycję i pokaż trasę")}</button>
+        <a class="btn" href="${esc(C.directionsUrl(S.spr, S.mode, S.userPos))}" target="_blank" rel="noopener">${I("navigation")}${T("Prowadź")}</a>
+      </div>
+      <p class="small muted">${T("Sprawdzenie — nic się nie zapisuje.")}</p>
+    </div>`;
   }
 
   function posLine() {
@@ -2794,7 +2873,13 @@
   });
 
   panel.addEventListener("input", (e) => {
-    if (e.target.classList.contains("addr-q")) S[ADDR_STATE[e.target.dataset.ctx]].q = e.target.value;
+    if (e.target.classList.contains("addr-q")) {
+      const A = S[ADDR_STATE[e.target.dataset.ctx]];
+      A.q = e.target.value;
+      // wybrana podpowiedź obowiązuje, dopóki wpis zaczyna się od jej nazwy („Lublin, Narut…”)
+      if (A.miejscowosc && !A.q.trim().startsWith(`${A.miejscowosc.label},`)) delete A.miejscowosc;
+      podpowiedzi(e.target);
+    }
     else if (e.target.id === "new-place-name") S.newName = e.target.value;
   });
 
@@ -2891,8 +2976,10 @@
     const q = (document.getElementById(`addr-q-${ctx}`)?.value || "").trim();
     if (q.length < 2) return;
     document.activeElement?.blur?.();                  // chowa klawiaturę na telefonie
+    const wybrana = S[key]?.miejscowosc;
     S[key] = { q, loading: true }; render();
-    const ref = S.userPos || (S.places[0] ? { lat: S.places[0].lat, lon: S.places[0].lon } : null);
+    // miejscowość wybrana z podpowiedzi rozstrzyga, która o tej nazwie (GUGiK układa je od najbliższej)
+    const ref = wybrana || S.userPos || (S.places[0] ? { lat: S.places[0].lat, lon: S.places[0].lon } : null);
     const res = await C.geocode(q, S.localities, ref);
     if (S[key].q !== q) return;
     S[key] = { q, ...res }; render();
@@ -3060,6 +3147,32 @@
       S.celKroki = !S.celKroki; render();
     } else if (act === "cel-route") {
       showRoute("cel");
+    } else if (act === "addr-podp") {
+      wybierzPodpowiedz(b);
+    } else if (act === "spr-open") {
+      S.sprOpen = !S.sprOpen; render();
+      if (S.sprOpen) document.getElementById("addr-q-spr")?.focus();
+    } else if (act === "spr-clear") {
+      S.spr = null; S.sprBlad = null; S.addrSpr = { q: "" };
+      if (S.route?.id === "spr") { S.route = null; drawRoute(); }
+      render();
+    } else if (act === "spr-route") {
+      S.sprBlad = null;
+      if (!S.userPos) {
+        S.sprSzuka = true; render();
+        try { setUserPos(await locate(), false); S.posLabel = null; S.userPosAt = Date.now(); }
+        catch (e) { S.sprBlad = `${poLudzku(e)} ${T("Możesz też ustalić pozycję na ekranie TERAZ albo wskazać ją na mapie.")}`; }
+        S.sprSzuka = false;
+      }
+      if (S.userPos) showRoute("spr");
+      render();
+    } else if (act === "addr-pick" && b.dataset.ctx === "spr") {
+      const it = S.addrSpr.items?.[Number(b.dataset.i)]; if (!it) return;
+      S.addrSpr = { q: "" }; S.sprOpen = false; S.sprBlad = null;
+      S.spr = { lat: it.lat, lon: it.lon, label: it.label };
+      if (S.route?.id === "spr") { S.route = null; drawRoute(); }
+      if (S.userPos) showRoute("spr"); else render();
+      map.flyTo({ center: [it.lon, it.lat], zoom: 14 });
     } else if (act === "addr-pick" && b.dataset.ctx === "cel") {
       const it = S.addrCel.items?.[Number(b.dataset.i)]; if (!it) return;
       S.addrCel = { q: "" }; S.celOpen = false;

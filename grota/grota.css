@@ -180,6 +180,10 @@
 #grota-widok form.addr label { display: block; margin-bottom: 4px; }
 #grota-widok form.addr input { min-width: 0; min-height: 44px; font-size: max(16px, 1.0667rem); }   /* 16px: telefon nie powiększa strony przy pisaniu */
 #grota-widok .addr-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+/* podpowiedzi miejscowości z telefonu (1.8.24) — te same wiersze co wyniki wyszukiwania */
+#grota-widok .addr-podp { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+#grota-widok .addr-podp:empty { display: none; }
+#grota-widok .addr-podp .podp-tytul { margin: 2px 0 0; }
 #grota-widok .addr-item { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--bg); border: 1px solid var(--line); color: var(--fg);
   border-radius: 10px; padding: 9px 10px; font: inherit; cursor: pointer; }
 #grota-widok .addr-item .ic { width: 18px; height: 18px; color: var(--accent); }
