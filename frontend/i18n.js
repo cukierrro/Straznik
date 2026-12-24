@@ -657,7 +657,11 @@
     "Change language and restart": "Змінити мову й перезапустити",
     "Save address and restart": "Зберегти адресу й перезапустити",
     "Loading the map…": "Завантажую мапу…", "Loading the situation…": "Завантажую ситуацію…",
-    "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D", "Classic look": "Класичний вигляд",
+    "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D", "Classic look": "Класичний вигляд", "Object icons": "Значки об'єктів",
+    "Shape and colours of the icons on the map, in cards and in the legend. Points, alerts and the number of objects do not change.": "Форма й кольори значків на мапі, у картках і в легенді. Бали, тривоги й кількість об'єктів не змінюються.",
+    "Preview: drone, Shahed, cruise missile, ballistic missile, KAB, airliner": "Попередній перегляд: дрон, Shahed, крилата ракета, балістична ракета, КАБ, пасажирський літак",
+    "Colour-blind mode": "Режим для дальтоніків", "Colours that are easier to tell apart with colour vision deficiency.": "Кольори, які легше розрізнити при порушеннях кольорового зору.",
+    "Set": "Набір", "Palette": "Палітра", "After the window closes, the map reloads with the new icons.": "Після закриття вікна мапа перезавантажиться з новими значками.",
     "Foreign aircraft (RU/BY)": "Чужі літаки (РФ/РБ)", "Information": "Інформація",
     "GROTA — places of shelter in the app": "GROTA — місця укриття в застосунку",
     "Shelter — nearest": "Укриття — де найближче",
@@ -1043,6 +1047,14 @@
     set("#more-sheet .dlg-x span", "Close");
     set("#m-ustawienia", "Settings"); set("#m-powiadomienia", "Notifications");
     set("#m-cap-mapa", "Map"); set("#m-legenda", "Legend"); set("#m-3d", "3D view"); set("#m-wyglad", "Classic look");
+    set("#m-ikony", "Object icons"); set("#iz-h", "Object icons");
+    set("#iz-opis", "Shape and colours of the icons on the map, in cards and in the legend. Points, alerts and the number of objects do not change.");
+    document.getElementById("iz-podglad")?.setAttribute("aria-label", "Preview: drone, Shahed, cruise missile, ballistic missile, KAB, airliner");
+    document.querySelector("#ikony-okno .dlg-x")?.setAttribute("aria-label", "Close");
+    set("#ikony-okno .dlg-x span", "Close");
+    set("#iz-dalt-t", "Colour-blind mode"); set("#iz-dalt-o", "Colours that are easier to tell apart with colour vision deficiency.");
+    set("#iz-zestaw-t", "Set"); set("#iz-paleta-t", "Palette");
+    set("#iz-stopka", "After the window closes, the map reloads with the new icons.");
     set("#m-obce", "Foreign aircraft (RU/BY)");
     set("#m-cap-info", "Information"); set("#m-o-aplikacji", "About and scoring");
     set("#m-instrukcja", "User guide"); set("#m-kawa", "Support the author");

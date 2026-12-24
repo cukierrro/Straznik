@@ -823,12 +823,30 @@
     return { styl, skalaIkon, obrazSladu, obrazOka, ukladSladu, ukladOka, znacznik, ikonaURL, kodyKlasy, kodyModelu, adresKarty, adresPliku: adres, przygotuj, uloz, pilnujWidoku, zaznacz, rozdziel, przyciskGrup, zainstaluj, legenda, ikonyLicznika, malaIkona, ilustracja, malaKarta, bokPrzy, opisZnaku, samZnak, zDaleka, stanyGrupy, znakiKarty, kursNieznany, wierszKursu, kartaSamolotu, klasaSamolotu, opiszStan, promienPrzy };
   }
 
+  /* Zestaw ikon wybrany w Menu → „Ikony obiektów” (ikony-zestawy.js, 1.8.24). Ten sam układ pól co
+     ikony.webp. Gdy wybranego zestawu nie da się złożyć w 3 s — obecne ikony, nigdy brak mapy. */
+  async function atlasIkon() {
+    const z = host.IkonyZestawy;
+    if (z && z.rysowany(z.wybor())) {
+      try {
+        const czas = new Promise((_, zle) => setTimeout(() => zle(new Error("zestaw ikon: przekroczony czas")), 3000));
+        const a = await Promise.race([z.atlas(z.wybor()), czas]);
+        if (a) return a;
+      } catch (e) { console.warn("wybrany zestaw ikon niedostępny, zostają obecne:", e); }
+    }
+    return obrazek("ikony.webp");
+  }
+  /* Podgląd w oknie wyboru: sama sylwetka z tym samym obrysem co na mapie. */
+  function podgladIkon(atlas, typ) {
+    const c = plotno(96); rysujIkone(c.getContext("2d"), atlas, typ, 48, 48, 84); return c;
+  }
+
   async function wczytaj() {
     if (!wlaczona) return null;
     try {
       const limit = new Promise((_, zle) => setTimeout(() => zle(new Error("przekroczony czas wczytywania")), 6000));
       const styl = fetch(adres("styl.json")).then((r) => { if (!r.ok) throw new Error("styl HTTP " + r.status); return r.json(); });
-      const [s, atlas] = await Promise.race([Promise.all([styl, obrazek("ikony.webp")]), limit]);
+      const [s, atlas] = await Promise.race([Promise.all([styl, atlasIkon()]), limit]);
       if (s.version !== 8 || !s.metadata?.["straznik:country-colors"]) throw new Error("niepełny styl");
       return kontroler(s, atlas);
     } catch (e) {
@@ -840,5 +858,5 @@
   }
 
   document.body?.classList[wlaczona ? "add" : "remove"]("nowa-mapa");
-  host.NowaMapa = { wlaczona, wczytaj, opiszStan, ulozPlakietki, wspolnyKurs, kartaSamolotu, klasaSamolotu, bokPrzy, promienPrzy, ulozZnaczniki, ulozOsobno };
+  host.NowaMapa = { wlaczona, wczytaj, podgladIkon, adresIkon: adres("ikony.webp"), opiszStan, ulozPlakietki, wspolnyKurs, kartaSamolotu, klasaSamolotu, bokPrzy, promienPrzy, ulozZnaczniki, ulozOsobno };
 })(window);
