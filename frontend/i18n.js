@@ -315,6 +315,16 @@
   function trailSection(en) {
     const head = document.getElementById("trail-head");
     if (head) head.textContent = en ? "Object tracks" : "Trasy obiektów";
+    // Tryb dla daltonistów (1.8.24)
+    const daltHead = document.getElementById("dalt-head");
+    if (daltHead) daltHead.textContent = en ? "Colour-blind mode" : "Tryb dla daltonistów";
+    const daltLabel = document.getElementById("dalt-label");
+    if (daltLabel?.firstChild) daltLabel.firstChild.nodeValue = (en ? "Colours that are easier to tell apart" : "Kolory łatwiejsze do odróżnienia") + " ";
+    for (const o of document.getElementById("set-daltonizm")?.options || []) o.textContent = en ? { 1: "On", 0: "Off" }[o.value] : { 1: "Włączony", 0: "Wyłączony" }[o.value];
+    const daltNote = document.getElementById("dalt-note");
+    if (daltNote) daltNote.innerHTML = en
+      ? "Alert levels, object icons and arrows, alerts in Ukraine, source lights and banners in colours chosen for colour vision deficiency. Red is darker and yellow lighter, so they also differ in brightness. Works in both looks; alerts and points do not change. <span class=\"web-only\">Changing it reloads the page.</span><span class=\"app-only\">Changing it reloads the app.</span>"
+      : "Poziomy alarmu, ikony i groty obiektów, alarmy w Ukrainie, diody źródeł i banery w kolorach dobranych pod zaburzenia widzenia barw. Czerwony jest ciemniejszy, żółty jaśniejszy, więc różnią się też jasnością. Działa w obu wyglądach, alarmy i punkty bez zmian. <span class=\"web-only\">Zmiana przeładowuje stronę.</span><span class=\"app-only\">Zmiana przeładowuje aplikację.</span>";
     // Lekki tryb (28.11.2026; w aplikacji od 1.8.23). Opcje po WARTOŚCI: w aplikacji nie ma „Automatycznie”
     const lekkiHead = document.getElementById("lekki-head");
     if (lekkiHead) lekkiHead.textContent = en ? "Light mode" : "Lekki tryb";
@@ -660,7 +670,7 @@
     "Settings": "Налаштування", "Notifications": "Сповіщення", "3D view": "Вигляд 3D", "Classic look": "Класичний вигляд", "Object icons": "Значки об'єктів",
     "Shape and colours of the icons on the map, in cards and in the legend. Points, alerts and the number of objects do not change.": "Форма й кольори значків на мапі, у картках і в легенді. Бали, тривоги й кількість об'єктів не змінюються.",
     "Preview: drone, Shahed, cruise missile, ballistic missile, KAB, airliner": "Попередній перегляд: дрон, Shahed, крилата ракета, балістична ракета, КАБ, пасажирський літак",
-    "Colour-blind mode": "Режим для дальтоніків", "Colours that are easier to tell apart with colour vision deficiency.": "Кольори, які легше розрізнити при порушеннях кольорового зору.",
+    "Colour-blind mode": "Режим для дальтоніків", "Colours that are easier to tell apart with colour vision deficiency: icons, alert levels, lights and banners. The same setting as in Settings → Map.": "Кольори, які легше розрізнити при порушеннях кольорового зору: значки, рівні тривоги, індикатори й банери. Те саме налаштування, що в Налаштування → Мапа.",
     "Set": "Набір", "Palette": "Палітра", "After the window closes, the map reloads with the new icons.": "Після закриття вікна мапа перезавантажиться з новими значками.",
     "Foreign aircraft (RU/BY)": "Чужі літаки (РФ/РБ)", "Information": "Інформація",
     "GROTA — places of shelter in the app": "GROTA — місця укриття в застосунку",
@@ -1052,7 +1062,7 @@
     document.getElementById("iz-podglad")?.setAttribute("aria-label", "Preview: drone, Shahed, cruise missile, ballistic missile, KAB, airliner");
     document.querySelector("#ikony-okno .dlg-x")?.setAttribute("aria-label", "Close");
     set("#ikony-okno .dlg-x span", "Close");
-    set("#iz-dalt-t", "Colour-blind mode"); set("#iz-dalt-o", "Colours that are easier to tell apart with colour vision deficiency.");
+    set("#iz-dalt-t", "Colour-blind mode"); set("#iz-dalt-o", "Colours that are easier to tell apart with colour vision deficiency: icons, alert levels, lights and banners. The same setting as in Settings → Map.");
     set("#iz-zestaw-t", "Set"); set("#iz-paleta-t", "Palette");
     set("#iz-stopka", "After the window closes, the map reloads with the new icons.");
     set("#m-obce", "Foreign aircraft (RU/BY)");
@@ -1499,6 +1509,16 @@
       + "Польщі — там воно показує, чи може об’єкт уже бути над Польщею. Радіус кожного об’єкта є також у його картці.";
     const okregiL = document.getElementById("okregi-label");
     if (okregiL?.firstChild) okregiL.firstChild.nodeValue = "Кола невизначеності (NEPTUN) ";
+    // Tryb dla daltonistów (1.8.24)
+    const daltHeadUk = document.getElementById("dalt-head");
+    if (daltHeadUk) daltHeadUk.textContent = "Режим для дальтоніків";
+    const daltLUk = document.getElementById("dalt-label");
+    if (daltLUk?.firstChild) daltLUk.firstChild.nodeValue = "Кольори, які легше розрізнити ";
+    for (const o of document.getElementById("set-daltonizm")?.options || []) o.textContent = { 1: "Увімкнено", 0: "Вимкнено" }[o.value];
+    const daltNUk = document.getElementById("dalt-note");
+    if (daltNUk) daltNUk.innerHTML = "Рівні тривоги, значки й стрілки об’єктів, тривоги в Україні, індикатори джерел і банери "
+      + "в кольорах, підібраних для порушень кольорового зору. Червоний темніший, жовтий світліший, тож вони різняться й яскравістю. "
+      + "Працює в обох виглядах, тривоги й бали без змін. <span class=\"web-only\">Зміна перезавантажує сторінку.</span><span class=\"app-only\">Зміна перезавантажує застосунок.</span>";
     // Lekki tryb (28.11.2026)
     const lekkiHeadUk = document.getElementById("lekki-head");
     if (lekkiHeadUk) lekkiHeadUk.textContent = "Легкий режим";

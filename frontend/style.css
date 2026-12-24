@@ -2465,6 +2465,18 @@ body.panel-open:has(#panel.pp-szeroki) #map-actions { right: calc(720px + 22px);
 
 @media (prefers-reduced-motion: reduce) { .pp-strony, .pp-tor, .pp-kropki i, .pp-chev { transition: none; } }
 
+/* ── Tryb dla daltonistów (1.8.24): klasa „daltonizm” na <html> z wyglad.js, w OBU wyglądach ──
+   Paleta jak na mapie (wyglad.js, KOLORY_DALT): czerwony ciemniejszy cynober, żółty jasny, „działa” niebieskie.
+   Poza barwą: baner ma koło / trójkąt / kwadrat (już wcześniej), dioda błędu jest kwadratem, a nie kołem. */
+html.daltonizm body, html.daltonizm body.nowa-mapa { --amber: #FFE14D; --red: #E0561B; --green: #56B4E9; --dl-amber: #FFE14D; --dl-red: #E0561B; }
+html.daltonizm body.nowa-mapa .led { --green: #56B4E9; --red: #E0561B; }
+html.daltonizm .led.err i, html.daltonizm .src-row.err .src-head i { border-radius: 1px; }
+html.daltonizm .lg-row .sq.oblast-ic { background: rgba(204, 121, 167, .22); border-color: #CC79A7; }
+html.daltonizm #my-banner.level-high, html.daltonizm body.nowa-mapa #my-banner.level-high { background: #5a1c06; border-color: #E0561B; }
+html.daltonizm #my-banner.level-elevated { border-color: rgba(255, 225, 77, .55); }
+html.daltonizm .voiv-card.level-high, html.daltonizm .pp-pow.level-high { border-color: rgba(224, 86, 27, .8); }
+html.daltonizm .voiv-card.level-elevated, html.daltonizm .pp-pow.level-elevated { border-color: rgba(255, 225, 77, .6); }
+
 /* ── Nowy wygląd mapy — wersja testowa (?mapa=nowa, nowa-mapa.js), 18.12.2026 ──
    Wszystko pod body.nowa-mapa: bez parametru w adresie żadna z tych reguł nie działa. */
 #map-actions .map-toggle .nm-suwaki { display: none; }

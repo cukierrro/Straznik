@@ -11,7 +11,7 @@ const sprawdz = (opis, f) => { f(); ok++; console.log("OK  " + opis); };
 function zaladuj(zapis) {
   const pamiec = new Map(zapis === undefined ? [] : [["straznik_ikony", zapis]]);
   const window = {
-    localStorage: { getItem: (k) => (pamiec.has(k) ? pamiec.get(k) : null), setItem: (k, v) => pamiec.set(k, String(v)) },
+    localStorage: { getItem: (k) => (pamiec.has(k) ? pamiec.get(k) : null), setItem: (k, v) => pamiec.set(k, String(v)), removeItem: (k) => pamiec.delete(k) },
   };
   const document = { readyState: "complete", getElementById: () => null, addEventListener() {} };
   vm.runInNewContext(czytaj("ikony-zestawy.js"), { window, document, console, fetch: () => Promise.reject(new Error("bez sieci")) });

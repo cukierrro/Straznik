@@ -33,12 +33,21 @@
       daltonizm: v.daltonizm === true,
     };
   }
+  /* Tryb dla daltonistów to JEDNO ustawienie aplikacji (straznik_daltonizm, Ustawienia → Mapa), nie część zestawu. */
+  const DALT_KLUCZ = "straznik_daltonizm";
   function wybor() {
-    try { return popraw(JSON.parse(host.localStorage?.getItem(KLUCZ) || "{}")); } catch { return popraw({}); }
+    let v = {};
+    try { v = JSON.parse(host.localStorage?.getItem(KLUCZ) || "{}") || {}; } catch {}
+    let d = false;
+    try { d = host.localStorage?.getItem(DALT_KLUCZ) === "1"; } catch {}
+    return popraw({ ...(typeof v === "object" ? v : {}), daltonizm: d });
   }
   function zapisz(v) {
     const w = popraw(v);
-    try { host.localStorage?.setItem(KLUCZ, JSON.stringify(w)); } catch {}
+    try {
+      host.localStorage?.setItem(KLUCZ, JSON.stringify({ zestaw: w.zestaw, paleta: w.paleta }));
+      if (w.daltonizm) host.localStorage?.setItem(DALT_KLUCZ, "1"); else host.localStorage?.removeItem(DALT_KLUCZ);
+    } catch {}
     return w;
   }
   /* Co naprawdę rysujemy. null = obecny atlas bez zmian. */
