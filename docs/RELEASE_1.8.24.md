@@ -1,6 +1,6 @@
 # Wydanie 1.8.24 — ikony do wyboru, tryb dla daltonistów, trasa do dowolnego adresu
 
-versionCode 155, versionName 1.8.24. Data wydania: do uzupełnienia przy publikacji. Wspólny numer dla Androida i iPhone'a.
+versionCode 155, versionName 1.8.24. 24 grudnia 2026. Wspólny numer dla Androida i iPhone'a.
 
 <!-- zmiany -->
 - Menu → „Ikony obiektów”: 10 zestawów ikon i 10 palet kolorów do wyboru. Domyślnie zostają obecne ikony.
