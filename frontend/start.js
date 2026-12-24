@@ -13,8 +13,12 @@ if (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlat
    to, co idzie do CSS, nie może pochodzić wprost z pamięci przeglądarki. */
 try {
   var _ts = localStorage.getItem("straznik_skala_tekstu");
-  if (_ts === "1.15" || _ts === "1.3")
+  if (_ts === "0.87" || _ts === "1.15" || _ts === "1.3")
     document.documentElement.style.setProperty("--skala-tekstu", _ts);
+  /* 1.8.24: bez wyboru — w małym oknie przeglądarki na komputerze „Mniejsza” (warunek jak oknoMale() w app.js) */
+  else if (_ts === null && !window.Capacitor && location.protocol !== "capacitor:" && location.protocol !== "file:" && window.matchMedia && matchMedia("(pointer: fine)").matches
+    && (innerHeight < 700 || innerWidth < 760))
+    document.documentElement.style.setProperty("--skala-tekstu", "0.87");
 } catch (e) {}
 /* Wynik testu składni z silnik.js (wczytany tuż przed tym plikiem). Za stary silnik
    nie sparsuje tamtego pliku, więc flaga zostaje pusta. Dawniej test kompilował

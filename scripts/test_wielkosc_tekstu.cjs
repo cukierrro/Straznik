@@ -72,14 +72,20 @@ sprawdz(/--pod-plakietka/.test(css) && /--pod-plakietka/.test(app),
   "atrybucja ustępuje plakietce połączenia, zamiast chować się pod nią");
 
 console.log("3. Sterowanie");
-for (const id of ["ts-1", "ts-2", "ts-3"])
+for (const id of ["ts-0", "ts-1", "ts-2", "ts-3"])   // ts-0 „Mniejsza” od 1.8.24
   sprawdz(new RegExp('id="' + id + '"[^>]*data-skala="').test(html), `#${id} istnieje i ma data-skala`);
 sprawdz(/id="ts-1"[^>]*aria-pressed=/.test(html), "przyciski mają aria-pressed — sama klasa .active jest tylko wizualna");
 sprawdz(/aria-pressed["'],\s*on \? "true" : "false"/.test(app) || /setAttribute\("aria-pressed"/.test(app),
   "app.js uaktualnia aria-pressed przy zmianie");
-sprawdz(/SKALE_TEKSTU\s*=\s*\["1",\s*"1.15",\s*"1.3"\]/.test(app), "lista dozwolonych wartości w app.js");
+sprawdz(/SKALE_TEKSTU\s*=\s*\["0.87",\s*"1",\s*"1.15",\s*"1.3"\]/.test(app), "lista dozwolonych wartości w app.js");
+// 1.8.24 (zgłoszenie z FB, laptop z podzielonym ekranem): bez wyboru małe okno przeglądarki na komputerze = „Mniejsza”
+sprawdz(/function oknoMale\(\)[\s\S]{0,160}!IS_APP && matchMedia\("\(pointer: fine\)"\)\.matches && \(innerHeight < 700 \|\| innerWidth < 760\)/.test(app)
+  && /skalaWybrana\(\) \|\| \(oknoMale\(\) \? "0.87" : "1"\)/.test(app), "automat tylko poza aplikacją, z myszą, w oknie < 700 × 760 px i tylko bez wyboru");
+sprawdz(/_ts === null && !window\.Capacitor[\s\S]{0,200}\(pointer: fine\)[\s\S]{0,80}innerHeight < 700 \|\| innerWidth < 760/.test(czytaj("frontend/start.js")),
+  "start.js liczy ten sam warunek przed pierwszym odmalowaniem");
+sprawdz(/id="ts-auto"[^>]*hidden/.test(html) && /set\("#ts-auto"/.test(i18n) && /"Smaller": "Менший"/.test(i18n), "objaśnienie automatu i „Mniejsza” w trzech językach");
 // od 1.8.04 skrypt z nagłówka jest w start.js (CSP nie wpuszcza skryptów wpisanych w stronę)
-sprawdz(/_ts === "1.15" \|\| _ts === "1.3"/.test(czytaj("frontend/start.js"))
+sprawdz(/_ts === "0.87" \|\| _ts === "1.15" \|\| _ts === "1.3"/.test(czytaj("frontend/start.js"))
     && html.indexOf('src="start.js') > 0 && html.indexOf('src="start.js') < html.indexOf("</head>"),
   "skrypt w nagłówku wpuszcza do CSS tylko znane wartości, nie to, co stoi w pamięci przeglądarki");
 

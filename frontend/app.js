@@ -3155,6 +3155,28 @@ function showCard(html, opts) {
   applyCardSize(opts && opts.big === true);
   if (nowaMapa) NoweEkrany.karta(body);
 }
+/* Niskie i wąskie okna (zgłoszenie z FB 21.12.2026, laptop z podzielonym ekranem): mała karta stała
+   na środku mapy i zasłaniała właśnie dotknięty obiekt. Gdy punkt jest pod kartą, mapa przesuwa się
+   raz, przy otwarciu — nad kartę albo obok niej. Rozwiniętej karty to nie dotyczy (zasłania i tak
+   prawie cały ekran), a ruchu mapy w trakcie animacji nie przerywamy. */
+function odslonSpodKarty(lngLat, p) {
+  requestAnimationFrame(() => {
+    try {
+      const card = document.getElementById("ac-card");
+      if (!mapReady || !card || card.classList.contains("hidden") || card.classList.contains("big") || map.isMoving()) return;
+      const lon = Number(p?.lon ?? p?.lng), lat = Number(p?.lat);
+      const gdzie = Number.isFinite(lon) && Number.isFinite(lat) ? [lon, lat] : lngLat;
+      if (!gdzie) return;
+      const pt = map.project(gdzie), r = card.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+      const x = pt.x + m.left, y = pt.y + m.top, zapas = 28;
+      if (x < r.left - zapas || x > r.right + zapas || y < r.top - zapas || y > r.bottom + zapas) return;
+      const gora = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 70) + 30;
+      const dy = y - (r.top - 44), dx = x - (r.right + 44);
+      if (r.top - 44 >= gora) map.panBy([0, dy], { duration: 300 });          // nad kartę
+      else if (r.right + 44 < innerWidth - 60) map.panBy([dx, 0], { duration: 300 });   // obok karty
+    } catch {}
+  });
+}
 function hideCard() {
   const card = document.getElementById("ac-card");
   if (card) { card.classList.add("hidden"); card.dataset.forceBig = ""; }
@@ -3302,6 +3324,7 @@ function openThreatPopup(lngLat, p) {
       ${maKursDomniemany(p) ? kartaDomniemanyHTML(p) : courseVerdictHTML(p) + (p.eta || "")}
       ${kartaPunktyHTML(p)}
       <span style="color:#9aa6be">${UI.t("Dane: NEPTUN — agregator OSINT, nie radar wojskowy", "Data: NEPTUN — OSINT aggregator, not military radar", "Дані: NEPTUN — агрегатор OSINT, а не військовий радар")}</span>${nowaMapa ? nowaMapa.znakiKarty(p, false, histMode, UI) : ""}`);
+  odslonSpodKarty(lngLat, p);
 }
 
 /* Mała karta nowego wyglądu: odległość od granicy i czas dolotu od razu, bez rozwijania.
@@ -3570,6 +3593,7 @@ function openPlanePopup(lngLat, props) {
   ], UI) : "";
   const nmZnaki = nowaMapa ? nowaMapa.znakiKarty({ ...p, heli, nm_klasa: nowaMapa.klasaSamolotu(p.type, heli, acRole(p.type, p.desc)) }, true, histMode, UI) : "";
   showCard(nmMaszyna + timeNote + planePopupHTML(p, heli, uid) + nmZnaki);
+  odslonSpodKarty(lngLat, p);
   if (histMode) document.querySelector("#ac-card .btn-follow")?.remove();
   document.querySelector("#ac-card .btn-follow")
     ?.addEventListener("click", () => { toggleFollow(p.hex); hideCard(); });
@@ -9665,15 +9689,22 @@ addEventListener("resize", zmierzPasekTytulu);
    się mieścić (ten sam problem, który łataliśmy przez `--dlg-max`).
    Wartość ustawia też skrypt w nagłówku strony, przed pierwszym odmalowaniem;
    tutaj jest druga połowa: sterowanie i zapis. */
-const SKALE_TEKSTU = ["1", "1.15", "1.3"];
-function skalaTekstu() {
-  try {
-    const v = localStorage.getItem("straznik_skala_tekstu");
-    return SKALE_TEKSTU.includes(v) ? v : "1";
-  } catch { return "1"; }
+const SKALE_TEKSTU = ["0.87", "1", "1.15", "1.3"];
+/* „Mniejsza” i automat dla małych okien (1.8.24, zgłoszenie z FB: laptop z podzielonym ekranem).
+   Dopóki nikt nie wybrał wielkości, w przeglądarce na komputerze (wskaźnik myszy) w oknie niższym niż
+   700 px albo węższym niż 760 px napisy są „Mniejsze”. Ten sam warunek liczy start.js przed
+   pierwszym odmalowaniem. W aplikacji i na telefonach bez zmian. */
+function oknoMale() {
+  try { return !IS_APP && matchMedia("(pointer: fine)").matches && (innerHeight < 700 || innerWidth < 760); } catch { return false; }
 }
+function skalaWybrana() {
+  try { const v = localStorage.getItem("straznik_skala_tekstu"); return SKALE_TEKSTU.includes(v) ? v : null; } catch { return null; }
+}
+function skalaTekstu() { return skalaWybrana() || (oknoMale() ? "0.87" : "1"); }
 function renderSkalaTekstu() {
   const wybrana = skalaTekstu();
+  const auto = document.getElementById("ts-auto");
+  if (auto) auto.hidden = !(skalaWybrana() === null && wybrana === "0.87");
   document.documentElement.style.setProperty("--skala-tekstu", wybrana);
   zmierzPasekTytulu();   // większy tekst = wyższy pasek = niżej atrybucja
   zmierzPowiekszenieSystemu();
@@ -9693,6 +9724,11 @@ for (const b of document.querySelectorAll("#text-size .chip")) {
   });
 }
 renderSkalaTekstu();
+{
+  let czeka = false;   // zmiana rozmiaru okna włącza albo wyłącza automat — raz na klatkę
+  addEventListener("resize", () => { if (skalaWybrana() !== null || czeka) return; czeka = true;
+    requestAnimationFrame(() => { czeka = false; if (getComputedStyle(document.documentElement).getPropertyValue("--skala-tekstu").trim() !== skalaTekstu()) renderSkalaTekstu(); }); });
+}
 
 /* ── głośność żółtego sygnału uwagi ───────────────────────────────────────── */
 function renderYellowLevel() {

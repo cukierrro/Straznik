@@ -53,7 +53,7 @@
      żeby wersja sklepowa nie mrugnęła odnośnikiem do zbiórki. -->
 <script src="wariant.js?v=1.7.80"></script>
 <script src="silnik.js?v=1.8.04a"></script>
-<script src="start.js?v=1.8.04a"></script>
+<script src="start.js?v=1.8.24a"></script>
 <link rel="manifest" href="manifest.json">
 <!-- ikona w karcie przeglądarki — ta sama co w aplikacji (wcześniej był domyślny globus) -->
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=b">
@@ -1318,12 +1318,14 @@
          (kontrakt wyglądu 1.7.89). `aria-pressed` mówi czytnikowi, która jest
          włączona — sama klasa `.active` jest wyłącznie wizualna. -->
     <div class="seg" role="group" id="text-size" aria-label="Wielkość tekstu">
+      <button type="button" id="ts-0" class="chip" data-skala="0.87" aria-pressed="false">Mniejsza</button>
       <button type="button" id="ts-1" class="chip" data-skala="1" aria-pressed="true">Normalna</button>
       <button type="button" id="ts-2" class="chip" data-skala="1.15" aria-pressed="false">Większa</button>
       <button type="button" id="ts-3" class="chip" data-skala="1.3" aria-pressed="false">Największa</button>
     </div>
+    <p class="fineprint web-only" id="ts-auto" hidden>Okno jest małe, więc napisy są mniejsze. Wybór wielkości wyłącza to dopasowanie.</p>
     <details class="jak"><summary id="jak-ts">Czego dotyczy to ustawienie</summary>
-    <div class="fineprint" id="ts-note">Powiększa <b>wszystkie napisy</b> naraz — w panelu, na kartach,
+    <div class="fineprint" id="ts-note">Zmienia wielkość <b>wszystkich napisów</b> naraz — w panelu, na kartach,
       w legendzie i na ekranie alarmu. Odstępy i przyciski zostają tej samej wielkości, żeby układ się
       nie rozjechał. Działa od razu, bez zapisywania i bez restartu. Na Androidzie <b>mnoży się</b>
       z systemowym rozmiarem czcionki, więc przy dużej czcionce w systemie zwykle wystarcza „Normalna".
@@ -1404,7 +1406,7 @@
      Cloudflare, więc po każdym wydaniu wystarczy podbić ?v= i przeglądarki
      dostają nowe app.js/engine.js OD RAZU, bez ręcznego czyszczenia cache CF.
      Podbijaj ?v= razem z versionName w build.gradle. -->
-<script src="i18n.js?v=1.8.24b"></script>
+<script src="i18n.js?v=1.8.24c"></script>
 <!-- kontur Polski dla engine.js (audyt A2b, scripts/build_pl_outline.py) -->
 <script src="pl-outline.js?v=1.7.82"></script>
 <script src="voiv-outline.js?v=1.7.97"></script>
@@ -1427,7 +1429,7 @@
 <script src="nowa-mapa.js?v=nm43"></script>
 <script src="nowa-legenda.js?v=nm21"></script>
 <script src="nowe-ekrany.js?v=nm25"></script>
-<script src="app.js?v=1.8.24a"></script>
+<script src="app.js?v=1.8.24b"></script>
 <script src="panel-powiaty.js?v=1.8.23a"></script>
 <script src="zapas.js?v=1.8.23c"></script>
 <script src="instrukcja.js?v=1.8.04a"></script>

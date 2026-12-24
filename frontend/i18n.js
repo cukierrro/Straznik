@@ -403,15 +403,17 @@
     button("set-h-wersja", "Wersja aplikacji", "App version");
     button("set-h-wersja-www", "Wersja", "Version");
     button("ts-head", "Wielkość tekstu", "Text size");
+    button("ts-0", "Mniejsza", "Smaller");
     button("ts-1", "Normalna", "Normal");
+    button("ts-auto", "Okno jest małe, więc napisy są mniejsze. Wybór wielkości wyłącza to dopasowanie.", "The window is small, so the text is smaller. Choosing a size turns this off.");
     button("ts-2", "Większa", "Larger");
     button("ts-3", "Największa", "Largest");
     button("jak-ts", "Czego dotyczy to ustawienie", "What this setting covers");
     {
       const ts = document.getElementById("ts-note");
       if (ts) ts.innerHTML = en
-        ? "Enlarges <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them."
-        : "Powiększa <b>wszystkie napisy</b> naraz — w panelu, na kartach, w legendzie i na ekranie alarmu. Odstępy i przyciski zostają tej samej wielkości, żeby układ się nie rozjechał. Działa od razu, bez zapisywania i bez restartu. Na Androidzie <b>mnoży się</b> z systemowym rozmiarem czcionki, więc przy dużej czcionce w systemie zwykle wystarcza „Normalna”. Napisy na samej mapie pochodzą z serwera map i tym ustawieniem się nie zmieniają.";
+        ? "Changes the size of <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them."
+        : "Zmienia wielkość <b>wszystkich napisów</b> naraz — w panelu, na kartach, w legendzie i na ekranie alarmu. Odstępy i przyciski zostają tej samej wielkości, żeby układ się nie rozjechał. Działa od razu, bez zapisywania i bez restartu. Na Androidzie <b>mnoży się</b> z systemowym rozmiarem czcionki, więc przy dużej czcionce w systemie zwykle wystarcza „Normalna”. Napisy na samej mapie pochodzą z serwera map i tym ustawieniem się nie zmieniają.";
     }
     // Sekcja tras stoi poza selektorami pozycyjnymi (nagłówek po identyfikatorze,
     // opis w <div>, a nie w <p>) — ustawia ją w całości trailSection.
@@ -574,7 +576,8 @@
   const EN2UK = {
     // Wielkość tekstu (zgłoszenie #4). Klucz to CAŁY napis po angielsku.
     "Text size": "Розмір тексту",
-    "Larger": "Більший",
+    "Larger": "Більший", "Smaller": "Менший",
+    "The window is small, so the text is smaller. Choosing a size turns this off.": "Вікно мале, тож написи менші. Вибір розміру вимикає це припасування.",
     "Largest": "Найбільший",
     "Version": "Версія",
     "In practice the source does not tell Shaheds apart from ordinary UAVs — they arrive as “Drone / UAV”. A jet drone is recognised from the description and marked on the object card.": "На практиці джерело не розрізняє «шахеди» і звичайні БпЛА — вони надходять як «Дрон / БпЛА». Реактивний дрон розпізнаємо з опису і позначаємо на картці об’єкта.",
@@ -1303,13 +1306,15 @@
     set("#set-h-wersja", "App version");
     set("#set-h-wersja-www", "Version");
     set("#ts-head", "Text size");
+    set("#ts-0", "Smaller");
     set("#ts-1", "Normal");
+    set("#ts-auto", "The window is small, so the text is smaller. Choosing a size turns this off.");
     set("#ts-2", "Larger");
     set("#ts-3", "Largest");
     set("#jak-ts", "What this setting covers");
     {
       const tsNote = document.getElementById("ts-note");
-      if (tsNote) tsNote.innerHTML = "Enlarges <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them.";
+      if (tsNote) tsNote.innerHTML = "Changes the size of <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them.";
     }
     set("#yv-head", "Attention sound volume (yellow)");
     set("#yv-normal", "Normal");
@@ -1414,7 +1419,7 @@
     const ts1 = document.getElementById("ts-1");
     if (ts1) ts1.textContent = "Звичайний";
     const tsNote = document.getElementById("ts-note");
-    if (tsNote) tsNote.innerHTML = "Збільшує <b>всі написи</b> одразу — на панелі, на картках, у легенді та на екрані тривоги. Відступи й кнопки залишаються того самого розміру, щоб розмітка не розповзлася. Діє відразу, без збереження і без перезапуску. На Android він <b>множиться</b> із системним розміром шрифту, тож за великого системного шрифту зазвичай вистачає «Звичайний». Написи на самій мапі надходять із сервера мап і це налаштування їх не змінює.";
+    if (tsNote) tsNote.innerHTML = "Змінює розмір <b>усіх написів</b> одразу — на панелі, на картках, у легенді та на екрані тривоги. Відступи й кнопки залишаються того самого розміру, щоб розмітка не розповзлася. Діє відразу, без збереження і без перезапуску. На Android він <b>множиться</b> із системним розміром шрифту, тож за великого системного шрифту зазвичай вистачає «Звичайний». Написи на самій мапі надходять із сервера мап і це налаштування їх не змінює.";
     const yvNote = document.getElementById("yv-note");
     if (yvNote) yvNote.innerHTML = "Стосується лише <b>жовтого</b> сигналу уваги. Червону тривогу це не вимикає — вона має власне налаштування. «Без звуку» залишає банер і вібрацію.";
     const placeName = document.getElementById("place-name");
