@@ -46,6 +46,10 @@ function javac() {
   return null;
 }
 function orgJson() {
+  // STRAZNIK_ORG_JSON albo kopia z Android Studio (24.12.2026: w cache Gradle jej nie ma, bo Android
+  // ma org.json w systemie — bez tego cała część 1 była pomijana)
+  for (const p of [process.env.STRAZNIK_ORG_JSON, 'C:/Program Files/Android/Android Studio/plugins/grazie/lib/org.json-json.jar'])
+    if (p && fs.existsSync(p)) return p;
   const baza = path.join(os.homedir(), '.gradle', 'caches', 'modules-2', 'files-2.1', 'org.json', 'json');
   if (!fs.existsSync(baza)) return null;
   for (const wersja of fs.readdirSync(baza).sort().reverse())
