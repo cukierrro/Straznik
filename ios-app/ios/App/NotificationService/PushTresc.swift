@@ -116,6 +116,41 @@ enum PushTresc {
 
         case "media":  return try tekst(ng, "media", jezyk)
         case "kilka":  return try tekst(ng, "kilka", jezyk)
+
+        // Zapas NEPTUN-a (1.8.24): nagłówek z własnym przedrostkiem „[zapas, dane
+        // przybliżone]”, bo dane są z kanałów, nie z NEPTUN-a. Gałąź `zapas_*`
+        // w `push_tresc._baza`. Nazwa miejscowości (`m`) przychodzi łacinką
+        // z serwera i NIE jest tłumaczona — zapisu nie zmieniamy.
+        case "zapas_obwod":
+            let z = try slownik(sz, "zapas")
+            guard let zrodlowa = t["obw"] as? String else { throw Blad.nieznane("obw") }
+            // Obwód spoza listy zostaje w zapisie źródłowym, jak przy `ua_obwod`.
+            let obwody = try slownik(sz, "obwody")
+            let obw = (try? tekst(obwody, zrodlowa, jezyk)) ?? zrodlowa
+            return try tekst(z, "prefiks", jezyk)
+                + (try wstaw(tekst(ng, "zapas_obwod", jezyk), ["obw": obw]))
+
+        case "zapas_obiekt", "zapas_obiekt_pow":
+            let z = try slownik(sz, "zapas")
+            let doPowiatu = (t["n"] as? String) == "zapas_obiekt_pow"
+            let rodzajNaglowka = doPowiatu ? "zapas_obiekt_pow" : "zapas_obiekt"
+            // Rola spoza pary cel/okolica to błąd, nie „domyślnie w okolicy”.
+            guard let r = t["r"] as? String, r == "cel" || r == "okol" else {
+                throw Blad.nieznane("r")
+            }
+            // Nieznany typ obiektu bierze „_”, jak przy NEPTUN-ie.
+            let rodzaje = try slownik(z, "rodzaj")
+            let klucz = (t["o"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "_"
+            // Bez `przy` szablon odległości ma `{km}`; brak `km` to odmowa (`wstaw`).
+            let gdzie = (doPowiatu ? "pow_" : "woj_")
+                + ((t["przy"] as? String) == "1" ? "przy" : "km")
+            var par = t
+            par["rodzaj"] = try (try? tekst(rodzaje, klucz, jezyk)) ?? tekst(rodzaje, "_", jezyk)
+            par["co"] = try tekst(z, r, jezyk)
+            par["gdzie"] = try wstaw(tekst(z, gdzie, jezyk), t)
+            return try tekst(z, "prefiks", jezyk)
+                + (try wstaw(tekst(ng, rodzajNaglowka, jezyk), par))
+
         default:       throw Blad.nieznane("rodzaj nagłówka")
         }
     }

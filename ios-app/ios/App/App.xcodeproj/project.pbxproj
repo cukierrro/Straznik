@@ -321,7 +321,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7.57;
+				MARKETING_VERSION = 1.8.24;
 				PRODUCT_BUNDLE_IDENTIFIER = "pl.straznik.app.NotificationService";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -346,7 +346,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7.57;
+				MARKETING_VERSION = 1.8.24;
 				PRODUCT_BUNDLE_IDENTIFIER = "pl.straznik.app.NotificationService";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -478,7 +478,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.57;
+				MARKETING_VERSION = 1.8.24;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = pl.straznik.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -502,7 +502,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.57;
+				MARKETING_VERSION = 1.8.24;
 				PRODUCT_BUNDLE_IDENTIFIER = pl.straznik.app;
 				PROVISIONING_PROFILE_SPECIFIER = "Straznik CI App Store";
 				PRODUCT_NAME = "$(TARGET_NAME)";
