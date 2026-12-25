@@ -95,14 +95,42 @@ def _foreign_markers(country: str) -> list[str]:
 
     Wspólna lista ma „norge”, „norsk”, „finland” — dla czeskiej redakcji to
     zagranica, dla NRK to ON SAM. Bez wycięcia każdy norweski tytuł o „norsk
-    luftrom” wypadałby jako zagraniczny. Wycinamy tylko dla krajów z
-    NEIGHBOUR_VOCAB, reszta dostaje listę bez zmian.
+    luftrom” wypadałby jako zagraniczny.
+
+    Do 25.12.2026 wycinanie dotyczyło tylko krajów z NEIGHBOUR_VOCAB. Ale od 03.10
+    wspólna lista ma też znaczniki szóstki sąsiadów, w tym „eston” — i angielski
+    tytuł ERR News „… violates Estonian airspace” wypadał jako ZAGRANICZNY dla
+    Estonii. Własne nazwy kraju wycinamy więc wszystkim.
     """
     markers = _vocab(country, "foreign", config.BALTIC_FOREIGN_MARKERS)
-    if country not in config.NEIGHBOUR_VOCAB:
-        return markers
-    own = config.BALTIC_LOCAL_MARKERS.get(country, ())
+    own = (*config.BALTIC_LOCAL_MARKERS.get(country, ()),
+           *_BALTIC_COUNTRY_MARKERS.get(country, ()))
     return [m for m in markers if not any(m in loc for loc in own)]
+
+
+def _bez_akwenow(tl: str) -> str:
+    """Tekst bez nazw akwenów od sąsiada („Soome laht”, „Gulf of Finland”)."""
+    for fraza in config.BALTIC_SEA_AREA_PHRASES:
+        tl = tl.replace(fraza, " ")
+    return tl
+
+
+def _zagranica(tl: str, country: str) -> list[str]:
+    """Znaczniki zagranicy w tekście (po wycięciu akwenów przy kraju)."""
+    tl = _bez_akwenow(tl)
+    return [m for m in _foreign_markers(country) if m in tl]
+
+
+def _w_kraju(tl: str, country: str) -> bool:
+    """Czy tekst nazywa miejsce albo sam kraj `country`."""
+    return any(m in tl for m in (*config.BALTIC_LOCAL_MARKERS.get(country, ()),
+                                 *_ALL_COUNTRY_MARKERS.get(country, ())))
+
+
+def _kategorie(entry) -> set[str]:
+    """Kategorie wpisu RSS („Välismaa”, „Arvamus”) małymi literami."""
+    return {(t.get("term") or "").strip().lower()
+            for t in (entry.get("tags") or ()) if t.get("term")}
 
 
 def _journal_only(*countries: str) -> bool:
@@ -221,7 +249,7 @@ def _baltic_abroad(title: str, country: str) -> bool:
     miejsce w kraju, zostaje — to nasz alarm z zagranicznym kontekstem.
     """
     tl = title.lower()
-    if not any(m in tl for m in _foreign_markers(country)):
+    if not _zagranica(tl, country):
         return False
     return not any(m in tl for m in config.BALTIC_LOCAL_MARKERS.get(country, ()))
 
@@ -870,12 +898,34 @@ async def _baltic_entries(entries, url: str, country: str, now: float):
                 _baltic_decision(where, "alert" if alert_hits else "context",
                                  "brak miejsca w kraju", title, link, url, age, now)
             continue
+        # Kategoria kanału (25.12.2026, tylko ERR ją podaje): publicystyka odpada
+        # zawsze, „Välismaa” — gdy zdarzenie miałoby trafić do kraju KANAŁU.
+        kategorie = _kategorie(entry)
+        powod_kat = None
+        if kategorie & config.BALTIC_OPINION_CATEGORIES:
+            powod_kat = "kategoria: " + ", ".join(sorted(kategorie & config.BALTIC_OPINION_CATEGORIES))
+        elif kategorie & config.BALTIC_FOREIGN_CATEGORIES and where == country:
+            powod_kat = "kategoria: " + ", ".join(sorted(kategorie & config.BALTIC_FOREIGN_CATEGORIES))
+        if powod_kat:
+            if alert_hits or match_keywords(text, *kw):
+                _baltic_decision(where, "alert" if alert_hits else "context",
+                                 powod_kat, title, link, url, age, now)
+            continue
         if alert_hits and _baltic_abroad(title_l, country):
             _baltic_decision(country, "alert", "zagranica", title, link, url, age, now)
             alert_hits = []
-        hits = ([] if alert_hits or discussion
-                or any(m in title_l for m in _foreign_markers(country))
+        hits = ([] if alert_hits or discussion or _zagranica(title_l, country)
                 else match_keywords(text, *kw))
+        # Incydent tylko z OPISU: 25.12.2026 tytuł ERR był polityczny, a słowa
+        # „õhuruumi rikkumine” stały w opisie o Finlandii. Gdy opis nazywa zagranicę,
+        # a ani tytuł, ani opis nie nazywa miejsca w kraju — to nie nasze zdarzenie.
+        if hits:
+            opis_l = entry.get("summary", "").lower()
+            obce = _zagranica(opis_l, country)
+            if obce and not _w_kraju(text, where):
+                _baltic_decision(where, "context", "zagranica w opisie: " + ", ".join(obce[:3]),
+                                 title, link, url, age, now)
+                hits = []
         if not (alert_hits or hits):
             continue
         # 15.09.2026: tylko świeże doniesienie o zdarzeniu teraz; każda decyzja do
