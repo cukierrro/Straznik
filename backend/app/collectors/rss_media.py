@@ -100,11 +100,17 @@ def _foreign_markers(country: str) -> list[str]:
     Do 25.12.2026 wycinanie dotyczyło tylko krajów z NEIGHBOUR_VOCAB. Ale od 03.10
     wspólna lista ma też znaczniki szóstki sąsiadów, w tym „eston” — i angielski
     tytuł ERR News „… violates Estonian airspace” wypadał jako ZAGRANICZNY dla
-    Estonii. Własne nazwy kraju wycinamy więc wszystkim.
+    Estonii. Krajom bałtyckim wycinamy więc ich własną NAZWĘ kraju — tylko nazwę,
+    nie miejscowości: „druskinink” zawiera „rusk”, a słowackie przejście „Vyšné
+    Nemecké” zawiera „nemeck” (niemiecki), i to musi zostać znacznikiem zagranicy.
     """
     markers = _vocab(country, "foreign", config.BALTIC_FOREIGN_MARKERS)
-    own = (*config.BALTIC_LOCAL_MARKERS.get(country, ()),
-           *_BALTIC_COUNTRY_MARKERS.get(country, ()))
+    if country in config.NEIGHBOUR_VOCAB:
+        own = config.BALTIC_LOCAL_MARKERS.get(country, ())
+    else:
+        own = _BALTIC_COUNTRY_MARKERS.get(country, ())
+    if not own:
+        return markers
     return [m for m in markers if not any(m in loc for loc in own)]
 
 

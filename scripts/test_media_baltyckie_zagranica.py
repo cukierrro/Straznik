@@ -107,6 +107,10 @@ ok(any(p.startswith("czas przeszły") for p in powody()), "decyzja: czas przesz�
 
 # 5. Estonia zostaje Estonią: angielski tytuł o naruszeniu ESTOŃSKIEJ przestrzeni.
 ok("eston" not in rm._foreign_markers("EE"), "„eston” nie jest zagranicą dla Estonii")
+# Wycinamy tylko NAZWĘ kraju, nie miejscowości: „Vyšné Nemecké” (SK) i Druskienniki (LT)
+# nie mogą zabrać „nemeck” (niemiecki) ani „rusk” z listy zagranicy.
+ok("nemeck" in rm._foreign_markers("SK"), "„nemeck” zostaje zagranicą dla Słowacji")
+ok("rusk" in rm._foreign_markers("LT"), "„rusk” zostaje na liście dla Litwy (bez zmian)")
 z, _ = przepusc(wpis("Russian aircraft violates Estonian airspace near Vaindloo"), ERR_EN, "EE")
 ok(bool(z), "„Estonian airspace” daje sygnał Estonii")
 
