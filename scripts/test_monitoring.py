@@ -128,9 +128,22 @@ asyncio.run(rso._check(_FlakyClient(2)))
 sprawdz(rso.status["ok"] is False and rso.status["fail_streak"] == 1
         and monitoring.critical_check()["checks"]["rso"]["ok"],
         "jeden nieudany cykl: dioda z błędem, ale critical jeszcze ok")
+for n in (2, 3):
+    asyncio.run(rso._check(_FlakyClient(2)))
+    sprawdz(rso.status["fail_streak"] == n and monitoring.critical_check()["checks"]["rso"]["ok"],
+            f"{n} nieudane cykle z rzędu: critical jeszcze ok (próg 4 od 25.12.2026)")
 asyncio.run(rso._check(_FlakyClient(2)))
-sprawdz(rso.status["fail_streak"] == 2 and not monitoring.critical_check()["checks"]["rso"]["ok"],
-        "dwa nieudane cykle z rzędu = RSO nie działa")
+sprawdz(rso.status["fail_streak"] == 4 and not monitoring.critical_check()["checks"]["rso"]["ok"],
+        "cztery nieudane cykle z rzędu = RSO nie działa")
+# seria 3 nieudanych cykli trwa ~3,5 min bez sukcesu — świeżość nie może jej
+# przerwać wcześniej niż licznik (stare okno 180 s robiło 503 mimo progu)
+rso.status.update(ok=False, last=time.time() - 3.5 * config.RSO_INTERVAL, fail_streak=3)
+sprawdz(monitoring.critical_check()["checks"]["rso"]["ok"],
+        "3 nieudane cykle i 3,5 min od sukcesu: critical jeszcze ok")
+rso.status.update(ok=False, last=time.time() - monitoring.RSO_FRESH_S - 5, fail_streak=3)
+sprawdz(not monitoring.critical_check()["checks"]["rso"]["ok"],
+        "po upływie okna świeżości RSO nie działa, nawet bez 4 nieudanych")
+rso.status.update(ok=False, last=time.time() - 60, fail_streak=3)
 asyncio.run(rso._check(_FlakyClient(0)))
 sprawdz(rso.status["fail_streak"] == 0 and monitoring.critical_check()["checks"]["rso"]["ok"],
         "sukces zeruje licznik")

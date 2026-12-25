@@ -69,19 +69,26 @@ def fresh(st: dict, interval_s: float, minimum_s: float = 180, now: float | None
     return bool(st.get("ok") and last and now - last <= max(minimum_s, 3 * interval_s))
 
 
-RSO_FAIL_STREAK = 2
+RSO_FAIL_STREAK = 4
+# Okno świeżości RSO: o dwa cykle dłuższe niż seria nieudanych, bo inaczej trzy
+# nieudane cykle (~3 min bez sukcesu) przekraczały stare 180 s i dawały 503
+# mimo progu. Nieudany cykl trwa dłużej niż odstęp (ponowna próba, czas oczekiwania).
+RSO_FRESH_S = max(180, (RSO_FAIL_STREAK + 2) * config.RSO_INTERVAL)
 
 
 def rso_fresh(now: float | None = None) -> bool:
-    """RSO działa, gdy ostatni sukces jest świeży i nie było 2 nieudanych cykli z rzędu.
+    """RSO działa, gdy ostatni sukces jest świeży i nie było 4 nieudanych cykli z rzędu.
 
     Pojedyncze potknięcie TVP (14.09.2026: 302 na stronę błędu, po minucie znów
-    dobrze) dawało 503 w /api/health/critical i e-mail z UptimeRobot. Martwe RSO
-    nadal wychodzi po ~2 min (dwa cykle), a zatrzymana pętla — po upływie świeżości."""
+    dobrze) dawało 503 w /api/health/critical i e-mail z UptimeRobot. Do 25.12.2026
+    próg wynosił 2 cykle, ale TVP sypie 404/400 seriami po 2–3 minuty kilkanaście
+    razy na dobę (23–25.12: 12 serii w 12 h, żadna dłuższa niż 3 cykle) — decyzja
+    użytkownika z 25.12: próg 4. Martwe RSO wychodzi teraz po ~4 min zamiast ~2,
+    a zatrzymana pętla — po upływie świeżości (RSO_FRESH_S)."""
     now = now or time.time()
     st = rso.status
     last = st.get("last")
-    return bool(last and now - last <= max(180, 3 * config.RSO_INTERVAL)
+    return bool(last and now - last <= RSO_FRESH_S
                 and st.get("fail_streak", 0 if st.get("ok") else RSO_FAIL_STREAK) < RSO_FAIL_STREAK)
 
 
