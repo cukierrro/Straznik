@@ -259,6 +259,21 @@ ok(powiaty.powiaty_z_tresci("UWAGA! Zagrożenie atakiem z powietrza. DOTYCZY: wo
    "„DOTYCZY:” bez nazw powiatów — brak listy, alarm dla całego województwa")
 ok(powiaty.powiaty_z_tresci("UWAGA! DOTYCZY: hrubieszowski, ubieszowski, Zamość", ["06"]) == set(),
    "„DOTYCZY:” z literówką — brak listy, alarm dla całego województwa")
+# Odczyt bez szukania słowa przed listą (decyzja usera 26.12.2026: „algorytm musi widzieć powiaty”) —
+# zapisy, których RCB jeszcze nie użyło, mają działać od razu, a wzmianka w zdaniu nie może zawęzić alarmu.
+POW = lambda *n: {terc(f"powiat {x}", "lubelskie") for x in n}
+for tresc, oczek, opis in (
+    ("UWAGA! Powiaty objęte alertem – hrubieszowski, tomaszowski. Oczekuj.", POW("hrubieszowski", "tomaszowski"), "dowolny wstęp przed wyliczeniem"),
+    ("Alert RCB dla powiatów: hrubieszowskiego, zamojskiego oraz miasta Zamościa.", POW("hrubieszowski", "zamojski", "Zamość"), "odmiana (dopełniacz)"),
+    ("Dotyczy: Chełma, Białej Podlaskiej i Lublina.", POW("Chełm", "Biała Podlaska", "Lublin"), "miasta w dopełniaczu, nazwa dwuwyrazowa"),
+    ("UWAGA! Znajdź bezpieczne miejsce.\nDOTYCZY:\nwłodawski\nchełmski\n", POW("włodawski", "chełmski"), "lista w kolejnych liniach"),
+    ("Dotyczy: hrubieszowski, zamojski Oczekuj dalszych komunikatów", POW("hrubieszowski", "zamojski"), "następne zdanie doklejone bez kropki"),
+    ("UWAGA! Na terenie województwa lubelskiego, powiaty: hrubieszowski, zamojski.", POW("hrubieszowski", "zamojski"), "„województwa lubelskiego” to nie powiat lubelski"),
+    ("UWAGA! Sytuacja w rejonie Chełma jest monitorowana. Znajdź bezpieczne miejsce.", set(), "wzmianka w zdaniu — nie lista, całe województwo"),
+    ("UWAGA! Zagrożenie dla województwa lubelskiego. Znajdź bezpieczne miejsce.", set(), "samo województwo — całe województwo"),
+    ("UWAGA! Zbiórka przy ul. Lubelskiej, Zamojskiej. Znajdź bezpieczne miejsce.", set(), "nazwy ulic nie są listą powiatów"),
+):
+    ok(powiaty.powiaty_z_tresci(tresc, ["06"]) == oczek, opis)
 ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: hrubieszowski, ubieszowski, Zamość.", ["06"]) == set(),
    "literówka w nazwie — brak listy, alarm dla całego województwa")
 ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: dębicki, Zamość.", ["06"]) == set(),

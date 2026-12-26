@@ -195,27 +195,116 @@ def odleglosci(lat: float, lon: float) -> dict[str, float]:
 # ── listy powiatów Alertu RCB ──────────────────────────────────────────────────
 _NAGLOWEK = re.compile(r"\b([A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ-]{4,}(?:KIEGO|SKIEGO))\s*:", re.U)
 _DOPELNIACZ = {fold(v) + "go": k for v, k in WOJ_KOD.items()}     # lubelskiego → 06
-# Lista w treści, po słowie „powiaty/powiatów”, do końca zdania. Dopisywana ręcznie, więc co alert inaczej:
-# „Dotyczy powiatów: …”, „dotyczy powiatów : …”, „Dotyczy powiatow: …”, „Dotyczy powiatów …”,
-# „Powiaty: …”, „województwa lubelskiego: powiaty- …”, „LUBELSKIE, powiaty:…”, „Lubelskie, powiaty: …”.
-# 19.12.2026 ostatni zapis nie był znany i czerwony z listą 5 powiatów poszedł do wszystkich 24.
-# 30.11.2026 stała przed kolejnym zdaniem, bez spacji („krasnostawski.Oczekuj”) — i ten powiat przepadł.
-# 26.12.2026 nowy zapis bez słowa „powiatów”: „… Oczekuj dalszych komunikatów. DOTYCZY: włodawski, …, biłgorajski”
-# — czerwony z listą 11 powiatów poszedł do wszystkich 24. „Dotyczy” liczy się tylko z dwukropkiem tuż po nim,
-# żeby „Dotyczy powiatów: …” dalej łapało słowo „powiatów” (dopasowania się nie nakładają).
-_LISTA_W_TRESCI = re.compile(r"\b(?:powiat(?:y|ów|ow)\b|dotyczy(?=\s*:))\s*[:–-]?\s*([^.:;]+)", re.I | re.U)
+# Lista powiatów w treści RSO. Wpisywana ręcznie, więc co kilka tygodni inaczej: „Dotyczy powiatów: …”,
+# „dotyczy powiatów : …”, „Powiaty: …”, „województwa lubelskiego: powiaty- …”, „LUBELSKIE, powiaty:…”,
+# 30.11 „…krasnostawski.Oczekuj”, 19.12 kolejny wariant, 26.12 „… komunikatów. DOTYCZY: włodawski, …”.
+# Każdy nowy zapis kończył się alarmem dla całego województwa (19.12 i 26.12: czerwony w 24 powiatach
+# zamiast 5 i 11). Decyzja usera 26.12: algorytm ma sam WIDZIEĆ powiaty, nie szukać słowa przed listą.
+# Dlatego nie dopasowujemy zapisu, tylko szukamy w treści WYLICZENIA nazw powiatów województwa z `provinces`:
+#   • treść dzielimy na odcinki (kropka, dwukropek, średnik, wykrzyknik, nowa linia), odcinki na pozycje
+#     (przecinek, „i”, „oraz”);
+#   • odcinek jest listą, gdy jego pozycje to nazwy powiatów, a obok nazw stoją tylko słowa wstępu
+#     („dotyczy”, „powiaty”, „na terenie”, „miasto”…); ostatnia pozycja może mieć doklejone następne zdanie
+#     („biłgorajski Oczekuj …” — brak kropki), jeśli zaczyna się wielką literą;
+#   • lista z choć jedną nieznaną pozycją („hrubieszowski, ubieszowski”) = brak listy = całe województwo;
+#   • pojedyncza wzmianka w zwykłym zdaniu („w rejonie Chełm …”) listą NIE jest — też całe województwo.
+# Zawsze wolimy alarm za szeroki niż powiat pominięty. Odmowę z nazwami w treści logujemy, żeby nowy zapis
+# był widoczny od razu, a nie po fałszywym czerwonym.
+_ODCINKI = re.compile(r"[.:;!?\n\r]+")
+_POZYCJE = re.compile(r",|\s+i\s+|\s+oraz\s+", re.I)
+_SLOWA = re.compile(r"[^\W\d_]+", re.U)
+_SLOWA_WSTEPU = {"dotyczy", "powiat", "powiaty", "powiatow", "powiatu", "pow", "m", "miasto", "miasta", "na", "terenie",
+                 "teren", "dla", "w", "grodzki", "grodzkie", "ziemski", "ziemskie", "prawach", "praw"}
+
+
+def _warianty(w: str) -> list[str]:
+    """Słowo i jego możliwe mianowniki: „hrubieszowskiego/-skim” → „hrubieszowski”, „Chełma/Chełmie” → „chelm”,
+    „Zamościa/Zamościu” → „zamosc”, „Białej Podlaskiej” → „biala podlaska”. Tylko w obrębie słownika nazw."""
+    out = [w]
+    for kon, zam in (("iego", "i"), ("im", "i"), ("ich", "i"), ("iej", "a"), ("ej", "a"), ("ia", ""), ("iu", ""), ("ie", ""), ("a", ""), ("u", "")):
+        if w.endswith(kon) and len(w) > len(kon) + 2:
+            out.append(w[: -len(kon)] + zam)
+    return out
+
+
+def _nazwa(f: list[str], i: int, nazwy: dict) -> tuple[set[str], int]:
+    """Nazwa powiatu od słowa i (dwuwyrazowa ma pierwszeństwo): (terce, ile słów); (∅, 0) gdy brak."""
+    if i + 1 < len(f):
+        for a in _warianty(f[i]):
+            for b in _warianty(f[i + 1]):
+                if f"{a} {b}" in nazwy:
+                    return nazwy[f"{a} {b}"], 2
+    for a in _warianty(f[i]):
+        if a in nazwy:
+            return nazwy[a], 1
+    return set(), 0
+
+
+def _pozycja(tekst: str, nazwy: dict, pierwsza: bool, ostatnia: bool):
+    """(terce, czysta) dla jednej pozycji wyliczenia; terce puste = brak nazwy powiatu."""
+    sl = _SLOWA.findall(tekst)
+    f = [fold(x) for x in sl]
+    terce, obce, wstep, i = set(), [], set(), 0
+    while i < len(f):
+        if i and f[i - 1].startswith("wojewodztw"):
+            # „województwa lubelskiego” to województwo, nie powiat lubelski — słowo wstępu
+            wstep.add(i); obce.append(i); i += 1; continue
+        znalezione, ile = _nazwa(f, i, nazwy)
+        if ile:
+            terce |= znalezione; i += ile; continue
+        obce.append(i); i += 1
+    if not terce:
+        return set(), False
+    zle = [k for k in obce if f[k] not in _SLOWA_WSTEPU and k not in wstep and not f[k].startswith("wojewodztw")]
+    pierwsza_nazwa = min(k for k in range(len(f)) if k not in obce)
+    if zle and pierwsza:
+        # wstęp przed pierwszą nazwą prawdziwego wyliczenia („Powiaty objęte alertem – hrubieszowski, …”)
+        zle = [k for k in zle if k > pierwsza_nazwa]
+    if zle and ostatnia:
+        # doklejone następne zdanie: wszystkie obce słowa PO nazwach, pierwsze z wielkiej litery
+        ostatnia_nazwa = max(k for k in range(len(f)) if k not in obce)
+        if min(zle) > ostatnia_nazwa and sl[min(zle)][:1].isupper():
+            zle = [k for k in zle if k < ostatnia_nazwa]
+    return terce, not zle
+
+
+def _wyliczenie(t: str, woj_kody: list[str], sl: dict) -> tuple[set[str], bool]:
+    """(powiaty, pewna) z wyliczeń w treści. pewna=False: są nazwy, ale nie układają się w listę."""
+    nazwy: dict[str, set[str]] = {}
+    for (w, n), terc in sl.items():
+        if w in woj_kody:
+            nazwy.setdefault(n, set()).add(terc)
+    wynik, podejrzane = set(), False
+    for odc in _ODCINKI.split(t):
+        poz = [x for x in _POZYCJE.split(odc) if x.strip()]
+        if not poz:
+            continue
+        wiele = len(poz) > 1          # wstęp i doklejone zdanie dopuszczamy tylko w wyliczeniu, nie w zwykłym zdaniu
+        oceny = [_pozycja(x, nazwy, wiele and k == 0, wiele and k == len(poz) - 1) for k, x in enumerate(poz)]
+        z_nazwa = [o for o in oceny if o[0]]
+        if not z_nazwa:
+            continue
+        if len(poz) == 1 and not oceny[0][1]:
+            podejrzane = True            # nazwa w zwykłym zdaniu — to nie lista
+            continue
+        if len(z_nazwa) == len(oceny) and all(o[1] for o in oceny):
+            for o in oceny:
+                wynik |= o[0]
+        else:
+            return set(), False          # wyliczenie z nieznaną pozycją — nie zgadujemy
+    return wynik, not (podejrzane and not wynik)
 
 
 def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
-    """Powiaty (TERYT) z treści komunikatu RSO. Formy (24.09–23.10.2026):
+    """Powiaty (TERYT) z treści komunikatu RSO. Formy (24.09–26.12.2026):
       „… województw: LUBELSKIEGO: puławski, …, Lublin, … PODKARPACKIEGO: … wysłano Alert RCB …”
-      „… Dotyczy powiatów: hrubieszowski, Zamość, …” i inne zapisy listy
-      (_LISTA_W_TRESCI; województwo z pola `provinces`)
+      „… Dotyczy powiatów: hrubieszowski, Zamość, …”, „… DOTYCZY: włodawski, …” i każde inne
+      wyliczenie nazw powiatów województwa z pola `provinces` (_wyliczenie)
     Ten sam przymiotnik bywa w kilku województwach — rozstrzyga nagłówek listy.
-    Taką listę bierzemy tylko, gdy znamy KAŻDĄ nazwę: literówka = brak listy = całe
+    Listę bierzemy tylko, gdy znamy KAŻDĄ nazwę: literówka = brak listy = całe
     województwo. Inaczej powiat z literówką nie dostałby alarmu."""
     sl = geometria()["slownik"]
-    t = re.sub(r"\s+", " ", tekst or "")
+    t = re.sub(r"[ \t]+", " ", tekst or "")
     t = re.split(r"\bwysłano\b", t.split(" o treści:")[0])[0]
     odc, wynik = [], set()
     nag = list(_NAGLOWEK.finditer(t))
@@ -223,13 +312,12 @@ def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
         kod = _DOPELNIACZ.get(fold(m.group(1)))
         if kod:
             odc.append((kod, t[m.end():nag[i + 1].start() if i + 1 < len(nag) else len(t)]))
-    for m in [] if odc else _LISTA_W_TRESCI.finditer(t):
-        nazwy = [fold(x.strip()) for x in re.split(r",|\s+i\s+|\s+oraz\s+", m.group(1)) if x.strip()]
-        znane = [{sl.get((w, n)) for w in woj_kody} - {None} for n in nazwy]
-        if znane and all(znane):
-            wynik.update(*znane)
-        elif len(nazwy) > 1:
-            return set()             # to lista, ale z nieznaną nazwą
+    if not odc:
+        wynik, pewna = _wyliczenie(t, woj_kody, sl)
+        if not wynik and not pewna:
+            log.warning("RSO: nazwy powiatów w treści, ale bez pewnej listy (nieznana pozycja albo wzmianka w zdaniu)"
+                        " — alarm dla całego województwa: %s", t[:300])
+        return wynik
     for kod, lista in odc:
         for tok in lista.split(","):
             terc = sl.get((kod, fold(tok.strip().strip("."))))
