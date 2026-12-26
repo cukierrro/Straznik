@@ -21,7 +21,7 @@ od 23.10.2026, 380 powiatów od 18.11.2026):
   * Alert RCB/RSO: tylko powiaty z listy (gov.pl, potem treść RSO), bez listy całe
     województwo;
   * pozostałe: punkty województwa × krzywa głębokości powiatu od granicy UA/BY/RU.
-Próg żółtego 2,5 (kalibracja 18.11.2026), czerwony 4,0 i klucz. Podtrzymanie 10 min,
+Próg żółtego 2,5 (kalibracja 18.11.2026; przy granicy 2,0 od 26.12.2026), czerwony 4,0 i klucz. Podtrzymanie 10 min,
 cisza powtórki 60 min, ponowienie czerwonego — te same mechanizmy co województwa,
 pod kluczami `pow:<TERYT>`.
 
@@ -589,10 +589,18 @@ def _bez_powtorzen(signals: list[dict]) -> list[dict]:
     return out + [s for _, s in neptun.values()]
 
 
-def poziom(score: float) -> str:
+def prog_zolty(terc: str | None) -> float:
+    """Próg żółtego powiatu: przy granicy (config.POWIATY_GRANICA_KM) jak województwa, w głębi 2,5."""
+    p = powiaty().get(terc or "")
+    if p is not None and (p.get("gleb") if p.get("gleb") is not None else 999) <= config.POWIATY_GRANICA_KM:
+        return config.POWIATY_PROG_ZOLTY_GRANICA
+    return config.POWIATY_PROG_ZOLTY
+
+
+def poziom(score: float, terc: str | None = None) -> str:
     if score >= config.POWIATY_PROG_CZERWONY:
         return "high"
-    if score >= config.POWIATY_PROG_ZOLTY:
+    if score >= prog_zolty(terc):
         return "elevated"
     return "none"
 
@@ -632,7 +640,7 @@ def oblicz(signals: list[dict], ref: datetime, listy: Listy | None = None, *,
             if x.get("event_type") == "neptun_wave" and x.get("title"):
                 x["title"] = x["title"].replace(f" od woj. {klucz(t)} ", " od powiatu ")
         score = fusion.round1(st["score"])
-        lvl = poziom(score)
+        lvl = poziom(score, t)
         rk = fusion.red_key(st["signals"], ref) if lvl == "high" else None
         if lvl == "high" and not rk:
             lvl = "elevated"
@@ -906,7 +914,7 @@ def _przejscia(wynik: dict, teraz: float | None = None) -> None:
         _powiadom(t, old, new, st)
     p = powiaty()
     _publiczne = {t: {"level": l, "score": (wynik.get(t) or {}).get("score", 0.0),
-                      "name": p[t]["name"], "woj": p[t]["woj"], **dla_groty(wynik.get(t), l, teraz)}
+                      "name": p[t]["name"], "woj": p[t]["woj"], **dla_groty(wynik.get(t), l, teraz, t)}
                   for t, l in sorted(aktywne.items())}
     # 22.11.2026 (user): pigułka „mój region” pokazuje punkty powiatu także poniżej progu,
     # jak dotąd punkty województwa. Osobne pole, bo stare wersje aplikacji traktują wpis
@@ -916,7 +924,7 @@ def _przejscia(wynik: dict, teraz: float | None = None) -> None:
     _sygnaly = {t: rozbicie(st) for t, st in sorted(wynik.items()) if (st.get("score") or 0) > 0}
 
 
-def dla_groty(st: dict | None, level: str, teraz: float) -> dict:
+def dla_groty(st: dict | None, level: str, teraz: float, terc: str | None = None) -> dict:
     """Czas dolotu do powiatu i „twardość” poziomu dla modułu GROTA (12.12.2026).
 
     12.12 o 21:05 czerwony dla powiatu chełmskiego, a człowiek był w Lublinie: GROTA
@@ -947,7 +955,7 @@ def dla_groty(st: dict | None, level: str, teraz: float) -> dict:
     if level == "high":
         twardy = bool(st.get("red_key"))
     else:
-        twardy = level != "none" and twarde >= config.POWIATY_PROG_ZOLTY - 1e-9
+        twardy = level != "none" and twarde >= prog_zolty(terc) - 1e-9
     return {"eta": eta, "twardy": twardy}
 
 

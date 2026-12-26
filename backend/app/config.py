@@ -762,6 +762,12 @@ def tematy_aplikacji() -> str:
 # każdym z 7 realnych zbliżeń (obiekt < 30 km od powiatu), Lublin 5 żółtych zamiast 37
 # w 26 dni. Czerwony jak w województwach: 4,0 i klucz (fusion.red_key).
 POWIATY_PROG_ZOLTY = 2.5
+# Powiaty przy granicy (gleb ≤ 40 km od UA/BY/RU) — żółty od 2,0 jak województwa (decyzja usera
+# 26.12.2026): o 19:12 lubelskie było żółte z 2,0 pkt, a hrubieszowski z tymi samymi punktami dopiero
+# o 19:17, gdy dron był 22 km od powiatu. Przeliczenie migawek 26.11–26.12: 29 wcześniejszych żółtych
+# przy prawdziwych zbliżeniach (mediana +2, max +19 min), 155 nowych epizodów bez zbliżenia, Lublin bez zmian.
+POWIATY_PROG_ZOLTY_GRANICA = 2.0
+POWIATY_GRANICA_KM = 40.0
 POWIATY_PROG_CZERWONY = 4.0
 # Sygnały bez własnej geometrii (media, ADS-B, PAŻP, sąsiedzi…) przechodzą z województwa
 # na jego powiaty z mnożnikiem głębokości: km od granicy UA/BY/RU → mnożnik.
