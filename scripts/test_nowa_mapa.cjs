@@ -226,15 +226,21 @@ function uruchom(search, fetchAtrapa) {
   for (const z of [3.5, 4.2, 5, 6, 7, 9, 12]) {
     const u = osob(fala, { zoom: z }), rozm = new Set(u.map(skali)), sk = skali(u[0]);
     ok(u.length === 150 && !u.some((f) => f.properties.nm_n || f.properties.nm_kropka), `zoom ${z}: 150 obiektów = 150 ikon, bez kropek i liczb`);
-    ok(rozm.size === 1 && sk >= 0.61 && sk * zla.api.bokPrzy(z) >= 14.8, `zoom ${z}: wszystkie ikony tej samej wielkości (${Math.round(sk * zla.api.bokPrzy(z))} px)`);
-    const stoi = u.filter((a) => u.some((b) => b !== a && odstep(a, b, z) < 1.8 * r(z) * sk)).length;
-    ok(sk < 0.63 || stoi <= 60, `zoom ${z}: ikony większe od najmniejszych prawie się nie stykają (${stoi} z 150)`);
+    // 26.12.2026 (decyzja usera): bez grupowania pełny rozmiar zawsze, nakładanie dozwolone — do tego jest „grupuj”
+    ok(rozm.size === 1 && sk === 1, `zoom ${z}: wszystkie ikony tej samej, pełnej wielkości (${Math.round(sk * zla.api.bokPrzy(z))} px)`);
+    // przesunięty może być tylko obiekt zgłoszony „w tym samym punkcie” (< 3 px od innego) — stoi wtedy w pierścieniu
+    const zrodlo = (f) => fala.find((g) => g.properties.tid === f.properties.tid);
+    const przesuniete = u.filter((f) => !rown(f.geometry.coordinates, zrodlo(f).geometry.coordinates));
+    const bezPowodu = przesuniete.filter((f) => !fala.some((g) => g !== zrodlo(f) && odstep(g, zrodlo(f), z) < 3));
+    ok(bezPowodu.length === 0, `zoom ${z}: tłok nie przesuwa obiektów — tylko te z tego samego punktu stoją w pierścieniu (${przesuniete.length})`);
     ok(rown(u, osob([...fala].reverse(), { zoom: z })), `zoom ${z}: układ nie zależy od kolejności danych`);
   }
   {
     const para = [...Array(12)].map((_, i) => ob('s' + i, 20 + i * 2, 50)).concat(ob('t', 20.2, 50));
     ok(osob(para).every((f) => !f.properties.nm_sk), 'jedna ciasna para nie zmniejsza ikon na całej mapie');
-    ok(osob([trzy[0]], { wspolna: 0.7 })[0].properties.nm_sk === 0.7, 'samoloty mają ten sam rozmiar co drony');
+    const samoloty = [...Array(8)].map((_, i) => ({ ...ob('x', 25 + i * 0.01, 50), properties: { hex: 'h' + i, nm_typ: 'jet' } }));
+    ok(osob(samoloty, { zoom: 5, skala: 0.9 }).every((f) => !f.properties.nm_sk) && osob(trzy, { zoom: 5 }).every((f) => !f.properties.nm_sk),
+      'samoloty i drony w ciasnocie — ta sama, pełna miara (bez zmniejszania)');
     ok(/nm_b: D_REGION \/ tlo \/ Math\.sqrt\(sk\)/.test(modul), 'znaczniki maleją wolniej niż ikona, żeby dało się je odczytać');
   }
   ok(osob([trzy[0], ob('d', 40, 50)]).every((f) => !f.properties.nm_sk), 'gdzie jest luźno, ikony mają pełny rozmiar');
