@@ -417,16 +417,10 @@ async def punkty(neptun_mod, now: float | None = None) -> None:
 async def _strona(client, przed: int | None = None) -> str:
     """Jedna strona podglądu, z limitem rozmiaru. Bez przekierowań: t.me/s/ przekierowuje,
     gdy kanał nie ma już publicznego podglądu — to też jest awaria źródła."""
+    from . import pobieranie                    # od 26.12.2026 wspólne dla czytników t.me
     adres = f"https://t.me/s/{config.ZAPAS_ALARMY_KANAL}" + (f"?before={int(przed)}" if przed else "")
-    dane = bytearray()
-    async with client.stream("GET", adres, headers={"User-Agent": UA}) as r:
-        if r.status_code != 200:
-            raise ValueError(f"HTTP {r.status_code}")
-        async for kawalek in r.aiter_bytes():
-            dane += kawalek
-            if len(dane) > config.ZAPAS_MAX_BYTES:
-                raise ValueError("za duża odpowiedź")
-    return dane.decode("utf-8", "replace")
+    return await pobieranie.strona(client, adres, max_bajtow=config.ZAPAS_MAX_BYTES,
+                                   headers={"User-Agent": UA})
 
 
 async def pobierz(client, now: float | None = None) -> None:

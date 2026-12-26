@@ -21,7 +21,7 @@ import time
 
 import httpx
 
-from .. import config, stealth
+from .. import config, pobieranie, stealth
 from .telegram_lt import UA, _sekundy, wpisy
 
 log = logging.getLogger("telegram_pszsu")
@@ -167,14 +167,14 @@ async def run():
             await asyncio.sleep(3600)
     widziane: set[int] = set()
     start = True
-    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
+    # bez przekierowań i z limitem rozmiaru (audyt 26.12.2026, app/pobieranie.py)
+    async with httpx.AsyncClient(timeout=20, follow_redirects=False) as client:
         while True:
             try:
-                r = await client.get(config.PSZSU_URL, headers={"User-Agent": UA})
-                r.raise_for_status()
-                if "tgme_widget_message" not in r.text:
+                tekst = await pobieranie.strona(client, config.PSZSU_URL, headers={"User-Agent": UA})
+                if "tgme_widget_message" not in tekst:
                     raise ValueError("strona bez wpisów kanału (zmiana formatu albo blokada)")
-                przetworz(r.text, widziane, start, time.time())
+                przetworz(tekst, widziane, start, time.time())
                 start = False
                 status.update(ok=True, last=time.time(), error=None)
             except Exception as exc:              # noqa: BLE001

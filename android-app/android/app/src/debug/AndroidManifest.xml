@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Komponent testowy dołączany TYLKO do buildu debug (scala się z głównym
-         manifestem). W wydaniu release ten katalog nie jest używany. -->
+         manifestem). W wydaniu release ten katalog nie jest używany.
+         Audyt 26.12.2026: debug to też aplikacja PODGLĄDOWA (-Ppodglad), którą dostają ludzie.
+         Bez uprawnienia każda aplikacja na telefonie mogła wysłać TEST_ALARM i odpalić pełny
+         alarm z syreną. DUMP ma tylko powłoka adb (i system) — `adb shell am broadcast` działa
+         jak dotąd, zwykła aplikacja dostaje odmowę. -->
     <application>
         <receiver
             android:name=".TestReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="pl.straznik.app.TEST_ALARM" />
             </intent-filter>

@@ -40,10 +40,17 @@ from .. import config, db, stealth
 
 log = logging.getLogger("plcap")
 
-ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,120}$")
+# Pierwszy znak litera albo cyfra (audyt 26.12.2026): identyfikator „..” dawał adres
+# szczegółów /alerts/.. — bez skutku, ale nie ma po co go wysyłać. 360/360 prawdziwych
+# identyfikatorów z dziennika (PL-CAP-GM-…) spełnia ten wzorzec.
+ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$")
 TERC_RE = re.compile(r"^\d{2,7}$")
 MAX_GEOCODES = 60
 MAX_WINDOW = 500
+# `_seen` rósł przez cały czas życia procesu (audyt 26.12.2026). Powyżej tego progu zostają
+# tylko identyfikatory z bieżącego okna feedu — reszty feed już nie pokazuje, a gdyby wróciła,
+# dziennik i tak nie zapisze drugi raz tego samego klucza.
+MAX_SEEN = 2 * MAX_WINDOW
 SEED_DAYS = 31
 TEST_PREFIX = "ALARM TESTOWY"
 
@@ -331,6 +338,8 @@ async def tick(client: httpx.AsyncClient) -> float:
                 await record_new(client, e, odebrano, bootstrap)
                 await asyncio.sleep(config.PLCAP_DETAIL_PAUSE)
             status["alerts_seen"] = len(okno)
+            if len(_seen) > MAX_SEEN:
+                _seen.intersection_update(e["id"] for e in okno)
             et = naglowki.get("etag")
             _etag = et if et and len(et) <= 200 else None
         else:

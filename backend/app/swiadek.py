@@ -409,15 +409,17 @@ async def run():
     from .collectors.telegram_lt import UA
     indeks()
     widziane: set = set()
-    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
+    from . import pobieranie
+    # bez przekierowań i z limitem rozmiaru (audyt 26.12.2026, app/pobieranie.py)
+    async with httpx.AsyncClient(timeout=20, follow_redirects=False) as client:
         while True:
             for kanal in config.SWIADEK_KANALY:
                 try:
-                    r = await client.get(f"https://t.me/s/{kanal}", headers={"User-Agent": UA})
-                    r.raise_for_status()
-                    if "tgme_widget_message" not in r.text:
+                    tekst = await pobieranie.strona(client, f"https://t.me/s/{kanal}",
+                                                    headers={"User-Agent": UA})
+                    if "tgme_widget_message" not in tekst:
                         raise ValueError(f"{kanal}: strona bez wpisów (zmiana formatu albo blokada)")
-                    przetworz(r.text, widziane, time.time())
+                    przetworz(tekst, widziane, time.time())
                     status.update(ok=True, last=time.time(), error=None)
                 except Exception as exc:              # noqa: BLE001
                     status.update(ok=False, error=repr(exc)[:200])
