@@ -244,6 +244,22 @@ function uruchom(search, fetchAtrapa) {
     ok(/nm_b: D_REGION \/ tlo \/ Math\.sqrt\(sk\)/.test(modul), 'znaczniki maleją wolniej niż ikona, żeby dało się je odczytać');
   }
   ok(osob([trzy[0], ob('d', 40, 50)]).every((f) => !f.properties.nm_sk), 'gdzie jest luźno, ikony mają pełny rozmiar');
+  {
+    // 26.12.2026 (decyzja usera): „?”, „≈” i zegar dopiero od przybliżenia 7 — przy pełnym rozmiarze gęsta fala
+    // zamieniała się w las znaczków; „!”, liczba i grot zostają zawsze
+    const ZN = Number(modul.match(/const ZNACZKI_OD = ([\d.]+);/)?.[1]);
+    ok(ZN === 7 && /const tlo = zoom >= ZNACZKI_OD && /.test(modul) && /ubierz\(map, f, bokPrzy\(w\.zoom\) \* skala, w\.zoom\)/.test(modul),
+      'znaczki „?”, „≈” i zegar dopiero od przybliżenia 7 (próg w ubierz, dostaje bieżący zoom)');
+    const D_KRAJ = Number(modul.match(/D_KRAJ = (\d+)/)[1]);
+    const male = zla.api.ulozPlakietki({ punkty: true, niepewny: true, stary: true, liczba: 3, znak: 'pytajnik' }, D_KRAJ).lista.map((p) => p.co);
+    ok(male.includes('punkty') && male.includes('liczba') && !male.some((c) => ['pytajnik', 'niepewny', 'stary'].includes(c)),
+      `poniżej progu zostają „!” i liczba, bez „?”, „≈” i zegara (${male.join(', ')})`);
+    const pelne = zla.api.ulozPlakietki({ punkty: true, niepewny: true, liczba: 3, znak: 'pytajnik' }, Number(modul.match(/D_REGION = (\d+)/)[1])).lista.map((p) => p.co);
+    ok(['punkty', 'niepewny', 'liczba', 'pytajnik'].every((c) => pelne.includes(c)), 'od progu wszystkie znaczki wracają');
+    const niewidoczne = uloz([st('a', 0, '0000k', 'swiezy'), st('b', 0.002, '0010k', 'niepewny')], { zoom: 6.5 });
+    ok(niewidoczne.length === 1 && niewidoczne[0].properties.nm_n === 2,
+      'z grupowaniem przy 6,5 grupa nie dzieli się według „≈”, którego jeszcze nie widać');
+  }
   ok(rown(osob(trzy, { zoom: 5.5 }).map((f) => f.geometry.coordinates), trzy.map((f) => f.geometry.coordinates)), 'obiekty z różnych miejsc nie są przesuwane');
   ok(osob(trzy, { wybrany: 'b' }).find((f) => f.properties.tid === 'b').properties.nm_sk === undefined, 'zaznaczony obiekt ma pełny rozmiar');
   const miasto = Array.from({ length: 20 }, (_, i) => ob('m' + String(i).padStart(2, '0'), 25, 50));

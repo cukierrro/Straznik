@@ -43,7 +43,10 @@
 
   /* Bok sylwetki D (px ekranu) przy danym przybliżeniu — JEDNA tabela dla sylwetki, grotu,
      plakietek, zaznaczenia, pulsu i podpisów. Widok kraju 25 px, region ok. 32, z bliska 42.
-     Poniżej D = 28 zostają tylko „!”, liczba i grot — reszta plakietek dopiero po przybliżeniu. */
+     Poniżej D = 28 zostają tylko „!”, liczba i grot — reszta plakietek dopiero po przybliżeniu.
+     Od 26.12.2026 (decyzja usera, gęste fale przy pełnym rozmiarze ikon) „?”, „≈” i zegar dopiero od
+     przybliżenia ZNACZKI_OD — niżej, nawet przy dużej ikonie, tylko „!”, liczba i grot. */
+  const ZNACZKI_OD = 7;
   const ROZMIAR = [[3, 24], [4, 25], [5, 27], [6, 31], [7, 35], [9, 42]];
   const SZCZEGOLY_OD = 28, SZCZEGOLY_MALE_OD = 19.5, D_REGION = 32, D_KRAJ = 25;
   // samoloty: z daleka tak duże jak drony, z bliska o piątą część mniejsze
@@ -299,7 +302,7 @@
   function ulozZnaczniki(features, w) {
     const { zoom, grupuj, wybrany, zajete = [], skala = 1 } = w;
     if (zoom >= ROZLACZ_OD) return { features, zajete: [] };
-    const rzut = rzutowanie(w), promien = promienPrzy(zoom) * skala, zDala = bokPrzy(zoom) * skala < SZCZEGOLY_OD;
+    const rzut = rzutowanie(w), promien = promienPrzy(zoom) * skala, zDala = zoom < ZNACZKI_OD || bokPrzy(zoom) * skala < SZCZEGOLY_OD;   // stany niewidoczne = nie dzielą grup
     const el = features.map((f) => {
       const p = f.properties, id = String(p.tid ?? p.hex ?? "");
       return { f, p, id, xy: rzut(f.geometry.coordinates), r: promien, sam: !!id && id === wybrany };
@@ -455,7 +458,7 @@
       }
     }
     /* Nazwy obrazków dla gotowego układu: sylwetka, grot i plakietki przy D kraju albo regionu. */
-    function ubierz(map, f, D) {
+    function ubierz(map, f, D, zoom) {
       const p = f.properties, kolor = KOLOR[p.nm_kolor];
       // grupa, na którą brakuje miejsca (obok stoi inny rodzaj albo zaznaczony obiekt): sama liczba w jej
       // prawdziwym położeniu, z plusem — bez niego wyglądała jak licznik sąsiedniej ikony
@@ -466,7 +469,7 @@
       if (p.nm_kropka) return { ...f, properties: { ...p, nm_ikona: obraz(map, "nm|kropka|" + p.nm_kolor, () => obrazKropki(kolor), 3) } };
       const [, pkt, niep, st] = p.nm_stany, sk = p.nm_sk || 1;
       // nm_sk < 1 dziś nie występuje (od 26.12.2026 ikony bez grupowania mają pełny rozmiar); zostaje jako zabezpieczenie
-      const tlo = D * sk >= (grupuj ? SZCZEGOLY_OD : SZCZEGOLY_MALE_OD) && D >= SZCZEGOLY_OD ? D_REGION : D_KRAJ;
+      const tlo = zoom >= ZNACZKI_OD && D * sk >= (grupuj ? SZCZEGOLY_OD : SZCZEGOLY_MALE_OD) && D >= SZCZEGOLY_OD ? D_REGION : D_KRAJ;
       const { lista, R } = ulozPlakietki({ punkty: pkt === "1", niepewny: niep === "1", stary: st === "1", liczba: p.nm_n, znak: p.nm_znak }, tlo);
       const x = { nm_ikona: obraz(map, "nm|" + p.nm_typ, () => obrazSylwetki(atlas, p.nm_typ), 4), nm_b: D_REGION / tlo / Math.sqrt(sk) };
       if (p.nm_znak === "grot") x.nm_grot = obraz(map, ["nm|grot", p.nm_kolor, R].join("|"), () => obrazGrotu(kolor, R), GESTOSC);
@@ -492,7 +495,7 @@
         zajete.set(zrodlo, u.zajete);
         features = u.features;
       }
-      return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala)) };
+      return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala, w.zoom)) };
     }
     const obrazSladu = (map, p) => { const typ = ikonaTypu(p, false);
       return obraz(map, "nm|slad|" + typ, () => { const c = plotno(148); rysujWyblakla(c.getContext("2d"), atlas, typ, 74, 74, 128); return c; }, 4); };
