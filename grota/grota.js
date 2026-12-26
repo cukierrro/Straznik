@@ -1589,7 +1589,11 @@
      a schronienia i trasa były dopiero pod cytatem, danymi i przyciskami edycji. */
   function ekranMiejsca(pl) {
     const saved = pl.shelters.map((id) => S.byId.get(id)).filter(Boolean), edit = S.editPlace === pl.id, id = esc(pl.id);
-    const wybor = saved.length < 3 && (S.wyborOtwarty === pl.id || !saved.length);
+    /* Limit liczymy po zapisanych identyfikatorach, nie po tych, które są dziś w wykazie: punkt, który zniknął
+       z wykazu PSP, nadal zajmuje miejsce na liście, dopóki człowiek go świadomie nie zwolni. Przy pełnej
+       liście wybór otwiera się z blokiem „zwolnij jedno” (wyborSchronien) — wcześniej był ukryty, a lista
+       punktów wyszarzona, więc z ostrzeżenia o zmianie wykazu nie dało się dojść do nowego schronienia. */
+    const wybor = S.wyborOtwarty === pl.id || !saved.length;
     const gora = `<div class="miejsce-gora">
         <button type="button" class="btn ghost wroc" data-act="${edit ? "edit-done" : "miejsca-lista"}" data-id="${id}">${I("chevron-left")}${edit ? esc(pl.name) : T("Moje miejsca")}</button>
         ${edit ? "" : `<button type="button" class="btn ghost" data-act="edit-place" data-id="${id}">${I("pencil")}${T("Edytuj")}</button>`}</div>`;
@@ -1600,14 +1604,32 @@
         ${pl.approx ? `<span class="trust-uwaga small">${T("(przybliżone — popraw w „Edytuj”)")}</span>` : ""}</div>
         <button type="button" class="btn ghost icon-only" data-act="place-on-map" data-id="${id}" title="${esc(T("Pokaż na mapie"))}" aria-label="${esc(T("Pokaż na mapie"))}">${I("map-pin")}</button></div>
       ${ostrzezenieZmian(pl)}
-      <h3>${T("Moje miejsca schronienia ({n}/3)", { n: saved.length })}</h3>
+      <h3>${T("Moje miejsca schronienia ({n}/3)", { n: pl.shelters.length })}</h3>
       ${saved.map((p, i) => kartaMojego(pl, p, i)).join("")}
       ${saved.length ? "" : `<p class="muted">${T("Wybierz do trzech poniżej i przećwicz drogę — poradnik zaleca iść „ustaloną wcześniej drogą” (s. 34).")}</p>`}
-      ${saved.length && saved.length < 3 ? `<button type="button" class="btn ghost szeroki" data-act="wybor-schronien" data-id="${id}" aria-expanded="${wybor}">${I("shield-alert")}<span class="grow">${T("Dodaj kolejne schronienie")}</span>${I(wybor ? "chevron-up" : "chevron-down")}</button>` : ""}
+      ${saved.length && pl.shelters.length < 3 ? `<button type="button" class="btn ghost szeroki" data-act="wybor-schronien" data-id="${id}" aria-expanded="${wybor}">${I("shield-alert")}<span class="grow">${T("Dodaj kolejne schronienie")}</span>${I(wybor ? "chevron-up" : "chevron-down")}</button>` : ""}
       ${wybor ? wyborSchronien(pl) : ""}
       <h3>${T("Moje miejsce w budynku")}</h3>
       <div class="card"><p>${pl.spot ? `${esc(pl.spot)} <span class="small ${pl.spotChecked ? "trust-ok" : "trust-uwaga"}">${pl.spotChecked ? T("· sprawdzone") : T("· jeszcze nie sprawdzone")}</span>` : `<span class="muted">${T("nie zapisano")}</span>`}</p>
         <button type="button" class="btn ghost" data-act="edit-place" data-id="${id}">${I("pencil")}${pl.spot ? T("Zmień") : T("Zapisz miejsce")}</button></div>`;
+  }
+
+  /* Pełna lista (3/3), a trzeba wybrać nowe schronienie — np. po zmianie wykazu PSP. Zamiast wyszarzonej
+     listy: które miejsce zwolnić. Najpierw te, które się zmieniły, także punkt, którego w wykazie już nie ma
+     (nie ma go w S.byId, więc nie widać go wśród kart). Nic nie znika samo; trasa nagrana do zwalnianego
+     punktu wymaga potwierdzenia, bo jej utrata jest nieodwracalna. Notatka zostaje, jak przy „Usuń z listy”. */
+  function zwolnijMiejsce(pl) {
+    const zmienione = new Map(C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {}).map((z) => [z.id, z]));
+    const kolej = [...pl.shelters].sort((a, b) => (zmienione.has(b) ? 1 : 0) - (zmienione.has(a) ? 1 : 0));
+    return `<div class="card sim zwolnij">
+      <p><b>${T("Lista ma już 3 schronienia.")}</b> ${T("Aby wybrać nowe, najpierw zwolnij jedno z zapisanych.")}</p>
+      <ul class="lista-punktow">${kolej.map((sid) => {
+        const p = S.byId.get(sid), z = zmienione.get(sid);
+        const nazwa = esc(p ? p.adres : sid);
+        const opis = !p ? T("nie ma go już w wykazie PSP") : z ? (z.powod === "przeniesiony" ? T("pod tym numerem jest teraz inny obiekt") : T("PSP poprawiło położenie")) : "";
+        return `<li class="row"><span class="grow"><b>${nazwa}</b>${opis ? `<span class="small trust-uwaga"> · ${opis}</span>` : ""}</span>
+          <button type="button" class="btn ghost" data-act="zwolnij-schronienie" data-place="${esc(pl.id)}" data-id="${esc(sid)}">${I("x")}${T("Zwolnij")}</button></li>`;
+      }).join("")}</ul></div>`;
   }
 
   function wyborSchronien(pl) {
@@ -1615,7 +1637,8 @@
     const near = C.nearest(pointsFor(F.dostep, F.grupy), pl.lat, pl.lon, { limit: 8, mode: pl.mode });
     const byAccess = nearestByAccess(pl.lat, pl.lon, F.grupy, pl.mode);
     return `<div class="wybor">
-      <h3>${T("Wybierz miejsca schronienia")}</h3>
+      <h3 id="wybor-${esc(pl.id)}" tabindex="-1">${T("Wybierz miejsca schronienia")}</h3>
+      ${pl.shelters.length >= 3 ? zwolnijMiejsce(pl) : ""}
       ${rule("I-PRZYGOTUJ")}
       ${accessFilterBar({ F, near: byAccess, prefix: "pf", typesOpen: S.pickTypesOpen, title: "Pokaż punkty",
         note: "Filtr włączony — lista pokazuje tylko zaznaczone punkty. Odległości przy przyciskach liczone są od tego miejsca." })}
@@ -1738,8 +1761,14 @@
   function mainOption(c) {
     const p = c.p, acc = C.ACCESS[p.dostep] || C.ACCESS.nieznany, t = C.trustLabel(p);
     const recznie = S.wybraneRecznie === p.id;
+    /* Nagłówek mówi tyle, ile wiadomo o położeniu (zgłoszenie z przeglądu UI 26.12.2026): gdy w pobliżu są
+       same punkty wątpliwe, liveBest podaje je jako propozycję — a nagłówek wciąż obiecywał „sprawdzone”. */
+    const naglowek = recznie ? T("Wybrane przez Ciebie miejsce schronienia")
+      : t.level === "watpliwe" ? T("Najbliższy punkt — położenie wątpliwe")
+      : t.level === "uwaga" ? T("Najbliższe miejsce schronienia — położenie do sprawdzenia")
+      : T("Najbliższe sprawdzone miejsce schronienia");
     return `<div class="card main-opt">
-      <div class="muted small">${recznie ? T("Wybrane przez Ciebie miejsce schronienia") : T("Najbliższe sprawdzone miejsce schronienia")}</div>
+      <div class="muted small${t.level === "ok" || recznie ? "" : ` trust-${t.level}`}">${naglowek}</div>
       <div class="big-addr">${esc(p.adres)}</div>
       ${(() => { const d = dojscie(c); return `<div class="row"><b>${fmtDist(d.distM)}</b><span>· ${d.zTrasy ? T("ok. {m} min trasą", { m: d.min }) : estText(c.estMin)}</span><span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span></div>`; })()}
       ${objectLine(p)}
@@ -2476,6 +2505,7 @@
         + modeButtons()
         + liveFilterBar()
         + (S.mode === "driving" ? rule("I-SAMOCHOD") + rule("P-AUTO") : "")
+        + (L.doubtfulOnly && L.options.length ? `<p class="sim">${T("W pobliżu są tylko punkty o wątpliwym położeniu — szukaj w terenie budynku, nie szpilki.")}</p>` : "")
         + (L.options.length ? mainOption(L.options[0])
           /* Punkty się nie wczytały (brak sieci przy pierwszym wejściu, uszkodzony plik). Bez tego TERAZ
              w kółko pisało „Wczytuję punkty — za chwilę pokażę najbliższe”, choć nic już się nie wczytywało. */
@@ -3200,8 +3230,26 @@
       pobierzPaczke();
     } else if (act === "wybierz-schronienie") {
       // otwieramy miejsce i prowadzimy prosto do listy wyboru — żeby nie zostawiać człowieka z samym ostrzeżeniem
-      S.openPlace = b.dataset.id; S.editPlace = null; S.tab = "miejsca"; render();
-      setTimeout(() => document.querySelector(`.place-card[data-id="${CSS.escape(b.dataset.id)}"] .place-details h3 + .rule, .place-card[data-id="${CSS.escape(b.dataset.id)}"] .pick`)?.scrollIntoView({ block: "center" }), 60);
+      // Wcześniej przewijało do .place-card .place-details — elementów sprzed przebudowy z 21.12, których
+      // na ekranie miejsca już nie ma, więc przycisk nic widocznego nie robił. Teraz otwiera sam wybór.
+      S.openPlace = b.dataset.id; S.editPlace = null; S.wyborOtwarty = b.dataset.id; S.mojeOtwarte = null; S.tab = "miejsca"; render();
+      setTimeout(() => {
+        const h = document.getElementById(`wybor-${b.dataset.id}`);
+        if (h) { h.scrollIntoView({ block: "start" }); h.focus({ preventScroll: true }); }
+      }, 60);
+    } else if (act === "zwolnij-schronienie") {
+      const pl = S.places.find((x) => x.id === b.dataset.place), sid = b.dataset.id;
+      if (pl) {
+        const zwolnij = () => {
+          pl.shelters = pl.shelters.filter((x) => x !== sid);
+          if (pl.routes) delete pl.routes[sid];
+          zapomnijWykaz(pl, sid);
+          savePlaces(); S.wyborOtwarty = pl.id; render();
+          document.getElementById(`wybor-${pl.id}`)?.focus({ preventScroll: true });
+        };
+        if (pl.routes?.[sid]) zapytaj({ tekst: "Zwolnić to miejsce? Nagrana do niego trasa zostanie usunięta.", tak: "Zwolnij", grozne: true, akcja: zwolnij });
+        else zwolnij();
+      }
     } else if (act === "zmiany-uznane") {
       const pl = S.places.find((x) => x.id === b.dataset.id);
       if (pl) {
