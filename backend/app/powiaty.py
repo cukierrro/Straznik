@@ -200,7 +200,10 @@ _DOPELNIACZ = {fold(v) + "go": k for v, k in WOJ_KOD.items()}     # lubelskiego 
 # „Powiaty: …”, „województwa lubelskiego: powiaty- …”, „LUBELSKIE, powiaty:…”, „Lubelskie, powiaty: …”.
 # 19.12.2026 ostatni zapis nie był znany i czerwony z listą 5 powiatów poszedł do wszystkich 24.
 # 30.11.2026 stała przed kolejnym zdaniem, bez spacji („krasnostawski.Oczekuj”) — i ten powiat przepadł.
-_LISTA_W_TRESCI = re.compile(r"\bpowiat(?:y|ów|ow)\b\s*[:–-]?\s*([^.:;]+)", re.I | re.U)
+# 26.12.2026 nowy zapis bez słowa „powiatów”: „… Oczekuj dalszych komunikatów. DOTYCZY: włodawski, …, biłgorajski”
+# — czerwony z listą 11 powiatów poszedł do wszystkich 24. „Dotyczy” liczy się tylko z dwukropkiem tuż po nim,
+# żeby „Dotyczy powiatów: …” dalej łapało słowo „powiatów” (dopasowania się nie nakładają).
+_LISTA_W_TRESCI = re.compile(r"\b(?:powiat(?:y|ów|ow)\b|dotyczy(?=\s*:))\s*[:–-]?\s*([^.:;]+)", re.I | re.U)
 
 
 def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
