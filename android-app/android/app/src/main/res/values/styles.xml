@@ -13,6 +13,10 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- 26.12.2026 (zalecenie Play „wyświetlanie bez ramki”, sprawdzone na Androidzie 16): przy WebView
+             starszym niż 140 Capacitor odsuwa treść od pasków systemu i pod nimi widać tło okna. W jasnym
+             trybie było białe — dwa białe pasy nad i pod ciemną mapą. Teraz granat jak plansza startowa. -->
+        <item name="android:windowBackground">@color/tlo_startowe</item>
     </style>
 
 

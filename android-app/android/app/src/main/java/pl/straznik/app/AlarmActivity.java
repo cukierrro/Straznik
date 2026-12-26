@@ -379,7 +379,10 @@ public class AlarmActivity extends Activity {
             okno.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(okno);
         }
-        getWindow().setNavigationBarColor(PASEK);
+        // Od Androida 15 (SDK 35, aplikacja celuje w 36) okno jest zawsze „bez ramki”, a setNavigationBarColor
+        // jest przestarzałe i nic nie robi (zalecenie Google Play dla wersji 155). Kolor pod paskiem daje wtedy
+        // tło okna poniżej — ten sam PASEK — więc wygląd się nie zmienia.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) getWindow().setNavigationBarColor(PASEK);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PASEK));
         back.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
