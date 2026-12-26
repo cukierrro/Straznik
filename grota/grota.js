@@ -2796,7 +2796,14 @@
     uchwyt.setAttribute("aria-label", T("Wysokość panelu: {teraz}. Dotknij, aby ustawić: {nast}. Strzałki w górę i w dół zmieniają wysokość.",
       { teraz: T(NAZWA_POZIOMU[poziom]), nast: T(NAZWA_POZIOMU[nast]) }));
     // mapa dopasowuje się po animacji (180 ms); setTimeout także tam, gdzie transitionend nie przychodzi
-    clearTimeout(arkuszResize); arkuszResize = setTimeout(() => map.resize(), 220);
+    clearTimeout(arkuszResize); arkuszResize = setTimeout(() => { map.resize(); pokazWybranyNaMapie(); }, 220);
+  }
+  // Panel urósł i przykrył wybrany punkt? Przesuwamy mapę (bez zmiany przybliżenia), nic więcej się nie dzieje.
+  function pokazWybranyNaMapie() {
+    const p = S.tab === "mapa" && S.selectedId && S.byId.get(S.selectedId);
+    if (!p || !mapaJest()) return;
+    const c = map.getCanvas(), xy = map.project([p.lon, p.lat]), m = 28;
+    if (xy.x < m || xy.y < m || xy.x > c.clientWidth - m || xy.y > c.clientHeight - m) map.easeTo({ center: [p.lon, p.lat], duration: 300 });
   }
   function zmienArkusz(poziom) {
     S.arkusz = { ktx: kontekstArkusza(), poziom };
