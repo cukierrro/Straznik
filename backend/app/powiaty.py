@@ -232,8 +232,9 @@ def _nazwa(f: list[str], i: int, nazwy: dict) -> tuple[set[str], int]:
     if i + 1 < len(f):
         for a in _warianty(f[i]):
             for b in _warianty(f[i + 1]):
-                if f"{a} {b}" in nazwy:
-                    return nazwy[f"{a} {b}"], 2
+                for laczenie in (f"{a} {b}", f"{a}-{b}"):        # „Biała Podlaska”, „ropczycko-sędziszowski”
+                    if laczenie in nazwy:
+                        return nazwy[laczenie], 2
     for a in _warianty(f[i]):
         if a in nazwy:
             return nazwy[a], 1
