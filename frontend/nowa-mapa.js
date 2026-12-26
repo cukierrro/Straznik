@@ -548,8 +548,8 @@
         b.title = grupuj
           ? UI.t("Grupowanie włączone: te same obiekty mają jedną ikonę z liczbą. Dotknij, żeby pokazać każdy osobno", "Grouping is on: identical objects share one icon with a count. Tap to show each one separately",
             "Групування ввімкнено: однакові об'єкти мають один значок із числом. Торкніться, щоб показати кожен окремо")
-          : UI.t("Każdy obiekt osobno; gdzie jest ciasno, ikony są mniejsze. Dotknij, żeby połączyć te same obiekty w jedną ikonę z liczbą", "Each object separately; icons get smaller where it is crowded. Tap to merge identical objects into one icon with a count",
-            "Кожен об'єкт окремо; де тісно, значки менші. Торкніться, щоб об'єднати однакові об'єкти в один значок із числом");
+          : UI.t("Każdy obiekt osobno, w pełnym rozmiarze — przy tłoku ikony mogą na siebie zachodzić. Dotknij, żeby połączyć te same obiekty w jedną ikonę z liczbą", "Each object separately, at full size — where it is crowded, icons may overlap. Tap to merge identical objects into one icon with a count",
+            "Кожен об'єкт окремо, у повному розмірі — де тісно, значки можуть накладатися. Торкніться, щоб об'єднати однакові об'єкти в один значок із числом");
       };
       b.addEventListener("click", () => {
         grupuj = !grupuj;
