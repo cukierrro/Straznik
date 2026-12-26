@@ -627,6 +627,51 @@
 #grota-widok #grota.g-duzy-tekst .g-bottom [data-tab="zasady"] { grid-column: 3; grid-row: 2; }
 #grota-widok .mapa-naglowek h2.grow { flex: 0 1 auto; }
 
+/* ---- TERAZ (MIX B+C, etap 3): mapa jako karta w wyniku, propozycja, „nie zdążysz”, „Jestem w” ---- */
+@media (max-width: 760px) {
+  #grota-widok #grota.mapa-ukryta .g-body, #grota-widok #grota.mapa-w-tresci .g-body { display: flex; flex-direction: column; }
+  #grota-widok #grota.mapa-ukryta .map-wrap { display: none; }
+  #grota-widok #grota.mapa-ukryta #g-panel, #grota-widok #grota.mapa-w-tresci #g-panel { flex: 1 1 auto; border-top: 0; }
+  #grota-widok #grota.mapa-w-tresci #g-panel > .map-wrap { position: relative; height: 210px; min-height: 0; margin: 10px 0 12px;
+    border-radius: var(--g-radius-card); overflow: hidden; border: 1px solid var(--line); }
+  #grota-widok #grota.mapa-w-tresci #g-panel > .map-wrap .map-btn { bottom: 12px; }
+  #grota-widok #grota.mapa-w-tresci #g-panel > .map-wrap .map-btn.theme { bottom: 12px; right: 62px; }
+  /* PROWADŹ zostaje pod palcem, dopóki widać propozycję */
+  #grota-widok #grota.mapa-w-tresci .main-opt a.btn.go { position: sticky; bottom: 8px; z-index: 3; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+}
+#grota-widok .main-opt { border: 0; box-shadow: none; background: none; padding: 0; margin: 4px 0 14px; }
+#grota-widok .naglowek-propozycji { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 700; }
+#grota-widok .naglowek-propozycji .ic { width: 18px; height: 18px; flex: none; }
+#grota-widok .naglowek-propozycji.trust-watpliwe, #grota-widok .naglowek-propozycji.trust-uwaga { color: inherit; }
+#grota-widok .naglowek-propozycji.trust-watpliwe { color: var(--bad); }
+#grota-widok .naglowek-propozycji.trust-uwaga { color: var(--warn); }
+#grota-widok .main-opt .big-addr { font-size: 1.8rem; line-height: 1.15; font-weight: 800; margin: 6px 0 4px; overflow-wrap: anywhere; }
+#grota-widok .wynik-odl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 4px; font-size: 1.1333rem; }
+#grota-widok .wynik-odl b { font-size: 1.8rem; color: var(--accent); font-weight: 800; }
+#grota-widok .wynik-odl .ic { width: 22px; height: 22px; color: var(--accent); align-self: center; }
+#grota-widok .karta-obiektu { margin-top: 10px; }
+#grota-widok .karta-obiektu .karta-obiekt { padding-top: 0; border-top: 0; }
+#grota-widok a.btn.go { font-size: 1.2rem; letter-spacing: .08em; }
+#grota-widok .ramka-alarmu .ramka-gora { flex-wrap: nowrap; color: var(--g-danger-title); font-weight: 700; margin-bottom: 6px; }
+#grota-widok .ramka-alarmu .ramka-gora .ic { width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
+#grota-widok .ramka-alarmu .ramka-gora .small { color: var(--fg); font-weight: 500; }
+#grota-widok .wynik-alarmu { font-size: 1.8rem; line-height: 1.15; font-weight: 800; color: var(--g-danger-title); margin: 6px 0 10px; }
+#grota-widok dl.liczby-czasu { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 10px; margin: 0 0 10px; padding: 10px 0; border-top: 1px solid var(--g-danger-edge); border-bottom: 1px solid var(--g-danger-edge); }
+#grota-widok dl.liczby-czasu dt { display: flex; align-items: center; gap: 6px; font-size: 0.9333rem; color: var(--fg); }
+#grota-widok dl.liczby-czasu dt .ic { width: 18px; height: 18px; }
+#grota-widok dl.liczby-czasu dd { margin: 2px 0 0; font-size: 1.8rem; font-weight: 800; }
+#grota-widok dl.liczby-czasu dd.eta { color: var(--g-danger-title); }
+#grota-widok .jestem-w > b { display: block; margin-bottom: 8px; }
+#grota-widok .jestem-miejsca { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 8px; margin-bottom: 4px; }
+#grota-widok .jestem-miejsca .btn { min-height: 52px; justify-content: center; }
+#grota-widok .jestem-miejsca .kind-ic.sm { margin: 0 2px 0 0; }
+#grota-widok .wiersz-akcji { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; margin-top: 10px; padding: 10px 0 0;
+  background: none; border: 0; border-top: 1px solid var(--line); color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+#grota-widok .wiersz-akcji .ic { width: 20px; height: 20px; color: var(--accent); }
+#grota-widok .wiersz-akcji > .ic:last-child { color: var(--muted); }
+#grota-widok .card.ustalam b { display: flex; align-items: center; gap: 8px; }
+#grota-widok .card.ustalam b .ic { width: 20px; height: 20px; color: var(--accent); }
+
 /* ---------- pojemnik modułu (dopisane przy eksporcie, tools/eksport_modulu.cjs) ---------- */
 #grota-widok { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: var(--bg); color: var(--fg);
   /* 0.9333rem = 14 px przy bazie 15 px z :root Strażnika — px nie widzi mnożnika wielkości tekstu */

@@ -52,6 +52,11 @@
   const POZIOMY = ["niski", "sredni", "wysoki"];
   const NAZWA_POZIOMU = { niski: "niski", sredni: "średni", wysoki: "wysoki" };
   let uchwyt = null, arkuszResize = 0, gest = null;
+  // TERAZ na telefonie (MIX B+C, etap 3): mapa jako karta w treści — między dwiema częściami panelu
+  const MAPA_W_TRESCI = "<!--g-mapa-->";
+  const mapWrap = document.getElementById("g-map").parentNode;
+  const telefonMq = window.matchMedia ? window.matchMedia("(max-width: 760px)") : null;
+  let czescA = null, czescB = null;
   const liveBox = document.getElementById("g-live");
 
   /* Komunikat dla czytnika ekranu. Kiedyś `aria-live` wisiało na całym panelu, a render() podmienia
@@ -1861,19 +1866,26 @@
       : t.level === "watpliwe" ? T("Najbliższy punkt — położenie wątpliwe")
       : t.level === "uwaga" ? T("Najbliższe miejsce schronienia — położenie do sprawdzenia")
       : T("Najbliższe sprawdzone miejsce schronienia");
-    return `<div class="card main-opt">
-      <div class="muted small${t.level === "ok" || recznie ? "" : ` trust-${t.level}`}">${naglowek}</div>
+    const d = dojscie(c);
+    /* MIX B+C: adres i czas na samej górze, pod nimi mała mapa (znacznik MAPA_W_TRESCI — na telefonie
+       wstawTresc stawia tu .map-wrap; gdzie indziej znacznik znika), dalej obiekt, dostęp, trasa i PROWADŹ. */
+    return `<div class="main-opt">
+      <div class="small naglowek-propozycji${t.level === "ok" || recznie ? "" : ` trust-${t.level}`}">${I(t.level === "ok" && !recznie ? "shield-check" : "map-pin")}<span>${naglowek}</span></div>
       <div class="big-addr">${esc(p.adres)}</div>
-      ${(() => { const d = dojscie(c); return `<div class="row"><b>${fmtDist(d.distM)}</b><span>· ${d.zTrasy ? T("ok. {m} min trasą", { m: d.min }) : estText(c.estMin)}</span><span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span></div>`; })()}
-      ${objectLine(p)}
+      <p class="wynik-odl">${I(MODE_ICONS[S.mode])}<b>${fmtDist(d.distM)}</b><span>· ${d.zTrasy ? T("ok. {m} min trasą", { m: d.min }) : estText(c.estMin)}</span></p>
+      ${MAPA_W_TRESCI}
+      <div class="card karta-obiektu">
+        <div class="karta-obiekt">${objectLine(p) || "<span></span>"}<span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span></div>
+        ${acc.note ? `<p class="small karta-dostep">${esc(T(acc.note))}</p>` : ""}
+      </div>
       ${routeInfo(p)}
-      <a class="btn go" target="_blank" rel="noopener" href="${esc(C.directionsUrl(p, S.mode, navOrigin()))}">${T("PROWADŹ ➜")}</a>
-      ${zdjecieZGory(p, "Zdjęcie z góry · punkt w środku · ortofotomapa GUGiK")}
-      <p class="small muted">${esc(acc.note && T(acc.note))} <span class="trust-${t.level}">${esc(t.text)}</span></p>
+      <a class="btn go" target="_blank" rel="noopener" href="${esc(C.directionsUrl(p, S.mode, navOrigin()))}">${I("navigation")}${T("PROWADŹ ➜")}</a>
+      <p class="small trust-${t.level}">${esc(t.text)}</p>
       ${warunkiPodziemia(p, "podziemia-propozycja")}
       ${C.flagMessages(p).length ? notkaOBledach("bledy-propozycja") : ""}
-      <div class="row"><a class="btn ghost" target="_blank" rel="noopener" href="${esc(svUrl(p))}">Street View</a>
-        <button class="btn ghost" data-act="show-on-map" data-id="${esc(p.id)}">${T("Pokaż na mapie")}</button></div>
+      ${zdjecieZGory(p, "Zdjęcie z góry · punkt w środku · ortofotomapa GUGiK")}
+      <div class="row"><a class="btn ghost" target="_blank" rel="noopener" href="${esc(svUrl(p))}">${I("eye")}Street View</a>
+        <button class="btn ghost" data-act="show-on-map" data-id="${esc(p.id)}">${I("map")}${T("Pokaż na mapie")}</button></div>
     </div>`;
   }
 
@@ -1915,6 +1927,17 @@
     const named = o.nazwa && o.nazwa !== p.adres;
     return `<p class="obj-line">${I(o.ikona || "building")}<span><b>${esc(named ? o.nazwa : T(o.etykieta))}</b>
       <span class="small muted">${named ? `${esc(T(o.etykieta))} · ` : ""}${T("wg OpenStreetMap")}</span></span></p>`;
+  }
+
+  /* „Jestem w:” — zapisane miejsca, adres i wskazanie na mapie w jednej karcie (MIX B+C). Te same akcje
+     co dotąd: at-place, formularz adresu (ctx live), live-map. */
+  function jestemW(tytulAdresu = "Wpisz, gdzie jesteś") {
+    return `<div class="card jestem-w">
+      ${S.places.length ? `<b>${T("Jestem w:")}</b><div class="jestem-miejsca">${S.places.map((pl) =>
+        `<button type="button" class="btn ghost" data-act="at-place" data-id="${esc(pl.id)}">${kindBadge(pl.kind, "sm")}<span>${esc(pl.name)}</span></button>`).join("")}</div>` : ""}
+      ${addrBox(tytulAdresu)}
+      <button type="button" class="wiersz-akcji" data-act="live-map">${I("map-pin")}<span class="grow">${T("Wskaż na mapie")}</span>${I("chevron-right")}</button>
+    </div>`;
   }
 
   function placeChips() {
@@ -2523,6 +2546,22 @@
     return o && d.min != null && eta != null ? { dojscie: d.min, eta, zTrasy: d.zTrasy } : null;
   }
 
+  /* „Nie zdążysz” (MIX B+C): wynik dużymi literami, dwie liczby obok siebie, zastrzeżenie i — w alarmie —
+     pełna uwaga o tym, czego Strażnik nie widzi. Te same liczby co w pasku na dole (liczbyCzasu → dojscie). */
+  function ramkaNieZdazysz() {
+    const p = liczbyCzasu(), a = alarmTrwa() ? S.alarm : null;
+    return `<div class="warn-box ramka-alarmu">
+      <div class="row ramka-gora"><span class="grow">${I("siren")}${a ? T("Czas z alarmu Strażnika") : T("Czas do zagrożenia")}</span>${a && (a.miejsce || a.voiv) ? `<span class="small">${esc(a.miejsce || a.voiv)}</span>` : ""}</div>
+      <p class="wynik-alarmu">${T("Według szacunku nie zdążysz:")}</p>
+      ${p ? `<dl class="liczby-czasu">
+          <div><dt>${I(MODE_ICONS[S.mode])}${p.zTrasy ? T("dojście trasą") : T("dojście")}</dt><dd>${T("ok. {m} min", { m: p.dojscie })}</dd></div>
+          <div><dt>${I("timer")}${T("zagrożenie za")}</dt><dd class="eta">${T("{m} min", { m: p.eta })}</dd></div></dl>`
+        : `<p><b>${T("zagrożenie może być bliżej niż czas dojścia")}</b></p>`}
+      <p class="small"><b>${T("To szacunek Groty, nie gwarancja — te same minuty pokazuje pasek na dole ekranu.")}</b></p>
+      ${a ? `<p class="small">${uwagaWidoczne()}</p>` : ""}
+    </div>`;
+  }
+
   const zdanieCzasu = (p) => p.zTrasy
     ? T("dojście trasą ok. {d} min, zagrożenie za {eta} min", { d: p.dojscie, eta: p.eta })
     : T("dojście ok. {d} min, zagrożenie za {eta} min", { d: p.dojscie, eta: p.eta });
@@ -2563,43 +2602,35 @@
   function viewTeraz() {
     let body;
     if (S.locating) {
-      body = `<div class="card"><b>${T("Ustalam Twoją pozycję…")}</b><p class="small muted">${T("Nie chcesz czekać? Wybierz, gdzie jesteś:")}</p>${placeChips()}
-        ${addrBox("albo wpisz adres / miejscowość")}
-        <button class="btn ghost" data-act="live-map">${T("Wskaż na mapie")}</button></div>`;
+      body = `<div class="card ustalam"><b>${I("locate-fixed")}${T("Ustalam Twoją pozycję…")}</b><p class="small muted">${T("Nie chcesz czekać? Wybierz, gdzie jesteś:")}</p></div>
+        ${jestemW("albo wpisz adres / miejscowość")}`;
     } else if (S.pick?.purpose === "live") {
       body = `<p class="sim">${T("Dotknij mapy w miejscu, w którym jesteś.")}</p>`;
     } else if (S.liveError) {
-      body = `<div class="card"><p class="sim">${esc(T(S.liveError))}</p>${placeChips()}
-        ${addrBox()}
-        <div class="row" style="margin-top:8px"><button class="btn" data-act="live-map">${T("Wskaż na mapie")}</button><button class="btn ghost" data-act="retry-locate">${T("Spróbuj ponownie")}</button></div></div>`;
+      body = `<p class="sim">${esc(T(S.liveError))}</p>
+        <button class="btn ghost szeroki" data-act="retry-locate">${I("refresh-cw")}${T("Spróbuj ponownie")}</button>
+        ${jestemW()}`;
     } else if (S.live && S.live.pozaZasiegiem) {
       body = posLine() + `<div class="card"><p><b>${T("Jesteś poza zasięgiem danych Groty.")}</b></p>
         <p class="small">${S.posLabel ? T("Wybrane miejsce leży poza Polską.") : T("Według pozycji z telefonu jesteś poza Polską.")}
         ${T("Grota zna miejsca schronienia tylko w Polsce — najbliższe jest {d} stąd, więc nie wyznacza trasy. Poza Polską stosuj się do komunikatów tamtejszych służb.", { d: fmtDist(S.live.pozaZasiegiem) })}</p>
-        <p class="small muted">${T("Jesteś w Polsce, tuż przy granicy? Telefon mógł podać złą pozycję — wybierz, gdzie jesteś:")}</p>${placeChips()}
-        ${addrBox()}
-        <div class="row" style="margin-top:8px"><button class="btn" data-act="live-map">${T("Wskaż na mapie")}</button><button class="btn ghost" data-act="retry-locate">${T("Spróbuj ponownie")}</button></div></div>`;
+        <p class="small muted">${T("Jesteś w Polsce, tuż przy granicy? Telefon mógł podać złą pozycję — wybierz, gdzie jesteś:")}</p>
+        <button class="btn ghost szeroki" data-act="retry-locate">${I("refresh-cw")}${T("Spróbuj ponownie")}</button></div>
+        ${jestemW()}`;
     } else if (S.live && S.coarse && !S.coarseOk) {
-      body = `<div class="card"><p class="sim">${esc(COARSE_TEXT(S.userPos.acc))}</p>${placeChips()}
-        ${addrBox()}
-        <div class="row" style="margin-top:8px"><button class="btn" data-act="live-map">${T("Wskaż na mapie")}</button>
-        <button class="btn ghost" data-act="coarse-ok">${T("Pokaż mimo to")}</button></div></div>`;
+      body = `<p class="sim">${esc(COARSE_TEXT(S.userPos.acc))}</p>
+        <button class="btn ghost szeroki" data-act="coarse-ok">${I("eye")}${T("Pokaż mimo to")}</button>
+        ${jestemW()}`;
     } else if (S.live) {
       const L = S.live;
       const here = S.userPos && S.places.find((pl) => C.distanceM(pl.lat, pl.lon, S.userPos.lat, S.userPos.lon) <= 300);
       const late = nieZdazysz();
-      body = posLine() + (S.coarse && !S.posLabel ? `<p class="sim">${esc(T("Pozycja przybliżona ({acc}) — wynik może dotyczyć innego miejsca.", { acc: fmtAcc(S.userPos.acc) }))}</p>` : "")
-        + skadSzukam()
-        + (late ? `<div class="warn-box"><b>${T("Według szacunku nie zdążysz:")} ${(() => { const p = liczbyCzasu();
-            return p ? zdanieCzasu(p) : T("zagrożenie może być bliżej niż czas dojścia"); })()}.</b>
-            <span class="small">${T("To szacunek Groty, nie gwarancja — te same minuty pokazuje pasek na dole ekranu.")}</span>
-            ${alarmTrwa() ? `<p class="small">${uwagaWidoczne()}</p>` : ""}</div>${rule("I-NIE-RYZYKUJ", true)}${rule("P-NIE-ZDAZE", true)}` : "")
-        + (here && here.spot ? spotCard(here, late) : "")
-        + (late ? rule("P-POZA-DOMEM", true) + rule("I-DWIE-SCIANY", true) + rule("I-PODZIEMIA", true) : "")
-        + modeButtons()
-        + liveFilterBar()
-        + (S.mode === "driving" ? rule("I-SAMOCHOD") + rule("P-AUTO") : "")
-        + (L.doubtfulOnly && L.options.length ? `<p class="sim">${T("W pobliżu są tylko punkty o wątpliwym położeniu — szukaj w terenie budynku, nie szpilki.")}</p>` : "")
+      /* MIX B+C: najpierw to, co najważniejsze w tej chwili — przy „nie zdążysz” porównanie i zasady,
+         w zwykłym wyniku od razu propozycja (adres, czas, mapa, PROWADŹ). Pozycja, środek transportu,
+         filtr i reszta niżej; nic nie znika. Ta sama treść co wcześniej, inna kolejność. */
+      const pozycja = posLine() + (S.coarse && !S.posLabel ? `<p class="sim">${esc(T("Pozycja przybliżona ({acc}) — wynik może dotyczyć innego miejsca.", { acc: fmtAcc(S.userPos.acc) }))}</p>` : "")
+        + skadSzukam();
+      const wynik = (L.doubtfulOnly && L.options.length ? `<p class="sim">${T("W pobliżu są tylko punkty o wątpliwym położeniu — szukaj w terenie budynku, nie szpilki.")}</p>` : "")
         + (L.options.length ? mainOption(L.options[0])
           /* Punkty się nie wczytały (brak sieci przy pierwszym wejściu, uszkodzony plik). Bez tego TERAZ
              w kółko pisało „Wczytuję punkty — za chwilę pokażę najbliższe”, choć nic już się nie wczytywało. */
@@ -2609,21 +2640,32 @@
           // Punkty jeszcze się wczytują (pierwsze wejście albo powrót na słabszym telefonie) — nie wolno wtedy
           // powiedzieć „brak punktów w pobliżu”, bo przy alarmie ktoś uwierzy i nie będzie szukał dalej.
           : !S.points.length ? `<p class="sim">${T("Wczytuję punkty schronienia — za chwilę pokażę najbliższe. Zasady niżej działają już teraz.")}</p>`
-          : S.liveFilter.dostep.length ? `<p class="sim">${T("Brak punktów spełniających filtr w pobliżu. Zaznacz więcej rodzajów powyżej.")}</p>`
-          : `<p class="sim">${T("Nie zaznaczono żadnego rodzaju dostępu — zaznacz co najmniej jeden powyżej.")}</p>`)
+          : S.liveFilter.dostep.length ? `<p class="sim">${T("Brak punktów spełniających filtr w pobliżu. Zaznacz więcej rodzajów poniżej.")}</p>`
+          : `<p class="sim">${T("Nie zaznaczono żadnego rodzaju dostępu — zaznacz co najmniej jeden poniżej.")}</p>`)
         + (L.closerDoubtful?.length ? `<div class="card"><p class="small muted">${T("Bliżej jest {ile} o wątpliwym położeniu (najbliższy {d}) — Grota do nich nie prowadzi, bo szpilka stoi obok budynku albo w innym miejscu niż adres.", { ile: plural(L.closerDoubtful.length, "punkt", "punkty", "punktów"), d: fmtDist(L.closerDoubtful[0].distM) })}</p>${notkaOBledach("bledy-blizej")}</div>` : "")
-        + (L.options.length > 1 ? `<h3>${T("Inne opcje")}</h3>${L.options.slice(1).map(otherOption).join("")}` : "")
-        + celCard()
-;
+        + (L.options.length > 1 ? `<h3>${T("Inne opcje")}</h3>${L.options.slice(1).map(otherOption).join("")}` : "");
+      const ustawienia = modeButtons()
+        + (S.mode === "driving" ? rule("I-SAMOCHOD") + rule("P-AUTO") : "")
+        + liveFilterBar();
+      body = late
+        ? ramkaNieZdazysz() + rule("I-NIE-RYZYKUJ", true) + rule("P-NIE-ZDAZE", true)
+          + pozycja + (here && here.spot ? spotCard(here, late) : "")
+          + rule("P-POZA-DOMEM", true) + rule("I-DWIE-SCIANY", true) + rule("I-PODZIEMIA", true)
+          + ustawienia + wynik + celCard()
+        : wynik + pozycja + (here && here.spot ? spotCard(here, late) : "") + ustawienia + celCard();
     } else {
       body = `<button class="btn huge red" data-act="teraz">${T("GDZIE SIĘ SCHRONIĆ TERAZ")}</button>
-        <p class="small muted">${T("Ustalę Twoją pozycję i wskażę najbliższe sprawdzone miejsce schronienia. Trasę poprowadzi Google Maps.")}</p>${placeChips()}
-        ${addrBox("GPS nie działa? Wpisz adres albo miejscowość")}
+        <p class="small muted">${T("Ustalę Twoją pozycję i wskażę najbliższe sprawdzone miejsce schronienia. Trasę poprowadzi Google Maps.")}</p>
+        ${jestemW("GPS nie działa? Wpisz adres albo miejscowość")}
+        ${modeButtons()}
         ${celCard()}`;
     }
-    return `${wzywacDoSchronienia() ? rule("P-ALARM", true) : notkaOZrodle()}
+    /* MIX B+C: „Sygnały alarmowe” (P-ALARM) pod wynikiem — pierwsza na ekranie jest propozycja albo
+       „nie zdążysz” z zasadami. Uwaga o źródłach pośrednich zostaje na górze, bo zmienia znaczenie wyniku. */
+    return `${wzywacDoSchronienia() ? "" : notkaOZrodle()}
       ${alarmGdzieIndziej()}
       ${body}
+      ${wzywacDoSchronienia() ? rule("P-ALARM", true) : ""}
       <details class="card"${rozwin("zasady-teraz")}><summary>${T("Pamiętaj — zasady z poradnika i instrukcji")}</summary>${rule("I-PUNKT")}${rule("P-POWIETRZE")}${rule("P-OTWARTY-TEREN")}${rule("P-NIE-WYCHODZ")}${rule("P-EWAKUACJA")}</details>
       ${simBox()}`;
   }
@@ -2756,9 +2798,9 @@
     const wrocFokus = zapamietajFokus();
     /* Zaczep dla fokusu: Strażnik po otwarciu Groty przenosi tu fokus, a czytnik zapowiada, na której
        zakładce jesteśmy. Nagłówek jest tylko dla czytnika — na ekranie nazwę zakładki widać w pasku na dole. */
-    panel.innerHTML = `<h2 id="g-tytul" tabindex="-1" class="tylko-czytnik">${esc(T(TYTUL_ZAKLADKI[S.tab] || "GROTA"))}</h2>`
+    wstawTresc(`<h2 id="g-tytul" tabindex="-1" class="tylko-czytnik">${esc(T(TYTUL_ZAKLADKI[S.tab] || "GROTA"))}</h2>`
       + kartaKomunikatu() + kartaPytania()
-      + { teraz: viewTeraz, mapa: viewMapa, miejsca: viewMiejsca, przygotuj: viewPrzygotuj, zasady: viewZasady }[S.tab]();
+      + { teraz: viewTeraz, mapa: viewMapa, miejsca: viewMiejsca, przygotuj: viewPrzygotuj, zasady: viewZasady }[S.tab]());
     panel.scrollTop = tabPrzed === widok ? przewiniecie : 0;
     wrocFokus();
     ostatniaZakladka = widok;
@@ -2854,6 +2896,47 @@
     const i = POZIOMY.indexOf(poziomArkusza());
     zmienArkusz(POZIOMY[(i + 1) % POZIOMY.length]);
   });
+  }
+
+  /* TERAZ na telefonie: mapa jest kartą w środku wyniku (pod adresem i odległością), a nie paskiem nad
+     panelem. Jedna mapa i jeden #g-map: element .map-wrap przenosimy między .g-body a panelem TYLKO przy
+     zmianie układu, a treść panelu idzie do dwóch części — przed i za mapą — więc zwykłe przerysowanie
+     jej nie dotyka (MapLibre, warstwy, zdarzenia i kadr zostają). Delegacja zdarzeń jest na panelu,
+     więc działa w obu częściach. Bez wyniku (start, ustalanie pozycji, błąd GPS) mapy na TERAZ nie
+     widać — chyba że trzeba ją dotknąć (wskazanie miejsca) albo trwa nagrywanie. */
+  function wstawTresc(html) {
+    const teraz = S.tab === "teraz" && !!telefonMq?.matches && !S.pick && !S.rec;
+    const wTresci = teraz && html.includes(MAPA_W_TRESCI);
+    root.classList.toggle("mapa-ukryta", teraz && !wTresci);
+    if (wTresci) {
+      if (!czescA) { czescA = document.createElement("div"); czescB = document.createElement("div"); czescA.className = czescB.className = "g-tresc"; }
+      const [a, b] = html.split(MAPA_W_TRESCI);
+      if (mapWrap.parentNode !== panel) {
+        panel.textContent = ""; panel.append(czescA, mapWrap, czescB); root.classList.add("mapa-w-tresci");
+        requestAnimationFrame(() => { map.resize(); dopasujMapeTeraz(); });
+      }
+      czescA.innerHTML = a; czescB.innerHTML = b;
+      return;
+    }
+    if (mapWrap.parentNode === panel) {
+      const body = panel.parentNode;
+      body.insertBefore(mapWrap, body.firstChild); root.classList.remove("mapa-w-tresci");
+      requestAnimationFrame(() => map.resize());
+    }
+    panel.innerHTML = html.replace(MAPA_W_TRESCI, "");
+  }
+  if (telefonMq) {
+    const naZmiane = () => render();
+    if (telefonMq.addEventListener) telefonMq.addEventListener("change", naZmiane); else telefonMq.addListener(naZmiane);
+  }
+  // Kadr małej mapy na TERAZ: Ty i pierwsza propozycja (albo trasa) — bez zmiany wyboru i bez nowej trasy.
+  function dopasujMapeTeraz() {
+    const o = S.live?.options?.[0];
+    if (!S.userPos || !o || S.live.pozaZasiegiem || !mapaJest()) return;
+    const b = new maplibregl.LngLatBounds([S.userPos.lon, S.userPos.lat], [S.userPos.lon, S.userPos.lat]);
+    b.extend([o.p.lon, o.p.lat]);
+    if (S.route?.coords && S.route.id === o.p.id) S.route.coords.forEach((xy) => b.extend(xy));
+    map.fitBounds(b, { padding: 36, maxZoom: 17, duration: 0 });
   }
 
   /* Panel jest przerysowywany w całości, więc po każdym kliknięciu fokus spadał na <body> — klawiatura
