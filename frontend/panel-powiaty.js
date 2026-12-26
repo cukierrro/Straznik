@@ -11,7 +11,9 @@
    na końcu renderPanel i renderHistoryPanel. */
 (() => {
   "use strict";
-  const PROG = { elevated: 2.5, high: 4.0 };     // progi powiatu (backend config.POWIATY_PROG_*)
+  const PROG = { elevated: 2.5, granica: 2.0, high: 4.0 };   // progi powiatu (backend config.POWIATY_PROG_*)
+  // przy granicy żółty od 2,0 (26.12.2026) — lista w app.js (POW_GRANICA)
+  const progZolty = t => (typeof powProgZolty === "function" ? powProgZolty(t) : PROG.elevated);
   const KOL = ["none", "elevated", "high"];
   const SZEROKI_PX = 1100;
   const KLUCZ_STRONY = "straznik_panel_strona";
@@ -67,7 +69,7 @@
     const el = document.getElementById("panel-progi"), th = state?.fusion?.thresholds;
     if (!el || !th) return;
     const woj = `${t3("progi województwa", "province thresholds", "пороги воєводства")}: ≥${th.elevated} ${t3("uwaga", "attention", "увага")}, ≥${th.high} ${t3("priorytet", "priority", "пріоритет")}`;
-    const pow = `${t3("progi powiatu", "county thresholds", "пороги повіту")}: ≥${pktTxt(PROG.elevated)} ${t3("uwaga", "attention", "увага")}, ≥${pktTxt(PROG.high)} ${t3("priorytet", "priority", "пріоритет")}`;
+    const pow = `${t3("progi powiatu", "county thresholds", "пороги повіту")}: ≥${pktTxt(PROG.elevated)} ${t3("uwaga", "attention", "увага")} (${t3("przy granicy", "near the border", "біля кордону")} ≥${pktTxt(PROG.granica)}), ≥${pktTxt(PROG.high)} ${t3("priorytet", "priority", "пріоритет")}`;
     el.textContent = !dostepne() ? woj : szeroki() ? `${pow} · ${woj}` : (strona === 0 ? pow : woj);
   }
   function ustawStrone(s, { zapisz = false } = {}) {
@@ -175,8 +177,8 @@
   const poziomTxt = p => p.level === "none"
     // próg powiatu przy punktach poniżej niego (user 28.11.2026: 2,0 pkt powiatu obok żółtego
     // województwa z 2,0 pkt wyglądało na błąd — województwa mają żółty od 2,0)
-    ? ((p.score || 0) > 0 ? t3(`poniżej progu (${pktTxt(PROG.elevated)})`, `below threshold (${pktTxt(PROG.elevated)})`,
-        `нижче порога (${pktTxt(PROG.elevated)})`) : t3("brak alarmu", "no alert", "немає тривоги"))
+    ? ((p.score || 0) > 0 ? t3(`poniżej progu (${pktTxt(progZolty(p.terc))})`, `below threshold (${pktTxt(progZolty(p.terc))})`,
+        `нижче порога (${pktTxt(progZolty(p.terc))})`) : t3("brak alarmu", "no alert", "немає тривоги"))
     : LEVEL_LABEL[p.level];
   const kolejnosc = (a, b) => KOL.indexOf(b.level) - KOL.indexOf(a.level) || b.score - a.score;
 

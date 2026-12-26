@@ -857,6 +857,11 @@ const POW_MAX_PKT = 5;
 // hrubieszowski z 2,0 pkt „poniżej progu” obok województwa z 2,0 pkt „PODWYŻSZONA UWAGA”
 // wyglądał na błąd — przy punktach poniżej progu pokazujemy, ile wynosi próg powiatu.
 const POW_PROG_ZOLTY = 2.5;
+// Powiaty przy granicy (≤ 40 km od UA/BY/RU) mają żółty od 2,0 jak województwa (26.12.2026,
+// lustro powiaty.prog_zolty; zgodność listy pilnuje scripts/test_prog_powiatu_granica.py).
+const POW_PROG_ZOLTY_GRANICA = 2.0;
+const POW_GRANICA = new Set(["0601", "0602", "0603", "0604", "0606", "0608", "0610", "0613", "0615", "0618", "0619", "0620", "0661", "0662", "1410", "1426", "1801", "1802", "1804", "1809", "1813", "1814", "1816", "1817", "1821", "1862", "2001", "2002", "2003", "2005", "2008", "2009", "2010", "2011", "2012", "2061", "2063", "2210", "2261", "2801", "2802", "2804", "2805", "2806", "2808", "2809", "2813", "2814", "2815", "2818", "2819", "2861"]);
+function powProgZolty(terc) { return POW_GRANICA.has(terc) ? POW_PROG_ZOLTY_GRANICA : POW_PROG_ZOLTY; }
 let powStanyMapy = new Map();   // TERYT → ustawiony feature-state („pkt|poziom”) — do czyszczenia i pomijania bez zmian
 let powHistoria = null;         // `powiaty` migawki wybranej suwakiem (null = migawka bez zapisu)
 // `powiaty_pkt` tej migawki — punkty poniżej progu, zapisywane od 28.11.2026 (user: w historii karta
@@ -4128,7 +4133,7 @@ function rysujBanerPowiatu(banner, powBaner, kierunek = 0) {
       esc(wielkaPierwsza(nazwaPowiatuMapy(biez.terc)))}</b> — <span class="lvl">${
       lvl === "none" ? (pkt > 0 ? UI.t("poniżej progu", "below threshold", "нижче порога") : UI.t("brak alarmu", "no alert", "немає тривоги"))
       : LEVEL_LABEL[lvl]}</span>
-      <span class="muted">${pktTxt(pkt)}${lvl === "none" && pkt > 0 ? "/" + pktTxt(POW_PROG_ZOLTY) : ""} ${UI.t("pkt", "pts", "бал.")}${n > 1 ? ` · ${i + 1}/${n}` : ""}</span></span>`
+      <span class="muted">${pktTxt(pkt)}${lvl === "none" && pkt > 0 ? "/" + pktTxt(powProgZolty(biez.terc)) : ""} ${UI.t("pkt", "pts", "бал.")}${n > 1 ? ` · ${i + 1}/${n}` : ""}</span></span>`
     + (n > 1 ? strz(1, "M3 2l5 6-5 6", UI.t("Następny powiat", "Next county", "Наступний повіт")) : "");
   banner.querySelectorAll(".ban-strz").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation();
@@ -4191,8 +4196,8 @@ function openPowCard(terc, odswiez) {
   const pkt = Number(p?.score) || 0;
   const kolor = lvl === "high" ? "#ff8aa3" : lvl === "elevated" ? "#ffcf70" : "#cfe0ff";
   const etykieta = lvl === "none"
-    ? (pkt > 0 ? UI.t(`poniżej progu powiatu (${pktTxt(POW_PROG_ZOLTY)})`, `below the county threshold (${pktTxt(POW_PROG_ZOLTY)})`,
-        `нижче порога повіту (${pktTxt(POW_PROG_ZOLTY)})`) : UI.t("brak alarmu", "no alert", "немає тривоги"))
+    ? (pkt > 0 ? UI.t(`poniżej progu powiatu (${pktTxt(powProgZolty(terc))})`, `below the county threshold (${pktTxt(powProgZolty(terc))})`,
+        `нижче порога повіту (${pktTxt(powProgZolty(terc))})`) : UI.t("brak alarmu", "no alert", "немає тривоги"))
     : LEVEL_LABEL[lvl];
   const moje = IS_APP && granicePowiatow && Powiaty
     ? savedPlaces.filter(m => m.alerts && Powiaty.powiatMiejsca(granicePowiatow, m)?.powiaty?.includes(terc)).map(m => m.name)

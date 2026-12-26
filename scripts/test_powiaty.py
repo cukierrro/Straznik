@@ -209,7 +209,17 @@ pas = [sig(50 + i, "lubelskie", s, p, t) for i, (s, p, t) in enumerate(
     [("media", 1.0, "media_keywords"), ("adsb", 1.0, "adsb_military"), ("pansa", 0.4, "pansa_zone")])]
 w_pas, _ = powiaty.oblicz(pas, REF)
 h = w_pas[HRUBIESZOWSKI]
-ok(h["score"] == 2.4 and h["level"] == "none", f"hrubieszowski 2,4 pkt — jeszcze bez żółtego ({h['score']})")
+# 26.12.2026: powiaty do 40 km od granicy mają żółty od 2,0 jak województwa (hrubieszowski: gleb 0)
+ok(h["score"] == 2.4 and h["level"] == "elevated",
+   f"hrubieszowski (przy granicy) 2,4 pkt — żółty od 2,0 ({h['score']}, {h['level']})")
+LUBLIN = "0663"
+ok(powiaty.prog_zolty(HRUBIESZOWSKI) == 2.0 and powiaty.prog_zolty(LUBLIN) == 2.5,
+   "próg żółtego: przy granicy 2,0, Lublin (w głębi) 2,5")
+ok([powiaty.poziom(x, HRUBIESZOWSKI) for x in (1.9, 2.0, 3.9, 4.0)] == ["none", "elevated", "elevated", "high"],
+   "przy granicy: 1,9 brak · 2,0 żółty · 4,0 czerwony")
+ok([powiaty.poziom(x, LUBLIN) for x in (2.0, 2.4, 2.5)] == ["none", "none", "elevated"],
+   "Lublin: 2,0 i 2,4 bez żółtego, 2,5 żółty")
+ok(powiaty.prog_zolty(None) == 2.5 and powiaty.prog_zolty("9999") == 2.5, "nieznany powiat — próg 2,5")
 w_pas, _ = powiaty.oblicz(pas + [sig(60, "lubelskie", "neighbours", 0.1, "neighbour_zone")], REF)
 ok(w_pas[HRUBIESZOWSKI]["level"] == "elevated", "2,5 pkt — żółty")
 bez_klucza = [sig(70 + i, "lubelskie", s, 1.0, t) for i, (s, t) in enumerate(

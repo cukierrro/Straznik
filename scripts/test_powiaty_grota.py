@@ -6,6 +6,7 @@ w Lublinie z czasem dolotu do WOJEWÓDZTWA. Serwer podaje teraz w /api/state dla
 powiatu z poziomem `eta` (do granicy powiatu) i `twardy` — telefon bierze je dla
 powiatu miejsca, z którego GROTA szuka (test_grota_miejsce_alarmu.cjs)."""
 import os
+import re
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -50,10 +51,15 @@ w = g({"signals": [sygnal("neptun", 1.5), sygnal("rcb", 1.0), sygnal("rss", 3.0)
 ok(w["twardy"] is (2.5 >= config.POWIATY_PROG_ZOLTY), "żółty: twarde tylko RCB/RSO i obiekty NEPTUN-a wobec progu")
 w = g({"signals": [sygnal("neptun", 1.0), sygnal("rss", 3.0)]}, "elevated", TERAZ)
 ok(w["twardy"] is False, "żółty z mediów nie jest twardy")
+# 26.12.2026: przy granicy próg żółtego 2,0 — twarde 2,0 wystarczają w hrubieszowskim, w Lublinie nie
+dwa = {"signals": [sygnal("neptun", 1.0), sygnal("rcb", 1.0), sygnal("rss", 3.0)]}
+ok(g(dwa, "elevated", TERAZ, "0604")["twardy"] is True, "przy granicy: twarde 2,0 wobec progu 2,0 — twardy")
+ok(g(dwa, "elevated", TERAZ, "0663")["twardy"] is False, "Lublin: twarde 2,0 wobec progu 2,5 — nie twardy")
 ok(g(None, "none", TERAZ) == {"eta": None, "twardy": False}, "brak stanu — puste pola")
 
 src = (Path(__file__).resolve().parent.parent / "backend" / "app" / "powiaty.py").read_text(encoding="utf-8")
-ok("**dla_groty(wynik.get(t), l, teraz)" in src, "pola trafiają do publicznego słownika powiatów")
+ok(re.search(r"\*\*dla_groty\(wynik\.get\(t\), l, teraz(, t)?\)", src) is not None,
+   "pola trafiają do publicznego słownika powiatów")
 
 if bledy:
     print(f"\nBŁĘDY: {len(bledy)}")
