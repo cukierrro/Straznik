@@ -357,7 +357,11 @@ function uruchom(search, fetchAtrapa) {
   ok(['uav', 'jet', 'recon', 'cruise', 'ballistic', 'kab'].every((t) => new RegExp(`(false|true), "${t}"\\]`).test(podzial)), 'ikona przy każdym wierszu podziału');
 
   console.log('5. Zakres zmian');
-  const blok = css.slice(css.indexOf('Nowy wygląd mapy — wersja testowa'));
+  // sekcja nowego wyglądu kończy się na pierwszym nagłówku „/* ── …” bez „nowa-mapa” (np. telefon poziomo w historii
+  // z 26.12.2026 — ten dotyczy OBU wyglądów i ma własny test, test_historia_poziomo.cjs)
+  const odNowej = css.slice(css.indexOf('Nowy wygląd mapy — wersja testowa'));
+  const naglowki = [...odNowej.matchAll(/\n\/\* ── ([^\n]*)/g)].filter((m) => !/nowa-mapa/.test(m[1]));
+  const blok = naglowki.length ? odNowej.slice(0, naglowki[0].index) : odNowej;
   const reguly = blok.slice(blok.indexOf('*/') + 2).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]*\{/g, '').match(/[^{}]+(?=\{)/g).map((r) => r.trim()).filter(Boolean);
   ok(reguly.length > 10 && reguly.every((r) => r.split(',').every((x) => /nowa-mapa|nm-/.test(x))), `style tylko dla nowego wyglądu (${reguly.length} reguł)`);
   ok(/SB39: "myśliwiec \(Gripen\)"/.test(app) && /E737: "wczesne ostrzeganie/.test(app), 'Gripen i Wedgetail mają rolę pod kodami z danych');
