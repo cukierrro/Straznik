@@ -429,10 +429,10 @@ class Listy:
             if w["zrodlo"] == "rso" and w["rso_id"] and w["powiaty"]:
                 self.rso.setdefault(str(w["rso_id"]), []).append((w["ts"], w["powiaty"]))
 
-    def z_gov(self, voiv: str, alert_ts: str, ref_iso: str) -> set[str] | None:
+    def z_gov(self, voiv: str, alert_ts: str, ref_iso: str, przed_min: int | None = None) -> set[str] | None:
         try:
             od = (datetime.fromisoformat(alert_ts)
-                  - timedelta(minutes=config.POWIATY_GOV_PRZED_MIN)).isoformat(timespec="seconds")
+                  - timedelta(minutes=przed_min or config.POWIATY_GOV_PRZED_MIN)).isoformat(timespec="seconds")
         except (TypeError, ValueError):
             return None
         for w in reversed(self.gov):
@@ -452,7 +452,11 @@ class Listy:
 
     def dla(self, s: dict, ref_iso: str) -> set[str] | None:
         d = s.get("details") or {}
-        return self.z_gov(s.get("voivodeship"), s.get("ts", ""), ref_iso) or self.z_rso(d.get("rso_id"), ref_iso)
+        # Alert z samego artykułu gov.pl ma godzinę ODCZYTU artykułu, a lista — godzinę bloku („Godz. 21:25”).
+        # 26.12.2026: lista 20:25 UTC, alert 20:37 UTC → poza oknem 10 min i czerwony w 25 powiatach zamiast 8.
+        # Dla takiego alertu bierzemy najnowszą listę tego województwa z ostatniej godziny.
+        przed = config.POWIATY_GOV_ARTYKUL_MIN if d.get("govpl") else None
+        return self.z_gov(s.get("voivodeship"), s.get("ts", ""), ref_iso, przed) or self.z_rso(d.get("rso_id"), ref_iso)
 
 
 # ── przeniesienie sygnałów na powiaty ──────────────────────────────────────────

@@ -761,6 +761,8 @@ POWIATY_PROG_CZERWONY = 4.0
 POWIATY_DEPTH_CURVE = ((0, 1.0), (40, 0.8), (80, 0.6), (130, 0.4), (200, 0.25), (300, 0.15))
 # Lista powiatów z gov.pl dotyczy alertu, gdy pojawiła się najwcześniej tyle minut przed nim.
 POWIATY_GOV_PRZED_MIN = 10
+# Alert odczytany z samego artykułu gov.pl ma godzinę odczytu, nie wysłania — lista z bloku bywa starsza (26.12.2026).
+POWIATY_GOV_ARTYKUL_MIN = 60
 # Przeliczenie po nowym sygnale nie częściej niż co tyle sekund (przy nalocie NEPTUN
 # melduje co kilka sekund), a bez sygnałów i tak co POWIATY_CO_S — wynik gaśnie z wiekiem.
 POWIATY_ODSTEP_S = 5

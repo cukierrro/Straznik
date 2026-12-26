@@ -358,6 +358,10 @@ ok(l2612.z_gov("podkarpackie", "2026-12-26T20:28:00+00:00", "2026-12-26T20:40:00
    "podkarpackie 21:25 bez myślnika przed województwem: 8 powiatów")
 ok(l2612.z_gov("lubelskie", "2026-12-26T20:14:00+00:00", "2026-12-26T20:40:00+00:00") == JEDENASCIE,
    "lubelskie 21:12 („3. Godz. 21:12”) jako osobny blok z własną godziną")
+# alert z samego artykułu gov.pl (godzina odczytu 20:37) bierze listę z bloku 21:25 PL (20:25 UTC)
+gov_alert = sig(91, "podkarpackie", "rcb", 4.5, "rcb_alert", ts="2026-12-26T20:37:23+00:00", rcb_level=3, govpl=True)
+ok(l2612.dla(gov_alert, "2026-12-26T20:50:00+00:00") == PODK8,
+   "alert z artykułu gov.pl (odczyt 12 min po bloku) dostaje listę 8 powiatów z tego bloku")
 w_rcb, _ = powiaty.oblicz([alert], datetime(2026, 10, 23, 16, 30, tzinfo=timezone.utc), listy)
 ok(set(w_rcb) == g and all(s["score"] == 1.5 for s in w_rcb.values()),
    "punkty RCB tylko w powiatach z listy, w pełnej wysokości")
