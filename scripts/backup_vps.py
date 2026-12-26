@@ -88,6 +88,37 @@ def _sekrety() -> list[tuple[Path, str]]:
     dodaj(Path("/etc/cron.d/straznik-backup"), "cron-straznik-backup")
     return pary
 
+# Inne usługi na tej samej maszynie (audyt 26.12.2026: kod i konta panelu stacji nie miały
+# żadnej kopii). Ich ścieżki NIE są w publicznym repozytorium — leżą w pliku na serwerze,
+# po jednym wzorcu glob na linię (ścieżka bezwzględna, # = komentarz). Wszystko trafia do
+# zaszyfrowanej części, bo bywają wśród nich konta i klucze. Kopie robocze „*.przed*”,
+# „*.bak*” i __pycache__ są pomijane. Brak pliku = nic dodatkowego.
+DODATKOWE = Path(os.getenv("STRAZNIK_BACKUP_DODATKOWE", "/etc/straznik-backup/dodatkowe.txt"))
+DODATKOWE_MAX = 500
+
+
+def _dodatkowe(lista: Path = DODATKOWE) -> list[tuple[Path, str]]:
+    try:
+        wzorce = [w.strip() for w in lista.read_text(encoding="utf-8").splitlines()]
+    except OSError:
+        return []
+    pary: list[tuple[Path, str]] = []
+    widziane: set[Path] = set()
+    for wzor in wzorce:
+        if not wzor or wzor.startswith("#") or not Path(wzor).is_absolute():
+            continue
+        korzen = Path(Path(wzor).anchor)
+        for p in sorted(korzen.glob(str(Path(wzor).relative_to(korzen)))):
+            if (p in widziane or not p.is_file() or ".przed" in p.name or ".bak" in p.name
+                    or "__pycache__" in p.parts):
+                continue
+            widziane.add(p)
+            pary.append((p, "dodatkowe--" + "--".join(p.parts[1:])))
+            if len(pary) >= DODATKOWE_MAX:      # literówka typu /* nie spakuje całego dysku
+                return pary
+    return pary
+
+
 RECIPIENT = Path(os.getenv("STRAZNIK_BACKUP_RECIPIENT", str(ROOT / "kopie-klucz-publiczny.asc")))
 PREFIX = "straznik-"
 SUFFIX = ".tar.zst"
@@ -164,7 +195,8 @@ def main() -> int:
         for f in FILES:
             if (DATA / f).exists():
                 shutil.copy2(DATA / f, work / f)
-        secrets = _sekrety()
+        dodatkowe = _dodatkowe()
+        secrets = _sekrety() + dodatkowe
         encrypted = RECIPIENT.exists()
         if encrypted:
             plain = Path(tmp) / "sekrety.tar"
@@ -183,6 +215,7 @@ def main() -> int:
                 shutil.copy2(sciezka, work / nazwa)
         (work / "MANIFEST.json").write_text(json.dumps(
             {"created": now.isoformat(), "counts": counts, "secrets_encrypted": encrypted,
+             "extra_files": len(dodatkowe),
              "files": sorted(x.name for x in work.iterdir())}, ensure_ascii=False, indent=1),
             encoding="utf-8")
         tar_path = Path(tmp) / "kopia.tar"
