@@ -672,6 +672,75 @@
 #grota-widok .card.ustalam b { display: flex; align-items: center; gap: 8px; }
 #grota-widok .card.ustalam b .ic { width: 20px; height: 20px; color: var(--accent); }
 
+/* ---- Miejsca, Przygotuj, Zasady na telefonie jako pełne strony (MIX B+C, etap 4) ---- */
+@media (max-width: 760px) {
+  #grota-widok #grota.mapa-ukryta[data-view="miejsca"] .g-body, #grota-widok #grota.mapa-ukryta[data-view="przygotuj"] .g-body, #grota-widok #grota.mapa-ukryta[data-view="zasady"] .g-body { display: flex; flex-direction: column; }
+}
+#grota-widok button.btn.szeroki-glowny { width: 100%; min-height: 54px; margin: 10px 0 4px; font-size: 1.0667rem; }
+#grota-widok .place-card { padding: 0; overflow: hidden; }
+#grota-widok .place-card .place-head { padding: 12px 12px 12px 14px; }
+#grota-widok .place-card .moje-lista { margin: 0; padding: 0 14px; border-top: 1px solid var(--line); }
+#grota-widok .place-card > .btn.szeroki { width: calc(100% - 28px); margin: 0 14px 14px; justify-content: center; background: var(--g-active); color: var(--fg); border: 1px solid var(--g-active-edge); }
+#grota-widok .moje-lista li { padding: 12px 0; align-items: flex-start; }
+#grota-widok .moje-lista .moje-nr { background: var(--g-active); border-color: var(--g-active-edge); color: var(--fg); margin-top: 1px; }
+#grota-widok .moje-skroty { display: flex; flex-wrap: wrap; gap: 4px 14px; flex-basis: 100%; padding-left: 34px; }
+#grota-widok .moje-skroty .btn, #grota-widok .card .moje-skroty button.btn.ghost, #grota-widok .card .moje-skroty button.btn.trasa { background: none; border: 0; padding: 4px 0; min-height: 44px; color: var(--accent); font-weight: 600; }
+#grota-widok .moje-skroty .btn .ic { color: var(--accent); }
+#grota-widok .moje-skroty .btn.trasa { color: #ffb37a; }
+#grota-widok .moje-skroty .btn.trasa .ic { color: #ffb37a; }
+#grota-widok .moje-skroty .btn.ghost:last-child { color: var(--fg); }
+#grota-widok .moje-skroty .btn.ghost:last-child .ic { color: var(--muted); }
+#grota-widok .place-open b { font-size: 1.1333rem; }
+#grota-widok .drag-handle { order: 2; margin: -4px -6px -4px 0; }
+/* Przygotuj: kafel mapy offline, wiersze list, lista jako osobny ekran */
+#grota-widok .kafel-offline { display: flex; align-items: center; gap: 12px; width: 100%; margin: 6px 0 14px; padding: 14px; text-align: left; cursor: pointer;
+  background: var(--g-active); border: 1px solid var(--g-active-edge); border-radius: var(--g-radius-card); color: var(--fg); font: inherit; }
+#grota-widok .kafel-offline .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#grota-widok .kafel-offline b { font-size: 1.2rem; }
+#grota-widok .kafel-offline .small .ic { width: 14px; height: 14px; margin-right: 4px; }
+#grota-widok .kafel-offline > .ic:last-child { width: 20px; height: 20px; color: var(--muted); flex: none; }
+#grota-widok .kafel-offline-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+#grota-widok .kafel-offline-ic .ic { width: 24px; height: 24px; color: var(--accent); }
+#grota-widok .listy-gora { flex-wrap: nowrap; align-items: baseline; margin-top: 6px; }
+#grota-widok .listy-gora h3 { margin: 0; }
+#grota-widok .listy-licznik { color: var(--accent); font-weight: 700; white-space: nowrap; }
+#grota-widok .listy-wiersze { list-style: none; margin: 10px 0; padding: 0 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--g-radius-card); }
+#grota-widok .listy-wiersze li + li { border-top: 1px solid var(--line); }
+#grota-widok .wiersz-listy { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0; background: none; border: 0;
+  color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+#grota-widok .wiersz-listy .lista-ic { width: 22px; height: 22px; }
+#grota-widok .wiersz-listy > .ic:last-child { width: 18px; height: 18px; color: var(--muted); flex: none; }
+#grota-widok .wiersz-listy .lista-licznik { font-weight: 700; color: var(--accent); }
+#grota-widok .wiersz-listy.lista-pelna .lista-licznik { color: var(--ok); }
+#grota-widok .lista-ekran h2 { margin: 0; font-size: 1.4667rem; }
+#grota-widok .lista-ekran .chk-lista { min-height: 48px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+#grota-widok .btn.ghost.wroc { margin-bottom: 8px; }
+/* Zasady: części, wyszukiwarka, rozwijane sekcje */
+#grota-widok .seg.zasady-czesci { grid-template-columns: repeat(3, 1fr); margin: 10px 0; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+#grota-widok .seg.zasady-czesci button { min-height: 48px; border-color: transparent; background: none; font-weight: 600; font-size: 0.9333rem; }
+#grota-widok .seg.zasady-czesci button span { white-space: normal; line-height: 1.15; }
+#grota-widok .seg.zasady-czesci button.on { background: var(--g-active); border-color: var(--g-active-edge); }
+#grota-widok .zasady-szukaj { position: relative; margin: 6px 0 4px; }
+#grota-widok .zasady-szukaj > .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
+#grota-widok .zasady-szukaj input { width: 100%; min-height: 50px; padding-left: 44px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; font: inherit; font-size: max(16px, 1rem); }
+#grota-widok #zasady-status:empty { display: none; }
+#grota-widok details.sekcja-zasad { padding: 0; overflow: hidden; }
+#grota-widok details.sekcja-zasad > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 1.0667rem; color: var(--fg); list-style: none; }
+#grota-widok details.sekcja-zasad > summary::-webkit-details-marker { display: none; }
+#grota-widok details.sekcja-zasad > summary::after { content: ""; margin-left: auto; flex: none; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-top: -4px; }
+#grota-widok details.sekcja-zasad[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+#grota-widok details.sekcja-zasad[open] > summary { color: var(--rc, var(--accent)); border-bottom: 1px solid var(--line); }
+#grota-widok details.sekcja-zasad > summary .sekcja-ic { width: 22px; height: 22px; }
+#grota-widok details.sekcja-zasad > :not(summary) { margin-left: 14px; margin-right: 14px; }
+#grota-widok details.sekcja-zasad > :last-child { margin-bottom: 14px; }
+#grota-widok details.sekcja-zasad .rule { background: var(--panel2); }
+#grota-widok [data-szukaj][hidden] { display: none !important; }
+/* duży tekst: długie słowa w nagłówkach się łamią, trzy części Zasad układają się w tylu rzędach, ile trzeba */
+#grota-widok .view-head h2, #grota-widok h2 { overflow-wrap: anywhere; min-width: 0; }
+#grota-widok .seg.zasady-czesci { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
+#grota-widok .seg.zasady-czesci button span { overflow-wrap: anywhere; }
+#grota-widok .view-head h2.grow { flex: 1 1 10rem; overflow-wrap: break-word; }
+
 /* ---------- pojemnik modułu (dopisane przy eksporcie, tools/eksport_modulu.cjs) ---------- */
 #grota-widok { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: var(--bg); color: var(--fg);
   /* 0.9333rem = 14 px przy bazie 15 px z :root Strażnika — px nie widzi mnożnika wielkości tekstu */
