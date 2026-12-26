@@ -1393,7 +1393,11 @@ QRA_NATO_MARKERS = ["nato poderwało", "nato poderwał", "myśliwce nato", "samo
 # artykułów — kolektor miał status „ok”, a Litwa była ślepa.
 BALTIC_FEEDS = [
     ("https://www.lrt.lt/tema/oro-pavojus?rss", "LT"),   # temat „oro pavojus” LRT
-    ("https://www.15min.lt/rss", "LT"),
+    # 26.12.2026: 15min.lt od 02.12 zasłania RSS wyzwaniem Cloudflare dla robotów (403
+    # „Just a moment…” także spod adresu domowego) — tego się nie obchodzi. Drugi kanał
+    # litewski to wiadomości krajowe LRT (sprawdzone 26.12: 100 wpisów, kategorie, świeże).
+    # Słabość: oba litewskie od jednego wydawcy; zapasem jest jeszcze telegram_lt.
+    ("https://www.lrt.lt/naujienos/lietuvoje?rss", "LT"),
     ("https://www.lsm.lv/rss/", "LV"),
     ("https://eng.lsm.lv/rss/", "LV"),
     ("https://www.err.ee/rss", "EE"),

@@ -5894,7 +5894,7 @@ const SHADOW_FEEDS_TXT = {
   CZ: "ČT24, Český rozhlas", SE: "SVT, Sveriges Radio (Ekot)",
 };
 const balticName = (c) => UI.t(BALTIC_NAME_PL[c], BALTIC_NAME_EN[c], BALTIC_NAME_UK[c]) || c;
-const BALTIC_FEEDS_TXT = { LT: "LRT (temat „oro pavojus”), 15min", LV: "LSM (LV, EN)", EE: "ERR (ET, EN)" };
+const BALTIC_FEEDS_TXT = { LT: "LRT (temat „oro pavojus”, „Lietuvoje”)", LV: "LSM (LV, EN)", EE: "ERR (ET, EN)" };
 const BALTIC_ALERT_PTS = { LT: "0,3", LV: "0,18", EE: "0,12" };
 function agoSec(sec) {
   const m = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));

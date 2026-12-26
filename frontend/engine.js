@@ -365,7 +365,7 @@ const RSS_FEEDS = [
   // dokładać po osobnym kanale na każde.
   ["https://news.google.com/rss/search?q=(%22alarm%20powietrzny%22%20OR%20%22zawy%C5%82y%20syreny%22%20OR%20%22naruszenie%20przestrzeni%20powietrznej%22%20OR%20%22zestrzelono%20dron%22)&hl=pl&gl=PL&ceid=PL:pl", null]];
 /* Lustro config.BALTIC_FEEDS: po dwa kanały na kraj (sprawdzone 13.09.2026). */
-const BALTIC_FEEDS = [["https://www.lrt.lt/tema/oro-pavojus?rss", "LT"], ["https://www.15min.lt/rss", "LT"], ["https://www.lsm.lv/rss/", "LV"], ["https://eng.lsm.lv/rss/", "LV"], ["https://www.err.ee/rss", "EE"], ["https://news.err.ee/rss", "EE"]];
+const BALTIC_FEEDS = [["https://www.lrt.lt/tema/oro-pavojus?rss", "LT"], ["https://www.lrt.lt/naujienos/lietuvoje?rss", "LT"], ["https://www.lsm.lv/rss/", "LV"], ["https://eng.lsm.lv/rss/", "LV"], ["https://www.err.ee/rss", "EE"], ["https://news.err.ee/rss", "EE"]];
 const BALTIC_COUNTRY_NAMES = {"LT": "Litwa", "LV": "Łotwa", "EE": "Estonia"};
 const BALTIC_ALERT_COUNTRY_WEIGHTS = {"LT": 1.0, "LV": 0.6, "EE": 0.4};
 /* Ogłoszony alarm dla ludności LT/LV/EE — sprawdzany przed listą incydentów. */
