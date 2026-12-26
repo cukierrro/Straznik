@@ -43,7 +43,7 @@ ok(/body\.history-mode \.tb-menu \{[^}]*width: 50px; height: 40px;[^}]*border: 1
 ok(/\.tb-menu-tlo \{ position: fixed; inset: 0; z-index: 1250;/.test(blok) && /\.tb-menu-lista \{ position: fixed; z-index: 1260;/.test(blok),
   'tło menu na całym ekranie pod menu, nad mapą i kartą obiektu (karta ma 1200)');
 ok(/body\.history-mode\.panel-open #timebar/.test(blok), 'przy otwartej liście sygnałów pasek przechodzi na trzy wiersze (nie wychodzi poza ekran)');
-ok(/body\.history-mode #disclaimer \{[^}]*font-size: 0\.55rem !important/.test(blok) && !/body\.history-mode #disclaimer \{[^}]*display: none/.test(blok),
+ok(/body\.history-mode #disclaimer \{[^}]*font-size: max\(11px, 0\.55rem\) !important/.test(blok) && !/body\.history-mode #disclaimer \{[^}]*display: none/.test(blok),
   'ostrzeżenie „źródło nieoficjalne” zostaje, tylko mniejsze');
 
 console.log('3. Menu przekazuje kliknięcia prawdziwym przyciskom');

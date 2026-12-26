@@ -2755,7 +2755,7 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
   body.tb-menu-otwarte #map-actions { visibility: hidden; }
   /* ostrzeżenie „źródło nieoficjalne” zostaje (wraca przy alarmie), ale w poziomie mniejsze: przy dużej
      czcionce zajmowało ~100 px z 360 i nie zostawało miejsca na menu ani wykres */
-  body.history-mode #disclaimer { padding: 2px 42px 2px 12px !important; font-size: 0.55rem !important; line-height: 1.25 !important;
+  body.history-mode #disclaimer { padding: 2px 42px 2px 12px !important; font-size: 11px !important; font-size: max(11px, 0.55rem) !important; line-height: 1.25 !important;
     max-height: none !important; align-items: center !important; gap: 8px; }
   body.history-mode #disclaimer-x { width: 36px; height: 36px; min-width: 36px; min-height: 36px; font-size: 0.75rem; }
   /* otwarta lista sygnałów albo legenda zabiera lewą część ekranu — pasek ma wtedy ~380 px: trzy wiersze
