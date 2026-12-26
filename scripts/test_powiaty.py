@@ -274,6 +274,11 @@ for tresc, oczek, opis in (
     ("UWAGA! Zbiórka przy ul. Lubelskiej, Zamojskiej. Znajdź bezpieczne miejsce.", set(), "nazwy ulic nie są listą powiatów"),
 ):
     ok(powiaty.powiaty_z_tresci(tresc, ["06"]) == oczek, opis)
+# 26.12.2026 21:28 podkarpackie: nazwa z łącznikiem (ropczycko-sędziszowski) — bez tego cała lista przepadała
+PODK = {terc(f"powiat {x}", "podkarpackie") for x in ("dębicki", "ropczycko-sędziszowski", "Rzeszów", "rzeszowski")}
+ok(powiaty.powiaty_z_tresci("UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do "
+                            "poleceń służb. Oczekuj dalszych komunikatów. DOTYCZY: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski",
+                            ["18"]) == PODK, "nazwa z łącznikiem: ropczycko-sędziszowski (podkarpackie 26.12)")
 ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: hrubieszowski, ubieszowski, Zamość.", ["06"]) == set(),
    "literówka w nazwie — brak listy, alarm dla całego województwa")
 ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: dębicki, Zamość.", ["06"]) == set(),
