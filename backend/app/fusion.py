@@ -1165,7 +1165,7 @@ def katalog_blokuje(s: dict) -> bool:
     return punkt_katalogowy(d) is not None
 
 
-def red_key(signals: list[dict], ref: datetime | None = None) -> dict | None:
+def red_key(signals: list[dict], ref: datetime | None = None, *, v3_eta: bool = False) -> dict | None:
     """Czy wolno zapalić czerwony — i dlaczego (decyzja usera 23.09.2026).
 
     Suma punktów nie wystarcza, bo pośrednie sygnały (alert RCB o monitorowaniu,
@@ -1202,9 +1202,16 @@ def red_key(signals: list[dict], ref: datetime | None = None) -> dict | None:
         # czerwony w lubelskim. Przeliczenie 2.08–18.10: znikają 4 z 19 czerwonych,
         # wszystkie bez obiektu z pewnym kursem bliżej niż 57 km i bez RCB powyżej
         # 1. stopnia; 28.09 (dron 2,5 km od granicy) bez opóźnienia.
-        if d.get("position_approximate") and "presumptive" in (d.get("course"), d.get("heading_source")):
-            continue
         eta, km = d.get("eta_border_min"), d.get("dist_km")
+        # Wyjątek (decyzja usera 26.12.2026): taki punkt najwyżej 15 km od regionu to już nie odległe
+        # przypuszczenie, tylko obiekt przy granicy — przy dronach ~480 km/h czekanie na pozycję punktową
+        # zabierało cały czas na reakcję. Dalej od granicy V3 bez zmian. Czas dolotu liczy się z tego samego
+        # domniemanego kursu, więc wariant „≤ 5 min” (v3_eta) działa tylko w trybie cienia.
+        przy_granicy = ((km is not None and km <= config.RED_GATE_V3_BLISKO_KM)
+                        or (v3_eta and eta is not None and eta <= config.RED_GATE_V3_BLISKO_ETA_MIN))
+        if (d.get("position_approximate") and "presumptive" in (d.get("course"), d.get("heading_source"))
+                and not przy_granicy):
+            continue
         # B' (decyzja usera 1.11.2026): słaby meldunek o dronie bez kursu nie budzi syreną.
         # Od 18.12.2026 także z kursem DOMNIEMANYM (wyliczonym z celu, nie z meldunku):
         # 18.12 10:53 i 10.10 00:25 PL czerwony otworzył 1 meldunek o średniej wiarygodności,
@@ -1229,6 +1236,22 @@ def red_key(signals: list[dict], ref: datetime | None = None) -> dict | None:
             return {"powod": "blisko", "opis": f"obiekt {round(km)} km od granicy", "eta_min": eta, "km": km,
                     **_wpis_klucza(s)}
     return None
+
+
+def _cien_v3_eta(voiv: str, st: dict, ref: datetime | None) -> None:
+    """Tryb cienia (decyzja usera 26.12.2026): czy wariant „punkt na cel ≤ 5 min od granicy” dałby
+    czerwony tam, gdzie wdrożona reguła (sama odległość ≤ 15 km) go nie daje. Tylko zapis, bez skutków.
+    Przegląd i decyzja ok. 09.01.2027."""
+    try:
+        k = red_key(st["signals"], ref, v3_eta=True)
+        if not k:
+            return
+        teraz = ref or datetime.now(timezone.utc)
+        stealth.record("czerwony_v3_eta", f"{voiv}:{k.get('track_id') or k.get('sygnal_id')}", {
+            "woj": voiv, "pkt": round1(st.get("own_score") or 0), "eta_min": k.get("eta_min"),
+            "km": k.get("km"), **k}, ts=teraz)
+    except Exception as exc:                      # noqa: BLE001 — cień nie może psuć oceny
+        log.warning("cień v3_eta: %s", exc)
 
 
 def _wpis_klucza(s: dict) -> dict:
@@ -1304,6 +1327,8 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
                 st["alert_level"] = "elevated"
             if "high" not in (st["level"], st["alert_level"]):
                 klucz = None
+        if live and klucz is None and "high" in (st["level"], st["alert_level"]):
+            _cien_v3_eta(voiv, st, ref)
         st["red_key"] = klucz
         if not klucz:
             if st["level"] == "high":

@@ -446,6 +446,13 @@ RED_GATE_TYPES = ("ballistic", "mig31k", "cruise", "missile", "kab", "shahed", "
 # Polski, nic bliżej niż 60 km), żaden nie jest opóźniony; 28.09 (2,5 km) zostaje.
 RED_GATE_BEZ_KURSU_TYPES = ("uav", "shahed")
 RED_GATE_BEZ_KURSU_KM = 30.0
+# Wyjątek od V3 (decyzja usera 26.12.2026): punkt „na cel” (kurs domniemany, pozycja rejonowa) tuż przy
+# granicy daje klucz — 26.12 dron ok. 10 km od granicy powiatu tomaszowskiego (dolot ~1 min) nie zapalał
+# czerwonego przy 9 pkt, a dron spod Hrubieszowa leciał ok. 480 km/h (2,5 min od wlotu do upadku).
+# Wdrożona sama odległość. Wariant z czasem dolotu ≤ 5 min (liczonym z kursu domniemanego) tylko w trybie
+# cienia (stealth „czerwony_v3_eta”): przeliczenie 19.10–26.12 dało 11 dodatkowych czerwonych zamiast 3.
+RED_GATE_V3_BLISKO_KM = 15.0
+RED_GATE_V3_BLISKO_ETA_MIN = 5.0
 RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN = 2
 # Rakieta (decyzja usera 20.11.2026, „pierwsza linia”). 15 min dolotu przy 800 km/h to
 # ~230 km, więc rakieta bez kursu nad zachodnią Ukrainą otwierała czerwony także w głębi

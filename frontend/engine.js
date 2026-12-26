@@ -28,6 +28,9 @@ const RED_GATE_ETA_MIN = 15, RED_GATE_KM = 50, RED_GATE_MAX_AGE_MS = 25*60*1000;
 const RED_GATE_AREA_MAX_UNC_KM = 30;   // pozycja rejonowa ±70 km nie otwiera czerwonego (15.10.2026)
 // dron bez kursu (B', 1.11.2026): lustro config.RED_GATE_BEZ_KURSU_*
 const RED_GATE_BEZ_KURSU_TYPES = new Set(["uav", "shahed"]), RED_GATE_BEZ_KURSU_KM = 30, RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN = 2;
+// wyjątek od V3 tuż przy granicy (26.12.2026, lustro config.RED_GATE_V3_BLISKO_KM; wariant z czasem
+// dolotu działa tylko w cieniu na serwerze)
+const RED_GATE_V3_BLISKO_KM = 15;
 // rakieta „pierwsza linia” (20.11.2026): lustro config.RED_GATE_RAKIETY_*
 const RED_GATE_RAKIETY_TYPES = new Set(["ballistic", "mig31k", "cruise", "missile", "kab"]), RED_GATE_RAKIETY_MARGINES_KM = 60;
 // punkty katalogowe miejscowości (24.11.2026, „Kowel”): lustro config.RED_GATE_KATALOG_* i RED_GATE_PUNKTY_KATALOGOWE
@@ -1231,7 +1234,9 @@ function redKey(sigs, ref) {
     if (!RED_GATE_TYPES.has(String(d.type || "").toLowerCase())) continue;
     if (d.area_only && (d.uncertainty_km || 0) > RED_GATE_AREA_MAX_UNC_KM) continue;
     // V3 (18.10.2026, lustro fusion.red_key): punkt „na cel” to nie obserwacja
-    if (d.position_approximate && (d.course === "presumptive" || d.heading_source === "presumptive")) continue;
+    // wyjątek 26.12.2026: najwyżej 15 km od regionu — obiekt przy granicy, nie przypuszczenie
+    const przyGranicy = d.dist_km != null && d.dist_km <= RED_GATE_V3_BLISKO_KM;
+    if (d.position_approximate && (d.course === "presumptive" || d.heading_source === "presumptive") && !przyGranicy) continue;
     // B' (1.11.2026, lustro fusion.red_key): słaby meldunek o dronie bez kursu nie budzi syreną;
     // od 18.12.2026 także z kursem domniemanym (wyliczonym z celu)
     if ((d.course === "unknown" || d.course === "presumptive" || d.heading_source === "presumptive")

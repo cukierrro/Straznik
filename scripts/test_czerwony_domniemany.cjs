@@ -64,6 +64,16 @@ test('V3: punkt „na cel” z 18.10 nie otwiera czerwonego, wersja punktowa tak
   assert.equal(st3.red_key, null, "punktowy, ale średnia wiarygodność 48,9 km → B' (18.12.2026)");
 });
 
+test('wyjątek od V3 tuż przy granicy (26.12.2026, lustro fusion.red_key)', () => {
+  const E = silnik();
+  const w = (z) => ({ ...KULIKOW, details: { ...KULIKOW.details, ...z } });
+  const klucz = (z) => E.stateFrom([UA, w(z), ...tlo(8)], REF).voivodeships.lubelskie.red_key;
+  assert.equal(klucz({ dist_km: 11.8, eta_border_min: 1 })?.powod, 'eta', 'punkt „na cel” 11,8 km, dolot 1 min → klucz');
+  assert.equal(klucz({ dist_km: 15, eta_border_min: 4 })?.powod, 'eta', '15 km włącznie → klucz');
+  assert.equal(klucz({ dist_km: 22.8, eta_border_min: 5 }), null, '22,8 km, dolot 5 min → bez klucza (wariant tylko w cieniu serwera)');
+  assert.equal(klucz({ dist_km: 27.2, eta_border_min: 6 }), null, '27,2 km, dolot 6 min → bez klucza (V3)');
+});
+
 test('od neptunEval do klucza: bliski dron w trybie bez serwera otwiera czerwony', () => {
   const E = silnik();
   // dron 10 km od granicy pod Rostaniem, z kursem na granicę, potwierdzony
