@@ -749,10 +749,14 @@
 #grota-widok #grota { height: 100%; }
 #grota-widok .g-top { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
 #grota-widok .g-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-/* min-height 44: wyjście z Groty ma być tak samo łatwe do trafienia palcem jak reszta przycisków */
-#grota-widok .g-powrot { display: inline-flex; align-items: center; gap: 4px; background: #2f6fe0; color: #fff;
-  border: 1px solid #6d9df0; border-radius: 14px; padding: 6px 14px 6px 8px; min-height: 46px;
-  font: inherit; font-weight: 600; cursor: pointer; }
+/* min-height 44: wyjście z Groty ma być tak samo łatwe do trafienia palcem jak reszta przycisków.
+   Wygląd MIX B+C (26.12.2026): napis „‹ Wróć do Strażnika” z lewej, bez pigułki; znak GROTY dosunięty w prawo.
+   Przy dużym tekście pierwszeństwo ma powrót — podpis pod GROTA znika (reguła tekst-duzy niżej). */
+#grota-widok .g-powrot { display: inline-flex; align-items: center; gap: 6px; background: none; color: var(--fg);
+  border: 0; border-radius: 12px; padding: 6px 10px 6px 2px; min-height: 46px;
+  font: inherit; font-weight: 700; cursor: pointer; }
+#grota-widok .g-powrot:active { background: var(--g-active, #173650); }
+#grota-widok .g-top .g-brand { margin-left: auto; }
 @media (max-width: 400px) { html.tekst-duzy #grota-widok .g-brand > div { display: none; } }
 #grota-widok .g-powrot svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #grota-widok .grota-za-stary { padding: 24px 18px; }
