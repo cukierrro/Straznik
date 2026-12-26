@@ -327,6 +327,8 @@ def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
     return wynik
 
 
+_GODZ_BLOKU = re.compile(r"\bgodz\.?\s*(\d{1,2})[:.](\d{2})\b", re.I)
+
 _zapisane: set[str] = set()
 
 
@@ -371,6 +373,12 @@ def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
         godz = rcb.godzina_aktualizacji(blok[akt[-1].start():]) if akt else None
         if akt:
             blok = blok[akt[-1].start():]
+        if not godz:
+            # 26.12.2026: bloki „3. Godz. 21:12” zamiast „Aktualizacja — HH:MM”. Bez godziny blok z 21:12 miał
+            # ten sam klucz co blok z 19:23 (ta sama treść) i nie zapisywał się wcale.
+            g = _GODZ_BLOKU.search(blok)
+            if g:
+                godz = f"{int(g.group(1)):02d}:{g.group(2)}"
         cytaty = rcb.CYTAT_RE.findall(blok)
         if not cytaty:
             continue
@@ -378,8 +386,18 @@ def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
         if not any(a in rcb._fold(tresc) for a in rcb.AIR_FOLD):
             continue
         odb = rcb_odbiorcy.odbiorcy(blok)
+        terce_wprost = None
         if not odb:
-            continue                     # układ nierozpoznany ściśle — bez listy
+            # zapas: to samo czytanie wyliczeń co w RSO (26.12.2026 „części województwa: podkarpackiego - powiaty: …”
+            # bez myślnika przed województwem — ścisły parser odpadał), tylko gdy w bloku jest JEDNO województwo
+            woje = sorted({v for k2, v in rcb_odbiorcy.DOPELNIACZ.items() if re.search(rf"\b{k2}\b", fold(blok))})
+            if len(woje) == 1 and WOJ_KOD.get(woje[0]):
+                po = blok.split(cytaty[-1], 1)[-1] if cytaty else blok
+                lista, _ = _wyliczenie(re.sub(r"[ \t]+", " ", po), [WOJ_KOD[woje[0]]], sl)
+                if lista:
+                    odb, terce_wprost = {woje[0]: None}, sorted(lista)
+        if not odb:
+            continue                     # układ nierozpoznany — bez listy
         k = "gov:" + hashlib.sha1(f"{href}|{godz}|{tresc}".encode()).hexdigest()[:20]
         if k in _zapisane:
             continue
@@ -391,7 +409,8 @@ def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
         odw = rcb._czy_odwolanie(tresc)
         for voiv, nazwy in odb.items():
             kod = WOJ_KOD.get(voiv)
-            terc = None if nazwy is None else sorted(sl[(kod, n)] for n in nazwy if (kod, n) in sl)
+            terc = terce_wprost if terce_wprost is not None else (
+                None if nazwy is None else sorted(sl[(kod, n)] for n in nazwy if (kod, n) in sl))
             if db.add_rcb_lista_pow(f"{k}:{kod}", ts.isoformat(timespec="seconds"), "govpl",
                                     None, voiv, terc, odw):
                 nowe += 1
