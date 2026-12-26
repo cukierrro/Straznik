@@ -245,6 +245,20 @@ for koniec in (f"Dotyczy powiatów: {NAZWY5}", f"dotyczy powiatów : {NAZWY5}.",
     ok(powiaty.powiaty_z_tresci(tresc5, ["06"]) == PIEC, "lista na końcu: „" + koniec[:42] + "…”")
 ok(powiaty.powiaty_z_tresci(f"UWAGA! Sytuacja jest monitorowana. Dotyczy powiatów: {NAZWY5}.Oczekuj dalszych komunikatów.", ["06"]) == PIEC,
    "lista przed kolejnym zdaniem, bez spacji — ostatni powiat nie przepada (30.11.2026)")
+# 26.12.2026 (RSO 23640196, 21:14): lista po „DOTYCZY:”, bez słowa „powiatów” — szła do całego lubelskiego
+JEDENASCIE = {terc(f"powiat {n}", "lubelskie") for n in ("włodawski", "łęczyński", "świdnicki", "Chełm", "chełmski",
+              "krasnostawski", "hrubieszowski", "Zamość", "zamojski", "tomaszowski", "biłgorajski")}
+NAZWY11 = "włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski"
+for koniec in (f"DOTYCZY: {NAZWY11}", f"DOTYCZY: {NAZWY11}.", f"Dotyczy: {NAZWY11}.", f"dotyczy : {NAZWY11}"):
+    t11 = ("UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce.\r\n"
+           "Stosuj się do poleceń służb. Oczekuj dalszych komunikatów. " + koniec)
+    ok(powiaty.powiaty_z_tresci(t11, ["06"]) == JEDENASCIE, "lista po „DOTYCZY:”: „" + koniec[:30] + "…”")
+ok(powiaty.powiaty_z_tresci(f"UWAGA! Dotyczy powiatów: {NAZWY5}.", ["06"]) == PIEC,
+   "„Dotyczy powiatów:” dalej działa (dotyczy bez dwukropka nie zjada słowa „powiatów”)")
+ok(powiaty.powiaty_z_tresci("UWAGA! Zagrożenie atakiem z powietrza. DOTYCZY: województwa lubelskiego.", ["06"]) == set(),
+   "„DOTYCZY:” bez nazw powiatów — brak listy, alarm dla całego województwa")
+ok(powiaty.powiaty_z_tresci("UWAGA! DOTYCZY: hrubieszowski, ubieszowski, Zamość", ["06"]) == set(),
+   "„DOTYCZY:” z literówką — brak listy, alarm dla całego województwa")
 ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: hrubieszowski, ubieszowski, Zamość.", ["06"]) == set(),
    "literówka w nazwie — brak listy, alarm dla całego województwa")
 ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: dębicki, Zamość.", ["06"]) == set(),
