@@ -7752,6 +7752,7 @@ function wykres12Odswiez() {
   skala.innerHTML = etykiety;
   wykres12Rysuj(document.getElementById("w12-mini"), 110, 22, true);
   wykres12RysujDuzy();
+  wykres12Os();
   let rozwiniety = false;
   try { rozwiniety = localStorage.getItem("straznik_wykres12") === "1"; } catch {}
   wykres12Ustaw(rozwiniety);
@@ -7906,6 +7907,7 @@ async function toggleHistory() {
   applyZones(); syncZonesButton();
   bar.classList.remove("hidden");
   wykres12RysujDuzy();   // paintTimeline rysował przy ukrytym pasku (szerokość 0) — zgłoszenie 29.11
+  wykres12Os();
   const slider = document.getElementById("tb-slider");
   slider.max = String(histTimes.length - 1);
   slider.value = String(histTimes.length - 1);
@@ -7918,6 +7920,7 @@ async function toggleHistory() {
 }
 
 function exitHistory() {
+  tbMenuZamknij(false); tbWykres(false);
   stopHistPlay();
   if (_scrubRaf) { cancelAnimationFrame(_scrubRaf); _scrubRaf = 0; }
   histMode = false;
@@ -7933,6 +7936,180 @@ function exitHistory() {
   syncZonesButton(); applyZones(); refreshZones();
   if (state) { renderPanel(); if (mapReady) { updateVoivStates(); updateAdsb(); } }
   if (document.getElementById("watch")?.open) fillWatch();
+}
+
+/* ── Telefon poziomo w historii: pasek + małe menu w rogu (26.12.2026, wybór usera) ──────────
+   W poziomie nagłówek, cztery wiersze historii i pasek kart zasłaniały prawie całą mapę. style.css
+   (@media landscape + max-height 500px) zostawia jeden pasek z wykresem pod suwakiem; reszta jest w menu
+   ☰. Menu NIE ma własnych funkcji: każda pozycja klika prawdziwy przycisk (skoki do alarmów w
+   #tb-controls, karty w #tabbar), więc działa dokładnie jak dotąd. Dotknięcie obok menu zamyka TYLKO
+   menu (tło #tb-menu-tlo łapie je, zanim dojdzie do mapy albo karty obiektu). */
+const TB_POZIOMO = window.matchMedia ? window.matchMedia("(orientation: landscape) and (max-height: 500px)") : null;
+const tbMenuBtn = document.getElementById("tb-menu");
+const tbMenuLista = document.getElementById("tb-menu-lista");
+const tbMenuTlo = document.getElementById("tb-menu-tlo");
+const TBM_IKONY = {
+  prev: '<path d="M10 7l-5 5 5 5"/><path d="M17 6v7M17 17.5v.5"/>',
+  next: '<path d="M7 6v7M7 17.5v.5"/><path d="M14 7l5 5-5 5"/>',
+  wykres: '<path d="M4 19h16"/><path d="M4 15l4-5 4 3 5-7 3 4"/>',
+};
+const tbMenuOtwarte = () => !!tbMenuLista && !tbMenuLista.hidden;
+/* Menu i panel wykresu stoją tuż nad paskiem — jego wysokość zależy od tego, co jest otwarte obok
+   (przy liście sygnałów pasek ma trzy wiersze), więc odstęp liczymy od jego górnej krawędzi. */
+function tbNadPaskiem(el) {
+  const bar = document.getElementById("timebar"), naglowek = document.getElementById("topbar")?.getBoundingClientRect();
+  if (!el || !bar) return;
+  const H = window.innerHeight, pasek = bar.getBoundingClientRect();
+  // od góry zawsze pod licznikiem (w aplikacji jego widoczny prostokąt to cały #topbar)
+  const gora = Math.round((naglowek && naglowek.height ? naglowek.bottom : 8) + 6);
+  const nadPaskiem = Math.round(pasek.top - 8 - gora);
+  Object.assign(el.style, { top: "", bottom: "", maxHeight: "" });
+  if (el.id === "wykres12") {
+    /* Zawsze nad paskiem (suwak zostaje widoczny i kreska idzie za nim). Treść panelu dopasowuje się do
+       wysokości (style.css): nagłówek w jednej linii, wykres na resztę — mieści się już w ~110 px, czyli
+       także w aplikacji przy dużej czcionce (WebView ~360 px, 26.12.2026). */
+    Object.assign(el.style, { top: `${gora}px`, bottom: `${Math.round(H - pasek.top + 8)}px` });
+    return;
+  }
+  // menu: nad ☰, jeśli się mieści; inaczej od licznika w dół — może przykryć pasek (zamyka je dotknięcie obok)
+  const potrzeba = el.scrollHeight;
+  if (potrzeba <= nadPaskiem) el.style.bottom = `${Math.round(H - pasek.top + 8)}px`;
+  else Object.assign(el.style, { top: `${gora}px`, bottom: "auto", maxHeight: `${H - gora - 8}px` });
+}
+function tbMenuPozycje() {
+  const idx = +document.getElementById("tb-slider").value || 0;
+  const godz = i => (i >= 0 && histTimes[i]) ? wykres12Godz(Date.parse(histTimes[i])) : "";
+  const prev = prevAlarmIdx(idx), next = nextAlarmIdx(idx);
+  const klik = sel => () => document.querySelector(sel)?.click();
+  const lista = [
+    { ikona: TBM_IKONY.prev, tekst: UI.t("Poprzedni alarm", "Previous alert", "Попередня тривога"), czas: godz(prev),
+      wyl: prev < 0, akcja: klik('#tb-controls [data-act="prev-alarm"]') },
+    { ikona: TBM_IKONY.next, tekst: UI.t("Następny alarm", "Next alert", "Наступна тривога"), czas: godz(next),
+      wyl: next < 0, akcja: klik('#tb-controls [data-act="next-alarm"]') },
+    { ikona: TBM_IKONY.wykres, tekst: UI.t("Pełny wykres 12 h", "Full 12 h chart", "Повний графік 12 год"),
+      wyl: !w12 || document.getElementById("wykres12")?.hidden, akcja: () => tbWykres(true) },
+    null,
+  ];
+  // karty jak w dolnym pasku: ta sama ikona i podpis; GROTA tylko tam, gdzie jest (aplikacja, nie wyłączona)
+  for (const id of ["tab-map", "btn-panel", "btn-grota", "tab-more"]) {
+    const b = document.getElementById(id);
+    if (!b || getComputedStyle(b).display === "none") continue;
+    const svg = b.querySelector("svg")?.innerHTML || "";
+    lista.push({ ikona: svg, tekst: (b.textContent || "").trim() || b.getAttribute("aria-label") || id, akcja: () => b.click() });
+  }
+  return lista;
+}
+function tbMenuOtworz() {
+  if (!tbMenuLista || !histMode) return;
+  tbWykres(false);
+  const pozycje = tbMenuPozycje();
+  tbMenuLista.innerHTML = "";
+  // dwie kolumny (w poziomie brakuje wysokości): historia po lewej, karty po prawej
+  const kolumny = [document.createElement("div"), document.createElement("div")];
+  kolumny.forEach((k, i) => { k.className = "tbm-kol"; k.setAttribute("role", "group");
+    k.setAttribute("aria-label", i ? UI.t("Karty", "Tabs", "Вкладки") : UI.t("Historia", "History", "Історія")); tbMenuLista.append(k); });
+  let kol = 0;
+  for (const p of pozycje) {
+    if (!p) { kol = 1; continue; }
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "menuitem"); b.disabled = !!p.wyl;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${p.ikona}</svg><span></span>${p.czas ? '<span class="tbm-czas"></span>' : ""}`;
+    b.querySelector("span").textContent = p.tekst;
+    if (p.czas) b.querySelector(".tbm-czas").textContent = p.czas;
+    b.addEventListener("click", e => { e.stopPropagation(); tbMenuZamknij(false); p.akcja(); });
+    kolumny[kol].append(b);
+  }
+  tbMenuLista.setAttribute("aria-label", UI.t("Więcej w historii", "More in history", "Більше в історії"));
+  tbMenuLista.hidden = false; tbMenuTlo.hidden = false;
+  tbNadPaskiem(tbMenuLista);
+  tbMenuBtn.setAttribute("aria-expanded", "true");
+  document.body.classList.add("tb-menu-otwarte");
+  tbMenuLista.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+}
+function tbMenuZamknij(fokusNaPrzycisk) {
+  if (!tbMenuLista || tbMenuLista.hidden) return;
+  tbMenuLista.hidden = true; tbMenuTlo.hidden = true;
+  tbMenuBtn.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("tb-menu-otwarte");
+  if (fokusNaPrzycisk) tbMenuBtn.focus({ preventScroll: true });
+}
+/* „Pełny wykres 12 h” z menu: ten sam wykres co w pionie, w panelu nad paskiem po prawej. Po zamknięciu
+   wraca stan rozwinięcia sprzed otwarcia (zapamiętany wybór w pionie się nie zmienia). */
+let tbWykresByl = null;
+function tbWykres(wl) {
+  const otwarty = document.body.classList.contains("tb-wykres");
+  if (wl && !otwarty) {
+    tbWykresByl = !document.getElementById("w12-cialo").hidden;
+    document.body.classList.add("tb-wykres");
+    tbNadPaskiem(document.getElementById("wykres12"));
+    wykres12Ustaw(true);
+    document.getElementById("w12-zamknij")?.focus({ preventScroll: true });
+  } else if (!wl && otwarty) {
+    document.body.classList.remove("tb-wykres");
+    Object.assign(document.getElementById("wykres12").style, { bottom: "", top: "", maxHeight: "" });
+    wykres12Ustaw(!!tbWykresByl);
+  }
+}
+/* Wykres pod suwakiem: pole i krzywa dronów (średnia 30 min) oraz kreski rakiet, w szerokości
+   samego suwaka — oś czasu suwaka i wykresu jest ta sama. Rysowany tylko w układzie poziomym. */
+function wykres12Os() {
+  const svg = document.getElementById("tb-os"), suwak = document.getElementById("tb-slider");
+  if (!svg || !suwak) return;
+  if (!w12 || !histMode || !TB_POZIOMO?.matches) { svg.innerHTML = ""; return; }
+  const rzad = svg.parentElement.getBoundingClientRect(), r = suwak.getBoundingClientRect();
+  if (!r.width) return;
+  svg.style.left = `${Math.round(r.left - rzad.left)}px`; svg.style.right = `${Math.round(rzad.right - r.right)}px`;
+  const W = Math.round(r.width), H = 26, { seria, t0, t1, max } = w12;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = t => (t - t0) / Math.max(1, t1 - t0) * W, y = v => H - 3 - v / max * (H - 5);
+  const kawalki = [[]];
+  for (let i = 0; i < seria.length; i++) {
+    if (i && seria[i].t - seria[i - 1].t > W12_DZIURA_MS) kawalki.push([]);
+    if (i % 4 === 0 || i === seria.length - 1) kawalki[kawalki.length - 1].push([x(seria[i].t), y(seria[i].srednia)]);
+  }
+  let out = "";
+  for (const k of kawalki) {
+    if (k.length < 2) continue;
+    const d = sciezkaGladka(k);
+    out += `<path class="tbo-pole" d="${d} L${k[k.length - 1][0].toFixed(1)},${H} L${k[0][0].toFixed(1)},${H} Z"/><path class="tbo-linia" d="${d}"/>`;
+  }
+  const kosze = new Map();
+  for (const p of seria) if (p.rakiety > 0) kosze.set(Math.floor(p.t / 600000), 1);
+  for (const k of kosze.keys()) { const xx = x(k * 600000 + 300000).toFixed(1); out += `<line class="tbo-rak" x1="${xx}" x2="${xx}" y1="${H - 6}" y2="${H}"/>`; }
+  svg.innerHTML = out;
+}
+if (tbMenuBtn) {
+  tbMenuBtn.setAttribute("aria-label", UI.t("Więcej: skoki do alarmów, pełny wykres, karty", "More: alert jumps, full chart, tabs", "Більше: переходи до тривог, повний графік, вкладки"));
+  tbMenuBtn.addEventListener("click", e => { e.stopPropagation(); tbMenuOtwarte() ? tbMenuZamknij(true) : tbMenuOtworz(); });
+  // tło: dotknięcie obok menu nie może przejść do mapy (karta obiektu, przesunięcie) — tylko zamyka menu
+  for (const typ of ["pointerdown", "mousedown", "touchstart"])
+    tbMenuTlo.addEventListener(typ, e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
+  tbMenuTlo.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); tbMenuZamknij(false); });
+  /* Wspólny pointerdown dokumentu (niżej) zamyka kartę obiektu, listę sygnałów i legendę przy dotknięciu
+     poza nimi. ☰, menu i panel wykresu są „obok” — nie mogą zamykać tego, co użytkownik ma otwarte;
+     zamyka to dopiero wybrana akcja (np. skok do alarmu zmienia migawkę, „Mapa” wychodzi z historii). */
+  for (const el of [tbMenuBtn, tbMenuLista, document.getElementById("wykres12")])
+    el?.addEventListener("pointerdown", e => {
+      if (el.id !== "wykres12" || document.body.classList.contains("tb-wykres")) e.stopPropagation();
+    });
+  document.getElementById("w12-zamknij")?.addEventListener("click", e => { e.stopPropagation(); tbWykres(false); tbMenuBtn.focus({ preventScroll: true }); });
+  document.getElementById("w12-zamknij")?.setAttribute("aria-label", UI.t("Zamknij wykres", "Close chart", "Закрити графік"));
+  // Esc: najpierw menu, potem panel wykresu — i nic więcej (karta obiektu zostaje)
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") {
+      if (tbMenuOtwarte() && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        const b = [...tbMenuLista.querySelectorAll("button:not(:disabled)")], i = b.indexOf(document.activeElement);
+        b[(i + (e.key === "ArrowDown" ? 1 : -1) + b.length) % b.length]?.focus(); e.preventDefault();
+      }
+      return;
+    }
+    if (tbMenuOtwarte()) { tbMenuZamknij(true); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (document.body.classList.contains("tb-wykres")) { tbWykres(false); tbMenuBtn.focus({ preventScroll: true }); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  // obrót do pionu: menu i panel znikają (w pionie wykres i przyciski są w pasku jak dotąd)
+  TB_POZIOMO?.addEventListener?.("change", () => { if (!TB_POZIOMO.matches) { tbMenuZamknij(false); tbWykres(false); } wykres12Os(); });
+  window.addEventListener("resize", () => requestAnimationFrame(wykres12Os));
+  if (window.ResizeObserver) new ResizeObserver(() => wykres12Os()).observe(document.getElementById("tb-slider"));
 }
 
 /* Wiek meldunku z migawki: backend zapisuje `age_min` od 18.09.2026, a duchy
@@ -10141,6 +10318,9 @@ window.straznikBack = function () {
     if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
     return true;
   }
+  // telefon poziomo w historii: menu ☰ i panel pełnego wykresu leżą najwyżej — wstecz zamyka najpierw je
+  if (tbMenuOtwarte()) { tbMenuZamknij(false); return true; }
+  if (document.body.classList.contains("tb-wykres")) { tbWykres(false); return true; }
   // Grota leży nad mapą na cały ekran: najpierw cofa własne kroki (karta, zakładka),
   // a gdy nie ma już czego — wracamy do Strażnika. Bez wstecz() (starszy moduł) po prostu zamyka.
   if (window.Grota?.widoczny) {

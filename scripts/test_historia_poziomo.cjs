@@ -1,0 +1,81 @@
+// Telefon poziomo w historii (26.12.2026, wybór usera: pasek + małe menu w rogu).
+// W poziomie nagłówek, cztery wiersze historii i pasek kart zasłaniały prawie całą mapę. Pilnuje:
+//  1. układ działa TYLKO w poziomie na niskim ekranie i tylko w historii (w pionie i na komputerze bez zmian);
+//  2. menu nie ma własnych funkcji — klika prawdziwe przyciski (skoki do alarmów, karty), więc działa jak dotąd,
+//     a wyłączone pozycje odpowiadają wyłączonym przyciskom;
+//  3. dotknięcie obok menu zamyka TYLKO menu (tło łapie je przed mapą i przed wspólnym zamykaniem karty),
+//     ☰/menu/panel wykresu nie zamykają otwartej karty ani listy sygnałów;
+//  4. Esc, przycisk „wstecz” Androida, obrót do pionu i wyjście z historii zamykają menu i panel wykresu;
+//  5. ☰ i ✕ w tej samej ramce co „×1”, ikony symetryczne; wykres 12 h pod suwakiem.
+// Sprawdzone ręcznie w przeglądarce (915×412, 863×360) i w aplikacji na emulatorze Android 16 (duża czcionka).
+// Uruchomienie: node scripts/test_historia_poziomo.cjs
+const fs = require('fs');
+const path = require('path');
+const F = path.join(__dirname, '..', 'frontend');
+const html = fs.readFileSync(path.join(F, 'index.html'), 'utf8');
+const css = fs.readFileSync(path.join(F, 'style.css'), 'utf8');
+const app = fs.readFileSync(path.join(F, 'app.js'), 'utf8');
+let bledy = 0;
+const ok = (w, o) => { console.log(w ? '  OK  ' : '  BŁĄD', o); if (!w) bledy++; };
+
+console.log('1. Znaczniki');
+const glowa = html.slice(html.indexOf('<div class="tb-head">'), html.indexOf('</div>', html.indexOf('<div class="tb-head">')));
+ok(/<button type="button" id="tb-menu" class="tb-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="tb-menu-lista">/.test(glowa),
+  '☰ w nagłówku paska historii, z aria-haspopup, aria-expanded i aria-controls');
+ok(/<div id="tb-menu-lista" class="tb-menu-lista" role="menu" hidden><\/div>/.test(html) && /<div id="tb-menu-tlo" class="tb-menu-tlo" hidden><\/div>/.test(html),
+  'menu (role=menu) i jego tło domyślnie ukryte');
+ok(/<div class="tb-row">\s*<!--[^>]*-->\s*<svg id="tb-os" class="tb-os"[^>]*aria-hidden="true"><\/svg>\s*<input id="tb-slider"/.test(html), 'wykres pod suwakiem w rzędzie osi czasu, przed suwakiem, ukryty dla czytnika');
+ok(/id="w12-zamknij"/.test(html), 'panel wykresu ma własny ✕');
+const ikona = html.match(/<path class="ico-menu" d="([^"]+)"\/><path class="ico-zamknij" d="([^"]+)"\/>/);
+ok(ikona && ikona[1] === 'M5.5 7h13M5.5 12h13M5.5 17h13' && ikona[2] === 'M7 7l10 10M17 7L7 17',
+  '☰: trzy kreski równej długości, ✕: krzyżyk o tym samym zasięgu, obie wyśrodkowane (12, 12)');
+
+console.log('2. Styl tylko w poziomie i w historii');
+const m = css.indexOf('@media (orientation: landscape) and (max-height: 500px) {\n  body.history-mode #topbar .brand');
+const blok = m >= 0 ? css.slice(m, css.indexOf('\n}\n', m)) : '';
+ok(m >= 0, 'blok @media (orientation: landscape) and (max-height: 500px)');
+ok(/\.tb-menu, \.tb-os, \.w12-zamknij \{ display: none; \}/.test(css.slice(0, m)), 'poza tym układem ☰, wykres pod suwakiem i ✕ wykresu są ukryte');
+const reguly = blok.split('\n').filter((l) => /\{/.test(l) && !/^\s*\/\*/.test(l) && !/@media/.test(l));
+const obce = reguly.filter((l) => !/(\.history-mode|body\.tb-menu-otwarte|\.tb-menu|\.w12-zamknij)/.test(l.split("{")[0]));
+ok(reguly.length > 20 && obce.length === 0, `każda reguła bloku dotyczy trybu historii albo samego menu (${reguly.length} reguł, obcych: ${obce.length} ${obce.slice(0, 2).join(' | ')})`);
+ok(/body\.history-mode #tabbar[^{]*\{ display: none !important; \}|body\.history-mode #tabbar, body\.history-mode #timebar \.tb-mode/.test(blok), 'pasek kart schowany w historii poziomo (karty są w menu)');
+ok(/body\.history-mode \.tb-menu \{[^}]*width: 50px; height: 40px;[^}]*border: 1px solid #3a4765; background: #222d47;/.test(blok), '☰ w tej samej ramce co „×1” (50×40, ta sama obwódka i tło)');
+ok(/\.tb-menu-tlo \{ position: fixed; inset: 0; z-index: 1250;/.test(blok) && /\.tb-menu-lista \{ position: fixed; z-index: 1260;/.test(blok),
+  'tło menu na całym ekranie pod menu, nad mapą i kartą obiektu (karta ma 1200)');
+ok(/body\.history-mode\.panel-open #timebar/.test(blok), 'przy otwartej liście sygnałów pasek przechodzi na trzy wiersze (nie wychodzi poza ekran)');
+ok(/body\.history-mode #disclaimer \{[^}]*font-size: 0\.55rem !important/.test(blok) && !/body\.history-mode #disclaimer \{[^}]*display: none/.test(blok),
+  'ostrzeżenie „źródło nieoficjalne” zostaje, tylko mniejsze');
+
+console.log('3. Menu przekazuje kliknięcia prawdziwym przyciskom');
+const kod = app.slice(app.indexOf('const TB_POZIOMO ='), app.indexOf('/* Wiek meldunku z migawki'));
+ok(/akcja: klik\('#tb-controls \[data-act="prev-alarm"\]'\)/.test(kod) && /akcja: klik\('#tb-controls \[data-act="next-alarm"\]'\)/.test(kod),
+  'skoki do alarmów klikają przyciski z #tb-controls');
+ok(/wyl: prev < 0/.test(kod) && /wyl: next < 0/.test(kod) && /prevAlarmIdx\(idx\)/.test(kod), 'wyłączone, gdy alarmu przed/po nie ma (jak oryginalne przyciski)');
+ok(/for \(const id of \["tab-map", "btn-panel", "btn-grota", "tab-more"\]\)/.test(kod) && /getComputedStyle\(b\)\.display === "none"\) continue/.test(kod)
+  && /akcja: \(\) => b\.click\(\)/.test(kod), 'karty z dolnego paska, ukryte (GROTA na stronie) pominięte, klik w prawdziwą kartę');
+ok(/b\.addEventListener\("click", e => \{ e\.stopPropagation\(\); tbMenuZamknij\(false\); p\.akcja\(\); \}\)/.test(kod), 'wybór zamyka menu i dopiero potem wykonuje akcję');
+
+console.log('4. Zamykanie — tylko to, co trzeba');
+ok(/for \(const typ of \["pointerdown", "mousedown", "touchstart"\]\)\s*tbMenuTlo\.addEventListener\(typ, e => \{ e\.stopPropagation\(\); if \(e\.cancelable\) e\.preventDefault\(\); \}/.test(kod)
+  && /tbMenuTlo\.addEventListener\("click", e => \{ e\.stopPropagation\(\); e\.preventDefault\(\); tbMenuZamknij\(false\); \}\)/.test(kod),
+  'dotknięcie tła nie dochodzi do mapy (karta obiektu, przesunięcie) — tylko zamyka menu');
+ok(/for \(const el of \[tbMenuBtn, tbMenuLista, document\.getElementById\("wykres12"\)\]\)\s*el\?\.addEventListener\("pointerdown"/.test(kod),
+  '☰, menu i panel wykresu nie uruchamiają wspólnego zamykania karty i listy sygnałów');
+ok(/if \(e\.key !== "Escape"\)/.test(kod) && /if \(tbMenuOtwarte\(\)\) \{ tbMenuZamknij\(true\); e\.preventDefault\(\); e\.stopImmediatePropagation\(\); \}/.test(kod) && /\}, true\);/.test(kod),
+  'Esc zamyka najpierw menu, potem panel wykresu — i nic więcej (przechwycony przed innymi)');
+ok(/ArrowDown/.test(kod) && /ArrowUp/.test(kod), 'strzałki przechodzą po pozycjach menu');
+ok(/TB_POZIOMO\?\.addEventListener\?\.\("change", \(\) => \{ if \(!TB_POZIOMO\.matches\) \{ tbMenuZamknij\(false\); tbWykres\(false\); \}/.test(kod), 'obrót do pionu zamyka menu i panel wykresu');
+ok(/function exitHistory\(\) \{\s*tbMenuZamknij\(false\); tbWykres\(false\);/.test(app), 'wyjście z historii zamyka menu i panel wykresu');
+const wstecz = app.slice(app.indexOf('window.straznikBack = function'), app.indexOf('window.straznikBack = function') + 1500);
+ok(/if \(tbMenuOtwarte\(\)\) \{ tbMenuZamknij\(false\); return true; \}\s*if \(document\.body\.classList\.contains\("tb-wykres"\)\) \{ tbWykres\(false\); return true; \}/.test(wstecz)
+  && wstecz.indexOf('tbMenuOtwarte()') < wstecz.indexOf('window.Grota?.widoczny'), '„wstecz” Androida zamyka menu i panel wykresu, zanim zajmie się Grotą i kartą');
+ok(/tbWykresByl = !document\.getElementById\("w12-cialo"\)\.hidden/.test(kod) && /wykres12Ustaw\(!!tbWykresByl\)/.test(kod) && !/localStorage\.setItem\("straznik_wykres12"/.test(kod),
+  'panel wykresu po zamknięciu przywraca stan sprzed otwarcia i nie zmienia zapamiętanego wyboru');
+
+console.log('5. Wykres pod suwakiem');
+ok(/function wykres12Os\(\)/.test(kod) && /if \(!w12 \|\| !histMode \|\| !TB_POZIOMO\?\.matches\) \{ svg\.innerHTML = ""; return; \}/.test(kod), 'rysowany tylko w historii w poziomie');
+ok(/svg\.style\.left = `\$\{Math\.round\(r\.left - rzad\.left\)\}px`/.test(kod), 'w szerokości samego suwaka — ta sama oś czasu');
+ok(/wykres12Rysuj\(document\.getElementById\("w12-mini"\), 110, 22, true\);\s*wykres12RysujDuzy\(\);\s*wykres12Os\(\);/.test(app), 'odświeżany razem z wykresem 12 h');
+
+if (bledy) { console.log(`\nBŁĘDY: ${bledy}`); process.exit(1); }
+console.log('\nOK - historia w poziomie: pasek i menu w rogu');
