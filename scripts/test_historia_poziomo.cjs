@@ -12,9 +12,11 @@
 const fs = require('fs');
 const path = require('path');
 const F = path.join(__dirname, '..', 'frontend');
-const html = fs.readFileSync(path.join(F, 'index.html'), 'utf8');
-const css = fs.readFileSync(path.join(F, 'style.css'), 'utf8');
-const app = fs.readFileSync(path.join(F, 'app.js'), 'utf8');
+// końce wierszy ujednolicone: w kopii wyjętej na Windowsie (core.autocrlf) pliki mają CRLF i wzorce z \n nie trafiały
+const czytaj = (n) => fs.readFileSync(path.join(F, n), 'utf8').replace(/\r\n/g, '\n');
+const html = czytaj('index.html');
+const css = czytaj('style.css');
+const app = czytaj('app.js');
 let bledy = 0;
 const ok = (w, o) => { console.log(w ? '  OK  ' : '  BŁĄD', o); if (!w) bledy++; };
 
