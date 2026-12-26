@@ -37,7 +37,11 @@ sprawdz("dwie opcje w jednej karcie: Dokąd i Skąd, zwykłe przyciski z aria-pr
   assert.ok(/addrBox\("Skąd — adres albo miejscowość", "sprz"\)/.test(funkcja("sprZCard")));
   // domyślnie to, co ludzie znają z 1.8.24
   assert.ok(/sprKier: "dokad"/.test(G));
-  assert.ok(/\$\{sprCard\(\)\}/.test(funkcja("viewMapa")), "karta na ekranie Mapa");
+  // karta na ekranie Mapa: stale (do 1.8.25) albo — w wyglądzie MIX B+C — po dotknięciu kafla „Sprawdź trasę”
+  const vm = funkcja("viewMapa");
+  assert.ok(/sprCard\(\)/.test(vm), "karta na ekranie Mapa");
+  assert.ok(/\$\{sprCard\(\)\}/.test(vm) || (/kafleMapy\(/.test(vm) && /kafel\("spr-open"/.test(funkcja("kafleMapy"))),
+    "karta widoczna albo do otwarcia kaflem spr-open");
 });
 
 sprawdz("Skąd: bez GPS, bez zmiany pozycji z TERAZ i alarmu, bez zapisu", () => {

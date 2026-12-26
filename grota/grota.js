@@ -48,6 +48,10 @@
   };
   const panel = document.getElementById("g-panel");
   const root = document.getElementById("grota");
+  // panel mapy na telefonie (ustawArkusz) — tu, bo pierwsze render() przychodzi, zanim wykonanie dojdzie do jego kodu
+  const POZIOMY = ["niski", "sredni", "wysoki"];
+  const NAZWA_POZIOMU = { niski: "niski", sredni: "średni", wysoki: "wysoki" };
+  let uchwyt = null, arkuszResize = 0, gest = null;
   const liveBox = document.getElementById("g-live");
 
   /* Komunikat dla czytnika ekranu. Kiedyś `aria-live` wisiało na całym panelu, a render() podmienia
@@ -175,6 +179,7 @@
     liveTypesOpen: false,
     listaOpen: false,      // lista najbliższych punktów na ekranie Mapa: dla czytnika ekranu i klawiatury
     mapToolsOpen: false,     // na ekranie Mapa filtry i ustawienia są zwinięte, żeby mapa miała 2/3 ekranu
+    arkusz: null,            // ręcznie ustawiona wysokość panelu mapy na telefonie: { ktx, poziom } — tylko wygląd
     prevTab: "mapa",
     infoSchrony: !readLS(INFO_KEY, false),   // krótka informacja na starcie: dlaczego nie ma kategorii „schron”
   };
@@ -342,6 +347,11 @@
 
   // Kolory dostępności czytelne na jasnym i ciemnym podkładzie (legenda w viewMapa korzysta z tych samych).
   const ACCESS_COLORS = { "24h": "#16a34a", godziny: "#ea9a0c", na_zadanie: "#4f6bed" };
+  /* Kolor + kształt (wygląd MIX B+C, decyzja usera 26.12.2026: „kolory zostaw, dodaj ikony z makiety”):
+     całodobowo romb, w godzinach zaokrąglony kwadrat, na żądanie klucz. Sam kolor nie wystarcza osobom
+     z zaburzeniami widzenia barw ani na wyblakłym ekranie w słońcu. Ten sam znak w filtrach, plakietkach
+     i na mapie (warstwa ps-znak przy dużym przybliżeniu). */
+  const znakDostepu = (k) => `<i class="znak-dostepu zd-${esc(k)}" style="--zc:${ACCESS_COLORS[k] || ACCESS_COLORS.na_zadanie}" aria-hidden="true"></i>`;
 
   // Rodzaje obiektów z OSM zebrane w grupy — 21 typów na mapie telefonu byłoby nieczytelne.
   const TYPE_GROUPS = [
@@ -416,9 +426,39 @@
       ["in", ["get", "grupa"], ["literal", activeGroups()]]];
   }
 
+  // znak tylko tam, gdzie dostęp jest znany — „nieznany” ma kolor „na żądanie”, ale nie dostaje klucza
+  const filterZnakow = () => ["all", filterExpr(), ["!=", ["get", "dostep"], "nieznany"]];
+
   function applyFilter() {
     writeLS(FILTER_KEY, S.filter);
     for (const id of ["ps", "ps-hit"]) if (map.getLayer(id)) map.setFilter(id, filterExpr());
+    if (map.getLayer("ps-znak")) map.setFilter("ps-znak", filterZnakow());
+  }
+
+  /* Obrazy znaków rysowane na płótnie — bez plików i bez sieci; po każdej zmianie stylu mapy trzeba je
+     dodać od nowa (MapLibre czyści obrazy razem ze stylem). Biały znak z ciemnym obrysem na kolorowej kropce. */
+  function dodajObrazyZnakow() {
+    const R = 2, B = 18;                        // 18 px przy icon-size 1, rysowane w podwójnej gęstości
+    const klucz = new Path2D("M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z");
+    const rysuj = (id, f) => {
+      if (map.hasImage(id)) return;
+      const c = document.createElement("canvas"); c.width = c.height = B * R;
+      const x = c.getContext("2d"); x.scale(R, R); f(x);
+      map.addImage(id, x.getImageData(0, 0, B * R, B * R), { pixelRatio: R });
+    };
+    const obrys = (x, sciezka) => { x.lineJoin = "round"; x.strokeStyle = "rgba(6,20,32,.85)"; x.lineWidth = 2.4; x.stroke(sciezka); x.fillStyle = "#fff"; x.fill(sciezka); };
+    rysuj("zd-24h", (x) => { const p = new Path2D(); p.moveTo(9, 3.2); p.lineTo(14.8, 9); p.lineTo(9, 14.8); p.lineTo(3.2, 9); p.closePath(); obrys(x, p); });
+    rysuj("zd-godziny", (x) => {
+      const p = new Path2D(), a = 4.6, b = 13.4, rr = 2.2;
+      p.moveTo(a + rr, a); p.arcTo(b, a, b, b, rr); p.arcTo(b, b, a, b, rr); p.arcTo(a, b, a, a, rr); p.arcTo(a, a, b, a, rr); p.closePath(); obrys(x, p);
+    });
+    rysuj("zd-na_zadanie", (x) => {
+      x.translate(2.4, 2.4); x.scale(0.55, 0.55);
+      x.lineCap = "round"; x.lineJoin = "round";
+      x.strokeStyle = "rgba(6,20,32,.85)"; x.lineWidth = 6; x.stroke(klucz);
+      x.strokeStyle = "#fff"; x.lineWidth = 2.6; x.stroke(klucz);
+      x.fillStyle = "rgba(6,20,32,.85)"; x.beginPath(); x.arc(16.5, 7.5, 1.6, 0, 7); x.fill();
+    });
   }
 
   /* Liczymy z samych punktów, bez oglądania się na S.counts. Dawniej przy pustym S.counts wychodziło
@@ -603,11 +643,18 @@
     while (ostatnia >= 0 && styleLayers[ostatnia].type === "symbol") ostatnia--;
     const firstLabel = styleLayers[ostatnia + 1]?.id;
     map.addLayer({ id: "ps", type: "circle", source: "ps", filter: filterExpr(), paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.4, 8, 3, 12, 6, 16, 9],
+      // od przybliżenia 13 kropka rośnie, żeby zmieścił się w niej znak dostępu (ps-znak)
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.4, 8, 3, 12, 6, 13, 7.5, 16, 12, 18, 13],
       "circle-color": ["match", ["get", "dostep"], "24h", ACCESS_COLORS["24h"], "godziny", ACCESS_COLORS.godziny, ACCESS_COLORS.na_zadanie],
       "circle-stroke-color": ["match", ["get", "watpliwy"], 2, "#dc2626", 1, "#d97706", light ? "#ffffff" : "#0b0d12"],
       "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 6, ["match", ["get", "watpliwy"], 2, 1, 0.5],
         12, ["match", ["get", "watpliwy"], 2, 2.5, 1, 2, 1]],
+    } }, firstLabel);
+    dodajObrazyZnakow();
+    map.addLayer({ id: "ps-znak", type: "symbol", source: "ps", minzoom: 13, filter: filterZnakow(), layout: {
+      "icon-image": ["match", ["get", "dostep"], "24h", "zd-24h", "godziny", "zd-godziny", "zd-na_zadanie"],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.62, 16, 1, 18, 1.08],
+      "icon-allow-overlap": true, "icon-ignore-placement": true,
     } }, firstLabel);
     lastDim = "";
     updateLiveDim();
@@ -616,7 +663,7 @@
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 8, 12, 14, 16, 18], "circle-color": "#000", "circle-opacity": 0,
     } });
     map.addLayer({ id: "ps-sel", type: "circle", source: "ps", filter: ["==", ["get", "id"], S.selectedId || ""], paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 7, 16, 14], "circle-color": "rgba(0,0,0,0)",
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 7, 13, 10, 16, 16, 18, 17], "circle-color": "rgba(0,0,0,0)",
       "circle-stroke-color": "#16a34a", "circle-stroke-width": 4,
     } });
     map.addSource("route", { type: "geojson", data: routeGeojson() });
@@ -1389,7 +1436,7 @@
       <div class="filter-head"><span class="small muted">${T("Pokaż na mapie")}</span>
         <button type="button" class="chip${topAll ? " on" : ""}" data-act="filter-all" aria-pressed="${topAll}">${T("Pokaż wszystkie")}</button></div>
       <div class="filter-row">${ACCESS_ITEMS.map(([k, label]) => `<button type="button" class="fchip${F.dostep.includes(k) ? " on" : ""}" data-act="filter" data-group="dostep" data-val="${k}" aria-pressed="${F.dostep.includes(k)}">
-        <i style="background:${ACCESS_COLORS[k]}"></i><span>${T(label)}</span><small>${fmt(c.dostep[k])}</small></button>`).join("")}</div>
+        ${znakDostepu(k)}<span>${T(label)}</span><small>${fmt(c.dostep[k])}</small></button>`).join("")}</div>
       <div class="filter-row">${TRUST_ITEMS.map(([k, label, color]) => `<button type="button" class="fchip${F.trust.includes(k) ? " on" : ""}" data-act="filter" data-group="trust" data-val="${k}" aria-pressed="${F.trust.includes(k)}">
         <i class="ring" style="border-color:${color}"></i><span>${T(label)}</span><small>${fmt(c.trust[k])}</small></button>`).join("")}</div>
       ${notkaOBledach("bledy-filtr")}
@@ -1415,8 +1462,7 @@
     const widoczne = pointsFor(F.dostep, F.grupy).filter((p) => F.trust.includes(poziom(p)));
     if (!widoczne.length) return `<p class="sim">${T("Filtr nie przepuszcza żadnego punktu — zaznacz więcej rodzajów w „Filtry i widok”.")}</p>`;
     const lista = C.nearest(widoczne, skad.lat, skad.lon, { limit: 15, mode: S.mode });
-    return `<h3 id="lista-naglowek">${T("Najbliższe punkty")}</h3>
-      <p class="small muted">${T("Odległości liczone od: {skad}. Od najbliższego. To te same punkty, które widać na mapie.", { skad: esc(skad.opis) })}</p>
+    return `<p class="small muted">${T("Odległości liczone od: {skad}. Od najbliższego. To te same punkty, które widać na mapie.", { skad: esc(skad.opis) })}</p>
       <ul class="lista-punktow" aria-labelledby="lista-naglowek">${lista.map((k, i) => {
         const p = k.p, acc = C.ACCESS[p.dostep] || C.ACCESS.nieznany, t = C.trustLabel(p);
         const rodzaj = p.obiekt && p.obiekt.kod !== "budynek" ? T(p.obiekt.etykieta) : "";
@@ -1433,35 +1479,83 @@
       <p class="small muted">${T("Wybranie punktu z listy otwiera jego kartę z adresem, trasą i ostrzeżeniami — tak samo jak dotknięcie szpilki.")}</p>`;
   }
 
+  /* Karta wybranego punktu na ekranie Mapa (MIX B+C). Kolejność pod trzy wysokości panelu: na niskim widać
+     adres, odległość i — dla punktu z uwagą — poziom pewności; na średnim rodzaj obiektu, dostęp i akcje;
+     na wysokim zdjęcie z góry, gminę i ID oraz zapis do miejsca. Treść ta sama co w shelterCard. */
+  function kartaPunktuMapy(p) {
+    const acc = C.ACCESS[p.dostep] || C.ACCESS.nieznany, t = C.trustLabel(p), mode = S.mode;
+    const dist = S.userPos ? C.distanceM(S.userPos.lat, S.userPos.lon, p.lat, p.lon) : null;
+    const wysoki = poziomArkusza() === "wysoki";
+    return `<div class="sel-point karta-punktu">
+      <div class="row karta-gora"><span class="grow karta-etykieta">${I("map-pin")}${T("Wybrany punkt")}</span>
+        <button type="button" class="btn ghost place-btn icon-only tylko-telefon" data-act="arkusz" data-poziom="${wysoki ? "sredni" : "wysoki"}"
+          aria-label="${esc(wysoki ? T("Zmniejsz panel") : T("Powiększ panel"))}" title="${esc(wysoki ? T("Zmniejsz panel") : T("Powiększ panel"))}">${I(wysoki ? "chevron-down" : "chevron-up")}</button>
+        <button type="button" class="btn ghost place-btn icon-only" data-act="clear-sel" title="${T("Zamknij")}" aria-label="${T("Zamknij kartę punktu")}">${I("x")}</button></div>
+      <h2 class="karta-adres">${esc(p.adres)}</h2>
+      ${dist != null ? `<p class="karta-odl">${I(MODE_ICONS[mode])}<span><b>${T("{d} od Ciebie", { d: fmtDist(dist) })}</b> · ${esc(trybNazwa(mode).toLowerCase())}: ${estText(C.estimateMin(dist, mode))}</span></p>` : ""}
+      ${t.level !== "ok" ? `<p class="small trust-${t.level}">${esc(t.text)}</p>` : ""}
+      <div class="karta-obiekt">${objectLine(p) || `<span></span>`}<span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span></div>
+      ${acc.note ? `<p class="small karta-dostep">${esc(T(acc.note))}</p>` : ""}
+      ${t.level === "ok" ? `<p class="small trust-ok">${I("shield-check")} ${esc(t.text)}</p>` : ""}
+      ${warunkiPodziemia(p, "podziemia-karta")}
+      ${C.flagMessages(p).length ? notkaOBledach("bledy-karta") : ""}
+      <div class="row karta-akcje">
+        <a class="btn" target="_blank" rel="noopener" href="${esc(C.directionsUrl(p, mode, navOrigin()))}">${I("navigation")}${T("Prowadź")}</a>
+        <a class="btn ghost" target="_blank" rel="noopener" href="${esc(svUrl(p))}">${I("eye")}Street View</a>
+      </div>
+      <button class="btn ghost szeroki" data-act="rysuj-trase" data-id="${esc(p.id)}"${S.rysujeTrase ? " disabled" : ""}>
+        ${I("route")}${S.rysujeTrase ? T("Ustalam pozycję…") : T("Narysuj trasę tutaj, na mapie Groty")}</button>
+      ${S.trasaBlad ? `<p class="sim">${esc(T(S.trasaBlad))}</p>` : ""}
+      ${routeInfo(p)}
+      <p class="small muted">${T("„Prowadź\" otwiera nawigację w telefonie. Bez internetu albo bez tej aplikacji nawigacja nie ruszy — wtedy ten guzik rysuje trasę orientacyjną na mapie Groty, z tego, co telefon ma u siebie.")}</p>
+      ${zdjecieZGory(p, "Zdjęcie z góry, ok. 140 m szerokości · punkt w środku · ortofotomapa GUGiK")}
+      <p class="muted small">${esc(T("gm. {g}", { g: p.gmina }))} · ${esc(p.id)}</p>
+      ${addToPlace(p)}
+    </div>`;
+  }
+
+  /* Kafle narzędzi pod mapą: Sprawdź trasę, Filtry i widok, Lista. Otwarte narzędzie zastępuje kafle
+     własną sekcją z „Schowaj” — panel ma wtedy wysoką wysokość (kontekstArkusza). */
+  function kafleMapy(bezTrasy) {
+    const kafel = (act, ikona, tekst, otw, extra = "") => `<button type="button" class="kafel" data-act="${act}" aria-expanded="${otw}"${extra}>${I(ikona)}<span>${T(tekst)}</span></button>`;
+    return `<div class="kafle-mapy${bezTrasy ? " dwa" : ""}">
+      ${bezTrasy ? "" : kafel("spr-open", "route", "Sprawdź trasę", S.sprOpen)}
+      ${kafel("map-tools", "sliders-horizontal", "Filtry i widok", S.mapToolsOpen)}
+      ${kafel("lista-toggle", "list", "Lista", S.listaOpen, ` aria-label="${esc(T("Najbliższe punkty jako lista"))}"`)}
+    </div>`;
+  }
+
+  function sekcjaNarzedzia(tytul, act, tresc, id = "") {
+    return `<div class="sekcja-narzedzia">
+      <div class="row sekcja-gora"><h2 class="grow"${id ? ` id="${id}" tabindex="-1"` : ""}>${T(tytul)}</h2>
+        <button type="button" class="btn ghost place-btn" data-act="${act}" aria-expanded="true">${I("x")}${T("Schowaj")}</button></div>
+      ${tresc}</div>`;
+  }
+
   function viewMapa() {
     const p = S.selectedId && S.byId.get(S.selectedId);
     const n = S.points.length;
-    return `${p ? `<div class="sel-point">
-        <div class="row"><b class="grow">${T("Wybrany punkt")}</b>
-          <button class="btn ghost place-btn icon-only" data-act="clear-sel" title="${T("Zamknij")}" aria-label="${T("Zamknij kartę punktu")}">${I("x")}</button></div>
-        ${shelterCard(p, { sel: true, trasa: true, after: addToPlace(p) })}
-      </div>` : ""}
+    const sprWidac = !!(S.sprOpen || S.spr || S.sprZ), otwarte = S.mapToolsOpen || S.listaOpen;
+    const start = !p && !otwarte && !sprWidac;
+    return `${p ? kartaPunktuMapy(p) : ""}
       ${S.dataError ? `<div class="warn-box"><b>${esc(T(S.dataError))}</b>
         <button type="button" class="btn" data-act="dane-ponow">${I("refresh-cw")}${T("Spróbuj ponownie")}</button></div>` : ""}
-      ${S.infoSchrony ? `<div class="card info-card">
+      ${start ? `<div class="row mapa-naglowek"><h2 class="grow">${T("Mapa punktów")}</h2>${filterSummary()}</div>` : ""}
+      ${sprWidac && !otwarte ? sprCard() : ""}
+      ${S.mapToolsOpen ? sekcjaNarzedzia("Filtry i widok", "map-tools", `${n ? legendFilter() : ""}
+        <h3>${T("Środek transportu")}</h3>${modeButtons()}
+        ${S.mode === "driving" ? rule("P-AUTO") : ""}
+        <p class="muted small">${T("Źródło: {zrodlo}; dane z {data}. Dane nie zawierają liczby miejsc ani rodzaju obiektu (schron / ukrycie / miejsce doraźne).", { zrodlo: esc(T(S.meta?.zrodlo || "")), data: esc(S.meta?.data_danych || "") })}</p>
+        <button type="button" class="btn ghost szeroki" data-act="lista-toggle" aria-expanded="false">${I("list")}<span class="grow">${T("Lista")}</span></button>`) : ""}
+      ${S.listaOpen && !S.mapToolsOpen ? sekcjaNarzedzia("Najbliższe punkty", "lista-toggle", listaPunktow(), "lista-naglowek") : ""}
+      ${otwarte ? "" : kafleMapy(sprWidac)}
+      ${start ? `<p class="muted small">${n ? T("Dotknij punktu na mapie — jego karta pojawi się tutaj.") : T("Wczytuję dane…")}</p>` : ""}
+      ${S.infoSchrony && !p && !otwarte ? `<div class="card info-card">
         <div class="row"><b class="grow">${T("Czemu nie ma tu „schronów”?")}</b>
           <button class="btn ghost place-btn icon-only" data-act="info-off" title="${T("Zamknij")}" aria-label="${T("Zamknij informację")}">${I("x")}</button></div>
         <p class="small">${T("Publiczne dane PSP nie rozróżniają schronu, ukrycia i miejsca doraźnego schronienia — pełna ewidencja (CEOZO) z mocy ustawy nie jest informacją publiczną.")}</p>
         <button class="btn ghost" data-act="info-more">${I("book-open")}${T("Wyjaśnienie i źródła")}</button>
-      </div>` : ""}
-      ${sprCard()}
-      <div class="row map-bar">
-        <button type="button" class="btn ghost grow map-tools-btn" data-act="map-tools" aria-expanded="${S.mapToolsOpen}">
-          ${I("sliders-horizontal")}<span class="grow">${T("Filtry i widok")}</span>${filterSummary()}${I(S.mapToolsOpen ? "chevron-up" : "chevron-down")}</button>
-        <button type="button" class="btn ghost" data-act="lista-toggle" aria-expanded="${S.listaOpen}"
-          aria-label="${T("Najbliższe punkty jako lista")}">${I("list")}<span>${T("Lista")}</span></button>
-      </div>
-      ${S.listaOpen ? listaPunktow() : ""}
-      ${S.mapToolsOpen ? `${n ? legendFilter() : ""}
-        <h3>${T("Środek transportu")}</h3>${modeButtons()}
-        ${S.mode === "driving" ? rule("P-AUTO") : ""}
-        <p class="muted small">${T("Źródło: {zrodlo}; dane z {data}. Dane nie zawierają liczby miejsc ani rodzaju obiektu (schron / ukrycie / miejsce doraźne).", { zrodlo: esc(T(S.meta?.zrodlo || "")), data: esc(S.meta?.data_danych || "") })}</p>`
-        : `<p class="muted small">${n ? T("Dotknij punktu na mapie — jego karta pojawi się tutaj.") : T("Wczytuję dane…")}</p>`}`;
+      </div>` : ""}`;
   }
 
   /* Pola tekstowe zapisują się same: pół sekundy po ostatnim znaku i w chwili opuszczenia pola.
@@ -2648,9 +2742,12 @@
       // sam kolor nie mówi czytnikowi, na której zakładce jesteśmy
       if (tu) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
-    // na ekranie Mapa (ze zwiniętymi ustawieniami) mapa dostaje 2/3 wysokości
-    const view = S.tab === "mapa" && !S.mapToolsOpen && !S.selectedId ? "mapa-duza" : S.tab;
+    const view = S.tab;
     if (root.dataset.view !== view) { root.dataset.view = view; requestAnimationFrame(() => map.resize()); }
+    // duży tekst (od ok. 140% bazy 15 px): dolny pasek w dwóch rzędach po bokach TERAZ — inaczej etykiety nie mieszczą się w 1/5 szerokości
+    const duzy = parseFloat(getComputedStyle(document.documentElement).fontSize) >= 21;
+    if (root.classList.contains("g-duzy-tekst") !== duzy) { root.classList.toggle("g-duzy-tekst", duzy); requestAnimationFrame(() => map.resize()); }
+    ustawArkusz();
     /* Panel przerysowujemy w całości, więc bez tego przewinięcie skakało — najbardziej widać to było
        po ustaleniu pozycji i po pobraniu mapy, gdy karta zmienia wysokość. */
     const przewiniecie = panel.scrollTop, tabPrzed = ostatniaZakladka;
@@ -2666,6 +2763,90 @@
     wrocFokus();
     ostatniaZakladka = widok;
     updateLiveDim();
+  }
+
+  /* ---------- panel mapy na telefonie: trzy wysokości (wygląd MIX B+C, etap 2) ----------
+     Mapa zajmuje ekran, panel jest pod nią i ma trzy wysokości: niski (adres i odległość), średni (karta
+     z akcjami — domyślny po wybraniu punktu) i wysoki (wszystko; domyślny dla filtrów, listy i „Sprawdź
+     trasę”). Wysokość to TYLKO wygląd: zsunięcie niczego nie odznacza, nie liczy od nowa i nie rusza trasy.
+     Uchwyt stoi poza przewijaną treścią (#g-panel jest przerysowywany w całości). Ręczny wybór wysokości
+     obowiązuje, dopóki nie zmieni się to, co panel pokazuje (inny punkt, otwarte filtry). Na szerokim
+     ekranie panel jest z boku i uchwytu nie ma (CSS). Mapa zawsze zna swój prawdziwy prostokąt —
+     panel jej nie zasłania, tylko ją zmniejsza; po zmianie map.resize(). */
+  function kontekstArkusza() {
+    if (S.selectedId) return `p:${S.selectedId}`;
+    if (S.mapToolsOpen || S.listaOpen || S.sprOpen) return "narz";
+    if (S.spr || S.sprZ) return "wynik";
+    return "start";
+  }
+  function poziomArkusza(ktx = kontekstArkusza()) {
+    if (S.arkusz && S.arkusz.ktx === ktx) return S.arkusz.poziom;
+    return ktx === "narz" ? "wysoki" : "sredni";
+  }
+  function ustawArkusz() {
+    if (!uchwyt) utworzUchwyt();
+    if (S.tab !== "mapa") { delete root.dataset.arkusz; delete root.dataset.arkuszKtx; return; }
+    const ktx = kontekstArkusza();
+    if (S.arkusz && S.arkusz.ktx !== ktx) S.arkusz = null;     // panel pokazuje co innego — wraca domyślna wysokość
+    const poziom = poziomArkusza(ktx);
+    const rodzaj = ktx.startsWith("p:") ? "punkt" : ktx;
+    if (root.dataset.arkusz === poziom && root.dataset.arkuszKtx === rodzaj) return;
+    root.dataset.arkusz = poziom; root.dataset.arkuszKtx = rodzaj;
+    const nast = POZIOMY[(POZIOMY.indexOf(poziom) + 1) % POZIOMY.length];
+    uchwyt.setAttribute("aria-label", T("Wysokość panelu: {teraz}. Dotknij, aby ustawić: {nast}. Strzałki w górę i w dół zmieniają wysokość.",
+      { teraz: T(NAZWA_POZIOMU[poziom]), nast: T(NAZWA_POZIOMU[nast]) }));
+    // mapa dopasowuje się po animacji (180 ms); setTimeout także tam, gdzie transitionend nie przychodzi
+    clearTimeout(arkuszResize); arkuszResize = setTimeout(() => map.resize(), 220);
+  }
+  function zmienArkusz(poziom) {
+    S.arkusz = { ktx: kontekstArkusza(), poziom };
+    ustawArkusz();
+    // aktywny element nie może zniknąć pod mapą
+    setTimeout(() => { const a = document.activeElement; if (a && panel.contains(a)) a.scrollIntoView({ block: "nearest" }); }, 230);
+  }
+  function krokArkusza(o) { const i = POZIOMY.indexOf(poziomArkusza()); return POZIOMY[Math.max(0, Math.min(2, i + o))]; }
+  function utworzUchwyt() {
+  uchwyt = document.createElement("button");
+  uchwyt.type = "button"; uchwyt.className = "arkusz-uchwyt"; uchwyt.setAttribute("aria-controls", "g-panel");
+  uchwyt.innerHTML = `<span class="arkusz-kreska" aria-hidden="true"></span>`;
+  panel.parentNode.insertBefore(uchwyt, panel);
+  uchwyt.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); zmienArkusz(krokArkusza(e.key === "ArrowUp" ? 1 : -1)); }
+  });
+  /* Przeciąganie tylko na uchwycie (Pointer Events); krótki ruch to dotknięcie = następny poziom.
+     W trakcie gestu wysokość idzie za palcem (styl w linii), po puszczeniu — najbliższy poziom. */
+  uchwyt.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    gest = { y: e.clientY, h: panel.getBoundingClientRect().height, ruch: false, id: e.pointerId };
+    try { uchwyt.setPointerCapture(e.pointerId); } catch { /* starsze WebView */ }
+  });
+  uchwyt.addEventListener("pointermove", (e) => {
+    if (!gest || e.pointerId !== gest.id) return;
+    const dy = gest.y - e.clientY;
+    if (!gest.ruch && Math.abs(dy) < 8) return;
+    gest.ruch = true; root.classList.add("arkusz-ciagniety");
+    const body = panel.parentNode.getBoundingClientRect().height;
+    panel.style.height = `${Math.max(90, Math.min(body * 0.9, gest.h + dy))}px`;
+  });
+  const koniecGestu = (e, anuluj) => {
+    if (!gest || e.pointerId !== gest.id) return;
+    const g = gest; gest = null; root.classList.remove("arkusz-ciagniety");
+    if (!g.ruch) { panel.style.height = ""; return; }          // dotknięcie obsłuży „click”
+    const ulamek = panel.getBoundingClientRect().height / panel.parentNode.getBoundingClientRect().height;
+    panel.style.height = "";
+    if (anuluj) { ustawArkusz(); return; }
+    uchwyt.dataset.poGescie = "1";
+    // najbliższy poziom według tych samych ułamków co w grota.css (średni zależy od tego, co panel pokazuje)
+    const ktx = root.dataset.arkuszKtx, cel = { niski: 0.22, sredni: ktx === "punkt" || ktx === "wynik" ? 0.62 : 0.36, wysoki: 0.82 };
+    zmienArkusz(POZIOMY.reduce((a, b) => (Math.abs(cel[b] - ulamek) < Math.abs(cel[a] - ulamek) ? b : a)));
+  };
+  uchwyt.addEventListener("pointerup", (e) => koniecGestu(e, false));
+  uchwyt.addEventListener("pointercancel", (e) => koniecGestu(e, true));
+  uchwyt.addEventListener("click", () => {
+    if (uchwyt.dataset.poGescie) { delete uchwyt.dataset.poGescie; return; }     // po przeciągnięciu nie przeskakujemy dalej
+    const i = POZIOMY.indexOf(poziomArkusza());
+    zmienArkusz(POZIOMY[(i + 1) % POZIOMY.length]);
+  });
   }
 
   /* Panel jest przerysowywany w całości, więc po każdym kliknięciu fokus spadał na <body> — klawiatura
@@ -2703,6 +2884,7 @@
     lastDim = key;
     map.setPaintProperty("ps", "circle-opacity", op);
     map.setPaintProperty("ps", "circle-stroke-opacity", op);
+    if (map.getLayer("ps-znak")) map.setPaintProperty("ps-znak", "icon-opacity", op);
   }
 
   // Podzbiory punktów trzymamy w pamięci — siatka do wyszukiwania budowana jest raz na każdy zestaw filtrów.
@@ -2864,7 +3046,7 @@
       <div class="filter-row">${ACCESS_ITEMS.map(([k, label]) => {
         const c = near[k], on = F.dostep.includes(k);
         return `<button type="button" class="fchip${on ? " on" : ""}" data-act="${px}" data-val="${k}" aria-pressed="${on}">
-          <i style="background:${ACCESS_COLORS[k]}"></i><span>${T(label)}</span><small>${c ? `${fmtDist(c.distM)}${c.estMin ? ` · ${T("{m} min", { m: c.estMin })}` : ""}` : T("brak w pobliżu")}</small></button>`;
+          ${znakDostepu(k)}<span>${T(label)}</span><small>${c ? `${fmtDist(c.distM)}${c.estMin ? ` · ${T("{m} min", { m: c.estMin })}` : ""}` : T("brak w pobliżu")}</small></button>`;
       }).join("")}</div>
       ${o.typesOpen ? "" : `<div class="type-row skrot">${skrotRodzajow(gr).map(([k, label, icon]) =>
         `<button type="button" class="tchip${gr.includes(k) ? " on" : ""}" data-act="${px}-group" data-val="${k}" aria-pressed="${gr.includes(k)}">
@@ -3364,12 +3546,15 @@
     } else if (act === "close-view") {
       closePopups(); S.tab = S.prevTab && S.prevTab !== S.tab ? S.prevTab : "mapa"; render();
     } else if (act === "map-tools") {
-      S.mapToolsOpen = !S.mapToolsOpen; render();
+      S.mapToolsOpen = !S.mapToolsOpen; if (S.mapToolsOpen) S.listaOpen = false; render();
     } else if (act === "lista-toggle") {
-      S.listaOpen = !S.listaOpen; render();
+      // „Lista” na dole filtrów przechodzi do listy (makieta MIX B+C) — oba naraz się nie mieszczą
+      S.listaOpen = !S.listaOpen; if (S.listaOpen) S.mapToolsOpen = false; render();
       if (S.listaOpen) panel.querySelector("#lista-naglowek")?.scrollIntoView({ block: "start" });
     } else if (act === "lista-wybierz") {
       select(b.dataset.id, true);
+    } else if (act === "arkusz") {
+      zmienArkusz(b.dataset.poziom); render();
     } else if (act === "clear-sel") {
       select(null, false);
     } else if (act === "wybierz-opcje") {
