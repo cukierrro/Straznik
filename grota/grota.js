@@ -140,6 +140,9 @@
     addrCel: { q: "" },                  // adres umówionego miejsca spotkania
     addrSpr: { q: "" },                  // „Trasa do adresu” na ekranie Mapa (1.8.24) — sprawdzenie, nic się nie zapisuje
     spr: null, sprOpen: false, sprSzuka: false, sprBlad: null,
+    addrSprZ: { q: "" },                 // „Skąd” (1.8.25) — adres, od którego szukamy najbliższych schronień
+    sprKier: "dokad",                    // „dokad” = z mojej pozycji pod adres (1.8.24), „skad” = od adresu do schronień
+    sprZ: null,                          // { lat, lon, label, wybrany, recznie } — nie zapisuje się, nie zmienia S.userPos
     wybraneRecznie: null,                // punkt wskazany ręcznie z „Innych opcji" — stoi wtedy pierwszy
     rysujeTrase: false,                  // ustalamy pozycję pod trasę rysowaną z karty punktu na mapie
     trasaBlad: null,
@@ -818,7 +821,8 @@
   const uwagaWidoczne = () => T("Czas do zagrożenia to wyliczenie z zagrożeń widocznych w Strażniku. Alert RCB może dotyczyć czegoś, czego Strażnik nie widzi — wtedy realnie jest mniej czasu. Gdy przyszedł alert RCB albo słychać syreny, nie licz minut: działaj według komunikatu.");
 
   function kolorTrasy(R) {
-    if (!porownujCzas()) return R.own ? OWN_COLOR : MODE_COLORS[R.mode];
+    // trasa od wpisanego adresu („Skąd”): czas do zagrożenia dotyczy Twojego miejsca, nie tego adresu
+    if (R.zAdresu || !porownujCzas()) return R.own ? OWN_COLOR : MODE_COLORS[R.mode];
     const eta = S.etaMin;
     if (eta != null && R.durMin != null && !R.loading && !R.failed) return R.durMin > eta ? KOLOR_NIE_ZDAZYSZ : KOLOR_ZDAZYSZ;
     return R.own ? OWN_COLOR : MODE_COLORS[R.mode];
@@ -833,11 +837,20 @@
     return { type: "FeatureCollection", features: R.coords ? [straight, line(R.coords, "trasa")] : [straight] };
   }
 
-  let goalMarker = null;
+  let goalMarker = null, startMarker = null;
   function drawRoute() {
     const src = map.getSource("route");
     if (src) src.setData(routeGeojson());
     const p = S.route && punktCelu(S.route.id);
+    // „Skąd”: początek trasy to wpisany adres, nie „Tu jesteś” — oznaczamy go osobno
+    if (p && mapaJest() && S.route.zAdresu && S.route.from) {
+      if (!startMarker) {
+        const el = document.createElement("div"); el.className = "goal start";
+        el.innerHTML = `<span class="map-tag start-tag">${T("Start")}</span>`;
+        startMarker = new maplibregl.Marker({ element: el });
+      }
+      startMarker.setLngLat([S.route.from.lon, S.route.from.lat]).addTo(map);
+    } else startMarker?.remove();
     if (!p || !mapaJest()) { goalMarker?.remove(); return; }
     if (!goalMarker) {
       const el = document.createElement("div"); el.className = "goal";
@@ -871,20 +884,22 @@
     drawRoute(); fitRoute();
   }
 
-  async function showRoute(id) {
-    const from = S.userPos, p = punktCelu(id);
+  /* skad — początek trasy inny niż Twoja pozycja („Skąd” na ekranie Mapa, 1.8.25). Bez niego jak dotąd: S.userPos. */
+  async function showRoute(id, skad = null) {
+    const from = skad || S.userPos, p = punktCelu(id);
     if (!from || !p) return;
+    const zAdresu = skad ? { from: skad, zAdresu: true } : {};
     // jesteś przy zapisanym miejscu, z którego nagrałeś trasę do tego schronienia → pokazujemy Twoją trasę
     const ownPl = S.places.find((pl) => pl.routes?.[id] && C.distanceM(pl.lat, pl.lon, from.lat, from.lon) <= 300);
     if (ownPl) {
-      const st = ownRouteState(ownPl, id, from);
+      const st = { ...ownRouteState(ownPl, id, from), ...zAdresu };
       if (S.route?.key === st.key) return;
       S.route = st; drawRoute(); fitRoute(); render();
       return;
     }
-    const key = `${from.lat.toFixed(5)},${from.lon.toFixed(5)}|${id}|${S.mode}`;
+    const key = `${skad ? "z|" : ""}${from.lat.toFixed(5)},${from.lon.toFixed(5)}|${id}|${S.mode}`;
     if (S.route?.key === key) return;
-    S.route = { key, id, mode: S.mode, loading: !!C.ROUTE_PROFILE[S.mode] };
+    S.route = { key, id, mode: S.mode, loading: !!C.ROUTE_PROFILE[S.mode], ...zAdresu };
     drawRoute(); render();
     if (!C.ROUTE_PROFILE[S.mode]) return;
     let res = null;
@@ -983,6 +998,7 @@
     const tag = (m) => m?.getElement().querySelector(".map-tag");
     if (tag(userMarker)) tag(userMarker).textContent = T("Tu jesteś");
     if (tag(goalMarker)) tag(goalMarker).textContent = T("Cel");
+    if (tag(startMarker)) tag(startMarker).textContent = T("Start");
     if (mapaJest() && stylGotowy()) localiseLabels();
     // podpis mapy ma stały tekst, podany przy tworzeniu kontrolki — wymieniamy ją na nową
     if (mapaJest() && atrybucja) {
@@ -1799,7 +1815,7 @@
 
   const ADDR_SRC = { gugik: "adres z bazy GUGiK", spis: "środek miejscowości (spis OpenStreetMap)" };
 
-  const ADDR_STATE = { live: "addr", place: "addrPlace", edit: "addrEdit", cel: "addrCel", spr: "addrSpr" };
+  const ADDR_STATE = { live: "addr", place: "addrPlace", edit: "addrEdit", cel: "addrCel", spr: "addrSpr", sprz: "addrSprZ" };
 
   function addrBox(title = "Wpisz, gdzie jesteś", ctx = "live") {
     const A = S[ADDR_STATE[ctx]];
@@ -1866,18 +1882,31 @@
   /* „Trasa do adresu” na ekranie Mapa (1.8.24, user 24.12.2026): z miejsca, w którym jesteś, pod dowolny
      adres — jako zwykłe sprawdzenie. Nic się nie zapisuje (inaczej niż „Umówione miejsce”) i nie zmienia
      alarmu; pozycja jak przy „Rysuj trasę”: ustalona już wcześniej albo GPS po naciśnięciu przycisku. */
+  /* 1.8.25 (user 26.12.2026: „nie tyle że na odwrót, a dwie opcje niech będą dla użytkownika”): obok „Dokąd”
+     z 1.8.24 jest „Skąd” — wpisany adres → najbliższe schronienia od niego i trasa do wybranego. „Skąd” nie
+     używa GPS i nie rusza S.userPos: pozycja z TERAZ, alarm dla miejsca i zapisane miejsca zostają bez zmian,
+     nic się nie zapisuje. Trasę po ulicach liczy ten sam serwer FOSSGIS co zawsze — dostaje wpisany adres. */
+  const sprKierunek = () => {
+    const skad = S.sprKier === "skad";
+    return `<div class="seg spr-kier" role="group" aria-label="${esc(T("Kierunek trasy"))}">
+      <button type="button" data-act="spr-kier" data-kier="dokad" class="${skad ? "" : "on"}" aria-pressed="${!skad}">${I("navigation")}<span>${T("Dokąd: pod adres")}</span></button>
+      <button type="button" data-act="spr-kier" data-kier="skad" class="${skad ? "on" : ""}" aria-pressed="${skad}">${I("shield-alert")}<span>${T("Skąd: od adresu")}</span></button></div>`;
+  };
+
   function sprCard() {
+    if (S.sprKier === "skad") return sprZCard();
     if (!S.spr) return `<div class="card spr-card">
-        <div class="row"><b class="grow">${T("Trasa do adresu")}</b>
+        <div class="row"><b class="grow">${T("Sprawdź trasę")}</b>
           <button class="btn ghost" data-act="spr-open" aria-expanded="${S.sprOpen}">${I(S.sprOpen ? "x" : "route")}${S.sprOpen ? T("Schowaj") : T("Wpisz adres")}</button></div>
-        ${S.sprOpen ? `<p class="small muted">${T("Sprawdzenie drogi z miejsca, w którym jesteś, pod dowolny adres. Nic się nie zapisuje i nie zmienia alarmów.")}</p>
+        ${S.sprOpen ? `${sprKierunek()}<p class="small muted">${T("Sprawdzenie drogi z miejsca, w którym jesteś, pod dowolny adres. Nic się nie zapisuje i nie zmienia alarmów.")}</p>
           ${addrBox("Dokąd — adres albo miejscowość", "spr")}` : ""}
       </div>`;
     const R = S.route?.id === "spr" ? S.route : null;
     const odl = S.userPos ? C.distanceM(S.userPos.lat, S.userPos.lon, S.spr.lat, S.spr.lon) : null;
     return `<div class="card sel spr-card">
-      <div class="row"><b class="grow">${T("Trasa do adresu")}</b>
+      <div class="row"><b class="grow">${T("Sprawdź trasę")}</b>
         <button class="btn ghost place-btn" data-act="spr-clear">${I("x")}${T("Zakończ")}</button></div>
+      ${sprKierunek()}
       <p class="cel-adres">${I("map-pin")}<span>${esc(T(S.spr.label))}</span></p>
       ${odl != null ? `<div class="row"><b>${fmtDist(odl)}</b><span class="small">· ${T("w linii prostej")}</span></div>` : `<p class="small muted">${T("Ustal swoją pozycję, żeby wyznaczyć trasę.")}</p>`}
       ${R?.loading ? `<p class="small muted route-info">${I("route")}${T("Wyznaczam wstępną trasę…")}</p>` : ""}
@@ -1890,6 +1919,74 @@
       </div>
       <p class="small muted">${T("Sprawdzenie — nic się nie zapisuje.")}</p>
     </div>`;
+  }
+
+  /* Najbliższe od wpisanego adresu — ta sama reguła co na TERAZ (C.liveBest: tylko sprawdzone położenie,
+     przy podobnym czasie wyżej całodobowe) i ten sam filtr „Prowadź do punktów”. Bez czasu do zagrożenia:
+     ten dotyczy miejsca, w którym jesteś, nie wpisanego adresu. Liczone przy rysowaniu — filtr i środek
+     transportu mogą się zmienić w międzyczasie, a wybór zostaje, dopóki punkt jest na liście. */
+  function sprZLicz() {
+    const Z = S.sprZ, F = S.liveFilter;
+    if (!Z) return null;
+    const L = C.liveBest(pointsFor(F.dostep, F.grupy), Z.lat, Z.lon, { mode: S.mode });
+    // wybór z listy zostaje; bez niego pierwszy jest zawsze ten najlepszy przy obecnym środku transportu i filtrze
+    if (!Z.recznie || !L.options.some((o) => o.p.id === Z.wybrany)) { Z.wybrany = L.options[0]?.p.id || null; Z.recznie = false; }
+    return L;
+  }
+
+  function sprZCard() {
+    const Z = S.sprZ;
+    if (!Z) return `<div class="card spr-card">
+        <div class="row"><b class="grow">${T("Sprawdź trasę")}</b>
+          <button class="btn ghost" data-act="spr-open" aria-expanded="${S.sprOpen}">${I(S.sprOpen ? "x" : "route")}${S.sprOpen ? T("Schowaj") : T("Wpisz adres")}</button></div>
+        ${S.sprOpen ? `${sprKierunek()}<p class="small muted">${T("Najbliższe schronienia od dowolnego adresu w Polsce i trasa do nich — np. dla bliskich albo przed wyjazdem. Bez GPS: Twoja pozycja, alarmy i zapisane miejsca zostają bez zmian, nic się nie zapisuje.")}</p>
+          ${addrBox("Skąd — adres albo miejscowość", "sprz")}` : ""}
+      </div>`;
+    const L = sprZLicz(), wyb = L.options.find((o) => o.p.id === Z.wybrany) || null, p = wyb?.p;
+    const R = p && S.route?.zAdresu && S.route.id === p.id ? S.route : null;
+    const F = S.liveFilter, filtr = F.dostep.length !== ACCESS_ITEMS.length || activeGroups(F.grupy).length !== ALL_GROUPS.length;
+    const daleko = L.options[0] && L.options[0].distM > ZASIEG_M;
+    return `<div class="card sel spr-card">
+      <div class="row"><b class="grow">${T("Sprawdź trasę")}</b>
+        <button class="btn ghost place-btn" data-act="spr-clear">${I("x")}${T("Zakończ")}</button></div>
+      ${sprKierunek()}
+      <p class="cel-adres">${I("map-pin")}<span>${T("Skąd: {a}", { a: esc(T(Z.label)) })}</span></p>
+      ${!L.options.length ? `<p class="sim">${T("Filtr nie przepuszcza żadnego punktu — zaznacz więcej rodzajów w „Filtry i widok”.")}</p>` : ""}
+      ${L.doubtfulOnly ? `<p class="sim">${T("W pobliżu tego adresu są tylko punkty o wątpliwym położeniu — szukaj w terenie budynku, nie szpilki.")}</p>` : ""}
+      ${daleko ? `<p class="sim">${T("Najbliższy punkt jest dalej niż 50 km od tego adresu.")}</p>` : ""}
+      ${L.options.length ? `<h3 id="sprz-naglowek">${T("Najbliższe od tego adresu")}</h3>
+      <ul class="lista-punktow spr-lista" aria-labelledby="sprz-naglowek">${L.options.map((k, i) => {
+        const q = k.p, acc = C.ACCESS[q.dostep] || C.ACCESS.nieznany, on = q.id === Z.wybrany;
+        return `<li><button type="button" class="opt-open lista-poz${on ? " on" : ""}" data-act="sprz-wybierz" data-id="${esc(q.id)}" aria-pressed="${on}">
+          <span class="badge">${i + 1}</span>
+          <span class="grow"><b>${esc(q.adres)}</b><span class="small muted">${fmtDist(k.distM)} · ${estText(k.estMin)} · ${esc(T(acc.label))}</span></span>
+          ${on ? I("check") : ""}</button></li>`;
+      }).join("")}</ul>` : ""}
+      ${p ? `<p class="small trust-${C.trustLabel(p).level}">${esc(C.trustLabel(p).text)}</p>
+        ${R ? routeInfo(p) : ""}
+        <div class="row">
+          ${R ? "" : `<button class="btn ghost" data-act="sprz-trasa" data-id="${esc(p.id)}">${I("route")}${T("Pokaż trasę")}</button>`}
+          <a class="btn" href="${esc(C.directionsUrl(p, S.mode, Z))}" target="_blank" rel="noopener">${I("navigation")}${T("Trasa w Google Maps")}</a>
+        </div>` : ""}
+      ${!L.doubtfulOnly && L.closerDoubtful?.length ? `<p class="small muted">${T("Bliżej jest {ile} o wątpliwym położeniu (najbliższy {d}) — Grota do nich nie prowadzi, bo szpilka stoi obok budynku albo w innym miejscu niż adres.", { ile: plural(L.closerDoubtful.length, "punkt", "punkty", "punktów"), d: fmtDist(L.closerDoubtful[0].distM) })}</p>` : ""}
+      ${filtr ? `<p class="small sim">${T("Filtr z ekranu TERAZ jest włączony — lista pokazuje tylko zaznaczone punkty.")}</p>` : ""}
+      <p class="small muted">${T("Sprawdzenie — odległości i trasa liczone od wpisanego adresu, nie od Twojej pozycji. Nic się nie zapisuje i nie zmienia alarmów.")}</p>
+    </div>`;
+  }
+
+  function sprZPokaz(id) {
+    const Z = S.sprZ; if (!Z) return;
+    Z.wybrany = id;
+    if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], id || ""]);
+    if (id) showRoute(id, { lat: Z.lat, lon: Z.lon }); else render();
+  }
+
+  function sprZDopasuj() {
+    const Z = S.sprZ, L = sprZLicz();
+    if (!Z || !L || !mapaJest()) return;
+    const b = new maplibregl.LngLatBounds([Z.lon, Z.lat], [Z.lon, Z.lat]);
+    L.options.forEach((c) => b.extend([c.p.lon, c.p.lat]));
+    map.fitBounds(b, { padding: fitPadding(), maxZoom: 16, duration: 600 });
   }
 
   function posLine() {
@@ -3151,10 +3248,42 @@
       wybierzPodpowiedz(b);
     } else if (act === "spr-open") {
       S.sprOpen = !S.sprOpen; render();
-      if (S.sprOpen) document.getElementById("addr-q-spr")?.focus();
+      if (S.sprOpen) document.getElementById(S.sprKier === "skad" ? "addr-q-sprz" : "addr-q-spr")?.focus();
     } else if (act === "spr-clear") {
-      S.spr = null; S.sprBlad = null; S.addrSpr = { q: "" };
-      if (S.route?.id === "spr") { S.route = null; drawRoute(); }
+      if (S.sprKier === "skad") {
+        S.sprZ = null; S.addrSprZ = { q: "" };
+        if (S.route?.zAdresu) { S.route = null; drawRoute(); }
+        if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], S.selectedId || ""]);
+      } else {
+        S.spr = null; S.sprBlad = null; S.addrSpr = { q: "" };
+        if (S.route?.id === "spr") { S.route = null; drawRoute(); }
+      }
+      render();
+    } else if (act === "spr-kier") {
+      const k = b.dataset.kier === "skad" ? "skad" : "dokad";
+      if (k === S.sprKier) return;
+      S.sprKier = k; S.sprBlad = null;
+      // opcja bez wyniku od razu z polem adresu — inaczej karta zwijała się razem z przełącznikiem
+      S.sprOpen = !(k === "skad" ? S.sprZ : S.spr);
+      // trasa drugiej opcji schodzi z mapy; wynik tej, na którą przełączono, wraca (każda pamięta swój adres)
+      if (S.route && (S.route.id === "spr" || S.route.zAdresu)) { S.route = null; drawRoute(); }
+      if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], (k === "skad" && S.sprZ?.wybrany) || S.selectedId || ""]);
+      if (k === "skad" && S.sprZ?.wybrany) sprZPokaz(S.sprZ.wybrany);
+      else if (k === "dokad" && S.spr && S.userPos) showRoute("spr");
+      render();
+      if (S.sprOpen) document.getElementById(k === "skad" ? "addr-q-sprz" : "addr-q-spr")?.focus();
+    } else if (act === "sprz-wybierz" || act === "sprz-trasa") {
+      if (S.sprZ && act === "sprz-wybierz") S.sprZ.recznie = true;
+      sprZPokaz(b.dataset.id);
+      render();
+    } else if (act === "addr-pick" && b.dataset.ctx === "sprz") {
+      const it = S.addrSprZ.items?.[Number(b.dataset.i)]; if (!it) return;
+      S.addrSprZ = { q: "" }; S.sprOpen = false;
+      S.sprZ = { lat: it.lat, lon: it.lon, label: it.label, wybrany: null, recznie: false };
+      if (S.route?.zAdresu) { S.route = null; drawRoute(); }
+      sprZLicz();
+      sprZDopasuj();
+      sprZPokaz(S.sprZ.wybrany);
       render();
     } else if (act === "spr-route") {
       S.sprBlad = null;
@@ -3313,6 +3442,7 @@
     } else if (act === "mode") {
       S.mode = b.dataset.mode; writeLS(MODE_KEY, S.mode);
       const keep = S.route?.id;
+      if (S.route?.zAdresu && S.sprZ) { computeLive(); sprZLicz(); sprZPokaz(S.sprZ.wybrany); render(); return; }
       computeLive(); render();
       if (S.userPos && (keep || S.live?.options[0])) showRoute(keep && S.live?.options.some((o) => o.p.id === keep) ? keep : S.live?.options[0]?.p.id || keep);
     } else if (act === "at-place") {
