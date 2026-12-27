@@ -882,6 +882,9 @@ dialog .set-switch input:focus-visible + .sw-track { outline: 2px solid var(--ac
    i wyróżnione, bo to jedyna czynność, która coś zmienia w jego sytuacji. */
 .alarm-choices { display: grid; gap: 10px; margin-top: 14px; }
 .alarm-choices[hidden] { display: none; }
+/* własne display przycisku przebijało [hidden]: „Jestem gdzie indziej” pokazywał się (po polsku, z HTML) także przy alarmie
+   bez zapisanego miejsca — znalezione na emulatorze 27.12.2026 przy prawdziwym alarmie */
+.alarm-choice[hidden] { display: none; }
 .alarm-choice {
   display: flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 52px; padding: 12px; border-radius: 12px; cursor: pointer;
@@ -2725,22 +2728,33 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
   body.history-mode #topbar { left: auto; right: 0; width: auto; padding: calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 0 0; background: none; }
   /* plakietka poziomu w lewym górnym rogu */
   body.history-mode #status-row { position: fixed; top: calc(8px + var(--safe-t)); left: calc(8px + var(--safe-l)); max-width: min(52vw, 460px); z-index: 31; }
-  body.history-mode #my-banner { font-size: 0.8rem; }
+  /* 1.8.26 (user 27.12: „paski górne jak najmniej miejsca, rozsunąć na rogi”): plakietka w jednej linii,
+     drobniejsza; nadmiar tekstu ucina wielokropek — pełna treść jest w karcie po dotknięciu */
+  body.history-mode #status-row { max-width: min(46vw, 420px); left: calc(10px + var(--safe-l)); }
+  body.history-mode #my-banner { font-size: 0.72rem; padding: 4px 10px 4px 7px; gap: 6px; max-width: 100%; white-space: nowrap; overflow: hidden; }
+  body.history-mode #my-banner.z-strzalkami { padding-left: 2px; padding-right: 2px; }
+  body.history-mode #my-banner > span:not(.znak):not(.ban-strz), body.history-mode #my-banner .ban-tresc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.history-mode #my-banner .lvl { font-size: 0.66rem; letter-spacing: .05em; }
   body.history-mode #bottom-stack { bottom: calc(6px + var(--safe-b)); left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r));
     max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 60px); }
   body.history-mode #bottom-stack > #timebar { overflow: visible; }
   /* wysokości policzone w aplikacji przy dużej czcionce (WebView 360 px): dolny blok miał 191 px z 360 */
   body.history-mode #bottom-stack { gap: 4px; }
   body.history-mode #timebar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 8px;
-    padding: 3px 8px 4px; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  body.history-mode #timebar .tb-row { grid-column: 1 / -1; grid-row: 1; position: relative; min-height: 40px; height: 40px; margin: 0; }
+    padding: 2px 8px 3px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.history-mode #timebar .tb-row { grid-column: 1 / -1; grid-row: 1; position: relative; min-height: 32px; height: 32px; margin: 0; }
   body.history-mode #tb-controls { grid-column: 1; grid-row: 2; display: flex; gap: 4px; margin: 0; }
-  body.history-mode #tb-controls .tb-btn { width: 44px; min-width: 0; height: 40px; padding: 0; }
-  body.history-mode #tb-info { grid-column: 2; grid-row: 2; margin: 0; font-size: 0.6rem; line-height: 1.25;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* 1.8.26: 36 px jak „×1” i „NA ŻYWO” (były 40 — drugi wiersz był wyższy niż trzeba) */
+  body.history-mode #tb-controls .tb-btn { width: 38px; min-width: 0; height: auto; min-height: 32px; padding: 1px 0; }
+  /* 1.8.26 (user 27.12: „guziki na dolnym pasku ciut mniejsze”): drugi wiersz 32 px zamiast 36 */
+  body.history-mode #timebar .tb-live, body.history-mode #timebar .tb-speed { height: 32px; min-height: 32px; }
+  body.history-mode #timebar .tb-live { padding: 0 10px; }
+  /* 1.8.26: opis chwili w jednej linii (był w dwóch-trzech) — szczegóły są w liście sygnałów */
+  body.history-mode #tb-info { grid-column: 2; grid-row: 2; margin: 0; min-height: 0; font-size: 0.62rem; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   body.history-mode #timebar .tb-head { grid-column: 3; grid-row: 2; margin: 0; gap: 6px; min-height: 0; }
   /* wykres 12 h pod suwakiem: pole drony + krzywa średniej + kreski rakiet, suwak nad nim */
-  body.history-mode .tb-os { display: block; position: absolute; left: 52px; right: 52px; top: 0; height: 26px; width: auto; pointer-events: none; overflow: visible; }
+  body.history-mode .tb-os { display: block; position: absolute; left: 52px; right: 52px; top: 0; height: 22px; width: auto; pointer-events: none; overflow: visible; }
   body.history-mode .tb-os .tbo-pole { fill: rgba(185, 167, 255, .22); }
   body.history-mode .tb-os .tbo-linia { fill: none; stroke: #b9a7ff; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
   body.history-mode .tb-os .tbo-rak { stroke: #ff6b7d; stroke-width: 2; vector-effect: non-scaling-stroke; }
@@ -2749,8 +2763,13 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
   body.nowa-mapa.history-mode #topbar { left: auto; right: 0; width: auto; padding: calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 0 0;
     background: none; border: 0; box-shadow: none; border-radius: 0; }
   /* przyciski mapy: kolumna samych ikon pod licznikiem (podpisy są w aria-label) — wyższa nie mieści się nad paskiem */
-  body.history-mode #map-actions { top: calc(58px + var(--safe-t)); bottom: auto; gap: 6px; }
-  body.history-mode #map-actions > button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
+  /* 1.8.26: rząd w prawym górnym rogu pod licznikiem — kolumna wchodziła pod pasek historii,
+     a przy większym tekście licznik nachodził na jej pierwszy przycisk (zgłoszenie usera 27.12) */
+  body.history-mode #map-actions { top: calc(52px + var(--safe-t)); bottom: auto; right: calc(8px + var(--safe-r)); left: auto;
+    flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; width: auto; max-width: calc(54vw - 24px); }
+  body.history-mode #map-actions > button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; }
+  /* nowy wygląd daje kafelkom min-height 4.3rem (podpis pod ikoną) — w rzędzie same ikony, kwadrat 40×40 */
+  body.nowa-mapa.history-mode #map-actions .map-btn { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; gap: 0; align-content: center; }
   body.history-mode #map-actions > button > span { display: none; }
   body.tb-menu-otwarte #map-actions { visibility: hidden; }
   /* ostrzeżenie „źródło nieoficjalne” zostaje (wraca przy alarmie), ale w poziomie mniejsze: przy dużej
@@ -2758,15 +2777,30 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
   body.history-mode #disclaimer { padding: 2px 42px 2px 12px !important; font-size: max(11px, 0.55rem) !important; line-height: 1.25 !important;
     max-height: none !important; align-items: center !important; gap: 8px; }
   body.history-mode #disclaimer-x { width: 36px; height: 36px; min-width: 36px; min-height: 36px; font-size: 0.75rem; }
+  /* 1.8.26 (user 27.12: „zamiast pasków ikony rozwijane, rząd ikon na pasku bocznym razem z ostrzeżeniem,
+     że to nieoficjalne źródło”): w historii poziomo lewa kolumna mapy to trzy ikony jedna pod drugą —
+     plakietka poziomu (#my-banner), ⓘ źródeł mapy i ⚠ ostrzeżenia. Dotknięcie rozwija treść w prawo,
+     ✕ ostrzeżenia chowa je jak dotąd (wraca przy alarmie). Zwinięty tekst zostaje dla czytnika ekranu. */
+  body.history-mode #disclaimer:not(.hidden) { position: fixed !important; z-index: 32; left: calc(10px + var(--safe-l)); top: calc(122px + var(--safe-t));
+    bottom: auto; width: 44px; height: 44px; padding: 0 !important; border-radius: 12px; cursor: pointer;
+    display: flex !important; align-items: center !important; justify-content: center; text-align: left; -webkit-tap-highlight-color: transparent; }
+  body.history-mode #disclaimer::before { content: "⚠"; font-size: 1.2rem; line-height: 1; flex: none; }
+  body.history-mode #disclaimer:not(.rozwiniete) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.history-mode #disclaimer:not(.rozwiniete) #disclaimer-x { display: none; }
+  body.history-mode #disclaimer.rozwiniete { width: min(520px, 68vw); height: auto; min-height: 44px; padding: 6px 44px 6px 12px !important;
+    justify-content: flex-start; gap: 10px; }
+  body.history-mode:not(.ban-rozwiniety) #status-row > #my-banner { flex: none; width: 44px; height: 44px; padding: 0 !important; justify-content: center; gap: 0; cursor: pointer; }
+  body.history-mode:not(.ban-rozwiniety) #my-banner .ban-strz { display: none; }
+  body.history-mode:not(.ban-rozwiniety) #my-banner > span:not(.znak) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* otwarta lista sygnałów albo legenda zabiera lewą część ekranu — pasek ma wtedy ~380 px: trzy wiersze
      (oś czasu, przyciski, „NA ŻYWO”…☰), opis chwili jest w otwartej liście */
   body.history-mode.panel-open #timebar, body.history-mode.nm-l-otwarta #timebar { grid-template-columns: minmax(0, 1fr); }
   body.history-mode.panel-open #tb-controls, body.history-mode.nm-l-otwarta #tb-controls { grid-column: 1; grid-row: 2; justify-content: center; }
   body.history-mode.panel-open #timebar .tb-head, body.history-mode.nm-l-otwarta #timebar .tb-head { grid-column: 1; grid-row: 3; justify-content: flex-end; }
   body.history-mode.panel-open #tb-info, body.history-mode.nm-l-otwarta #tb-info { display: none; }
-  /* ☰ i ✕ w tej samej ramce co sąsiednie „×1” (50×40, tło i obwódka jak .tb-speed); obie ikony symetryczne
+  /* ☰ i ✕ w tej samej ramce co sąsiednie „×1” (46×32, tło i obwódka jak .tb-speed); obie ikony symetryczne
      względem środka: trzy kreski równej długości i krzyżyk o tym samym zasięgu, ta sama grubość */
-  body.history-mode .tb-menu { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 50px; height: 40px; padding: 0;
+  body.history-mode .tb-menu { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 46px; height: 32px; padding: 0;
     border-radius: 10px; border: 1px solid #3a4765; background: #222d47; color: #edf4ff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .tb-menu svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .tb-menu .ico-zamknij, .tb-menu[aria-expanded="true"] .ico-menu { display: none; }
@@ -2775,7 +2809,7 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
   .tb-menu:focus-visible, .tb-menu-lista button:focus-visible, .w12-zamknij:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   /* tło łapie dotknięcie obok menu: zamyka TYLKO menu — nie otwiera karty obiektu ani nie przesuwa mapy */
   .tb-menu-tlo { position: fixed; inset: 0; z-index: 1250; background: transparent; }
-  .tb-menu-lista { position: fixed; z-index: 1260; right: calc(8px + var(--safe-r)); bottom: calc(118px + var(--safe-b)); width: min(680px, 78vw);
+  .tb-menu-lista { position: fixed; z-index: 1260; right: calc(8px + var(--safe-r)); bottom: calc(var(--stack-h, 106px) + 12px + var(--safe-b)); width: min(680px, 78vw);
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 6px; align-items: start;
     max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 130px); overflow-y: auto;
     padding: 6px; border-radius: 14px; border: 1px solid var(--panel-border); background: rgba(14, 22, 40, .98);
@@ -2792,7 +2826,7 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
   .tb-menu-lista .tbm-kol + .tbm-kol { display: grid; grid-template-columns: 1fr 1fr; border-left: 1px solid var(--panel-border); padding-left: 6px; }
   /* „Pełny wykres 12 h” z menu: panel nad paskiem po prawej, mapa po lewej zostaje widoczna; zamyka ✕ */
   body.history-mode.tb-wykres #wykres12 { display: block !important; position: fixed; z-index: 1240;
-    right: calc(8px + var(--safe-r)); bottom: calc(118px + var(--safe-b)); top: calc(56px + var(--safe-t)); width: min(560px, 62vw); font-size: 0.85em;
+    right: calc(8px + var(--safe-r)); bottom: calc(var(--stack-h, 106px) + 12px + var(--safe-b)); top: calc(56px + var(--safe-t)); width: min(560px, 62vw); font-size: 0.85em;
     padding: 8px 10px; border-radius: 14px; border: 1px solid var(--panel-border); background: rgba(14, 22, 40, .98); overflow: auto; }
   body.history-mode.tb-wykres #wykres12 .w12-przelacz { pointer-events: none; padding-right: 44px; min-height: 0; }
   /* legenda zostaje w pionie; tu brakuje wysokości i zasłaniała sam wykres */

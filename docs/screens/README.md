@@ -1,3 +1,17 @@
+# Guide screenshots — release 1.8.26 (changes on top of 1.8.25)
+
+`1826/*-{pl,en,uk}.jpg` — 3 screens in three languages, history on a phone turned sideways (2400 x 1080):
+`historia-poziomo` (the new left column of icons: level sign, ⓘ, ⚠; map buttons in a row under the counter; the lower bar),
+`historia-poziomo-ikony` (the level banner and the unofficial-source warning expanded with real taps) and
+`historia-poziomo-menu` (the ☰ menu opened with a real tap).
+
+- Where: Pixel 7 emulator (AVD Pixel_7_API_36), Android 16, 1080 x 2400 rotated to landscape, 27 December 2026,
+  17:46 to 17:49 (Europe/Warsaw). Unchanged `screencap` frames, only encoded as JPEG (quality 88).
+- What: debug build of 1.8.26 (code 157) from branch `wydanie-1.8.26`, the same interface code as the release, live data
+  shortly after the evening alert (residual red in Lubelskie and Podkarpackie). Example places Dom and Praca were set to
+  Kraków so that the full-screen alarm for Lubelskie would not cover the frames; no alerts were subscribed.
+- Substitutions: the frames in the Android guides replace `1825/historia-poziomo(-menu)`; those files stay in the repository.
+
 # Guide screenshots — release 1.8.25 (changes on top of 1.8.24)
 
 `1825/*-{pl,en,uk}.jpg` — 8 screens in three languages: `menu` and `about` (version 1.8.25), `set-aplikacja`

@@ -10215,6 +10215,29 @@ document.getElementById("btn-fit").onclick = () => fitAll();
 document.getElementById("panel-x").onclick = () => setPanel(false);
 document.getElementById("disclaimer-x").onclick = () =>
   document.getElementById("disclaimer").classList.add("hidden");
+/* Historia w poziomie (1.8.26, user 27.12.2026): plakietka poziomu i ostrzeżenie „źródło nieoficjalne”
+   to ikony w lewej kolumnie mapy (style.css). Pierwsze dotknięcie rozwija treść; rozwinięta plakietka
+   działa jak zawsze (karta powiatu, strzałki), dotknięcie znaku zwija ją, a po 8 s zwija się sama. */
+const ikonyPoziomo = () => histMode && !!TB_POZIOMO?.matches;
+let banZwinT = 0;
+function banRozwin(tak) {
+  document.body.classList.toggle("ban-rozwiniety", !!tak);
+  clearTimeout(banZwinT);
+  if (tak) banZwinT = setTimeout(() => banRozwin(false), 8000);
+}
+document.getElementById("my-banner")?.addEventListener("click", e => {
+  if (!ikonyPoziomo()) return;
+  if (!document.body.classList.contains("ban-rozwiniety") || e.target.closest(".znak")) {
+    e.stopImmediatePropagation(); e.preventDefault();
+    banRozwin(!document.body.classList.contains("ban-rozwiniety"));
+    return;
+  }
+  banRozwin(true);   // praca z rozwiniętą plakietką przedłuża czas do zwinięcia
+}, true);
+document.getElementById("disclaimer")?.addEventListener("click", e => {
+  if (!ikonyPoziomo() || e.target.closest("#disclaimer-x")) return;
+  e.currentTarget.classList.toggle("rozwiniete");
+});
 /* Dzwonek na stronie WWW: gdy push już działa, otwiera zakładkę „Alarmy" z przyciskiem
    wyłączenia — wcześniej ponowne dotknięcie tylko jeszcze raz zapisywało subskrypcję. */
 document.getElementById("btn-push").onclick = async () => {
@@ -10378,6 +10401,11 @@ function fitMapActions() {
   if (getComputedStyle(box).flexDirection.startsWith("row")) {   // nowy wygląd na telefonie: jeden rząd nad paskiem
     if (box.scrollWidth > box.clientWidth + 1) box.classList.add("compact");
     const pasek = document.getElementById("topbar");
+    /* Historia w poziomie (1.8.26): rząd stoi tuż pod licznikiem w prawym górnym rogu. Wysokość licznika
+       zależy od wielkości tekstu, więc liczymy ją tutaj — przy stałym odstępie licznik nachodził na
+       pierwszy przycisk (zgłoszenie usera 27.12.2026). */
+    const podLicznikiem = histMode && TB_POZIOMO?.matches && pasek;
+    box.style.top = podLicznikiem ? `${Math.round(pasek.getBoundingClientRect().bottom + 6)}px` : "";
     if (pasek && box.getBoundingClientRect().top < pasek.getBoundingClientRect().bottom) box.classList.add("no-room");
     return;
   }
@@ -10471,9 +10499,15 @@ function dopasujOknoAktualizacji() {
    wraca. Drobne zmiany (< 40 px: baner, godzina) nie ruszają mapy. */
 function zaslonietyDol() {
   const m = map.getContainer().getBoundingClientRect();
-  let gora = document.getElementById("tabbar")?.getBoundingClientRect().top ?? m.bottom;
+  /* Historia w poziomie (1.8.26, zgłoszenie usera 27.12.2026 — mapa uciekała na Turcję, Polska pod
+     górną krawędzią): ukryty pasek kart ma prostokąt z top = 0, a plakietka poziomu stoi wtedy
+     w LEWYM GÓRNYM rogu (position: fixed), choć należy do dolnego stosu. Oba dawały „zasłonięty
+     cały ekran” i środek mapy szedł pod górną krawędź. Liczymy tylko to, co naprawdę stoi na dole. */
+  const tab = document.getElementById("tabbar");
+  let gora = tab?.offsetHeight ? tab.getBoundingClientRect().top : m.bottom;
   for (const c of document.getElementById("bottom-stack")?.children || [])
-    if (c.offsetHeight && !c.classList.contains("hidden")) gora = Math.min(gora, c.getBoundingClientRect().top);
+    if (c.offsetHeight && !c.classList.contains("hidden") && getComputedStyle(c).position !== "fixed")
+      gora = Math.min(gora, c.getBoundingClientRect().top);
   // panel Sygnały na telefonie wysuwa się z dołu nad mapę (na komputerze stoi z boku)
   const panel = document.getElementById("panel");
   if (document.body.classList.contains("panel-open") && panel) {

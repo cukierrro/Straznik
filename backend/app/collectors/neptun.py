@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 import httpx
 import websockets
 
-from .. import by_entry_shadow, config, db, fusion, geo, stealth, weryfikator
+from .. import by_entry_shadow, cien_odrzutowy, config, db, fusion, geo, stealth, weryfikator
 from ..neptun_archive import source_metadata
 
 log = logging.getLogger("neptun")
@@ -1159,6 +1159,12 @@ async def _handle_threats(threats: list[dict], replace: bool, *,
             await _maybe_signal(t)
         except Exception as exc:                  # noqa: BLE001
             _bad_record(t, exc)
+        # „Możliwy odrzutowy”: tylko zapis do dziennika, PO punktacji i z własną osłoną —
+        # błąd cienia nie może usunąć obiektu (_bad_record) ani zatrzymać sygnału.
+        try:
+            cien_odrzutowy.obserwuj(t, received_at)
+        except Exception as exc:                  # noqa: BLE001
+            log.debug("cień odrzutowy: %r", exc)
     for tid in before - set(tracks):
         if config.SHADOW_BY_ENTRY:
             by_entry_shadow.removed(tid)

@@ -3069,11 +3069,23 @@
     if (!byl || !panel.contains(byl)) return () => {};
     const lista = Array.from(panel.querySelectorAll(KLIKALNE));
     const szukany = podpis(byl), gdzie = lista.indexOf(byl);
+    /* Pole tekstowe, w którym ktoś pisze (27.12.2026, zgłoszenie usera: „kursor przeskakuje na początek”).
+       Strażnik co kilka sekund podaje świeży stan alarmu i panel rysuje się od nowa — nowe pole dostawało
+       fokus z kursorem na początku, a „Nazwa” traciła spację na końcu, bo wartość brała się z zapisanego,
+       przyciętego miejsca. Wpisany tekst i położenie kursora przenosimy więc do nowego pola. */
+    const pisze = byl.tagName === "TEXTAREA" || (byl.tagName === "INPUT" && /^(text|search|email|tel|url|number)$/i.test(byl.type || "text"));
+    const wpis = pisze ? { value: byl.value, start: byl.selectionStart, end: byl.selectionEnd, dir: byl.selectionDirection, left: byl.scrollLeft, top: byl.scrollTop } : null;
     return () => {
       const po = Array.from(panel.querySelectorAll(KLIKALNE));
-      const cel = po.find((el) => podpis(el) === szukany) || po[Math.min(gdzie, po.length - 1)];
+      const tenSam = po.find((el) => podpis(el) === szukany);
+      const cel = tenSam || po[Math.min(gdzie, po.length - 1)];
       // preventScroll: inaczej panel przeskakiwał do odzyskanego elementu i gubił przewinięcie
       if (cel) try { cel.focus({ preventScroll: true }); } catch { cel.focus(); }
+      if (wpis && tenSam && tenSam.tagName === byl.tagName) {
+        if (tenSam.value !== wpis.value) tenSam.value = wpis.value;
+        try { if (wpis.start != null) tenSam.setSelectionRange(wpis.start, wpis.end ?? wpis.start, wpis.dir || "none"); } catch { /* pole bez zaznaczenia (np. number) */ }
+        tenSam.scrollLeft = wpis.left; tenSam.scrollTop = wpis.top;
+      }
     };
   }
 
