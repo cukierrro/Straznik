@@ -302,6 +302,26 @@ WERYF_WLACZONY = os.getenv("STRAZNIK_WERYFIKATOR", "1").strip() != "0"
 WERYF_KM = 80.0                 # punkty dalej od granicy nie są sprawdzane
 WERYF_OKNO_TRASY_S = 15 * 60
 WERYF_TRASA_KM = 300.0
+# „Możliwy odrzutowy” — TRYB CIENIA (decyzja usera 27.12.2026, przegląd 02.01.2027): prędkość
+# z kolejnych meldunków NEPTUN-a, tylko zapis do dziennika obserwacji (rodzaj „cien_odrzutowy”).
+# Nie zmienia punktów, czasu dolotu, ikon ani /api/state. Patrz backend/app/cien_odrzutowy.py.
+CIEN_ODRZUTOWY = os.getenv("STRAZNIK_CIEN_ODRZUTOWY", "1").strip() != "0"
+CIEN_ODRZ_TYPY = ("uav", "shahed")
+CIEN_ODRZ_PROG_KMH = 250.0          # dolna granica prędkości: Shahed 150–200 km/h, Geran-3 300–600
+CIEN_ODRZ_MAX_KMH = 1200.0          # powyżej to błąd pozycji, nie dron
+CIEN_ODRZ_MIN_DT_S = 60             # krótszy odstęp między meldunkami nie jest odcinkiem
+CIEN_ODRZ_MIN_LANCUCH_S = 180       # łańcuch trzech punktów: co najmniej tyle od pierwszego do ostatniego
+CIEN_ODRZ_MIN_RUCH_KM = 1.0         # mniejsze przesunięcie = ta sama pozycja
+CIEN_ODRZ_NIEP_DOMYSLNA_KM = 5.0    # meldunek bez uncertaintyKm
+CIEN_ODRZ_NIEP_REJONOWA_KM = 10.0   # pozycja rejonowa: co najmniej tyle niepewności
+CIEN_ODRZ_MAX_KURS_DEG = 60.0       # dwa szybkie odcinki muszą mieć zgodny kurs
+CIEN_ODRZ_LACZ_OKNO_S = 15 * 60     # hipoteza „ten sam dron, nowy numer tropu”
+CIEN_ODRZ_LACZ_KM = 150.0
+CIEN_ODRZ_LACZ_KURS_DEG = 60.0
+CIEN_ODRZ_PAMIEC_S = 45 * 60
+CIEN_ODRZ_PO_S = 30 * 60            # po tylu minutach zapis „co było potem” (poziomy woj./powiatów)
+CIEN_ODRZ_LIMIT_DOBA = 2000         # najwyżej tyle zapisów odcinków na dobę (UTC), ~1,5 KB każdy
+CIEN_ODRZ_LIMIT_KANDYDACI_DOBA = 500   # osobno: kandydaci i „co było potem”
 # Alarmy REJONÓW Ukrainy — TRYB CIENIA od 13.12.2026, próba na tydzień (decyzja usera
 # 12.12): zapis początków/końców i porównanie wagi obwód kontra rejon, bez punktów.
 # Patrz backend/app/rejony_ua.py. Przegląd wyników ~20.12.
