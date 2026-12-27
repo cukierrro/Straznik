@@ -1207,3 +1207,32 @@ Zadeklarowane są Precise Location i Coarse Location, oba „Used for App
 Functionality” w grupie „Data Not Linked to You” — to pokrywa trasę liczoną
 z adresu tak samo jak trasę z GPS. Notatki dla recenzenta już od 1.7.72 mówią
 wprost o FOSSGIS i o wpisywanym adresie, więc i ich nie trzeba było ruszać.
+
+## 32. Zgłoszenie 1.8.26 — podmiana wersji wiszącej w przeglądzie (27.12.2026)
+
+Pierwszy raz w tym projekcie wersja czekająca na przegląd została **podmieniona
+na nowszą**, zamiast czekać na werdykt. Przebieg, bo kolejne razy pójdą tak samo:
+
+1. Strona wersji → niebieski pasek „To submit a new build, you must
+   **remove this version from review**” → okno „Remove Version 1.8.25 from
+   Review?” → **Remove**. Zgłoszenie w App Review dostaje status **Removed**,
+   a wersja w pasku bocznym — **Developer Rejected** (czerwony znak). To nie jest
+   odrzucenie przez Apple, tylko nazwa stanu po wycofaniu własnego zgłoszenia.
+   Rekord wersji wraca do edycji; 1.8.24 zostaje tym, co jest w sklepie.
+2. W rekordzie podmieniamy **numer wersji** (pole `versionString`) z 1.8.25 na
+   1.8.26 i opis zmian (`whatsNew`), potem **Save**. Nagłówek strony i pasek
+   boczny od razu pokazują nowy numer. Nie trzeba zakładać nowej wersji.
+3. **Build**: stary trzeba najpierw odpiąć. Przycisk kasowania jest niewidoczny,
+   dopóki nie najedziesz myszą na **prawy koniec wiersza** builda (nie na ikonę) —
+   wtedy pojawia się czerwony znak. W drzewie dostępności ma `aria-label="Delete"`.
+   Po odpięciu wraca przycisk **Add Build** i okno z listą buildów.
+4. Po zapisaniu stan wersji zmienia się z „Developer Rejected” na
+   **Prepare for Submission**, a dalej jak zwykle: **Add for Review** →
+   **Submit for Review**.
+
+Ustawienia publikacji (automatyczna po zatwierdzeniu, bez wydania etapowego,
+ocena zachowana), zrzuty, etykiety prywatności i notatki dla recenzenta
+**przeżywają wycofanie i podmianę** — nie trzeba ich wpisywać od nowa.
+
+Znaki: opis 1.8.26 nie zawierał `☰`, więc poszedł znak w znak jak w Google Play
+(389 znaków, 4 punkty). Tabela znaków z §31 bez zmian.
