@@ -89,6 +89,9 @@ console.log('4. Zamykanie — tylko to, co trzeba');
 ok(/for \(const typ of \["pointerdown", "mousedown", "touchstart"\]\)\s*tbMenuTlo\.addEventListener\(typ, e => \{ e\.stopPropagation\(\); if \(e\.cancelable\) e\.preventDefault\(\); \}/.test(kod)
   && /tbMenuTlo\.addEventListener\("click", e => \{ e\.stopPropagation\(\); e\.preventDefault\(\); tbMenuZamknij\(false\); \}\)/.test(kod),
   'dotknięcie tła nie dochodzi do mapy (karta obiektu, przesunięcie) — tylko zamyka menu');
+// 27.12.2026: drugie dotknięcie ☰ na telefonie nie zamykało menu — preventDefault na touchstart tła wyłącza „click”
+ok(/tbMenuTlo\.addEventListener\("pointerup", e => \{[\s\S]{0,200}tbMenuBtn\.getBoundingClientRect\(\);\s*tbMenuZamknij\(/.test(kod),
+  'tło zamyka menu przy podniesieniu palca (pointerup), także dotknięciem w miejscu ☰');
 ok(/for \(const el of \[tbMenuBtn, tbMenuLista, document\.getElementById\("wykres12"\)\]\)\s*el\?\.addEventListener\("pointerdown"/.test(kod),
   '☰, menu i panel wykresu nie uruchamiają wspólnego zamykania karty i listy sygnałów');
 ok(/if \(e\.key !== "Escape"\)/.test(kod) && /if \(tbMenuOtwarte\(\)\) \{ tbMenuZamknij\(true\); e\.preventDefault\(\); e\.stopImmediatePropagation\(\); \}/.test(kod) && /\}, true\);/.test(kod),

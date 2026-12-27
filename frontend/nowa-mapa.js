@@ -47,9 +47,11 @@
      Od 26.12.2026 (decyzja usera, gęste fale przy pełnym rozmiarze ikon) „?”, „≈” i zegar dopiero od
      przybliżenia ZNACZKI_OD — niżej, nawet przy dużej ikonie, tylko „!”, liczba i grot. */
   const ZNACZKI_OD = 7;
-  /* 27.12.2026 (zgłoszenie usera): przy największym oddaleniu ikony w pełnym rozmiarze zlewały się w jedną
-     plamę nad Ukrainą. Poniżej widoku kraju (przybliżenie 4) maleją stopniowo; od 4 w górę bez zmian. */
-  const ROZMIAR = [[1, 7], [2, 13], [3, 21], [4, 25], [5, 27], [6, 31], [7, 35], [9, 42]];
+  /* 27.12.2026 (zgłoszenie usera): przy największym oddaleniu ikony w pełnym rozmiarze zlewały się w plamę
+     i wychodziły daleko poza Ukrainę — „ktoś powie, że obiekty są nad Rosją i nad morzem”. Do przybliżenia 3,2
+     (widok startowy telefonu, czytelność z 18.12) bez zmian; dalej znacznik maleje SZYBCIEJ niż mapa
+     (ok. 2^(1,25·Δz)), więc im dalej, tym mniej wystaje poza miejsce meldunku. Położenia się nie zmieniają. */
+  const ROZMIAR = [[1, 3.3], [1.5, 5], [2, 7.8], [2.5, 12], [3, 18.6], [3.2, 22], [4, 25], [5, 27], [6, 31], [7, 35], [9, 42]];
   const SZCZEGOLY_OD = 28, SZCZEGOLY_MALE_OD = 19.5, D_REGION = 32, D_KRAJ = 25;
   // samoloty: z daleka tak duże jak drony, z bliska o piątą część mniejsze
   const skalaSamolotu = (z) => z <= 6 ? 1 : z >= 9 ? 0.8 : 1 - 0.2 * (z - 6) / 3;

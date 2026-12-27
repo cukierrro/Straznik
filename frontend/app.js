@@ -8090,6 +8090,15 @@ if (tbMenuBtn) {
   for (const typ of ["pointerdown", "mousedown", "touchstart"])
     tbMenuTlo.addEventListener(typ, e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
   tbMenuTlo.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); tbMenuZamknij(false); });
+  /* 27.12.2026 (zgłoszenie usera: drugie dotknięcie ☰ nie zamykało menu, tylko „otwierało je ponownie”): tło
+     leży nad całym ekranem, także nad ☰, a preventDefault na touchstart (wyżej — żeby dotknięcie nie poszło do
+     mapy) wyłącza na telefonie syntetyczny „click”, więc tło nie zamykało menu. Zamykamy przy podniesieniu
+     palca; dotknięcie w miejscu ☰ zamyka menu i oddaje fokus przyciskowi, jak jego własny klik. */
+  tbMenuTlo.addEventListener("pointerup", e => {
+    e.stopPropagation(); if (e.cancelable) e.preventDefault();
+    const r = tbMenuBtn.getBoundingClientRect();
+    tbMenuZamknij(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+  });
   /* Wspólny pointerdown dokumentu (niżej) zamyka kartę obiektu, listę sygnałów i legendę przy dotknięciu
      poza nimi. ☰, menu i panel wykresu są „obok” — nie mogą zamykać tego, co użytkownik ma otwarte;
      zamyka to dopiero wybrana akcja (np. skok do alarmu zmienia migawkę, „Mapa” wychodzi z historii). */

@@ -108,12 +108,15 @@ function uruchom(search, fetchAtrapa) {
   let rosnie = true; for (let z = 3; z < 9; z += 0.25) if (!(r(z + 0.25) > r(z))) rosnie = false;
   ok(rosnie, 'znacznik maleje płynnie przy każdym oddaleniu, aż do widoku całego kraju');
   // 18.12.2026: przy 17 px user na telefonie prawie nie widział samolotów
-  ok(srednica(4) >= 24 && srednica(4) <= 30 && srednica(3) >= 22, `z daleka mały, ale czytelny na telefonie (${srednica(4).toFixed(0)} px)`);
+  ok(srednica(4) >= 24 && srednica(4) <= 30 && srednica(3.25) >= 22, `z daleka mały, ale czytelny na telefonie (${srednica(4).toFixed(0)} px)`);
   // 27.12.2026 (user: przy największym oddaleniu obiekty zlewały się w plamę — „płynnie przeskalować”): poniżej
   // przybliżenia 3 (dalej niż Europa na telefonie) znacznik maleje dalej, płynnie, bez skoków przy żadnym kroku
   let maleje = true, skok = 0;
   for (let z = 1; z < 4; z += 0.25) { if (!(r(z + 0.25) > r(z))) maleje = false; skok = Math.max(skok, 2 * (r(z + 0.25) - r(z))); }
-  ok(maleje && skok <= 3 && srednica(1) <= 9 && srednica(2) <= 16, `przy największym oddaleniu znacznik maleje płynnie (z1 ${srednica(1).toFixed(0)} px, z2 ${srednica(2).toFixed(0)} px, największy skok ${skok.toFixed(1)} px na 0,25)`);
+  // ścieśnianie: poniżej widoku startowego telefonu (3,2) znacznik maleje szybciej niż mapa (bok/2^z spada)
+  const bokZ = (z) => 2 * r(z) / 1.1, wzgl = (z) => bokZ(z) / Math.pow(2, z);
+  ok(wzgl(1) < wzgl(2) && wzgl(2) < wzgl(3) && wzgl(3) < wzgl(3.2), 'poniżej przybliżenia 3,2 znacznik maleje szybciej niż mapa — im dalej, tym mniej wystaje poza miejsce meldunku');
+  ok(maleje && skok <= 5 && srednica(1) <= 5 && srednica(2) <= 10, `przy największym oddaleniu znacznik maleje płynnie (z1 ${srednica(1).toFixed(0)} px, z2 ${srednica(2).toFixed(0)} px, największy skok ${skok.toFixed(1)} px na 0,25)`);
   const skalaSam = new Function('return ' + modul.match(/const skalaSamolotu = ([^;]+);/)[1])();
   ok(skalaSam(3) === 1 && skalaSam(6) === 1 && Math.abs(skalaSam(9) - 0.8) < 1e-9 && skalaSam(7) < 1, 'samolot z daleka tak duży jak dron, dopiero z bliska mniejszy');
 
