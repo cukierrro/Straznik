@@ -1165,3 +1165,45 @@ jest chowany, ale KIEDY.
 
 Gotowy skrypt tego sprawdzenia (klasy + reguły CSS + miejsce nadania) wraca
 przy każdym wydaniu — warto go trzymać pod ręką.
+
+## 31. Zgłoszenie 1.8.25 (27.12.2026, 15:25) — panel odrzuca `☰`
+
+Build 2612271341, wersja 1.8.25, publikacja automatyczna po zatwierdzeniu,
+od razu do wszystkich, ocena zachowana (wszystkie trzy ustawienia odziedziczone
+po 1.8.24 — odczytane programowo, nie z wyglądu). 1.8.24 było „Ready for
+Distribution”, więc kolejka była wolna. Zrzuty zostały z poprzedniego zestawu
+(„6 of 10”): 1.8.25 nie zmienia domyślnego wyglądu aplikacji, więc stare kadry
+nadal pokazują to, co idzie do sklepu.
+
+**Nowe: pole „What's New” odrzuca znak `☰` (U+2630).** Pierwszy zapis padł
+z komunikatem „Polish - What's New in This Version - This field contains one
+or more invalid characters”. Tekst z Google Play miał wiersz „niski pasek
+i menu ☰”; w App Store poszło „niski pasek i menu pod trzema kreskami”.
+Pozostałe znaki tego tekstu panel przyjmuje: `•` (U+2022), `„` `”` i polskie
+znaki diakrytyczne.
+
+Stan wiedzy o znakach w tym polu, po trzech wydaniach:
+
+| znak | panel |
+|---|---|
+| `•` `„` `”` | przyjmuje (od 1.8.00) |
+| `→` | **przyjmuje** — sprawdzone w 1.8.24, wcześniejszy zakaz był nieprawdziwy |
+| `☰` | **odrzuca** — sprawdzone w 1.8.25 |
+| `⚙` | niesprawdzone, nadal unikać |
+
+Wniosek praktyczny: tekstu z Google Play nie da się przenieść w ciemno.
+Przed zapisem warto przejrzeć go pod kątem znaków spoza podstawowej łaciny
+i interpunkcji, a po kliknięciu **Save** ZAWSZE sprawdzić, czy przycisk zgasł
+i czy nad stroną nie wisi czerwony pasek z błędem. Save, który został aktywny,
+znaczy, że nic nie zapisano.
+
+Pułapka z §26 wróciła przy 1.8.24, więc i tym razem pole wypełnił setter
+natywny z `javascript_tool` (`HTMLTextAreaElement.prototype.value`), a nie
+`form_input`. Treść odczytana z powrotem wiersz po wierszu przed zapisem.
+
+Etykiety prywatności sprawdzone pod kątem nowej opcji „Skąd: od adresu”
+(współrzędne wpisanego adresu idą do publicznego serwera FOSSGIS): bez zmian.
+Zadeklarowane są Precise Location i Coarse Location, oba „Used for App
+Functionality” w grupie „Data Not Linked to You” — to pokrywa trasę liczoną
+z adresu tak samo jak trasę z GPS. Notatki dla recenzenta już od 1.7.72 mówią
+wprost o FOSSGIS i o wpisywanym adresie, więc i ich nie trzeba było ruszać.
