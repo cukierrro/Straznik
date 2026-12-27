@@ -45,6 +45,9 @@ SIZE = {f"screens/1818/attr-{lang}.jpg": (1080, 2340) for lang in ("pl", "en", "
 # 1.8.25: historia na telefonie obróconym poziomo — dwa kadry 2400×1080 (screencap w poziomie) × PL/EN/UK
 SIZE.update({f"screens/1825/{n}-{lang}.jpg": (2400, 1080)
              for n in ("historia-poziomo", "historia-poziomo-menu") for lang in ("pl", "en", "uk")})
+# 1.8.26: historia w poziomie po zmianach z 27.12 (kolumna ikon) — trzy kadry 2400×1080 × PL/EN/UK w docs/screens/1826
+SIZE.update({f"screens/1826/{n}-{lang}.jpg": (2400, 1080)
+             for n in ("historia-poziomo", "historia-poziomo-ikony", "historia-poziomo-menu") for lang in ("pl", "en", "uk")})
 # 1.8.22 (nowy wygląd): cała seria nowa — 38 ekranów × PL/EN/UK w docs/screens/1822, w tym trzy nowe
 #         (karta grupy, „Co znaczą znaki na mapie”, zakładka Oznaczenia); z dawnych serii w instrukcji nic
 #         nie zostało, 7 archiwalnych jest tylko w historii zmian. Stare pliki zostają w repo (iPhone).
@@ -54,7 +57,9 @@ SIZE.update({f"screens/1825/{n}-{lang}.jpg": (2400, 1080)
 # 1.8.25: osiem ekranów × PL/EN/UK w docs/screens/1825 (menu, about, set-aplikacja, ikony, ikony-wybor, legend2,
 #         historia-poziomo, historia-poziomo-menu); instrukcje Androida przeszły z 1824/1823 na 1825, iPhone zostaje
 #         przy starszych (iOS wychodzi osobno), więc przestały być używane tylko trzy pliki — 139 + 24 − 3 = 160.
-EXPECTED_SHOTS = 160
+# 1.8.26: historia w poziomie — instrukcje Androida przeszły z 1825/historia-poziomo(-menu) na trzy kadry 1826
+#         (doszła historia-poziomo-ikony); sześć plików 1825 przestało być używane — 160 − 6 + 9 = 163.
+EXPECTED_SHOTS = 163
 
 
 class Page(HTMLParser):
