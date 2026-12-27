@@ -54,7 +54,11 @@ SIZE.update({f"screens/1825/{n}-{lang}.jpg": (2400, 1080)
 # 1.8.25: osiem ekranów × PL/EN/UK w docs/screens/1825 (menu, about, set-aplikacja, ikony, ikony-wybor, legend2,
 #         historia-poziomo, historia-poziomo-menu); instrukcje Androida przeszły z 1824/1823 na 1825, iPhone zostaje
 #         przy starszych (iOS wychodzi osobno), więc przestały być używane tylko trzy pliki — 139 + 24 − 3 = 160.
-EXPECTED_SHOTS = 160
+# iOS 1.8.25: instrukcje iPhone'a też przeszły na 1825 (menu, about, ikony, ikony-wybor, legend2) i wzięły
+#         historia-poziomo oraz historia-poziomo-menu, już policzone przy Androidzie. Ostatnimi stronami, które
+#         używały 1824/menu, 1824/about, 1824/ikony, 1824/ikony-wybor i 1823/legend2, były właśnie instrukcje
+#         iPhone'a, więc tych piętnaście plików wypadło z użycia: 160 − 15 = 145. Pliki zostają w repo.
+EXPECTED_SHOTS = 145
 
 
 class Page(HTMLParser):

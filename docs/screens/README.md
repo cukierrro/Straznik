@@ -35,6 +35,13 @@ and did not change.
   under the map panel, the address search after a suggestion (Zamość → districts in Warsaw and Dynów), the bottom bar at
   115% text in Ukrainian, the search in Rules by word stem, the counts on the offline map and a few texts.
 
+With iOS 1.8.25 the iPhone guides moved to this series too (`1825/menu`, `1825/about`, `1825/ikony`, `1825/ikony-wybor`,
+`1825/legend2`) and took the new `1825/historia-poziomo` and `1825/historia-poziomo-menu`; they keep `1824/daltonizm`,
+`1824/ikony-mapa` and `1824/set-mapa`, which did not change. The frames come from Android, as the guides say in their
+own note — the app screens are the same on iPhone, the system bar and the typeface differ. `1824/menu`, `1824/about`,
+`1824/ikony`, `1824/ikony-wybor` and `1823/legend2` are no longer used anywhere and stay in the repository, like the
+older unused frames (`EXPECTED_SHOTS` 160 → 145).
+
 # Guide screenshots — release 1.8.24 (changes on top of 1.8.23)
 
 `1824/*-{pl,en,uk}.jpg` — 8 screens in three languages: `menu` (version under the heading, the new Object icons row),
