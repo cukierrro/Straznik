@@ -11,8 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import (alert_log, app_updates, blob_store, by_entry_shadow, config, db, escalation_shadow, fusion,
-               load_guard,
+from . import (alert_log, app_updates, blob_store, by_entry_shadow, cien_odrzutowy, config, db,
+               escalation_shadow, fusion, load_guard,
                monitoring, notify, powiaty, public_cache, rcb_reference, rejony_ua, request_limits, swiadek,
                weryfikator, zapas_alarmy, zapas_czerwony, zapas_obiekty, zapas_punkty)
 from .collectors import (adsb, neighbours, neptun,
@@ -617,6 +617,7 @@ def _health_payload() -> dict:
         "rejony_ua": rejony_ua.status,
         "zapas_alarmy": {**zapas_alarmy.status, "dziala": zapas_alarmy.dziala()},
         "by_entry_shadow": by_entry_shadow.status,
+        "cien_odrzutowy": cien_odrzutowy.status,
         "request_limits": request_limits.status,
         "notify": {"ntfy": config.NTFY_ENABLED and bool(config.NTFY_TOPIC),
                    "telegram": config.TELEGRAM_ENABLED,
@@ -807,6 +808,8 @@ async def startup():
         **({"plcap": plcap.run} if plcap.configured() else {}),
         # Weryfikator punktów przy granicy: tryb cienia od 10.12.2026, tylko dziennik
         **({"weryfikator": weryfikator.run} if config.WERYF_WLACZONY else {}),
+        # „Możliwy odrzutowy”: tryb cienia od 27.12.2026, tylko dziennik obserwacji
+        **({"cien_odrzutowy": cien_odrzutowy.run} if config.CIEN_ODRZUTOWY else {}),
         "snapshots": snapshot_loop,
         "levels": level_loop,
         **({"powiaty": powiaty.petla} if config.POWIATY_LICZENIE else {}),
