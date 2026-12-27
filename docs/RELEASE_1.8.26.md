@@ -31,3 +31,5 @@ mapy, a mapa potrafiła stanąć tak, że Polska była pod górną krawędzią e
 
 W pionie, na komputerze i w klasycznym wyglądzie bez zmian. Sprawdzone na emulatorze z Androidem 16 przy ekranie 2000×900 i tekście
 100, 130 i 200%.
+
+<!-- w-play -->
