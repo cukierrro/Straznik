@@ -52,7 +52,7 @@ ok(/const podLicznikiem = histMode && TB_POZIOMO\?\.matches && pasek;\s*box\.sty
   'rząd przycisków stoi pod faktyczną dolną krawędzią licznika (licznik rośnie z wielkością tekstu)');
 ok(/body\.history-mode #my-banner \{[^}]*white-space: nowrap; overflow: hidden;/.test(blok), 'plakietka poziomu w jednej linii');
 // 1.8.26 (user 27.12: „rząd ikon na pasku bocznym, rozwijany, razem z ostrzeżeniem, że nieoficjalne źródło”)
-ok(/body\.history-mode:not\(\.ban-rozwiniety\) #my-banner \{[^}]*width: 44px; height: 44px;/.test(blok)
+ok(/body\.history-mode:not\(\.ban-rozwiniety\) (#status-row > )?#my-banner \{[^}]*width: 44px; height: 44px;/.test(blok)
   && /body\.history-mode:not\(\.ban-rozwiniety\) #my-banner > span:not\(\.znak\) \{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip:/.test(blok),
   'plakietka zwinięta do ikony znaku; treść schowana tylko wizualnie (czytnik ekranu ją czyta)');
 ok(/body\.history-mode #disclaimer:not\(\.hidden\) \{ position: fixed !important;[^}]*top: calc\(122px \+ var\(--safe-t\)\);[^}]*width: 44px; height: 44px;/.test(blok)
