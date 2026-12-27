@@ -1,10 +1,19 @@
 #grota-widok {
-  --bg: #0b0d12; --panel: #141821; --panel2: #1b2130; --line: #2a3142;
-  --fg: #e8ecf3; --muted: #95a1b7; --accent: #7c9cff;
-  --ok: #3ecf8e; --warn: #f5b942; --bad: #ff6b6b; --red: #c81e30;
+  /* Wygląd MIX B+C (gałąź wyglad-mix-bc, 26.12.2026): granat zamiast grafitu, karta o ton jaśniejsza od tła.
+     --red zostaje bez zmian — czerwony to tylko alarm i TERAZ. Zielony (--ok) znaczy „zdążysz” / „wybrane”. */
+  --bg: #0a1626; --panel: #13263c; --panel2: #172e46; --line: #2a435a;
+  --fg: #f3f8ff; --muted: #afc4db; --accent: #7bdeff;
+  --ok: #3ecf8e; --warn: #ffce80; --bad: #ff7b86; --red: #c81e30;
   /* Odnośniki w treści: domyślny niebieski przeglądarki (#0000EE) jest na ciemnym tle nieczytelny. */
-  --link: #9dc1ff; --link-src: #b6c4da;
+  --link: #7bdeff; --link-src: #b6e2fc;
+  --g-top: #0d1d30; --g-bottom: #0f2034;
+  --g-action: #80defa; --g-action-ink: #071f30;
+  --g-active: #173650; --g-active-edge: #407694; --g-focus: #ffdc7f;
+  --g-warn-bg: #30271e; --g-warn-edge: #816236;
+  --g-danger-bg: #381e2b; --g-danger-end: #281c2b; --g-danger-edge: #864255; --g-danger-title: #ff93a1;
+  --g-radius-card: 16px; --g-radius-action: 13px; --g-pad: 16px;
 }
+@media (max-width: 375px) { #grota-widok { --g-pad: 12px; } }
 #grota-widok, #grota-widok * { box-sizing: border-box; }
 #grota-widok, #grota-widok { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
 /* 0.9333rem = 14 px przy bazie 15 px. Rozmiar bierze się z :root Strażnika
@@ -30,9 +39,6 @@
 @media (min-width: 761px) { #grota-widok #grota[data-view="miejsca"] .g-body { grid-template-columns: minmax(0, 1fr) minmax(400px, 54%); } }
 @media (max-width: 760px) {
   #grota-widok .g-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 38fr) minmax(0, 62fr); overflow: hidden; }
-  /* Mapa ze zwiniętymi ustawieniami: panel tylko na wysokość treści, reszta ekranu dla mapy */
-  #grota-widok #grota[data-view="mapa-duza"] .g-body { grid-template-rows: minmax(0, 1fr) auto; }
-  #grota-widok #grota[data-view="mapa-duza"] #g-panel { max-height: 45vh; max-height: 45dvh; }
   #grota-widok #g-panel { border-left: 0; border-top: 1px solid var(--line); padding-bottom: 12px; }
 }
 /* węższy rozłożony telefon (np. 673 px): na „Miejscach” też mapa obok panelu, nie nad nim */
@@ -454,6 +460,287 @@
 #grota-widok .spr-lista .lista-poz > .ic { width: 18px; height: 18px; color: var(--accent); flex: none; }
 #grota-widok .map-tag.start-tag { background: #2563eb; top: calc(100% - 2px); }
 
+/* =====================================================================================================
+   Wygląd MIX B+C — warstwa wspólna (etap 1, gałąź wyglad-mix-bc, 26.12.2026)
+   Typografia, karty, przyciski, pola, przełączniki, nagłówek, dolny pasek i ognisko klawiatury.
+   Czerwone TERAZ (.g-bottom .danger) i „GDZIE SIĘ SCHRONIĆ TERAZ” (.btn.huge.red) zostają jak były.
+   Rozmiary w rem od bazy 15 px — suwak wielkości tekstu Strażnika działa dalej.
+   ===================================================================================================== */
+#grota-widok { font-size: 1rem; line-height: 1.42; font-variant-numeric: tabular-nums; }
+#grota-widok #g-panel { background: var(--bg); padding: 14px var(--g-pad); }
+#grota-widok h2 { font-size: 1.8rem; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; margin: 4px 0 6px; }
+#grota-widok h3 { font-size: 1.2rem; line-height: 1.25; font-weight: 700; color: var(--fg); text-transform: none; letter-spacing: 0; margin: 18px 0 8px; }
+#grota-widok .small { font-size: 0.9333rem; }
+#grota-widok p.small, #grota-widok span.small { line-height: 1.42; }
+#grota-widok .card { background: var(--panel); border-color: var(--line); border-radius: var(--g-radius-card); padding: 14px; margin: 10px 0; }
+#grota-widok .card .card { background: var(--panel2); }
+#grota-widok .card.sel { border-color: var(--g-active-edge); box-shadow: inset 0 0 0 1px var(--g-active-edge); }
+
+/* przyciski: główna akcja jasnoniebieska z ciemnym tekstem, drugorzędne w kolorze karty z obramowaniem */
+#grota-widok button.btn, #grota-widok a.btn { background: var(--g-action); color: var(--g-action-ink); border-radius: var(--g-radius-action); padding: 10px 14px; font-weight: 700; min-height: 44px; }
+#grota-widok button.btn.ghost, #grota-widok a.btn.ghost { background: var(--panel); color: var(--fg); border: 1px solid var(--line); font-weight: 600; }
+#grota-widok .card button.btn.ghost, #grota-widok .card a.btn.ghost { background: var(--panel2); }
+#grota-widok button.btn.ghost .ic, #grota-widok a.btn.ghost .ic { color: var(--accent); }
+#grota-widok button.btn.big { min-height: 52px; font-size: 1.0667rem; }
+/* nie ruszamy czerwonych: te same wartości co przed zmianą wyglądu */
+#grota-widok button.btn.red { background: var(--red); color: #fff; }
+#grota-widok button.btn.huge { padding: 22px 12px; font-size: 1.2rem; font-weight: 800; border-radius: 14px; }
+#grota-widok a.btn.go { background: var(--g-action); color: var(--g-action-ink); border-radius: 14px; min-height: 56px; letter-spacing: .06em; }
+#grota-widok .btn.szeroki { min-height: 50px; }
+#grota-widok button.linkish { color: var(--accent); }
+
+/* pola */
+#grota-widok select, #grota-widok input[type=text], #grota-widok input[type=number], #grota-widok textarea { background: var(--panel); border-color: var(--line); border-radius: 12px; padding: 10px 12px; }
+#grota-widok input[type=text], #grota-widok input[type=number] { min-height: 50px; }
+#grota-widok form.addr input { min-height: 50px; }
+#grota-widok input[type=checkbox] { width: 21px; height: 21px; accent-color: var(--g-action); flex: none; margin: 1px 0 0; }
+
+/* przełączniki i filtry: aktywna opcja ma tło, ramkę i (przy wielokrotnym wyborze) znak */
+#grota-widok .seg button { background: var(--panel); border-color: var(--line); color: var(--muted); }
+#grota-widok .seg button.on { background: var(--g-active); border-color: var(--g-active-edge); box-shadow: inset 0 0 0 1px var(--g-active-edge); color: var(--fg); }
+#grota-widok .seg button.on .ic { color: var(--accent); }
+#grota-widok .chip { background: var(--panel); border-color: var(--line); }
+#grota-widok .addr-item { background: var(--panel); border-radius: 12px; min-height: 48px; }
+#grota-widok .lista-poz { background: var(--panel); border-radius: 14px; padding: 10px 12px; }
+
+/* uwagi bursztynowe, alarm bordowy — jasny tekst na ciemnym tle */
+#grota-widok .sim { background: var(--g-warn-bg); color: var(--warn); border: 1px solid var(--g-warn-edge); border-radius: 12px; padding: 10px 12px; font-size: 0.9333rem; }
+#grota-widok .warn-box { background: var(--g-danger-bg); background: linear-gradient(180deg, var(--g-danger-bg), var(--g-danger-end)); border: 1px solid var(--g-danger-edge); border-radius: var(--g-radius-card); padding: 14px; color: var(--fg); }
+#grota-widok .warn-box > b:first-child { color: var(--g-danger-title); }
+#grota-widok .warn-box.miekki { background: var(--g-warn-bg); border-color: var(--g-warn-edge); }
+#grota-widok .warn-box.miekki > b:first-child { color: var(--warn); }
+#grota-widok .rule { background: var(--panel); border-radius: 0 14px 14px 0; padding: 12px 14px; }
+#grota-widok .badge { padding: 3px 10px; font-size: 0.8667rem; }
+
+/* nagłówek: znak GROTY, w Strażniku z lewej powrót (styl powrotu dopisuje eksport) */
+#grota-widok .g-top { background: var(--g-top); border-bottom-color: var(--line); min-height: 56px; }
+#grota-widok .g-logo { width: 38px; height: 38px; border-radius: 12px; background: var(--panel2); color: var(--accent); border: 1px solid var(--g-active-edge); }
+#grota-widok .g-brand b { font-size: 1rem; letter-spacing: .14em; font-weight: 800; }
+#grota-widok .g-brand small { font-size: 0.8667rem; }
+
+/* dolny pasek: aktywna zakładka granatowa z ramką; czerwone TERAZ bez zmian */
+#grota-widok .g-bottom { background: var(--g-bottom); border-top-color: var(--line); }
+#grota-widok .g-bottom button { color: var(--muted); font-size: 0.8667rem; min-height: 52px; }
+#grota-widok .g-bottom button.on { background: var(--g-active); box-shadow: inset 0 0 0 1.5px var(--g-active-edge); color: var(--fg); }
+#grota-widok .g-bottom button.on .ic { color: var(--accent); }
+#grota-widok .g-bottom button.danger { background: var(--red); color: #fff; font-weight: 700; margin: -10px 4px 0; border-radius: 16px 16px 0 0; }
+#grota-widok .g-bottom button.danger.on { background: var(--red); box-shadow: inset 0 0 0 2.5px #fff; }
+#grota-widok .g-bottom button.danger.on .ic, #grota-widok .g-bottom button.danger .ic { color: #fff; }
+
+/* ognisko klawiatury: ciepły żółty, widoczny na granacie i na jasnoniebieskim przycisku */
+#grota-widok button:focus-visible, #grota-widok a:focus-visible, #grota-widok summary:focus-visible, #grota-widok input:focus-visible, #grota-widok select:focus-visible, #grota-widok textarea:focus-visible, #grota-widok [tabindex]:focus-visible { outline: 2.5px solid var(--g-focus); outline-offset: 2px; }
+@supports not selector(:focus-visible) {
+  #grota-widok button:focus, #grota-widok a:focus, #grota-widok summary:focus, #grota-widok input:focus, #grota-widok select:focus, #grota-widok textarea:focus, #grota-widok [tabindex]:focus { outline: 2.5px solid var(--g-focus); outline-offset: 2px; }
+}
+
+/* ---- znak dostępu: kolor + kształt (MIX B+C; kolory bez zmian, decyzja usera 26.12.2026) ----
+   całodobowo romb, w godzinach zaokrąglony kwadrat, na żądanie klucz. Ten sam znak jest na mapie (ps-znak). */
+#grota-widok .znak-dostepu { display: inline-block; flex: none; width: 14px; height: 14px; background: var(--zc); }
+#grota-widok .znak-dostepu.zd-24h { width: 12px; height: 12px; margin: 1px; transform: rotate(45deg); border-radius: 2px; }
+#grota-widok .znak-dostepu.zd-godziny { border-radius: 4px; }
+#grota-widok .znak-dostepu.zd-na_zadanie, #grota-widok .znak-dostepu.zd-nieznany { width: 16px; height: 16px; border-radius: 0; background: var(--zc);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='1.2' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='1.2' fill='black'/%3E%3C/svg%3E") center / contain no-repeat; }
+#grota-widok .fchip .znak-dostepu { grid-row: 1 / span 2; }
+/* plakietki dostępu: ten sam znak przed nazwą (kolory jak na mapie, jaśniejsze na granacie) */
+#grota-widok .badge.b24h, #grota-widok .badge.bgodziny, #grota-widok .badge.bna_zadanie { display: inline-flex; align-items: center; gap: 6px; }
+#grota-widok .badge.b24h::before, #grota-widok .badge.bgodziny::before, #grota-widok .badge.bna_zadanie::before { content: ""; flex: none; background: currentColor; }
+#grota-widok .badge.b24h::before { width: 8px; height: 8px; margin: 0 1px; transform: rotate(45deg); border-radius: 1px; }
+#grota-widok .badge.bgodziny::before { width: 9px; height: 9px; border-radius: 2.5px; }
+#grota-widok .badge.bna_zadanie::before { width: 13px; height: 13px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='1.2' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'/%3E%3Ccircle cx='16.5' cy='7.5' r='1.2' fill='black'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* ---- panel mapy na telefonie: trzy wysokości (MIX B+C, etap 2; logika: ustawArkusz w grota.js) ----
+   Mapa nad panelem, panel jej nie zasłania (poza 14 px zaokrąglonego brzegu), więc MapLibre zna prawdziwy
+   prostokąt. Wysokości jako ułamek .g-body — działają przy każdym pasku, wycięciu i wielkości tekstu. */
+#grota-widok .arkusz-uchwyt { display: none; }
+@media (max-width: 760px) {
+  #grota-widok #grota[data-view="mapa"] .g-body { display: flex; flex-direction: column; }
+  #grota-widok #grota[data-view="mapa"] .map-wrap { flex: 1 1 auto; min-height: 90px; }
+  #grota-widok #grota[data-view="mapa"] #g-panel { flex: none; height: 36%; border-top: 0; background: var(--g-drawer, #0b192a); padding-top: 4px;
+    transition: height var(--g-czas, 180ms) ease; }
+  #grota-widok #grota[data-view="mapa"][data-arkusz="niski"] #g-panel { height: 22%; min-height: 150px; }
+  #grota-widok #grota[data-view="mapa"][data-arkusz="sredni"][data-arkusz-ktx="punkt"] #g-panel, #grota-widok #grota[data-view="mapa"][data-arkusz="sredni"][data-arkusz-ktx="wynik"] #g-panel { height: 62%; }
+  #grota-widok #grota[data-view="mapa"][data-arkusz="wysoki"] #g-panel { height: 82%; }
+  #grota-widok #grota.arkusz-ciagniety #g-panel { transition: none; }
+  #grota-widok #grota[data-view="mapa"] .arkusz-uchwyt { display: flex; align-items: center; justify-content: center; flex: none; position: relative; z-index: 4;
+    height: 30px; margin-top: -14px; width: 100%; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0;
+    background: var(--g-drawer, #0b192a); cursor: grab; touch-action: none; }
+  /* obszar dotyku 44 px, choć widać tylko kreskę */
+  #grota-widok #grota[data-view="mapa"] .arkusz-uchwyt::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 46px; }
+  #grota-widok .arkusz-kreska { width: 44px; height: 5px; border-radius: 3px; background: #4d6a86; }
+  #grota-widok .arkusz-uchwyt:focus-visible .arkusz-kreska { background: var(--g-focus); }
+  /* atrybucja i przyciski mapy ponad zaokrąglonym brzegiem panelu */
+  #grota-widok #grota[data-view="mapa"] .map-wrap .maplibregl-ctrl-bottom-left, #grota-widok #grota[data-view="mapa"] .map-wrap .maplibregl-ctrl-bottom-right { bottom: 14px; }
+  #grota-widok #grota[data-view="mapa"] .map-btn { bottom: 46px; }
+  #grota-widok #grota[data-view="mapa"] .map-btn.theme { bottom: 98px; }
+  /* przy wysokim panelu mapa ma ~110 px — przycisk motywu obok „Moja pozycja”, nie pod nagłówkiem */
+  #grota-widok #grota[data-view="mapa"][data-arkusz="wysoki"] .map-btn.theme { bottom: 50px; right: 66px; }
+}
+#grota-widok { --g-drawer: #0b192a; --g-czas: 180ms; }
+@media (prefers-reduced-motion: reduce) { #grota-widok { --g-czas: 0ms; } }
+
+/* ---- ekran Mapa: nagłówek, kafle narzędzi, sekcje i karta punktu (MIX B+C, etap 2) ---- */
+#grota-widok .mapa-naglowek { align-items: baseline; flex-wrap: nowrap; margin: 2px 0 10px; }
+#grota-widok .mapa-naglowek h2 { font-size: 1.4667rem; margin: 0; }
+#grota-widok .mapa-naglowek .small { white-space: nowrap; }
+#grota-widok .kafle-mapy { display: grid; grid-template-columns: 1.2fr 1.2fr 0.9fr; gap: 8px; margin: 8px 0 10px; }
+#grota-widok .kafle-mapy.dwa { grid-template-columns: 1fr 1fr; }
+#grota-widok .kafel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 68px; padding: 8px 4px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--fg); font: inherit; font-weight: 600; font-size: 0.9333rem;
+  line-height: 1.2; text-align: center; cursor: pointer; }
+#grota-widok .kafel .ic { width: 24px; height: 24px; color: var(--accent); }
+#grota-widok .kafel[aria-expanded="true"] { background: var(--g-active); border-color: var(--g-active-edge); }
+#grota-widok .kafel:first-child { background: var(--g-active); border-color: var(--g-active-edge); }
+#grota-widok .sekcja-gora { flex-wrap: nowrap; align-items: center; margin: 4px 0 8px; }
+#grota-widok .sekcja-gora h2 { font-size: 1.4667rem; margin: 0; }
+#grota-widok .sel-point.karta-punktu { border: 0; background: none; padding: 0; margin: 0 0 12px; }
+#grota-widok .karta-gora { flex-wrap: nowrap; margin-bottom: 2px; }
+#grota-widok .karta-etykieta { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 700; }
+#grota-widok .karta-etykieta .ic { width: 18px; height: 18px; }
+#grota-widok h2.karta-adres { font-size: 1.6rem; margin: 0 0 4px; overflow-wrap: anywhere; }
+#grota-widok .karta-odl { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 8px; }
+#grota-widok .karta-odl .ic { width: 20px; height: 20px; color: var(--accent); margin-top: 1px; }
+#grota-widok .karta-obiekt { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+#grota-widok .karta-obiekt .obj-line { margin: 0; }
+#grota-widok .karta-obiekt .badge { flex: none; margin-top: 2px; }
+#grota-widok .karta-dostep { color: var(--fg); }
+#grota-widok .karta-akcje { margin-top: 10px; }
+#grota-widok .karta-akcje .btn { flex: 1 1 9rem; min-height: 50px; }
+#grota-widok .trust-ok .ic { width: 16px; height: 16px; }
+@media (min-width: 761px) { #grota-widok .tylko-telefon { display: none !important; } }
+/* duży tekst i wąski ekran: nic nie wychodzi poza szerokość */
+#grota-widok .mapa-naglowek { flex-wrap: wrap; column-gap: 10px; }
+#grota-widok .kafle-mapy { grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); }
+#grota-widok .kafle-mapy.dwa { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+#grota-widok .kafel span, #grota-widok .karta-etykieta, #grota-widok h2.karta-adres, #grota-widok .sekcja-gora h2 { overflow-wrap: anywhere; min-width: 0; }
+#grota-widok .g-bottom button { min-width: 0; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
+/* dolny pasek przy dużym tekście (klasa z render()): Mapa i Miejsca z lewej, TERAZ na środku przez dwa rzędy,
+   Przygotuj i Zasady z prawej; ikona obok napisu. Kolejność fokusu ta sama co w kodzie strony. */
+#grota-widok #grota.g-duzy-tekst .g-bottom { grid-template-columns: 1fr minmax(0, 0.8fr) 1fr; grid-template-rows: auto auto; }
+#grota-widok #grota.g-duzy-tekst .g-bottom button { flex-direction: row; justify-content: flex-start; gap: 6px; padding: 6px 8px; min-height: 48px; margin: 3px; text-align: left; }
+#grota-widok #grota.g-duzy-tekst .g-bottom [data-tab="mapa"] { grid-column: 1; grid-row: 1; }
+#grota-widok #grota.g-duzy-tekst .g-bottom [data-tab="miejsca"] { grid-column: 1; grid-row: 2; }
+#grota-widok #grota.g-duzy-tekst .g-bottom [data-tab="teraz"] { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; justify-content: center; text-align: center; margin-bottom: 0; }
+#grota-widok #grota.g-duzy-tekst .g-bottom [data-tab="przygotuj"] { grid-column: 3; grid-row: 1; }
+#grota-widok #grota.g-duzy-tekst .g-bottom [data-tab="zasady"] { grid-column: 3; grid-row: 2; }
+#grota-widok .mapa-naglowek h2.grow { flex: 0 1 auto; }
+
+/* ---- TERAZ (MIX B+C, etap 3): mapa jako karta w wyniku, propozycja, „nie zdążysz”, „Jestem w” ---- */
+@media (max-width: 760px) {
+  #grota-widok #grota.mapa-ukryta .g-body, #grota-widok #grota.mapa-w-tresci .g-body { display: flex; flex-direction: column; }
+  #grota-widok #grota.mapa-ukryta .map-wrap { display: none; }
+  #grota-widok #grota.mapa-ukryta #g-panel, #grota-widok #grota.mapa-w-tresci #g-panel { flex: 1 1 auto; border-top: 0; }
+  #grota-widok #grota.mapa-w-tresci #g-panel > .map-wrap { position: relative; height: 210px; min-height: 0; margin: 10px 0 12px;
+    border-radius: var(--g-radius-card); overflow: hidden; border: 1px solid var(--line); }
+  #grota-widok #grota.mapa-w-tresci #g-panel > .map-wrap .map-btn { bottom: 12px; }
+  #grota-widok #grota.mapa-w-tresci #g-panel > .map-wrap .map-btn.theme { bottom: 12px; right: 62px; }
+  /* PROWADŹ zostaje pod palcem, dopóki widać propozycję */
+  #grota-widok #grota.mapa-w-tresci .main-opt a.btn.go { position: sticky; bottom: 8px; z-index: 3; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+}
+#grota-widok .main-opt { border: 0; box-shadow: none; background: none; padding: 0; margin: 4px 0 14px; }
+#grota-widok .naglowek-propozycji { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 700; }
+#grota-widok .naglowek-propozycji .ic { width: 18px; height: 18px; flex: none; }
+#grota-widok .naglowek-propozycji.trust-watpliwe, #grota-widok .naglowek-propozycji.trust-uwaga { color: inherit; }
+#grota-widok .naglowek-propozycji.trust-watpliwe { color: var(--bad); }
+#grota-widok .naglowek-propozycji.trust-uwaga { color: var(--warn); }
+#grota-widok .main-opt .big-addr { font-size: 1.8rem; line-height: 1.15; font-weight: 800; margin: 6px 0 4px; overflow-wrap: anywhere; }
+#grota-widok .wynik-odl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin: 0 0 4px; font-size: 1.1333rem; }
+#grota-widok .wynik-odl b { font-size: 1.8rem; color: var(--accent); font-weight: 800; }
+#grota-widok .wynik-odl .ic { width: 22px; height: 22px; color: var(--accent); align-self: center; }
+#grota-widok .karta-obiektu { margin-top: 10px; }
+#grota-widok .karta-obiektu .karta-obiekt { padding-top: 0; border-top: 0; }
+#grota-widok a.btn.go { font-size: 1.2rem; letter-spacing: .08em; }
+#grota-widok .ramka-alarmu .ramka-gora { flex-wrap: nowrap; color: var(--g-danger-title); font-weight: 700; margin-bottom: 6px; }
+#grota-widok .ramka-alarmu .ramka-gora .ic { width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
+#grota-widok .ramka-alarmu .ramka-gora .small { color: var(--fg); font-weight: 500; }
+#grota-widok .wynik-alarmu { font-size: 1.8rem; line-height: 1.15; font-weight: 800; color: var(--g-danger-title); margin: 6px 0 10px; }
+#grota-widok dl.liczby-czasu { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 10px; margin: 0 0 10px; padding: 10px 0; border-top: 1px solid var(--g-danger-edge); border-bottom: 1px solid var(--g-danger-edge); }
+#grota-widok dl.liczby-czasu dt { display: flex; align-items: center; gap: 6px; font-size: 0.9333rem; color: var(--fg); }
+#grota-widok dl.liczby-czasu dt .ic { width: 18px; height: 18px; }
+#grota-widok dl.liczby-czasu dd { margin: 2px 0 0; font-size: 1.8rem; font-weight: 800; }
+#grota-widok dl.liczby-czasu dd.eta { color: var(--g-danger-title); }
+#grota-widok .jestem-w > b { display: block; margin-bottom: 8px; }
+#grota-widok .jestem-miejsca { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 8px; margin-bottom: 4px; }
+#grota-widok .jestem-miejsca .btn { min-height: 52px; justify-content: center; }
+#grota-widok .jestem-miejsca .kind-ic.sm { margin: 0 2px 0 0; }
+#grota-widok .wiersz-akcji { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; margin-top: 10px; padding: 10px 0 0;
+  background: none; border: 0; border-top: 1px solid var(--line); color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+#grota-widok .wiersz-akcji .ic { width: 20px; height: 20px; color: var(--accent); }
+#grota-widok .wiersz-akcji > .ic:last-child { color: var(--muted); }
+#grota-widok .card.ustalam b { display: flex; align-items: center; gap: 8px; }
+#grota-widok .card.ustalam b .ic { width: 20px; height: 20px; color: var(--accent); }
+
+/* ---- Miejsca, Przygotuj, Zasady na telefonie jako pełne strony (MIX B+C, etap 4) ---- */
+@media (max-width: 760px) {
+  #grota-widok #grota.mapa-ukryta[data-view="miejsca"] .g-body, #grota-widok #grota.mapa-ukryta[data-view="przygotuj"] .g-body, #grota-widok #grota.mapa-ukryta[data-view="zasady"] .g-body { display: flex; flex-direction: column; }
+}
+#grota-widok button.btn.szeroki-glowny { width: 100%; min-height: 54px; margin: 10px 0 4px; font-size: 1.0667rem; }
+#grota-widok .place-card { padding: 0; overflow: hidden; }
+#grota-widok .place-card .place-head { padding: 12px 12px 12px 14px; }
+#grota-widok .place-card .moje-lista { margin: 0; padding: 0 14px; border-top: 1px solid var(--line); }
+#grota-widok .place-card > .btn.szeroki { width: calc(100% - 28px); margin: 0 14px 14px; justify-content: center; background: var(--g-active); color: var(--fg); border: 1px solid var(--g-active-edge); }
+#grota-widok .moje-lista li { padding: 12px 0; align-items: flex-start; }
+#grota-widok .moje-lista .moje-nr { background: var(--g-active); border-color: var(--g-active-edge); color: var(--fg); margin-top: 1px; }
+#grota-widok .moje-skroty { display: flex; flex-wrap: wrap; gap: 4px 14px; flex-basis: 100%; padding-left: 34px; }
+#grota-widok .moje-skroty .btn, #grota-widok .card .moje-skroty button.btn.ghost, #grota-widok .card .moje-skroty button.btn.trasa { background: none; border: 0; padding: 4px 0; min-height: 44px; color: var(--accent); font-weight: 600; }
+#grota-widok .moje-skroty .btn .ic { color: var(--accent); }
+#grota-widok .moje-skroty .btn.trasa { color: #ffb37a; }
+#grota-widok .moje-skroty .btn.trasa .ic { color: #ffb37a; }
+#grota-widok .moje-skroty .btn.ghost:last-child { color: var(--fg); }
+#grota-widok .moje-skroty .btn.ghost:last-child .ic { color: var(--muted); }
+#grota-widok .place-open b { font-size: 1.1333rem; }
+#grota-widok .drag-handle { order: 2; margin: -4px -6px -4px 0; }
+/* Przygotuj: kafel mapy offline, wiersze list, lista jako osobny ekran */
+#grota-widok .kafel-offline { display: flex; align-items: center; gap: 12px; width: 100%; margin: 6px 0 14px; padding: 14px; text-align: left; cursor: pointer;
+  background: var(--g-active); border: 1px solid var(--g-active-edge); border-radius: var(--g-radius-card); color: var(--fg); font: inherit; }
+#grota-widok .kafel-offline .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#grota-widok .kafel-offline b { font-size: 1.2rem; }
+#grota-widok .kafel-offline .small .ic { width: 14px; height: 14px; margin-right: 4px; }
+#grota-widok .kafel-offline > .ic:last-child { width: 20px; height: 20px; color: var(--muted); flex: none; }
+#grota-widok .kafel-offline-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+#grota-widok .kafel-offline-ic .ic { width: 24px; height: 24px; color: var(--accent); }
+#grota-widok .listy-gora { flex-wrap: nowrap; align-items: baseline; margin-top: 6px; }
+#grota-widok .listy-gora h3 { margin: 0; }
+#grota-widok .listy-licznik { color: var(--accent); font-weight: 700; white-space: nowrap; }
+#grota-widok .listy-wiersze { list-style: none; margin: 10px 0; padding: 0 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--g-radius-card); }
+#grota-widok .listy-wiersze li + li { border-top: 1px solid var(--line); }
+#grota-widok .wiersz-listy { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0; background: none; border: 0;
+  color: var(--fg); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+#grota-widok .wiersz-listy .lista-ic { width: 22px; height: 22px; }
+#grota-widok .wiersz-listy > .ic:last-child { width: 18px; height: 18px; color: var(--muted); flex: none; }
+#grota-widok .wiersz-listy .lista-licznik { font-weight: 700; color: var(--accent); }
+#grota-widok .wiersz-listy.lista-pelna .lista-licznik { color: var(--ok); }
+#grota-widok .lista-ekran h2 { margin: 0; font-size: 1.4667rem; }
+#grota-widok .lista-ekran .chk-lista { min-height: 48px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+#grota-widok .btn.ghost.wroc { margin-bottom: 8px; }
+/* Zasady: części, wyszukiwarka, rozwijane sekcje */
+#grota-widok .seg.zasady-czesci { grid-template-columns: repeat(3, 1fr); margin: 10px 0; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+#grota-widok .seg.zasady-czesci button { min-height: 48px; border-color: transparent; background: none; font-weight: 600; font-size: 0.9333rem; }
+#grota-widok .seg.zasady-czesci button span { white-space: normal; line-height: 1.15; }
+#grota-widok .seg.zasady-czesci button.on { background: var(--g-active); border-color: var(--g-active-edge); }
+#grota-widok .zasady-szukaj { position: relative; margin: 6px 0 4px; }
+#grota-widok .zasady-szukaj > .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--muted); pointer-events: none; }
+#grota-widok .zasady-szukaj input { width: 100%; min-height: 50px; padding-left: 44px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 14px; font: inherit; font-size: max(16px, 1rem); }
+#grota-widok #zasady-status:empty { display: none; }
+#grota-widok details.sekcja-zasad { padding: 0; overflow: hidden; }
+#grota-widok details.sekcja-zasad > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; cursor: pointer; font-weight: 700; font-size: 1.0667rem; color: var(--fg); list-style: none; }
+#grota-widok details.sekcja-zasad > summary::-webkit-details-marker { display: none; }
+#grota-widok details.sekcja-zasad > summary::after { content: ""; margin-left: auto; flex: none; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-top: -4px; }
+#grota-widok details.sekcja-zasad[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+#grota-widok details.sekcja-zasad[open] > summary { color: var(--rc, var(--accent)); border-bottom: 1px solid var(--line); }
+#grota-widok details.sekcja-zasad > summary .sekcja-ic { width: 22px; height: 22px; }
+#grota-widok details.sekcja-zasad > :not(summary) { margin-left: 14px; margin-right: 14px; }
+#grota-widok details.sekcja-zasad > :last-child { margin-bottom: 14px; }
+#grota-widok details.sekcja-zasad .rule { background: var(--panel2); }
+#grota-widok [data-szukaj][hidden] { display: none !important; }
+/* duży tekst: długie słowa w nagłówkach się łamią, trzy części Zasad układają się w tylu rzędach, ile trzeba */
+#grota-widok .view-head h2, #grota-widok h2 { overflow-wrap: anywhere; min-width: 0; }
+#grota-widok .seg.zasady-czesci { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
+#grota-widok .seg.zasady-czesci button span { overflow-wrap: anywhere; }
+#grota-widok .view-head h2.grow { flex: 1 1 10rem; overflow-wrap: break-word; }
+
 /* ---------- pojemnik modułu (dopisane przy eksporcie, tools/eksport_modulu.cjs) ---------- */
 #grota-widok { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: var(--bg); color: var(--fg);
   /* 0.9333rem = 14 px przy bazie 15 px z :root Strażnika — px nie widzi mnożnika wielkości tekstu */
@@ -462,10 +749,14 @@
 #grota-widok #grota { height: 100%; }
 #grota-widok .g-top { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
 #grota-widok .g-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-/* min-height 44: wyjście z Groty ma być tak samo łatwe do trafienia palcem jak reszta przycisków */
-#grota-widok .g-powrot { display: inline-flex; align-items: center; gap: 4px; background: #2f6fe0; color: #fff;
-  border: 1px solid #6d9df0; border-radius: 14px; padding: 6px 14px 6px 8px; min-height: 46px;
-  font: inherit; font-weight: 600; cursor: pointer; }
+/* min-height 44: wyjście z Groty ma być tak samo łatwe do trafienia palcem jak reszta przycisków.
+   Wygląd MIX B+C (26.12.2026): napis „‹ Wróć do Strażnika” z lewej, bez pigułki; znak GROTY dosunięty w prawo.
+   Przy dużym tekście pierwszeństwo ma powrót — podpis pod GROTA znika (reguła tekst-duzy niżej). */
+#grota-widok .g-powrot { display: inline-flex; align-items: center; gap: 6px; background: none; color: var(--fg);
+  border: 0; border-radius: 12px; padding: 6px 10px 6px 2px; min-height: 46px;
+  font: inherit; font-weight: 700; cursor: pointer; }
+#grota-widok .g-powrot:active { background: var(--g-active, #173650); }
+#grota-widok .g-top .g-brand { margin-left: auto; }
 @media (max-width: 400px) { html.tekst-duzy #grota-widok .g-brand > div { display: none; } }
 #grota-widok .g-powrot svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #grota-widok .grota-za-stary { padding: 24px 18px; }

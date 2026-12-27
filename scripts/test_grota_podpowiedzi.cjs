@@ -51,7 +51,11 @@ sprawdz("„Trasa do adresu”: nic nie zapisuje i nie rusza alarmu", () => {
     assert.ok(!/writeLS|localStorage|savePlaces|alarmDlaMiejsca\(true/.test(src), "sprawdzenie bez zapisu i bez alarmu");
   }
   assert.ok(/showRoute\("spr"\)/.test(akcje) && /id === "spr" \? sprPunkt\(\)/.test(G));
-  assert.ok(/\$\{sprCard\(\)\}/.test(funkcja("viewMapa")), "karta na ekranie Mapa");
+  // karta na ekranie Mapa: stale (do 1.8.25) albo — w wyglądzie MIX B+C — po dotknięciu kafla „Sprawdź trasę”
+  const vm = funkcja("viewMapa");
+  assert.ok(/sprCard\(\)/.test(vm), "karta na ekranie Mapa");
+  assert.ok(/\$\{sprCard\(\)\}/.test(vm) || (/kafleMapy\(/.test(vm) && /kafel\("spr-open"/.test(funkcja("kafleMapy"))),
+    "karta widoczna albo do otwarcia kaflem spr-open");
 });
 for (const j of ["en", "uk"]) sprawdz(`tłumaczenia ${j}`, () => {
   const s = fs.readFileSync(path.join(__dirname, "..", "grota", `jezyk-${j}.js`), "utf8");

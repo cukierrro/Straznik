@@ -48,6 +48,15 @@
   };
   const panel = document.getElementById("g-panel");
   const root = document.getElementById("grota");
+  // panel mapy na telefonie (ustawArkusz) — tu, bo pierwsze render() przychodzi, zanim wykonanie dojdzie do jego kodu
+  const POZIOMY = ["niski", "sredni", "wysoki"];
+  const NAZWA_POZIOMU = { niski: "niski", sredni: "średni", wysoki: "wysoki" };
+  let uchwyt = null, arkuszResize = 0, gest = null;
+  // TERAZ na telefonie (MIX B+C, etap 3): mapa jako karta w treści — między dwiema częściami panelu
+  const MAPA_W_TRESCI = "<!--g-mapa-->";
+  const mapWrap = document.getElementById("g-map").parentNode;
+  const telefonMq = window.matchMedia ? window.matchMedia("(max-width: 760px)") : null;
+  let czescA = null, czescB = null;
   const liveBox = document.getElementById("g-live");
 
   /* Komunikat dla czytnika ekranu. Kiedyś `aria-live` wisiało na całym panelu, a render() podmienia
@@ -175,6 +184,13 @@
     liveTypesOpen: false,
     listaOpen: false,      // lista najbliższych punktów na ekranie Mapa: dla czytnika ekranu i klawiatury
     mapToolsOpen: false,     // na ekranie Mapa filtry i ustawienia są zwinięte, żeby mapa miała 2/3 ekranu
+    arkusz: null,            // ręcznie ustawiona wysokość panelu mapy na telefonie: { ktx, poziom } — tylko wygląd
+    pokazMape: false,        // Miejsca / Przygotuj / Zasady na telefonie: mapa odsłonięta na chwilę (miejsce, trasa) — tylko wygląd
+    dodajOtwarte: false,     // Miejsca: rozwinięty wybór rodzaju nowego miejsca
+    przWidok: null,          // Przygotuj: null = przegląd, "offline" = mapy w telefonie (lista otwiera się przez S.openList)
+    cofnijListe: null,       // Przygotuj: { id, prev } — ostatnie „Wyczyść zaznaczenia”, do cofnięcia
+    zasadyWidok: "poradnik", // Zasady: poradnik / instrukcja / dane
+    zasadyQ: "",             // Zasady: wpisane hasło (niczego nie zapisuje)
     prevTab: "mapa",
     infoSchrony: !readLS(INFO_KEY, false),   // krótka informacja na starcie: dlaczego nie ma kategorii „schron”
   };
@@ -342,6 +358,11 @@
 
   // Kolory dostępności czytelne na jasnym i ciemnym podkładzie (legenda w viewMapa korzysta z tych samych).
   const ACCESS_COLORS = { "24h": "#16a34a", godziny: "#ea9a0c", na_zadanie: "#4f6bed" };
+  /* Kolor + kształt (wygląd MIX B+C, decyzja usera 26.12.2026: „kolory zostaw, dodaj ikony z makiety”):
+     całodobowo romb, w godzinach zaokrąglony kwadrat, na żądanie klucz. Sam kolor nie wystarcza osobom
+     z zaburzeniami widzenia barw ani na wyblakłym ekranie w słońcu. Ten sam znak w filtrach, plakietkach
+     i na mapie (warstwa ps-znak przy dużym przybliżeniu). */
+  const znakDostepu = (k) => `<i class="znak-dostepu zd-${esc(k)}" style="--zc:${ACCESS_COLORS[k] || ACCESS_COLORS.na_zadanie}" aria-hidden="true"></i>`;
 
   // Rodzaje obiektów z OSM zebrane w grupy — 21 typów na mapie telefonu byłoby nieczytelne.
   const TYPE_GROUPS = [
@@ -416,9 +437,39 @@
       ["in", ["get", "grupa"], ["literal", activeGroups()]]];
   }
 
+  // znak tylko tam, gdzie dostęp jest znany — „nieznany” ma kolor „na żądanie”, ale nie dostaje klucza
+  const filterZnakow = () => ["all", filterExpr(), ["!=", ["get", "dostep"], "nieznany"]];
+
   function applyFilter() {
     writeLS(FILTER_KEY, S.filter);
     for (const id of ["ps", "ps-hit"]) if (map.getLayer(id)) map.setFilter(id, filterExpr());
+    if (map.getLayer("ps-znak")) map.setFilter("ps-znak", filterZnakow());
+  }
+
+  /* Obrazy znaków rysowane na płótnie — bez plików i bez sieci; po każdej zmianie stylu mapy trzeba je
+     dodać od nowa (MapLibre czyści obrazy razem ze stylem). Biały znak z ciemnym obrysem na kolorowej kropce. */
+  function dodajObrazyZnakow() {
+    const R = 2, B = 18;                        // 18 px przy icon-size 1, rysowane w podwójnej gęstości
+    const klucz = new Path2D("M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z");
+    const rysuj = (id, f) => {
+      if (map.hasImage(id)) return;
+      const c = document.createElement("canvas"); c.width = c.height = B * R;
+      const x = c.getContext("2d"); x.scale(R, R); f(x);
+      map.addImage(id, x.getImageData(0, 0, B * R, B * R), { pixelRatio: R });
+    };
+    const obrys = (x, sciezka) => { x.lineJoin = "round"; x.strokeStyle = "rgba(6,20,32,.85)"; x.lineWidth = 2.4; x.stroke(sciezka); x.fillStyle = "#fff"; x.fill(sciezka); };
+    rysuj("zd-24h", (x) => { const p = new Path2D(); p.moveTo(9, 3.2); p.lineTo(14.8, 9); p.lineTo(9, 14.8); p.lineTo(3.2, 9); p.closePath(); obrys(x, p); });
+    rysuj("zd-godziny", (x) => {
+      const p = new Path2D(), a = 4.6, b = 13.4, rr = 2.2;
+      p.moveTo(a + rr, a); p.arcTo(b, a, b, b, rr); p.arcTo(b, b, a, b, rr); p.arcTo(a, b, a, a, rr); p.arcTo(a, a, b, a, rr); p.closePath(); obrys(x, p);
+    });
+    rysuj("zd-na_zadanie", (x) => {
+      x.translate(2.4, 2.4); x.scale(0.55, 0.55);
+      x.lineCap = "round"; x.lineJoin = "round";
+      x.strokeStyle = "rgba(6,20,32,.85)"; x.lineWidth = 6; x.stroke(klucz);
+      x.strokeStyle = "#fff"; x.lineWidth = 2.6; x.stroke(klucz);
+      x.fillStyle = "rgba(6,20,32,.85)"; x.beginPath(); x.arc(16.5, 7.5, 1.6, 0, 7); x.fill();
+    });
   }
 
   /* Liczymy z samych punktów, bez oglądania się na S.counts. Dawniej przy pustym S.counts wychodziło
@@ -603,11 +654,18 @@
     while (ostatnia >= 0 && styleLayers[ostatnia].type === "symbol") ostatnia--;
     const firstLabel = styleLayers[ostatnia + 1]?.id;
     map.addLayer({ id: "ps", type: "circle", source: "ps", filter: filterExpr(), paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.4, 8, 3, 12, 6, 16, 9],
+      // od przybliżenia 13 kropka rośnie, żeby zmieścił się w niej znak dostępu (ps-znak)
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 1.4, 8, 3, 12, 6, 13, 7.5, 16, 12, 18, 13],
       "circle-color": ["match", ["get", "dostep"], "24h", ACCESS_COLORS["24h"], "godziny", ACCESS_COLORS.godziny, ACCESS_COLORS.na_zadanie],
       "circle-stroke-color": ["match", ["get", "watpliwy"], 2, "#dc2626", 1, "#d97706", light ? "#ffffff" : "#0b0d12"],
       "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 6, ["match", ["get", "watpliwy"], 2, 1, 0.5],
         12, ["match", ["get", "watpliwy"], 2, 2.5, 1, 2, 1]],
+    } }, firstLabel);
+    dodajObrazyZnakow();
+    map.addLayer({ id: "ps-znak", type: "symbol", source: "ps", minzoom: 13, filter: filterZnakow(), layout: {
+      "icon-image": ["match", ["get", "dostep"], "24h", "zd-24h", "godziny", "zd-godziny", "zd-na_zadanie"],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.62, 16, 1, 18, 1.08],
+      "icon-allow-overlap": true, "icon-ignore-placement": true,
     } }, firstLabel);
     lastDim = "";
     updateLiveDim();
@@ -616,7 +674,7 @@
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 8, 12, 14, 16, 18], "circle-color": "#000", "circle-opacity": 0,
     } });
     map.addLayer({ id: "ps-sel", type: "circle", source: "ps", filter: ["==", ["get", "id"], S.selectedId || ""], paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 7, 16, 14], "circle-color": "rgba(0,0,0,0)",
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 7, 13, 10, 16, 16, 18, 17], "circle-color": "rgba(0,0,0,0)",
       "circle-stroke-color": "#16a34a", "circle-stroke-width": 4,
     } });
     map.addSource("route", { type: "geojson", data: routeGeojson() });
@@ -1182,7 +1240,7 @@
   function addPlace(name, pos, kind, extra = {}) {
     const k = kind || guessKind(name);
     const pl = { id: "m" + Date.now(), name: name || T(P.PLACE_KINDS[k].label), kind: k, spot: "", spotChecked: false, lat: pos.lat, lon: pos.lon, mode: S.mode, shelters: [], ...extra };
-    S.places.push(pl); S.openPlace = pl.id; S.editPlace = null; S.adding = null; S.newName = ""; savePlaces(); S.tab = "miejsca";
+    S.places.push(pl); S.openPlace = pl.id; S.editPlace = null; S.adding = null; S.dodajOtwarte = false; S.newName = ""; savePlaces(); S.tab = "miejsca";
     map.flyTo({ center: [pos.lon, pos.lat], zoom: 14 });
   }
 
@@ -1238,13 +1296,13 @@
   // Pozycja listy: sam tekst albo { tekst, ikona } — ikona idzie przed polem wyboru, jak w menu i na kartach.
   const trescPozycji = (x) => (typeof x === "string" ? x : x.tekst);
 
-  function checklist(id, compact = false) {
+  function checklist(id, compact = false, ekran = false) {
     const L = P.CHECKLISTS.find((x) => x.id === id); if (!L) return "";
     const done = L.items.filter((_, i) => S.prep[`${id}:${i}`]).length;
-    const open = compact || S.openList === id;
-    return `<div class="card lista-${poziomListy(done, L.items.length)}${open && !compact ? " sel" : ""}">
-      <div class="row">${L.ikona ? I(L.ikona, "lista-ic") : ""}<b class="grow">${esc(T(L.title))}</b><span class="badge lista-licznik">${done}/${L.items.length}</span>
-        ${compact ? "" : `<button class="btn ghost" data-act="toggle-list" data-id="${esc(id)}">${open ? T("Zwiń") : T("Otwórz")}</button>`}</div>
+    const open = compact || ekran || S.openList === id;
+    return `<div class="card lista-${poziomListy(done, L.items.length)}${open && !compact && !ekran ? " sel" : ""}${ekran ? " lista-ekran" : ""}">
+      <div class="row">${L.ikona ? I(L.ikona, "lista-ic") : ""}${ekran ? `<h2 class="grow">${esc(T(L.title))}</h2>` : `<b class="grow">${esc(T(L.title))}</b>`}<span class="badge lista-licznik">${done}/${L.items.length}</span>
+        ${compact || ekran ? "" : `<button class="btn ghost" data-act="toggle-list" data-id="${esc(id)}">${open ? T("Zwiń") : T("Otwórz")}</button>`}</div>
       ${open ? `${L.intro ? `<p class="small muted">${esc(T("„{tekst}”", { tekst: T(L.intro) }))}</p>` : ""}
         ${L.items.map((x, i) => `<label class="chk chk-lista" style="margin:6px 0"><input type="checkbox" data-act="prep" data-key="${esc(id)}:${i}"${S.prep[`${id}:${i}`] ? " checked" : ""}>${typeof x === "object" && x.ikona ? I(x.ikona, "poz-ic") : `<span class="poz-ic"></span>`}<span>${esc(T("„{tekst}”", { tekst: T(trescPozycji(x)) }))}</span></label>`).join("")}
         <div class="src small muted">${L.zrodlo === "instrukcja" ? zrodloInstrukcji(L.page) : zrodloPoradnika(L.slug, L.page)}</div>` : ""}
@@ -1389,7 +1447,7 @@
       <div class="filter-head"><span class="small muted">${T("Pokaż na mapie")}</span>
         <button type="button" class="chip${topAll ? " on" : ""}" data-act="filter-all" aria-pressed="${topAll}">${T("Pokaż wszystkie")}</button></div>
       <div class="filter-row">${ACCESS_ITEMS.map(([k, label]) => `<button type="button" class="fchip${F.dostep.includes(k) ? " on" : ""}" data-act="filter" data-group="dostep" data-val="${k}" aria-pressed="${F.dostep.includes(k)}">
-        <i style="background:${ACCESS_COLORS[k]}"></i><span>${T(label)}</span><small>${fmt(c.dostep[k])}</small></button>`).join("")}</div>
+        ${znakDostepu(k)}<span>${T(label)}</span><small>${fmt(c.dostep[k])}</small></button>`).join("")}</div>
       <div class="filter-row">${TRUST_ITEMS.map(([k, label, color]) => `<button type="button" class="fchip${F.trust.includes(k) ? " on" : ""}" data-act="filter" data-group="trust" data-val="${k}" aria-pressed="${F.trust.includes(k)}">
         <i class="ring" style="border-color:${color}"></i><span>${T(label)}</span><small>${fmt(c.trust[k])}</small></button>`).join("")}</div>
       ${notkaOBledach("bledy-filtr")}
@@ -1415,8 +1473,7 @@
     const widoczne = pointsFor(F.dostep, F.grupy).filter((p) => F.trust.includes(poziom(p)));
     if (!widoczne.length) return `<p class="sim">${T("Filtr nie przepuszcza żadnego punktu — zaznacz więcej rodzajów w „Filtry i widok”.")}</p>`;
     const lista = C.nearest(widoczne, skad.lat, skad.lon, { limit: 15, mode: S.mode });
-    return `<h3 id="lista-naglowek">${T("Najbliższe punkty")}</h3>
-      <p class="small muted">${T("Odległości liczone od: {skad}. Od najbliższego. To te same punkty, które widać na mapie.", { skad: esc(skad.opis) })}</p>
+    return `<p class="small muted">${T("Odległości liczone od: {skad}. Od najbliższego. To te same punkty, które widać na mapie.", { skad: esc(skad.opis) })}</p>
       <ul class="lista-punktow" aria-labelledby="lista-naglowek">${lista.map((k, i) => {
         const p = k.p, acc = C.ACCESS[p.dostep] || C.ACCESS.nieznany, t = C.trustLabel(p);
         const rodzaj = p.obiekt && p.obiekt.kod !== "budynek" ? T(p.obiekt.etykieta) : "";
@@ -1433,35 +1490,83 @@
       <p class="small muted">${T("Wybranie punktu z listy otwiera jego kartę z adresem, trasą i ostrzeżeniami — tak samo jak dotknięcie szpilki.")}</p>`;
   }
 
+  /* Karta wybranego punktu na ekranie Mapa (MIX B+C). Kolejność pod trzy wysokości panelu: na niskim widać
+     adres, odległość i — dla punktu z uwagą — poziom pewności; na średnim rodzaj obiektu, dostęp i akcje;
+     na wysokim zdjęcie z góry, gminę i ID oraz zapis do miejsca. Treść ta sama co w shelterCard. */
+  function kartaPunktuMapy(p) {
+    const acc = C.ACCESS[p.dostep] || C.ACCESS.nieznany, t = C.trustLabel(p), mode = S.mode;
+    const dist = S.userPos ? C.distanceM(S.userPos.lat, S.userPos.lon, p.lat, p.lon) : null;
+    const wysoki = poziomArkusza() === "wysoki";
+    return `<div class="sel-point karta-punktu">
+      <div class="row karta-gora"><span class="grow karta-etykieta">${I("map-pin")}${T("Wybrany punkt")}</span>
+        <button type="button" class="btn ghost place-btn icon-only tylko-telefon" data-act="arkusz" data-poziom="${wysoki ? "sredni" : "wysoki"}"
+          aria-label="${esc(wysoki ? T("Zmniejsz panel") : T("Powiększ panel"))}" title="${esc(wysoki ? T("Zmniejsz panel") : T("Powiększ panel"))}">${I(wysoki ? "chevron-down" : "chevron-up")}</button>
+        <button type="button" class="btn ghost place-btn icon-only" data-act="clear-sel" title="${T("Zamknij")}" aria-label="${T("Zamknij kartę punktu")}">${I("x")}</button></div>
+      <h2 class="karta-adres">${esc(p.adres)}</h2>
+      ${dist != null ? `<p class="karta-odl">${I(MODE_ICONS[mode])}<span><b>${T("{d} od Ciebie", { d: fmtDist(dist) })}</b> · ${esc(trybNazwa(mode).toLowerCase())}: ${estText(C.estimateMin(dist, mode))}</span></p>` : ""}
+      ${t.level !== "ok" ? `<p class="small trust-${t.level}">${esc(t.text)}</p>` : ""}
+      <div class="karta-obiekt">${objectLine(p) || `<span></span>`}<span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span></div>
+      ${acc.note ? `<p class="small karta-dostep">${esc(T(acc.note))}</p>` : ""}
+      ${t.level === "ok" ? `<p class="small trust-ok">${I("shield-check")} ${esc(t.text)}</p>` : ""}
+      ${warunkiPodziemia(p, "podziemia-karta")}
+      ${C.flagMessages(p).length ? notkaOBledach("bledy-karta") : ""}
+      <div class="row karta-akcje">
+        <a class="btn" target="_blank" rel="noopener" href="${esc(C.directionsUrl(p, mode, navOrigin()))}">${I("navigation")}${T("Prowadź")}</a>
+        <a class="btn ghost" target="_blank" rel="noopener" href="${esc(svUrl(p))}">${I("eye")}Street View</a>
+      </div>
+      <button class="btn ghost szeroki" data-act="rysuj-trase" data-id="${esc(p.id)}"${S.rysujeTrase ? " disabled" : ""}>
+        ${I("route")}${S.rysujeTrase ? T("Ustalam pozycję…") : T("Narysuj trasę tutaj, na mapie Groty")}</button>
+      ${S.trasaBlad ? `<p class="sim">${esc(T(S.trasaBlad))}</p>` : ""}
+      ${routeInfo(p)}
+      <p class="small muted">${T("„Prowadź\" otwiera nawigację w telefonie. Bez internetu albo bez tej aplikacji nawigacja nie ruszy — wtedy ten guzik rysuje trasę orientacyjną na mapie Groty, z tego, co telefon ma u siebie.")}</p>
+      ${zdjecieZGory(p, "Zdjęcie z góry, ok. 140 m szerokości · punkt w środku · ortofotomapa GUGiK")}
+      <p class="muted small">${esc(T("gm. {g}", { g: p.gmina }))} · ${esc(p.id)}</p>
+      ${addToPlace(p)}
+    </div>`;
+  }
+
+  /* Kafle narzędzi pod mapą: Sprawdź trasę, Filtry i widok, Lista. Otwarte narzędzie zastępuje kafle
+     własną sekcją z „Schowaj” — panel ma wtedy wysoką wysokość (kontekstArkusza). */
+  function kafleMapy(bezTrasy) {
+    const kafel = (act, ikona, tekst, otw, extra = "") => `<button type="button" class="kafel" data-act="${act}" aria-expanded="${otw}"${extra}>${I(ikona)}<span>${T(tekst)}</span></button>`;
+    return `<div class="kafle-mapy${bezTrasy ? " dwa" : ""}">
+      ${bezTrasy ? "" : kafel("spr-open", "route", "Sprawdź trasę", S.sprOpen)}
+      ${kafel("map-tools", "sliders-horizontal", "Filtry i widok", S.mapToolsOpen)}
+      ${kafel("lista-toggle", "list", "Lista", S.listaOpen, ` aria-label="${esc(T("Najbliższe punkty jako lista"))}"`)}
+    </div>`;
+  }
+
+  function sekcjaNarzedzia(tytul, act, tresc, id = "") {
+    return `<div class="sekcja-narzedzia">
+      <div class="row sekcja-gora"><h2 class="grow"${id ? ` id="${id}" tabindex="-1"` : ""}>${T(tytul)}</h2>
+        <button type="button" class="btn ghost place-btn" data-act="${act}" aria-expanded="true">${I("x")}${T("Schowaj")}</button></div>
+      ${tresc}</div>`;
+  }
+
   function viewMapa() {
     const p = S.selectedId && S.byId.get(S.selectedId);
     const n = S.points.length;
-    return `${p ? `<div class="sel-point">
-        <div class="row"><b class="grow">${T("Wybrany punkt")}</b>
-          <button class="btn ghost place-btn icon-only" data-act="clear-sel" title="${T("Zamknij")}" aria-label="${T("Zamknij kartę punktu")}">${I("x")}</button></div>
-        ${shelterCard(p, { sel: true, trasa: true, after: addToPlace(p) })}
-      </div>` : ""}
+    const sprWidac = !!(S.sprOpen || S.spr || S.sprZ), otwarte = S.mapToolsOpen || S.listaOpen;
+    const start = !p && !otwarte && !sprWidac;
+    return `${p ? kartaPunktuMapy(p) : ""}
       ${S.dataError ? `<div class="warn-box"><b>${esc(T(S.dataError))}</b>
         <button type="button" class="btn" data-act="dane-ponow">${I("refresh-cw")}${T("Spróbuj ponownie")}</button></div>` : ""}
-      ${S.infoSchrony ? `<div class="card info-card">
+      ${start ? `<div class="row mapa-naglowek"><h2 class="grow">${T("Mapa punktów")}</h2>${filterSummary()}</div>` : ""}
+      ${sprWidac && !otwarte ? sprCard() : ""}
+      ${S.mapToolsOpen ? sekcjaNarzedzia("Filtry i widok", "map-tools", `${n ? legendFilter() : ""}
+        <h3>${T("Środek transportu")}</h3>${modeButtons()}
+        ${S.mode === "driving" ? rule("P-AUTO") : ""}
+        <p class="muted small">${T("Źródło: {zrodlo}; dane z {data}. Dane nie zawierają liczby miejsc ani rodzaju obiektu (schron / ukrycie / miejsce doraźne).", { zrodlo: esc(T(S.meta?.zrodlo || "")), data: esc(S.meta?.data_danych || "") })}</p>
+        <button type="button" class="btn ghost szeroki" data-act="lista-toggle" aria-expanded="false">${I("list")}<span class="grow">${T("Lista")}</span></button>`) : ""}
+      ${S.listaOpen && !S.mapToolsOpen ? sekcjaNarzedzia("Najbliższe punkty", "lista-toggle", listaPunktow(), "lista-naglowek") : ""}
+      ${otwarte ? "" : kafleMapy(sprWidac)}
+      ${start ? `<p class="muted small">${n ? T("Dotknij punktu na mapie — jego karta pojawi się tutaj.") : T("Wczytuję dane…")}</p>` : ""}
+      ${S.infoSchrony && !p && !otwarte ? `<div class="card info-card">
         <div class="row"><b class="grow">${T("Czemu nie ma tu „schronów”?")}</b>
           <button class="btn ghost place-btn icon-only" data-act="info-off" title="${T("Zamknij")}" aria-label="${T("Zamknij informację")}">${I("x")}</button></div>
         <p class="small">${T("Publiczne dane PSP nie rozróżniają schronu, ukrycia i miejsca doraźnego schronienia — pełna ewidencja (CEOZO) z mocy ustawy nie jest informacją publiczną.")}</p>
         <button class="btn ghost" data-act="info-more">${I("book-open")}${T("Wyjaśnienie i źródła")}</button>
-      </div>` : ""}
-      ${sprCard()}
-      <div class="row map-bar">
-        <button type="button" class="btn ghost grow map-tools-btn" data-act="map-tools" aria-expanded="${S.mapToolsOpen}">
-          ${I("sliders-horizontal")}<span class="grow">${T("Filtry i widok")}</span>${filterSummary()}${I(S.mapToolsOpen ? "chevron-up" : "chevron-down")}</button>
-        <button type="button" class="btn ghost" data-act="lista-toggle" aria-expanded="${S.listaOpen}"
-          aria-label="${T("Najbliższe punkty jako lista")}">${I("list")}<span>${T("Lista")}</span></button>
-      </div>
-      ${S.listaOpen ? listaPunktow() : ""}
-      ${S.mapToolsOpen ? `${n ? legendFilter() : ""}
-        <h3>${T("Środek transportu")}</h3>${modeButtons()}
-        ${S.mode === "driving" ? rule("P-AUTO") : ""}
-        <p class="muted small">${T("Źródło: {zrodlo}; dane z {data}. Dane nie zawierają liczby miejsc ani rodzaju obiektu (schron / ukrycie / miejsce doraźne).", { zrodlo: esc(T(S.meta?.zrodlo || "")), data: esc(S.meta?.data_danych || "") })}</p>`
-        : `<p class="muted small">${n ? T("Dotknij punktu na mapie — jego karta pojawi się tutaj.") : T("Wczytuję dane…")}</p>`}`;
+      </div>` : ""}`;
   }
 
   /* Pola tekstowe zapisują się same: pół sekundy po ostatnim znaku i w chwili opuszczenia pola.
@@ -1685,8 +1790,9 @@
   function wierszMojego(pl, p, i) {
     const dist = C.distanceM(pl.lat, pl.lon, p.lat, p.lon), own = pl.routes?.[p.id], ids = `data-place="${esc(pl.id)}" data-id="${esc(p.id)}"`;
     return `<li><span class="moje-nr">${i + 1}</span><span class="grow"><b>${esc(p.adres)}</b><span class="small muted">${fmtDist(dist)} · ${estText(C.estimateMin(dist, pl.mode))}</span></span>
-      ${own ? `<button type="button" class="btn ghost trasa-jest" data-act="rec-show" ${ids}>${I("check")}${T("Twoja trasa")}</button>`
-        : `<button type="button" class="btn trasa" data-act="rec-start" ${ids}${S.rec ? " disabled" : ""}>${I("footprints")}${T("Nagraj trasę")}</button>`}</li>`;
+      <span class="moje-skroty">${own ? `<button type="button" class="btn ghost trasa-jest" data-act="rec-show" ${ids}>${I("route")}${T("Twoja trasa")}</button>`
+        : `<button type="button" class="btn trasa" data-act="rec-start" ${ids}${S.rec ? " disabled" : ""}>${I("footprints")}${T("Nagraj trasę")}</button>`}
+        <button type="button" class="btn ghost" data-act="moje-notatka" ${ids} aria-label="${esc(T("Notatka do: {a}", { a: p.adres }))}">${I("file-text")}${T("Notatka")}</button></span></li>`;
   }
 
   function viewMiejsca() {
@@ -1705,10 +1811,20 @@
     }).join("");
     const used = new Set(S.places.map((pl) => pl.kind));
     const A = S.adding;
+    // MIX B+C: „Dodaj miejsce” to główny przycisk na górze; bez zapisanych miejsc wybór rodzaju jest od razu otwarty
+    const dodaj = !S.places.length || S.dodajOtwarte || !!A;
     return `<h2>${T("Moje stałe miejsca")}</h2>
-      <p class="muted small">${T("Miejsca są zapisywane tylko na tym urządzeniu. Dotknij miejsca, aby zobaczyć szczegóły.")}${S.places.length > 1 ? " " + T("Kolejność zmienisz, przeciągając kafel za uchwyt ⋮⋮.") : ""}</p>
-      ${list ? `<div class="place-list">${list}</div>` : `<p class="muted">${T("Nie masz jeszcze zapisanych miejsc — dodaj dom, pracę albo szkołę dziecka poniżej.")}</p>`}
-      <div class="card add-place">
+      <p class="muted small">${T("Miejsca są zapisywane tylko na tym urządzeniu.")}</p>
+      ${S.places.length ? `<button type="button" class="btn big szeroki-glowny" data-act="dodaj-otworz" aria-expanded="${dodaj}">${I("map-pin-house")}${T("Dodaj miejsce")}</button>` : ""}
+      ${dodaj ? kartaDodawania(used, A) : ""}
+      ${list ? `<div class="place-list">${list}</div>
+        <p class="muted small">${T("Dotknij miejsca, aby zobaczyć szczegóły.")}${S.places.length > 1 ? " " + T("Kolejność zmienisz, przeciągając kafel za uchwyt ⋮⋮.") : ""}</p>`
+        : `<p class="muted">${T("Nie masz jeszcze zapisanych miejsc — dodaj dom, pracę albo szkołę dziecka poniżej.")}</p>`}
+      ${rule("P-DEKALOG")}`;
+  }
+
+  function kartaDodawania(used, A) {
+    return `<div class="card add-place">
         <h3>${T("Dodaj miejsce")}</h3>
         <p class="small muted">${T("Wybierz rodzaj. Pełny kolor — takie miejsce już masz.")}</p>
         <div class="kinds add">${Object.entries(P.PLACE_KINDS).map(([k, v]) =>
@@ -1725,8 +1841,7 @@
             <button class="btn ghost" data-act="add-cancel">${T("Anuluj")}</button></div>
           ${S.pick?.purpose === "place" ? `<p class="sim">${T("Kliknij na mapie położenie miejsca „{n}”.", { n: esc(S.pick.name || T(P.PLACE_KINDS[S.pick.kind || "inne"].label)) })}</p>` : ""}
         </div>` : ""}
-      </div>
-      ${rule("P-DEKALOG")}`;
+      </div>`;
   }
 
   const MODE_ICONS = { walking: "footprints", bicycling: "bike", driving: "car" };
@@ -1767,19 +1882,26 @@
       : t.level === "watpliwe" ? T("Najbliższy punkt — położenie wątpliwe")
       : t.level === "uwaga" ? T("Najbliższe miejsce schronienia — położenie do sprawdzenia")
       : T("Najbliższe sprawdzone miejsce schronienia");
-    return `<div class="card main-opt">
-      <div class="muted small${t.level === "ok" || recznie ? "" : ` trust-${t.level}`}">${naglowek}</div>
+    const d = dojscie(c);
+    /* MIX B+C: adres i czas na samej górze, pod nimi mała mapa (znacznik MAPA_W_TRESCI — na telefonie
+       wstawTresc stawia tu .map-wrap; gdzie indziej znacznik znika), dalej obiekt, dostęp, trasa i PROWADŹ. */
+    return `<div class="main-opt">
+      <div class="small naglowek-propozycji${t.level === "ok" || recznie ? "" : ` trust-${t.level}`}">${I(t.level === "ok" && !recznie ? "shield-check" : "map-pin")}<span>${naglowek}</span></div>
       <div class="big-addr">${esc(p.adres)}</div>
-      ${(() => { const d = dojscie(c); return `<div class="row"><b>${fmtDist(d.distM)}</b><span>· ${d.zTrasy ? T("ok. {m} min trasą", { m: d.min }) : estText(c.estMin)}</span><span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span></div>`; })()}
-      ${objectLine(p)}
+      <p class="wynik-odl">${I(MODE_ICONS[S.mode])}<b>${fmtDist(d.distM)}</b><span>· ${d.zTrasy ? T("ok. {m} min trasą", { m: d.min }) : estText(c.estMin)}</span></p>
+      ${MAPA_W_TRESCI}
+      <div class="card karta-obiektu">
+        <div class="karta-obiekt">${objectLine(p) || "<span></span>"}<span class="badge b${esc(p.dostep)}">${esc(T(acc.label))}</span></div>
+        ${acc.note ? `<p class="small karta-dostep">${esc(T(acc.note))}</p>` : ""}
+      </div>
       ${routeInfo(p)}
-      <a class="btn go" target="_blank" rel="noopener" href="${esc(C.directionsUrl(p, S.mode, navOrigin()))}">${T("PROWADŹ ➜")}</a>
-      ${zdjecieZGory(p, "Zdjęcie z góry · punkt w środku · ortofotomapa GUGiK")}
-      <p class="small muted">${esc(acc.note && T(acc.note))} <span class="trust-${t.level}">${esc(t.text)}</span></p>
+      <a class="btn go" target="_blank" rel="noopener" href="${esc(C.directionsUrl(p, S.mode, navOrigin()))}">${I("navigation")}${T("PROWADŹ ➜")}</a>
+      <p class="small trust-${t.level}">${esc(t.text)}</p>
       ${warunkiPodziemia(p, "podziemia-propozycja")}
       ${C.flagMessages(p).length ? notkaOBledach("bledy-propozycja") : ""}
-      <div class="row"><a class="btn ghost" target="_blank" rel="noopener" href="${esc(svUrl(p))}">Street View</a>
-        <button class="btn ghost" data-act="show-on-map" data-id="${esc(p.id)}">${T("Pokaż na mapie")}</button></div>
+      ${zdjecieZGory(p, "Zdjęcie z góry · punkt w środku · ortofotomapa GUGiK")}
+      <div class="row"><a class="btn ghost" target="_blank" rel="noopener" href="${esc(svUrl(p))}">${I("eye")}Street View</a>
+        <button class="btn ghost" data-act="show-on-map" data-id="${esc(p.id)}">${I("map")}${T("Pokaż na mapie")}</button></div>
     </div>`;
   }
 
@@ -1821,6 +1943,17 @@
     const named = o.nazwa && o.nazwa !== p.adres;
     return `<p class="obj-line">${I(o.ikona || "building")}<span><b>${esc(named ? o.nazwa : T(o.etykieta))}</b>
       <span class="small muted">${named ? `${esc(T(o.etykieta))} · ` : ""}${T("wg OpenStreetMap")}</span></span></p>`;
+  }
+
+  /* „Jestem w:” — zapisane miejsca, adres i wskazanie na mapie w jednej karcie (MIX B+C). Te same akcje
+     co dotąd: at-place, formularz adresu (ctx live), live-map. */
+  function jestemW(tytulAdresu = "Wpisz, gdzie jesteś") {
+    return `<div class="card jestem-w">
+      ${S.places.length ? `<b>${T("Jestem w:")}</b><div class="jestem-miejsca">${S.places.map((pl) =>
+        `<button type="button" class="btn ghost" data-act="at-place" data-id="${esc(pl.id)}">${kindBadge(pl.kind, "sm")}<span>${esc(pl.name)}</span></button>`).join("")}</div>` : ""}
+      ${addrBox(tytulAdresu)}
+      <button type="button" class="wiersz-akcji" data-act="live-map">${I("map-pin")}<span class="grow">${T("Wskaż na mapie")}</span>${I("chevron-right")}</button>
+    </div>`;
   }
 
   function placeChips() {
@@ -2370,7 +2503,7 @@
     const styl = S.zasoby && (S.zasoby.styl.jasny && S.zasoby.styl.ciemny ? T("oba motywy") : S.zasoby.styl.jasny || S.zasoby.styl.ciemny ? T("jeden motyw") : T("brak"));
     return `<div class="card${maPaczki ? " sel" : ""}">
       <div class="row"><b class="grow">${T("Mapa offline")}${maPaczki ? " ✓" : ""}</b>
-        ${maPaczki ? `<button class="btn ghost place-btn" data-act="mapy-usun">${I("trash-2")}${T("Usuń")}</button>` : ""}</div>
+        ${maPaczki ? `<button class="btn ghost place-btn danger-ghost" data-act="mapy-usun">${I("trash-2")}${T("Usuń wszystkie mapy")}</button>` : ""}</div>
       ${maPaczki
         ? `<p class="small">${T("Pobrane:")} <b>${plural(st.kafelkow, "element mapy", "elementy mapy", "elementów mapy")}</b>${S.zasoby
             ? ` · ${T("styl mapy: {s}", { s: styl })} · ${S.zasoby.trasy ? T("dane do tras: {n}", { n: plural(S.zasoby.trasy, "obszar", "obszary", "obszarów") }) : `<b>${T("bez danych do tras")}</b>`}` : ""}</p><ul class="small muted">${lista}</ul>`
@@ -2429,6 +2562,22 @@
     return o && d.min != null && eta != null ? { dojscie: d.min, eta, zTrasy: d.zTrasy } : null;
   }
 
+  /* „Nie zdążysz” (MIX B+C): wynik dużymi literami, dwie liczby obok siebie, zastrzeżenie i — w alarmie —
+     pełna uwaga o tym, czego Strażnik nie widzi. Te same liczby co w pasku na dole (liczbyCzasu → dojscie). */
+  function ramkaNieZdazysz() {
+    const p = liczbyCzasu(), a = alarmTrwa() ? S.alarm : null;
+    return `<div class="warn-box ramka-alarmu">
+      <div class="row ramka-gora"><span class="grow">${I("siren")}${a ? T("Czas z alarmu Strażnika") : T("Czas do zagrożenia")}</span>${a && (a.miejsce || a.voiv) ? `<span class="small">${esc(a.miejsce || a.voiv)}</span>` : ""}</div>
+      <p class="wynik-alarmu">${T("Według szacunku nie zdążysz:")}</p>
+      ${p ? `<dl class="liczby-czasu">
+          <div><dt>${I(MODE_ICONS[S.mode])}${p.zTrasy ? T("dojście trasą") : T("dojście")}</dt><dd>${T("ok. {m} min", { m: p.dojscie })}</dd></div>
+          <div><dt>${I("timer")}${T("zagrożenie za")}</dt><dd class="eta">${T("{m} min", { m: p.eta })}</dd></div></dl>`
+        : `<p><b>${T("zagrożenie może być bliżej niż czas dojścia")}</b></p>`}
+      <p class="small"><b>${T("To szacunek Groty, nie gwarancja — te same minuty pokazuje pasek na dole ekranu.")}</b></p>
+      ${a ? `<p class="small">${uwagaWidoczne()}</p>` : ""}
+    </div>`;
+  }
+
   const zdanieCzasu = (p) => p.zTrasy
     ? T("dojście trasą ok. {d} min, zagrożenie za {eta} min", { d: p.dojscie, eta: p.eta })
     : T("dojście ok. {d} min, zagrożenie za {eta} min", { d: p.dojscie, eta: p.eta });
@@ -2469,43 +2618,35 @@
   function viewTeraz() {
     let body;
     if (S.locating) {
-      body = `<div class="card"><b>${T("Ustalam Twoją pozycję…")}</b><p class="small muted">${T("Nie chcesz czekać? Wybierz, gdzie jesteś:")}</p>${placeChips()}
-        ${addrBox("albo wpisz adres / miejscowość")}
-        <button class="btn ghost" data-act="live-map">${T("Wskaż na mapie")}</button></div>`;
+      body = `<div class="card ustalam"><b>${I("locate-fixed")}${T("Ustalam Twoją pozycję…")}</b><p class="small muted">${T("Nie chcesz czekać? Wybierz, gdzie jesteś:")}</p></div>
+        ${jestemW("albo wpisz adres / miejscowość")}`;
     } else if (S.pick?.purpose === "live") {
       body = `<p class="sim">${T("Dotknij mapy w miejscu, w którym jesteś.")}</p>`;
     } else if (S.liveError) {
-      body = `<div class="card"><p class="sim">${esc(T(S.liveError))}</p>${placeChips()}
-        ${addrBox()}
-        <div class="row" style="margin-top:8px"><button class="btn" data-act="live-map">${T("Wskaż na mapie")}</button><button class="btn ghost" data-act="retry-locate">${T("Spróbuj ponownie")}</button></div></div>`;
+      body = `<p class="sim">${esc(T(S.liveError))}</p>
+        <button class="btn ghost szeroki" data-act="retry-locate">${I("refresh-cw")}${T("Spróbuj ponownie")}</button>
+        ${jestemW()}`;
     } else if (S.live && S.live.pozaZasiegiem) {
       body = posLine() + `<div class="card"><p><b>${T("Jesteś poza zasięgiem danych Groty.")}</b></p>
         <p class="small">${S.posLabel ? T("Wybrane miejsce leży poza Polską.") : T("Według pozycji z telefonu jesteś poza Polską.")}
         ${T("Grota zna miejsca schronienia tylko w Polsce — najbliższe jest {d} stąd, więc nie wyznacza trasy. Poza Polską stosuj się do komunikatów tamtejszych służb.", { d: fmtDist(S.live.pozaZasiegiem) })}</p>
-        <p class="small muted">${T("Jesteś w Polsce, tuż przy granicy? Telefon mógł podać złą pozycję — wybierz, gdzie jesteś:")}</p>${placeChips()}
-        ${addrBox()}
-        <div class="row" style="margin-top:8px"><button class="btn" data-act="live-map">${T("Wskaż na mapie")}</button><button class="btn ghost" data-act="retry-locate">${T("Spróbuj ponownie")}</button></div></div>`;
+        <p class="small muted">${T("Jesteś w Polsce, tuż przy granicy? Telefon mógł podać złą pozycję — wybierz, gdzie jesteś:")}</p>
+        <button class="btn ghost szeroki" data-act="retry-locate">${I("refresh-cw")}${T("Spróbuj ponownie")}</button></div>
+        ${jestemW()}`;
     } else if (S.live && S.coarse && !S.coarseOk) {
-      body = `<div class="card"><p class="sim">${esc(COARSE_TEXT(S.userPos.acc))}</p>${placeChips()}
-        ${addrBox()}
-        <div class="row" style="margin-top:8px"><button class="btn" data-act="live-map">${T("Wskaż na mapie")}</button>
-        <button class="btn ghost" data-act="coarse-ok">${T("Pokaż mimo to")}</button></div></div>`;
+      body = `<p class="sim">${esc(COARSE_TEXT(S.userPos.acc))}</p>
+        <button class="btn ghost szeroki" data-act="coarse-ok">${I("eye")}${T("Pokaż mimo to")}</button>
+        ${jestemW()}`;
     } else if (S.live) {
       const L = S.live;
       const here = S.userPos && S.places.find((pl) => C.distanceM(pl.lat, pl.lon, S.userPos.lat, S.userPos.lon) <= 300);
       const late = nieZdazysz();
-      body = posLine() + (S.coarse && !S.posLabel ? `<p class="sim">${esc(T("Pozycja przybliżona ({acc}) — wynik może dotyczyć innego miejsca.", { acc: fmtAcc(S.userPos.acc) }))}</p>` : "")
-        + skadSzukam()
-        + (late ? `<div class="warn-box"><b>${T("Według szacunku nie zdążysz:")} ${(() => { const p = liczbyCzasu();
-            return p ? zdanieCzasu(p) : T("zagrożenie może być bliżej niż czas dojścia"); })()}.</b>
-            <span class="small">${T("To szacunek Groty, nie gwarancja — te same minuty pokazuje pasek na dole ekranu.")}</span>
-            ${alarmTrwa() ? `<p class="small">${uwagaWidoczne()}</p>` : ""}</div>${rule("I-NIE-RYZYKUJ", true)}${rule("P-NIE-ZDAZE", true)}` : "")
-        + (here && here.spot ? spotCard(here, late) : "")
-        + (late ? rule("P-POZA-DOMEM", true) + rule("I-DWIE-SCIANY", true) + rule("I-PODZIEMIA", true) : "")
-        + modeButtons()
-        + liveFilterBar()
-        + (S.mode === "driving" ? rule("I-SAMOCHOD") + rule("P-AUTO") : "")
-        + (L.doubtfulOnly && L.options.length ? `<p class="sim">${T("W pobliżu są tylko punkty o wątpliwym położeniu — szukaj w terenie budynku, nie szpilki.")}</p>` : "")
+      /* MIX B+C: najpierw to, co najważniejsze w tej chwili — przy „nie zdążysz” porównanie i zasady,
+         w zwykłym wyniku od razu propozycja (adres, czas, mapa, PROWADŹ). Pozycja, środek transportu,
+         filtr i reszta niżej; nic nie znika. Ta sama treść co wcześniej, inna kolejność. */
+      const pozycja = posLine() + (S.coarse && !S.posLabel ? `<p class="sim">${esc(T("Pozycja przybliżona ({acc}) — wynik może dotyczyć innego miejsca.", { acc: fmtAcc(S.userPos.acc) }))}</p>` : "")
+        + skadSzukam();
+      const wynik = (L.doubtfulOnly && L.options.length ? `<p class="sim">${T("W pobliżu są tylko punkty o wątpliwym położeniu — szukaj w terenie budynku, nie szpilki.")}</p>` : "")
         + (L.options.length ? mainOption(L.options[0])
           /* Punkty się nie wczytały (brak sieci przy pierwszym wejściu, uszkodzony plik). Bez tego TERAZ
              w kółko pisało „Wczytuję punkty — za chwilę pokażę najbliższe”, choć nic już się nie wczytywało. */
@@ -2515,36 +2656,76 @@
           // Punkty jeszcze się wczytują (pierwsze wejście albo powrót na słabszym telefonie) — nie wolno wtedy
           // powiedzieć „brak punktów w pobliżu”, bo przy alarmie ktoś uwierzy i nie będzie szukał dalej.
           : !S.points.length ? `<p class="sim">${T("Wczytuję punkty schronienia — za chwilę pokażę najbliższe. Zasady niżej działają już teraz.")}</p>`
-          : S.liveFilter.dostep.length ? `<p class="sim">${T("Brak punktów spełniających filtr w pobliżu. Zaznacz więcej rodzajów powyżej.")}</p>`
-          : `<p class="sim">${T("Nie zaznaczono żadnego rodzaju dostępu — zaznacz co najmniej jeden powyżej.")}</p>`)
+          : S.liveFilter.dostep.length ? `<p class="sim">${T("Brak punktów spełniających filtr w pobliżu. Zaznacz więcej rodzajów poniżej.")}</p>`
+          : `<p class="sim">${T("Nie zaznaczono żadnego rodzaju dostępu — zaznacz co najmniej jeden poniżej.")}</p>`)
         + (L.closerDoubtful?.length ? `<div class="card"><p class="small muted">${T("Bliżej jest {ile} o wątpliwym położeniu (najbliższy {d}) — Grota do nich nie prowadzi, bo szpilka stoi obok budynku albo w innym miejscu niż adres.", { ile: plural(L.closerDoubtful.length, "punkt", "punkty", "punktów"), d: fmtDist(L.closerDoubtful[0].distM) })}</p>${notkaOBledach("bledy-blizej")}</div>` : "")
-        + (L.options.length > 1 ? `<h3>${T("Inne opcje")}</h3>${L.options.slice(1).map(otherOption).join("")}` : "")
-        + celCard()
-;
+        + (L.options.length > 1 ? `<h3>${T("Inne opcje")}</h3>${L.options.slice(1).map(otherOption).join("")}` : "");
+      const ustawienia = modeButtons()
+        + (S.mode === "driving" ? rule("I-SAMOCHOD") + rule("P-AUTO") : "")
+        + liveFilterBar();
+      body = late
+        ? ramkaNieZdazysz() + rule("I-NIE-RYZYKUJ", true) + rule("P-NIE-ZDAZE", true)
+          + pozycja + (here && here.spot ? spotCard(here, late) : "")
+          + rule("P-POZA-DOMEM", true) + rule("I-DWIE-SCIANY", true) + rule("I-PODZIEMIA", true)
+          + ustawienia + wynik + celCard()
+        : wynik + pozycja + (here && here.spot ? spotCard(here, late) : "") + ustawienia + celCard();
     } else {
       body = `<button class="btn huge red" data-act="teraz">${T("GDZIE SIĘ SCHRONIĆ TERAZ")}</button>
-        <p class="small muted">${T("Ustalę Twoją pozycję i wskażę najbliższe sprawdzone miejsce schronienia. Trasę poprowadzi Google Maps.")}</p>${placeChips()}
-        ${addrBox("GPS nie działa? Wpisz adres albo miejscowość")}
+        <p class="small muted">${T("Ustalę Twoją pozycję i wskażę najbliższe sprawdzone miejsce schronienia. Trasę poprowadzi Google Maps.")}</p>
+        ${jestemW("GPS nie działa? Wpisz adres albo miejscowość")}
+        ${modeButtons()}
         ${celCard()}`;
     }
-    return `${wzywacDoSchronienia() ? rule("P-ALARM", true) : notkaOZrodle()}
+    /* MIX B+C: „Sygnały alarmowe” (P-ALARM) pod wynikiem — pierwsza na ekranie jest propozycja albo
+       „nie zdążysz” z zasadami. Uwaga o źródłach pośrednich zostaje na górze, bo zmienia znaczenie wyniku. */
+    return `${wzywacDoSchronienia() ? "" : notkaOZrodle()}
       ${alarmGdzieIndziej()}
       ${body}
+      ${wzywacDoSchronienia() ? rule("P-ALARM", true) : ""}
       <details class="card"${rozwin("zasady-teraz")}><summary>${T("Pamiętaj — zasady z poradnika i instrukcji")}</summary>${rule("I-PUNKT")}${rule("P-POWIETRZE")}${rule("P-OTWARTY-TEREN")}${rule("P-NIE-WYCHODZ")}${rule("P-EWAKUACJA")}</details>
       ${simBox()}`;
   }
 
+  /* Przygotuj (MIX B+C): przegląd z kaflem „Mapa offline” i listami jako wierszami; mapa offline i każda
+     lista to osobny ekran z powrotem. Te same dane i akcje: paczkiCard(), checklist(), toggle-list, prep. */
+  function stanMapOffline() {
+    const st = S.stanMap, pob = S.pobieranie;
+    if (pob) return { ok: false, tekst: T("Pobieram… {p}%", { p: pob.razem ? Math.round((100 * pob.zrobione) / pob.razem) : 0 }) };
+    if (st?.paczki?.length) return { ok: true, tekst: T("Pobrana"), opis: `${st.paczki.map((x) => esc(x.nazwa)).join(", ")} · ${mb(st.paczki.reduce((n, x) => n + (x.bajtow || 0), 0) / 1e6)}` };
+    return { ok: false, tekst: T("Nie pobrano") };
+  }
+  const wrocPrzygotuj = () => `<button type="button" class="btn ghost wroc" data-act="prz-wstecz">${I("chevron-left")}${T("Przygotuj się")}</button>`;
   function viewPrzygotuj() {
+    if (S.przWidok === "offline") return `${wrocPrzygotuj()}${paczkiCard()}`;
+    const otwarta = S.openList && P.CHECKLISTS.find((L) => L.id === S.openList);
+    if (otwarta) {
+      const klucze = otwarta.items.map((_, i) => `${otwarta.id}:${i}`), cos = klucze.some((k) => S.prep[k]);
+      return `${wrocPrzygotuj()}${checklist(otwarta.id, false, true)}
+        ${S.cofnijListe?.id === otwarta.id ? `<div class="card komunikat"><p class="small">${T("Zaznaczenia tej listy wyczyszczone.")}</p>
+          <button type="button" class="btn ghost" data-act="lista-cofnij">${I("refresh-cw")}${T("Cofnij")}</button></div>` : ""}
+        ${cos ? `<button type="button" class="btn ghost danger-ghost szeroki" data-act="lista-wyczysc" data-id="${esc(otwarta.id)}">${I("trash-2")}<span class="grow">${T("Wyczyść zaznaczenia tej listy")}</span></button>` : ""}`;
+    }
     const total = P.CHECKLISTS.reduce((n, L) => n + L.items.length, 0);
     const done = Object.values(S.prep).filter(Boolean).length;
+    const m = stanMapOffline();
     return `<div class="row view-head"><h2 class="grow">${T("Przygotuj się")}</h2>
         <button class="btn ghost place-btn" data-act="close-view">${I("x")}${T("Zamknij")}</button></div>
-      ${paczkiCard()}
-      <p>${T("Listy są cytatem z „Poradnika bezpieczeństwa”. Zaznaczaj, co już masz — postęp zostaje tylko na tym urządzeniu.")}</p>
-      <p class="muted small">${T("Zrobione: {n} z {razem}.", { n: done, razem: total })}</p>
+      <button type="button" class="kafel-offline" data-act="prz-widok" data-val="offline">
+        <span class="kafel-offline-ic">${I("map")}</span>
+        <span class="grow"><b>${T("Mapa offline")}</b>
+          <span class="small ${m.ok ? "trust-ok" : "muted"}">${m.ok ? I("check") : ""}${m.tekst}</span>
+          ${m.opis ? `<span class="small muted">${m.opis}</span>` : ""}</span>${I("chevron-right")}</button>
+      <div class="row listy-gora"><h3 class="grow">${T("Listy przygotowań")}</h3><span class="small listy-licznik">${T("{n} z {razem}", { n: done, razem: total })}</span></div>
+      <div class="pasek" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="${esc(T("Zrobione: {n} z {razem}.", { n: done, razem: total }))}"><i style="width:${total ? Math.round((100 * done) / total) : 0}%"></i></div>
+      <ul class="listy-wiersze">${P.CHECKLISTS.map((L) => {
+        const z = L.items.filter((_, i) => S.prep[`${L.id}:${i}`]).length;
+        return `<li><button type="button" class="wiersz-listy lista-${poziomListy(z, L.items.length)}" data-act="toggle-list" data-id="${esc(L.id)}">
+          ${L.ikona ? I(L.ikona, "lista-ic") : `<span class="lista-ic"></span>`}<span class="grow">${esc(T(L.title))}</span>
+          <span class="lista-licznik">${z}/${L.items.length}</span>${I("chevron-right")}</button></li>`;
+      }).join("")}</ul>
+      <p class="small muted">${T("Listy są cytatem z „Poradnika bezpieczeństwa”. Zaznaczaj, co już masz — postęp zostaje tylko na tym urządzeniu.")}</p>
       ${rule("P-DOM")}
-      <p class="small">${S.places.length ? T("Miejsce w budynku dla domu, pracy i szkoły zapiszesz w zakładce „Moje miejsca”.") : T("Dodaj dom, pracę lub szkołę w zakładce „Moje miejsca” — zapiszesz tam też swoje miejsce w budynku.")}</p>
-      ${P.CHECKLISTS.map((L) => checklist(L.id)).join("")}`;
+      <p class="small">${S.places.length ? T("Miejsce w budynku dla domu, pracy i szkoły zapiszesz w zakładce „Moje miejsca”.") : T("Dodaj dom, pracę lub szkołę w zakładce „Moje miejsca” — zapiszesz tam też swoje miejsce w budynku.")}</p>`;
   }
 
   const RULE_SECTIONS = [
@@ -2574,22 +2755,34 @@
     return m ? `${m[3]}.${m[2]}.${m[1]}` : d;
   }
 
+  /* Zasady (MIX B+C): trzy części — Poradnik, Instrukcja MSWiA, Dane — i wyszukiwarka w bieżącej części.
+     Szukanie działa na gotowej treści w panelu (filtrujZasady), łącznie ze zwiniętymi sekcjami, i niczego
+     nie zapisuje; panel nie jest przerysowywany przy każdej literze. Treść bez zmian, tylko podzielona. */
+  const ZASADY_CZESCI = [["poradnik", "Poradnik", "Szukaj w poradniku"], ["instrukcja", "Instrukcja MSWiA", "Szukaj w instrukcji"], ["dane", "Dane", "Szukaj w danych"]];
   function viewZasady() {
-    const ids = Object.keys(C.RULES);
+    const ids = Object.keys(C.RULES), W = S.zasadyWidok || "poradnik";
+    const czesc = ZASADY_CZESCI.find((c) => c[0] === W);
     return `<div class="row view-head"><h2 class="grow">${T("Zasady Groty")}</h2>
         <button class="btn ghost place-btn" data-act="close-view">${I("x")}${T("Zamknij")}</button></div>
       ${wyborJezyka()}
-      <p>${T("Grota nie tworzy własnych procedur. Każde zalecenie pochodzi z „Poradnika bezpieczeństwa” (Rząd RP, nr publikacji 1/2025) i ma numer strony. Nazwy rozdziałów są z poradnika, podtytuły dodaliśmy sami, żeby odróżnić zalecenia z tego samego rozdziału.")}</p>
+      <div class="seg zasady-czesci" role="group" aria-label="${esc(T("Część zasad"))}">${ZASADY_CZESCI.map(([k, nazwa]) =>
+        `<button type="button" data-act="zasady-czesc" data-val="${k}" class="${k === W ? "on" : ""}" aria-pressed="${k === W}"><span>${T(nazwa)}</span></button>`).join("")}</div>
+      <div class="zasady-szukaj"><label class="tylko-czytnik" for="zasady-szukaj">${T(czesc[2])}</label>${I("search")}
+        <input type="search" id="zasady-szukaj" placeholder="${esc(T(czesc[2]))}" value="${esc(S.zasadyQ || "")}" enterkeyhint="search" autocomplete="off"></div>
+      <p id="zasady-status" class="small muted" role="status" aria-live="polite"></p>
+      ${W === "poradnik" ? `<p>${T("Grota nie tworzy własnych procedur. Każde zalecenie pochodzi z „Poradnika bezpieczeństwa” (Rząd RP, nr publikacji 1/2025) i ma numer strony. Nazwy rozdziałów są z poradnika, podtytuły dodaliśmy sami, żeby odróżnić zalecenia z tego samego rozdziału.")}</p>
       ${RULE_SECTIONS.map(([slug, label, ikona]) => {
         const grupa = ids.filter((id) => C.RULES[id].slug === slug && C.RULES[id].zrodlo !== "instrukcja");
-        return grupa.length ? `<h3 class="rule-section" style="--rc:${RULE_COLORS[slug]}">${I(ikona, "sekcja-ic")}${esc(T(label))}</h3>${grupa.map((id) => rule(id, false, true)).join("")}` : "";
-      }).join("")}
-      <h3 class="rule-section" style="--rc:${KOLOR_INSTRUKCJI}">${I("book-open", "sekcja-ic")}${T("Instrukcja reagowania MSWiA")}</h3>
+        return grupa.length ? `<details class="card sekcja-zasad" data-szukaj style="--rc:${RULE_COLORS[slug]}"${rozwin(`zs-${slug}`)}><summary>${I(ikona, "sekcja-ic")}<span>${esc(T(label))}</span></summary>${grupa.map((id) => rule(id, false, true)).join("")}</details>` : "";
+      }).join("")}` : ""}
+      ${W === "instrukcja" ? `<h3 class="rule-section" style="--rc:${KOLOR_INSTRUKCJI}">${I("book-open", "sekcja-ic")}${T("Instrukcja reagowania MSWiA")}</h3>
       <p class="small muted">${T("Osobny materiał MSWiA i Państwowej Straży Pożarnej z 25 września 2026, nazwany przez ministerstwo rozwinięciem „Poradnika bezpieczeństwa”. Mówi to, czego w Poradniku nie ma: jak wybrać pomieszczenie i czego szukać w piwnicy albo garażu.")}</p>
-      ${ids.filter((id) => C.RULES[id].zrodlo === "instrukcja").map((id) => rule(id, false, true)).join("")}
-      <h3>${T("Czego poradnik nie określa")}</h3>
+      ${ids.filter((id) => C.RULES[id].zrodlo === "instrukcja").map((id) => `<div data-szukaj>${rule(id, false, true)}</div>`).join("")}` : ""}
+      ${W === "dane" ? `
+      <details class="card sekcja-zasad" data-szukaj${rozwin("zd-0")}><summary>${T("Czego poradnik nie określa")}</summary>
       <p>${T("Poradnik nie podaje progu minut, po którym nie zdążysz dojść do schronienia, ani nie wskazuje środka transportu na czas ataku. Grota tego nie dopowiada: pokazuje szacunki i cytuje zasady.")}</p>
-      <h3>${T("Dlaczego w Grocie nie ma „schronów”")}</h3>
+      </details>
+      <details class="card sekcja-zasad" data-szukaj${rozwin("zd-1")}><summary>${T("Dlaczego w Grocie nie ma „schronów”")}</summary>
       <p>${T("Inwentaryzacja Państwowej Straży Pożarnej z lat 2022–2023 wykazała w Polsce 1 903 schrony, 8 719 ukryć i 224 113 miejsc doraźnego schronienia. Publiczny zbiór „Punkty schronienia w Polsce”, na którym opiera się Grota, <b>nie rozróżnia tych kategorii</b> — wszystkie rekordy mają ten sam rodzaj.")}</p>
       <p>${T("Pełne dane, w tym rodzaj obiektu, pojemność i stan techniczny, trafiają do Centralnej Ewidencji Obiektów Zbiorowej Ochrony (CEOZO), którą prowadzi Komendant Główny PSP. Zgodnie z {a113} dane z tej ewidencji <b>nie są informacją publiczną</b>, a część z nich ma klauzulę „zastrzeżone”. {a114} przewiduje do wiadomości publicznej tylko ogólne dane dla województw i powiatów oraz informowanie o położeniu obiektów.", {
         a113: link("https://lexlege.pl/ochr-ludn-i-oc/art-113/", T("art. 113 ustawy o ochronie ludności i obronie cywilnej")),
@@ -2600,25 +2793,30 @@
       ${link("https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20250000922", T("rozporządzenie MSWiA z 7.07.2025 o CEOZO"))} ·
       ${link("https://dane.gov.pl/pl/dataset/28058", T("zbiór „Punkty schronienia w Polsce” na dane.gov.pl"))}.</p>
 
-      <h3>${T("Twoje dane")}</h3>
+      </details>
+      <details class="card sekcja-zasad" data-szukaj${rozwin("zd-2")}><summary>${T("Twoje dane")}</summary>
       <p>${T("Miejsca, notatki, nagrane trasy i ustawienia zapisują się <b>tylko w pamięci tego urządzenia</b>. Autor aplikacji ich nie widzi i nigdzie nie wysyła.")} ${NA_IOS ? T("Kopia zapasowa iCloud może przenieść je na Twoje konto Apple.") : T("Kopia zapasowa Androida ich nie obejmuje (w Strażniku jest wyłączona) — po zmianie telefonu albo odinstalowaniu aplikacji trzeba je zapisać od nowa.")}</p>
       <p>${T("Co opuszcza telefon i kiedy: wpisany adres trafia do wyszukiwarki GUGiK; po naciśnięciu TERAZ — od razu, bez osobnego pytania — Twoja dokładna pozycja i współrzędne proponowanego punktu idą do serwera tras FOSSGIS, który rysuje drogę; współrzędne punktu do usługi zdjęć GUGiK; oglądany fragment mapy do OpenFreeMap; po naciśnięciu „Prowadź” albo „Street View” — do Google. Bez tych czynności nic nie wychodzi z telefonu.")}</p>
       <p>${T("Mapa offline: paczki mapy pobierasz z serwera Strażnika. Prosimy o fragmenty pokrywające wybrany przez Ciebie obszar, więc serwer (i Cloudflare, przez który działa) widzi, o które kwadraty siatki pytasz — każdy ma około 12 na 20 kilometrów. Z samego pobierania da się więc wyczytać okolicę, dla której chcesz mieć mapę bez internetu — z dokładnością do takiego kwadratu, nie do adresu. Jeśli wolisz tego uniknąć, wybierz „Województwo” albo „Cała Polska” zamiast „Wokół miejsca”.")}</p>
 
-      <h3>${T("Z kiedy są punkty")}</h3>
+      </details>
+      <details class="card sekcja-zasad" data-szukaj${rozwin("zd-3")}><summary>${T("Z kiedy są punkty")}</summary>
       <p>${T("Punkty schronienia pochodzą z publicznego wykazu Komendy Głównej PSP — <b>stan na {data}</b>. W tej wersji aplikacji jest ich {ile}; wykaz jest wpisany w aplikację i działa bez internetu.", {
         data: esc(dataDanych()), ile: J.liczba(S.points.length) })}</p>
       <p>${T("Wykaz się zmienia: obiekty dochodzą, znikają, dostają poprawione współrzędne. Grota nie dociąga go w tle — nowszy wykaz dostajesz razem z aktualizacją aplikacji. Jeśli data powyżej jest stara, sprawdź, czy nie ma nowszej wersji Groty.")}</p>
       <p>${T("Komenda Główna PSP aktualizuje zbiór na dane.gov.pl raz w tygodniu i nie udostępnia API — pisemnie potwierdziła, że nie planuje go uruchomić. Ta cotygodniowa publikacja to jedyne źródło, z którego bierzemy punkty.")}</p>
-      <h3>${T("Ograniczenia danych")}</h3>
+      </details>
+      <details class="card sekcja-zasad" data-szukaj${rozwin("zd-4")}><summary>${T("Ograniczenia danych")}</summary>
       <p>${T("Publiczny zbiór PSP nie podaje rodzaju obiektu, liczby miejsc ani tego, czy obiekt jest teraz otwarty. „Na żądanie” oznacza, że ktoś musi go otworzyć.")}</p>
       <p>${T("Położenie sprawdzamy automatycznie: czy punkt stoi na budynku, czy zgadza się z adresem, czy leży we właściwej gminie i województwie. Punkty wątpliwe (czerwona obwódka) nie są polecane jako pierwsze; „do sprawdzenia” (żółta) to drobniejsze rozbieżności. To nie jest kontrola obiektu przez urząd.")}</p>
-      <h3>${T("Przesunięte szpilki — błąd źródła, nie Groty")}</h3>
+      </details>
+      <details class="card sekcja-zasad" data-szukaj${rozwin("zd-5")}><summary>${T("Przesunięte szpilki — błąd źródła, nie Groty")}</summary>
       <p>${T("W publicznym zbiorze PSP część punktów ma współrzędne postawione obok budynku, którego dotyczą. Sprawdziliśmy to na danych z całej Polski: <b>999 punktów</b> (1,1%) nie stoi na żadnym budynku. Przy 603 z nich budynek jest w promieniu 30 m (najczęściej blok — szpilka wylądowała na podwórku, parkingu albo trawniku), przy 244 w 30–60 m, przy 105 w 60–150 m, a <b>47 punktów nie ma żadnego budynku w promieniu 150 m</b> — tam szpilka wskazuje pole, las albo miejsce poza miejscowością z adresu.")}</p>
       <p>${T("To błąd danych źródłowych i ich dalszego przetwarzania, nie Groty. Nie przesuwamy punktów po cichu, bo nie mamy czym potwierdzić, gdzie naprawdę jest schronienie. Zamiast tego: oznaczamy je, nie polecamy jako pierwszych i przy każdym piszemy, co stoi najbliżej szpilki i jak daleko — żeby w terenie szukać budynku, a nie kropki na mapie.")}</p>
       <p>${T("Jeśli widzisz punkt postawiony w złym miejscu, zgłoś to gminie albo komendzie PSP, która przekazuje dane do zbioru — poprawka u źródła naprawia go we wszystkich aplikacjach naraz.")}</p>
       <p>${T("Czas dojścia to szacunek: zanim trasa się wyznaczy — z odległości w linii prostej, potem z trasy po drogach i ścieżkach (bez korków i utrudnień). Nie jest gwarancją.")}</p>
-      <h3>${T("Źródła")}</h3>
+      </details>
+      <details class="card sekcja-zasad" data-szukaj${rozwin("zd-6")}><summary>${T("Źródła")}</summary>
       <p class="small">${T("Zasady i listy kontrolne: {autorzy}, „{tytul}”, {wydanie}, {wersja}, licencja {licencja}.", {
         autorzy: esc(P.SOURCE.authors), tytul: esc(P.SOURCE.title), wydanie: esc(T(P.SOURCE.edition)),
         wersja: link(esc(P.SOURCE.url), T("wersja internetowa na gov.pl")), licencja: link(esc(P.SOURCE.licenseUrl), esc(P.SOURCE.license)) })} ${esc(T(P.SOURCE.note))}</p>
@@ -2631,9 +2829,24 @@
         zrodlo: esc(T(S.meta?.zrodlo || "Komenda Główna PSP, dane.gov.pl, CC BY 4.0")), data: esc(S.meta?.data_danych || ""), kontrola: esc(S.meta?.kontrola_budynkow || "OpenStreetMap, ODbL") })}</p>
       <p class="small">${T("Wyszukiwanie adresów: usługa geokodowania GUGiK (zapytanie wysyłane dopiero po naciśnięciu „Szukaj”). Spis miejscowości do wyszukiwania bez internetu: OpenStreetMap (© współtwórcy OSM, ODbL). Ikony: Lucide (licencja ISC).")}</p>
       <p class="small">${T("Wstępna trasa na mapie: serwer tras FOSSGIS (OSRM, dane © współtwórcy OpenStreetMap) — pozycja i cel są wysyłane do tego serwera; trasa nie uwzględnia korków ani utrudnień.")} ${link("https://www.openstreetmap.org/fixthemap", T("Popraw mapę"))}. ${T("Rodzaj budynku (szkoła, blok, parking podziemny…): OpenStreetMap, nie dane PSP.")}</p>
-      <h3>${T("„W określonych godzinach” i „na żądanie”")}</h3>
+      </details>
+      <details class="card sekcja-zasad" data-szukaj${rozwin("zd-7")}><summary>${T("„W określonych godzinach” i „na żądanie”")}</summary>
       <p>${T("Według komunikatów PSP i samorządów o aplikacji „Gdzie się ukryć”: obiekty z godzinami są dostępne w czasie pracy placówki lub obecności obsługi, a obiekty „na żądanie” są zamknięte (np. piwnice bloków, garaże wspólnot) i w razie zagrożenia powinni je otworzyć zarządcy lub mieszkańcy w ramach wzajemnej pomocy. Publiczne dane nie podają godzin ani kontaktu — zapytaj zarządcę budynku zawczasu i zapisz odpowiedź przy swoim miejscu schronienia.")}</p>
-      <p>${T("Komenda Główna PSP wyjaśniła nam (odpowiedź z 25 września 2026), że „Dostępność” to parametr pomocniczy z etapu rozpoznania obiektu i może się zmienić razem ze sposobem użytkowania budynku: całodobowa dotyczy zwykle obiektów z obsługą przez całą dobę, na przykład ochroną, „określone godziny” — urzędów czy szkół, a „na żądanie” najczęściej obiektów zamieszkania zbiorowego. Na pytanie, kto i w jakim trybie otwiera taki punkt w czasie alarmu i czy godziny są gdziekolwiek publikowane, odpowiedzi nie dostaliśmy.")}</p>`;
+      <p>${T("Komenda Główna PSP wyjaśniła nam (odpowiedź z 25 września 2026), że „Dostępność” to parametr pomocniczy z etapu rozpoznania obiektu i może się zmienić razem ze sposobem użytkowania budynku: całodobowa dotyczy zwykle obiektów z obsługą przez całą dobę, na przykład ochroną, „określone godziny” — urzędów czy szkół, a „na żądanie” najczęściej obiektów zamieszkania zbiorowego. Na pytanie, kto i w jakim trybie otwiera taki punkt w czasie alarmu i czy godziny są gdziekolwiek publikowane, odpowiedzi nie dostaliśmy.")}</p></details>` : ""}`;
+  }
+
+  function filtrujZasady() {
+    const pole = document.getElementById("zasady-szukaj"), st = document.getElementById("zasady-status");
+    if (!pole) return;
+    const q = C.fold(pole.value || "");
+    let ile = 0;
+    for (const el of panel.querySelectorAll("[data-szukaj]")) {
+      const pasuje = q.length < 2 || C.fold(el.textContent).includes(q);
+      el.hidden = !pasuje;
+      if (pasuje) ile++;
+      if (pasuje && q.length >= 2 && el.tagName === "DETAILS") el.open = true;
+    }
+    if (st) st.textContent = q.length < 2 ? "" : ile ? T("Znaleziono: {n}", { n: ile }) : T("Nic nie znaleziono w tej części. Sprawdź pozostałe albo zmień słowo.");
   }
 
   let ostatniaZakladka = null;
@@ -2648,24 +2861,168 @@
       // sam kolor nie mówi czytnikowi, na której zakładce jesteśmy
       if (tu) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
-    // na ekranie Mapa (ze zwiniętymi ustawieniami) mapa dostaje 2/3 wysokości
-    const view = S.tab === "mapa" && !S.mapToolsOpen && !S.selectedId ? "mapa-duza" : S.tab;
+    const view = S.tab;
     if (root.dataset.view !== view) { root.dataset.view = view; requestAnimationFrame(() => map.resize()); }
+    // duży tekst (od ok. 140% bazy 15 px): dolny pasek w dwóch rzędach po bokach TERAZ — inaczej etykiety nie mieszczą się w 1/5 szerokości
+    const duzy = parseFloat(getComputedStyle(document.documentElement).fontSize) >= 21;
+    if (root.classList.contains("g-duzy-tekst") !== duzy) { root.classList.toggle("g-duzy-tekst", duzy); requestAnimationFrame(() => map.resize()); }
+    ustawArkusz();
     /* Panel przerysowujemy w całości, więc bez tego przewinięcie skakało — najbardziej widać to było
        po ustaleniu pozycji i po pobraniu mapy, gdy karta zmienia wysokość. */
     const przewiniecie = panel.scrollTop, tabPrzed = ostatniaZakladka;
     // lista miejsc, ekran miejsca i jego edycja to osobne widoki — każdy zaczyna się od góry
-    const widok = S.tab === "miejsca" ? `miejsca|${S.editPlace ? "e" : ""}${S.editPlace || S.openPlace || ""}` : S.tab;
+    const widok = S.tab === "miejsca" ? `miejsca|${S.editPlace ? "e" : ""}${S.editPlace || S.openPlace || ""}`
+      : S.tab === "przygotuj" ? `przygotuj|${S.przWidok || ""}|${S.openList || ""}`
+      : S.tab === "zasady" ? `zasady|${S.zasadyWidok}` : S.tab;
     const wrocFokus = zapamietajFokus();
     /* Zaczep dla fokusu: Strażnik po otwarciu Groty przenosi tu fokus, a czytnik zapowiada, na której
        zakładce jesteśmy. Nagłówek jest tylko dla czytnika — na ekranie nazwę zakładki widać w pasku na dole. */
-    panel.innerHTML = `<h2 id="g-tytul" tabindex="-1" class="tylko-czytnik">${esc(T(TYTUL_ZAKLADKI[S.tab] || "GROTA"))}</h2>`
+    wstawTresc(`<h2 id="g-tytul" tabindex="-1" class="tylko-czytnik">${esc(T(TYTUL_ZAKLADKI[S.tab] || "GROTA"))}</h2>`
       + kartaKomunikatu() + kartaPytania()
-      + { teraz: viewTeraz, mapa: viewMapa, miejsca: viewMiejsca, przygotuj: viewPrzygotuj, zasady: viewZasady }[S.tab]();
+      + (S.pokazMape && S.tab !== "mapa" && S.tab !== "teraz" ? `<button type="button" class="btn ghost szeroki tylko-telefon" data-act="schowaj-mape">${I("chevron-up")}<span class="grow">${T("Schowaj mapę")}</span></button>` : "")
+      + { teraz: viewTeraz, mapa: viewMapa, miejsca: viewMiejsca, przygotuj: viewPrzygotuj, zasady: viewZasady }[S.tab]());
     panel.scrollTop = tabPrzed === widok ? przewiniecie : 0;
     wrocFokus();
+    if (S.tab === "zasady") filtrujZasady();
     ostatniaZakladka = widok;
     updateLiveDim();
+  }
+
+  /* ---------- panel mapy na telefonie: trzy wysokości (wygląd MIX B+C, etap 2) ----------
+     Mapa zajmuje ekran, panel jest pod nią i ma trzy wysokości: niski (adres i odległość), średni (karta
+     z akcjami — domyślny po wybraniu punktu) i wysoki (wszystko; domyślny dla filtrów, listy i „Sprawdź
+     trasę”). Wysokość to TYLKO wygląd: zsunięcie niczego nie odznacza, nie liczy od nowa i nie rusza trasy.
+     Uchwyt stoi poza przewijaną treścią (#g-panel jest przerysowywany w całości). Ręczny wybór wysokości
+     obowiązuje, dopóki nie zmieni się to, co panel pokazuje (inny punkt, otwarte filtry). Na szerokim
+     ekranie panel jest z boku i uchwytu nie ma (CSS). Mapa zawsze zna swój prawdziwy prostokąt —
+     panel jej nie zasłania, tylko ją zmniejsza; po zmianie map.resize(). */
+  function kontekstArkusza() {
+    if (S.selectedId) return `p:${S.selectedId}`;
+    if (S.mapToolsOpen || S.listaOpen || S.sprOpen) return "narz";
+    if (S.spr || S.sprZ) return "wynik";
+    return "start";
+  }
+  function poziomArkusza(ktx = kontekstArkusza()) {
+    if (S.arkusz && S.arkusz.ktx === ktx) return S.arkusz.poziom;
+    return ktx === "narz" ? "wysoki" : "sredni";
+  }
+  function ustawArkusz() {
+    if (!uchwyt) utworzUchwyt();
+    if (S.tab !== "mapa") { delete root.dataset.arkusz; delete root.dataset.arkuszKtx; return; }
+    const ktx = kontekstArkusza();
+    if (S.arkusz && S.arkusz.ktx !== ktx) S.arkusz = null;     // panel pokazuje co innego — wraca domyślna wysokość
+    const poziom = poziomArkusza(ktx);
+    const rodzaj = ktx.startsWith("p:") ? "punkt" : ktx;
+    if (root.dataset.arkusz === poziom && root.dataset.arkuszKtx === rodzaj) return;
+    root.dataset.arkusz = poziom; root.dataset.arkuszKtx = rodzaj;
+    const nast = POZIOMY[(POZIOMY.indexOf(poziom) + 1) % POZIOMY.length];
+    uchwyt.setAttribute("aria-label", T("Wysokość panelu: {teraz}. Dotknij, aby ustawić: {nast}. Strzałki w górę i w dół zmieniają wysokość.",
+      { teraz: T(NAZWA_POZIOMU[poziom]), nast: T(NAZWA_POZIOMU[nast]) }));
+    // mapa dopasowuje się po animacji (180 ms); setTimeout także tam, gdzie transitionend nie przychodzi
+    clearTimeout(arkuszResize); arkuszResize = setTimeout(() => { map.resize(); pokazWybranyNaMapie(); }, 220);
+  }
+  // Panel urósł i przykrył wybrany punkt? Przesuwamy mapę (bez zmiany przybliżenia), nic więcej się nie dzieje.
+  function pokazWybranyNaMapie() {
+    const p = S.tab === "mapa" && S.selectedId && S.byId.get(S.selectedId);
+    if (!p || !mapaJest()) return;
+    const c = map.getCanvas(), xy = map.project([p.lon, p.lat]), m = 28;
+    if (xy.x < m || xy.y < m || xy.x > c.clientWidth - m || xy.y > c.clientHeight - m) map.easeTo({ center: [p.lon, p.lat], duration: 300 });
+  }
+  function zmienArkusz(poziom) {
+    S.arkusz = { ktx: kontekstArkusza(), poziom };
+    ustawArkusz();
+    // aktywny element nie może zniknąć pod mapą
+    setTimeout(() => { const a = document.activeElement; if (a && panel.contains(a)) a.scrollIntoView({ block: "nearest" }); }, 230);
+  }
+  function krokArkusza(o) { const i = POZIOMY.indexOf(poziomArkusza()); return POZIOMY[Math.max(0, Math.min(2, i + o))]; }
+  function utworzUchwyt() {
+  uchwyt = document.createElement("button");
+  uchwyt.type = "button"; uchwyt.className = "arkusz-uchwyt"; uchwyt.setAttribute("aria-controls", "g-panel");
+  uchwyt.innerHTML = `<span class="arkusz-kreska" aria-hidden="true"></span>`;
+  panel.parentNode.insertBefore(uchwyt, panel);
+  uchwyt.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); zmienArkusz(krokArkusza(e.key === "ArrowUp" ? 1 : -1)); }
+  });
+  /* Przeciąganie tylko na uchwycie (Pointer Events); krótki ruch to dotknięcie = następny poziom.
+     W trakcie gestu wysokość idzie za palcem (styl w linii), po puszczeniu — najbliższy poziom. */
+  uchwyt.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    gest = { y: e.clientY, h: panel.getBoundingClientRect().height, ruch: false, id: e.pointerId };
+    try { uchwyt.setPointerCapture(e.pointerId); } catch { /* starsze WebView */ }
+  });
+  uchwyt.addEventListener("pointermove", (e) => {
+    if (!gest || e.pointerId !== gest.id) return;
+    const dy = gest.y - e.clientY;
+    if (!gest.ruch && Math.abs(dy) < 8) return;
+    gest.ruch = true; root.classList.add("arkusz-ciagniety");
+    const body = panel.parentNode.getBoundingClientRect().height;
+    panel.style.height = `${Math.max(90, Math.min(body * 0.9, gest.h + dy))}px`;
+  });
+  const koniecGestu = (e, anuluj) => {
+    if (!gest || e.pointerId !== gest.id) return;
+    const g = gest; gest = null; root.classList.remove("arkusz-ciagniety");
+    if (!g.ruch) { panel.style.height = ""; return; }          // dotknięcie obsłuży „click”
+    const ulamek = panel.getBoundingClientRect().height / panel.parentNode.getBoundingClientRect().height;
+    panel.style.height = "";
+    if (anuluj) { ustawArkusz(); return; }
+    uchwyt.dataset.poGescie = "1";
+    // najbliższy poziom według tych samych ułamków co w grota.css (średni zależy od tego, co panel pokazuje)
+    const ktx = root.dataset.arkuszKtx, cel = { niski: 0.22, sredni: ktx === "punkt" || ktx === "wynik" ? 0.62 : 0.36, wysoki: 0.82 };
+    zmienArkusz(POZIOMY.reduce((a, b) => (Math.abs(cel[b] - ulamek) < Math.abs(cel[a] - ulamek) ? b : a)));
+  };
+  uchwyt.addEventListener("pointerup", (e) => koniecGestu(e, false));
+  uchwyt.addEventListener("pointercancel", (e) => koniecGestu(e, true));
+  uchwyt.addEventListener("click", () => {
+    if (uchwyt.dataset.poGescie) { delete uchwyt.dataset.poGescie; return; }     // po przeciągnięciu nie przeskakujemy dalej
+    const i = POZIOMY.indexOf(poziomArkusza());
+    zmienArkusz(POZIOMY[(i + 1) % POZIOMY.length]);
+  });
+  }
+
+  /* TERAZ na telefonie: mapa jest kartą w środku wyniku (pod adresem i odległością), a nie paskiem nad
+     panelem. Jedna mapa i jeden #g-map: element .map-wrap przenosimy między .g-body a panelem TYLKO przy
+     zmianie układu, a treść panelu idzie do dwóch części — przed i za mapą — więc zwykłe przerysowanie
+     jej nie dotyka (MapLibre, warstwy, zdarzenia i kadr zostają). Delegacja zdarzeń jest na panelu,
+     więc działa w obu częściach. Bez wyniku (start, ustalanie pozycji, błąd GPS) mapy na TERAZ nie
+     widać — chyba że trzeba ją dotknąć (wskazanie miejsca) albo trwa nagrywanie. */
+  function wstawTresc(html) {
+    const telefon = !!telefonMq?.matches, mapaPotrzebna = !!(S.pick || S.rec);
+    const teraz = S.tab === "teraz" && telefon && !mapaPotrzebna;
+    const wTresci = teraz && html.includes(MAPA_W_TRESCI);
+    /* Miejsca, Przygotuj i Zasady na telefonie to pełne strony (MIX B+C, etap 4). Mapa wraca, gdy jest
+       potrzebna: wskazanie na mapie, nagrywanie, pokazanie miejsca albo trasy (S.pokazMape), test bez sieci. */
+    const pelnaStrona = telefon && ["miejsca", "przygotuj", "zasady"].includes(S.tab) && !mapaPotrzebna && !S.pokazMape && !O.udaje();
+    const ukryta = (teraz && !wTresci) || pelnaStrona;
+    if (root.classList.contains("mapa-ukryta") !== ukryta) { root.classList.toggle("mapa-ukryta", ukryta); if (!ukryta) requestAnimationFrame(() => map.resize()); }
+    if (wTresci) {
+      if (!czescA) { czescA = document.createElement("div"); czescB = document.createElement("div"); czescA.className = czescB.className = "g-tresc"; }
+      const [a, b] = html.split(MAPA_W_TRESCI);
+      if (mapWrap.parentNode !== panel) {
+        panel.textContent = ""; panel.append(czescA, mapWrap, czescB); root.classList.add("mapa-w-tresci");
+        requestAnimationFrame(() => { map.resize(); dopasujMapeTeraz(); });
+      }
+      czescA.innerHTML = a; czescB.innerHTML = b;
+      return;
+    }
+    if (mapWrap.parentNode === panel) {
+      const body = panel.parentNode;
+      body.insertBefore(mapWrap, body.firstChild); root.classList.remove("mapa-w-tresci");
+      requestAnimationFrame(() => map.resize());
+    }
+    panel.innerHTML = html.replace(MAPA_W_TRESCI, "");
+  }
+  if (telefonMq) {
+    const naZmiane = () => render();
+    if (telefonMq.addEventListener) telefonMq.addEventListener("change", naZmiane); else telefonMq.addListener(naZmiane);
+  }
+  // Kadr małej mapy na TERAZ: Ty i pierwsza propozycja (albo trasa) — bez zmiany wyboru i bez nowej trasy.
+  function dopasujMapeTeraz() {
+    const o = S.live?.options?.[0];
+    if (!S.userPos || !o || S.live.pozaZasiegiem || !mapaJest()) return;
+    const b = new maplibregl.LngLatBounds([S.userPos.lon, S.userPos.lat], [S.userPos.lon, S.userPos.lat]);
+    b.extend([o.p.lon, o.p.lat]);
+    if (S.route?.coords && S.route.id === o.p.id) S.route.coords.forEach((xy) => b.extend(xy));
+    map.fitBounds(b, { padding: 36, maxZoom: 17, duration: 0 });
   }
 
   /* Panel jest przerysowywany w całości, więc po każdym kliknięciu fokus spadał na <body> — klawiatura
@@ -2703,6 +3060,7 @@
     lastDim = key;
     map.setPaintProperty("ps", "circle-opacity", op);
     map.setPaintProperty("ps", "circle-stroke-opacity", op);
+    if (map.getLayer("ps-znak")) map.setPaintProperty("ps-znak", "icon-opacity", op);
   }
 
   // Podzbiory punktów trzymamy w pamięci — siatka do wyszukiwania budowana jest raz na każdy zestaw filtrów.
@@ -2864,7 +3222,7 @@
       <div class="filter-row">${ACCESS_ITEMS.map(([k, label]) => {
         const c = near[k], on = F.dostep.includes(k);
         return `<button type="button" class="fchip${on ? " on" : ""}" data-act="${px}" data-val="${k}" aria-pressed="${on}">
-          <i style="background:${ACCESS_COLORS[k]}"></i><span>${T(label)}</span><small>${c ? `${fmtDist(c.distM)}${c.estMin ? ` · ${T("{m} min", { m: c.estMin })}` : ""}` : T("brak w pobliżu")}</small></button>`;
+          ${znakDostepu(k)}<span>${T(label)}</span><small>${c ? `${fmtDist(c.distM)}${c.estMin ? ` · ${T("{m} min", { m: c.estMin })}` : ""}` : T("brak w pobliżu")}</small></button>`;
       }).join("")}</div>
       ${o.typesOpen ? "" : `<div class="type-row skrot">${skrotRodzajow(gr).map(([k, label, icon]) =>
         `<button type="button" class="tchip${gr.includes(k) ? " on" : ""}" data-act="${px}-group" data-val="${k}" aria-pressed="${gr.includes(k)}">
@@ -2963,6 +3321,8 @@
     if (t.dataset.tab === "teraz") { runLive(); return; }       // czerwony przycisk = od razu szukaj
     if (t.dataset.tab === "mapa") closePopups();                // wracamy do mapy, nie do ustawień
     if (t.dataset.tab === "miejsca") { S.openPlace = null; S.editPlace = null; }   // zakładka zawsze zaczyna od listy
+    S.pokazMape = false;
+    if (t.dataset.tab === "przygotuj") { S.przWidok = null; S.openList = null; S.cofnijListe = null; }   // jak Miejsca: od przeglądu
     S.prevTab = S.tab; S.tab = t.dataset.tab; render();
   }));
 
@@ -3000,6 +3360,7 @@
   });
 
   panel.addEventListener("input", (e) => {
+    if (e.target.id === "zasady-szukaj") { S.zasadyQ = e.target.value; filtrujZasady(); return; }
     if (e.target.classList.contains("addr-q")) {
       const A = S[ADDR_STATE[e.target.dataset.ctx]];
       A.q = e.target.value;
@@ -3192,7 +3553,7 @@
       await recStart(b.dataset.place, b.dataset.id);
     } else if (act === "rec-show") {
       const pl = S.places.find((x) => x.id === b.dataset.place);
-      if (pl) { showOwnRoute(pl, b.dataset.id); render(); document.getElementById("g-map").scrollIntoView({ behavior: "smooth" }); }
+      if (pl) { showOwnRoute(pl, b.dataset.id); S.pokazMape = true; render(); document.getElementById("g-map").scrollIntoView({ behavior: "smooth" }); }
     } else if (act === "rec-del") {
       const pl = S.places.find((x) => x.id === b.dataset.place), idTrasy = b.dataset.id;
       if (!pl?.routes?.[idTrasy]) return;
@@ -3265,7 +3626,10 @@
       O.anuluj();
       S.pobieranie = { ...S.pobieranie, przerywam: true }; render();
     } else if (act === "mapy-usun") {
-      O.wyczysc().then(() => { O.paczki().forEach((p) => O.usunPaczke(p.id)); odswiezStanMap(); });
+      // usuwa CAŁY zbiór map w telefonie (wszystkie pobrane obszary i trasy) — dlatego pytamy, mówiąc wprost o zakresie
+      zapytaj({ tekst: "Usunąć wszystkie mapy z telefonu? Zniknie każdy pobrany obszar razem z trasami — bez internetu zostanie mapa uproszczona.",
+        tak: "Usuń wszystkie mapy", grozne: true,
+        akcja: () => O.wyczysc().then(() => { O.paczki().forEach((p) => O.usunPaczke(p.id)); odswiezStanMap(); }) });
     } else if (act === "pytanie-tak") {
       const akcja = pytanieAkcja;
       S.pytanie = null; pytanieAkcja = null; render();
@@ -3359,17 +3723,31 @@
     } else if (act === "info-off") {
       S.infoSchrony = false; writeLS(INFO_KEY, true); render();
     } else if (act === "info-more") {
-      S.infoSchrony = false; writeLS(INFO_KEY, true); S.tab = "zasady"; render();
-      panel.scrollTo({ top: 0 });
+      // „Wyjaśnienie i źródła”: część Dane, rozwinięta sekcja zd-1 (dlaczego punkty nie mają etykiety rodzaju obiektu)
+      S.infoSchrony = false; writeLS(INFO_KEY, true); S.tab = "zasady"; S.zasadyWidok = "dane"; S.zasadyQ = ""; otwarteSekcje.add("zd-1"); render();
+      panel.querySelector('[data-sekcja="zd-1"]')?.scrollIntoView({ block: "start" });
     } else if (act === "close-view") {
       closePopups(); S.tab = S.prevTab && S.prevTab !== S.tab ? S.prevTab : "mapa"; render();
     } else if (act === "map-tools") {
-      S.mapToolsOpen = !S.mapToolsOpen; render();
+      S.mapToolsOpen = !S.mapToolsOpen; if (S.mapToolsOpen) S.listaOpen = false; render();
     } else if (act === "lista-toggle") {
-      S.listaOpen = !S.listaOpen; render();
+      // „Lista” na dole filtrów przechodzi do listy (makieta MIX B+C) — oba naraz się nie mieszczą
+      S.listaOpen = !S.listaOpen; if (S.listaOpen) S.mapToolsOpen = false; render();
       if (S.listaOpen) panel.querySelector("#lista-naglowek")?.scrollIntoView({ block: "start" });
     } else if (act === "lista-wybierz") {
       select(b.dataset.id, true);
+    } else if (act === "zasady-czesc") {
+      S.zasadyWidok = b.dataset.val; render(); panel.scrollTop = 0;
+    } else if (act === "schowaj-mape") {
+      S.pokazMape = false; render();
+    } else if (act === "dodaj-otworz") {
+      S.dodajOtwarte = !S.dodajOtwarte; if (!S.dodajOtwarte) { S.adding = null; S.pick = null; } render();
+    } else if (act === "moje-notatka") {
+      // skrót z kafla: ekran miejsca z rozwiniętą notatką do tego schronienia
+      S.openPlace = b.dataset.place; S.editPlace = null; S.mojeOtwarte = `${b.dataset.place}|${b.dataset.id}`; render();
+      document.getElementById(`note-${b.dataset.place}-${b.dataset.id}`)?.focus();
+    } else if (act === "arkusz") {
+      zmienArkusz(b.dataset.poziom); render();
     } else if (act === "clear-sel") {
       select(null, false);
     } else if (act === "wybierz-opcje") {
@@ -3434,7 +3812,7 @@
       S.adding = S.adding === b.dataset.kind ? null : b.dataset.kind; S.newName = ""; S.addrPlace = { q: "" }; render();
       if (S.adding) document.getElementById("new-place-name")?.scrollIntoView({ behavior: "smooth", block: "center" });
     } else if (act === "add-cancel") {
-      S.adding = null; S.pick = null; S.newName = ""; S.addrPlace = { q: "" }; render();
+      S.dodajOtwarte = false; S.adding = null; S.pick = null; S.newName = ""; S.addrPlace = { q: "" }; render();
     } else if (act === "open-place") {
       S.openPlace = b.dataset.id; S.editPlace = null; S.wyborOtwarty = null; S.mojeOtwarte = null;
       const pl = S.places.find((x) => x.id === S.openPlace);
@@ -3456,9 +3834,25 @@
       S.editPlace = null; S.pick = null; render();
     } else if (act === "place-on-map") {
       const pl = S.places.find((x) => x.id === b.dataset.id);
-      if (pl) { map.flyTo({ center: [pl.lon, pl.lat], zoom: 16 }); document.getElementById("g-map").scrollIntoView({ behavior: "smooth" }); }
+      if (pl) { S.pokazMape = true; render(); map.flyTo({ center: [pl.lon, pl.lat], zoom: 16 }); document.getElementById("g-map").scrollIntoView({ behavior: "smooth" }); }
     } else if (act === "toggle-list") {
-      S.openList = S.openList === b.dataset.id ? null : b.dataset.id; render();
+      S.openList = S.openList === b.dataset.id ? null : b.dataset.id; S.cofnijListe = null; render();
+      if (S.tab === "przygotuj") { panel.scrollTop = 0; panel.querySelector(".lista-ekran h2")?.setAttribute("tabindex", "-1"); panel.querySelector(".lista-ekran h2")?.focus({ preventScroll: true }); }
+    } else if (act === "prz-widok") {
+      S.przWidok = b.dataset.val; render(); panel.scrollTop = 0;
+    } else if (act === "prz-wstecz") {
+      S.przWidok = null; S.openList = null; S.cofnijListe = null; render();
+    } else if (act === "lista-wyczysc") {
+      // tylko ta jedna lista, po pytaniu i z możliwością cofnięcia (dodatek z makiety MIX B+C)
+      const id = b.dataset.id, L = P.CHECKLISTS.find((x) => x.id === id);
+      if (L) zapytaj({ tekst: "Wyczyścić zaznaczenia tej listy?", tak: "Wyczyść", grozne: true, akcja: () => {
+        const prev = {};
+        L.items.forEach((_, i) => { const k = `${id}:${i}`; if (S.prep[k]) prev[k] = S.prep[k]; delete S.prep[k]; });
+        writeLS(PREP_KEY, S.prep); S.cofnijListe = { id, prev }; render();
+      } });
+    } else if (act === "lista-cofnij") {
+      const c = S.cofnijListe;
+      if (c) { Object.assign(S.prep, c.prev); writeLS(PREP_KEY, S.prep); S.cofnijListe = null; render(); }
     } else if (act === "toggle-place") {
       S.openPlace = S.openPlace === b.dataset.id ? null : b.dataset.id; S.editPlace = null;
       render();
@@ -3513,6 +3907,7 @@
     else if (S.rec) { /* nagrywanie kończymy świadomie, nie „wstecz” */ }
     else if (S.editPlace) S.editPlace = null;
     else if (S.openPlace) S.openPlace = null;
+    else if (S.tab === "przygotuj" && (S.przWidok || S.openList)) { S.przWidok = null; S.openList = null; S.cofnijListe = null; }
     else if (S.selectedId) select(null, false);
     else if (closePopups()) { /* zamknięte panele */ }
     else if (S.tab !== "mapa") S.tab = "mapa";
