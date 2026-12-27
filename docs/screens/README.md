@@ -12,6 +12,11 @@
   Kraków so that the full-screen alarm for Lubelskie would not cover the frames; no alerts were subscribed.
 - Substitutions: the frames in the Android guides replace `1825/historia-poziomo(-menu)`; those files stay in the repository.
 
+With iOS 1.8.26 the iPhone guides moved to this series too: three `1826/historia-poziomo*` frames instead of the two
+`1825/historia-poziomo(-menu)`. Those six files are then no longer used anywhere and stay in the repository, like the
+older unused frames (`EXPECTED_SHOTS` 145 → 148 on the iOS branch: +9 frames of 1826, −6 of 1825). The iPhone guides
+keep the 1825 frames for the other screens; the landscape frames come from Android, as their own note says.
+
 # Guide screenshots — release 1.8.25 (changes on top of 1.8.24)
 
 `1825/*-{pl,en,uk}.jpg` — 8 screens in three languages: `menu` and `about` (version 1.8.25), `set-aplikacja`
