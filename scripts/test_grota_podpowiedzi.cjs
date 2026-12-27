@@ -35,7 +35,10 @@ sprawdz("podpowiedzi bez sieci: tylko spis w telefonie, żadnego zapytania w tra
 });
 sprawdz("każde pole adresu ma miejsce na podpowiedzi (TERAZ, Miejsca, umówione miejsce, Mapa)", () => {
   assert.ok(/<div class="addr-podp" id="addr-podp-\$\{ctx\}"><\/div>/.test(funkcja("addrBox")));
-  assert.ok(/ADDR_STATE = \{ live: "addr", place: "addrPlace", edit: "addrEdit", cel: "addrCel", spr: "addrSpr" \}/.test(G));
+  // lista pól rośnie (1.8.25: „Skąd” na ekranie Mapa) — sprawdzamy każde pole, nie dosłowny zapis całej listy
+  const lista = (G.match(/const ADDR_STATE = \{([^}]*)\}/) || [])[1] || "";
+  for (const [ctx, stan] of [["live", "addr"], ["place", "addrPlace"], ["edit", "addrEdit"], ["cel", "addrCel"], ["spr", "addrSpr"], ["sprz", "addrSprZ"]])
+    assert.ok(new RegExp(`\\b${ctx}: "${stan}"`).test(lista), `pole ${ctx} w ADDR_STATE`);
 });
 sprawdz("podpowiedź z województwem; wybrana miejscowość rozstrzyga wynik wyszukiwania", () => {
   assert.ok(/T\("woj\. \{w\}", \{ w: it\.woj \}\)/.test(funkcja("podpowiedzi")));
@@ -48,11 +51,16 @@ sprawdz("„Trasa do adresu”: nic nie zapisuje i nie rusza alarmu", () => {
     assert.ok(!/writeLS|localStorage|savePlaces|alarmDlaMiejsca\(true/.test(src), "sprawdzenie bez zapisu i bez alarmu");
   }
   assert.ok(/showRoute\("spr"\)/.test(akcje) && /id === "spr" \? sprPunkt\(\)/.test(G));
-  assert.ok(/\$\{sprCard\(\)\}/.test(funkcja("viewMapa")), "karta na ekranie Mapa");
+  // karta na ekranie Mapa: stale (do 1.8.25) albo — w wyglądzie MIX B+C — po dotknięciu kafla „Sprawdź trasę”
+  const vm = funkcja("viewMapa");
+  assert.ok(/sprCard\(\)/.test(vm), "karta na ekranie Mapa");
+  assert.ok(/\$\{sprCard\(\)\}/.test(vm) || (/kafleMapy\(/.test(vm) && /kafel\("spr-open"/.test(funkcja("kafleMapy"))),
+    "karta widoczna albo do otwarcia kaflem spr-open");
 });
 for (const j of ["en", "uk"]) sprawdz(`tłumaczenia ${j}`, () => {
   const s = fs.readFileSync(path.join(__dirname, "..", "grota", `jezyk-${j}.js`), "utf8");
-  for (const k of ["Trasa do adresu", "Miejscowości (podpowiedzi z telefonu):", "Dokąd — adres albo miejscowość", "Sprawdzenie — nic się nie zapisuje."])
+  // 1.8.25: tytuł karty „Trasa do adresu” → „Sprawdź trasę” (karta ma teraz dwie opcje: Dokąd i Skąd)
+  for (const k of ["Sprawdź trasę", "Miejscowości (podpowiedzi z telefonu):", "Dokąd — adres albo miejscowość", "Sprawdzenie — nic się nie zapisuje."])
     assert.ok(s.includes(JSON.stringify(k) + ":"), k);
 });
 console.log(`\n${ok} testów podpowiedzi i trasy do adresu zaliczonych`);

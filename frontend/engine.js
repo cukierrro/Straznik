@@ -28,6 +28,9 @@ const RED_GATE_ETA_MIN = 15, RED_GATE_KM = 50, RED_GATE_MAX_AGE_MS = 25*60*1000;
 const RED_GATE_AREA_MAX_UNC_KM = 30;   // pozycja rejonowa ±70 km nie otwiera czerwonego (15.10.2026)
 // dron bez kursu (B', 1.11.2026): lustro config.RED_GATE_BEZ_KURSU_*
 const RED_GATE_BEZ_KURSU_TYPES = new Set(["uav", "shahed"]), RED_GATE_BEZ_KURSU_KM = 30, RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN = 2;
+// wyjątek od V3 tuż przy granicy (26.12.2026, lustro config.RED_GATE_V3_BLISKO_KM; wariant z czasem
+// dolotu działa tylko w cieniu na serwerze)
+const RED_GATE_V3_BLISKO_KM = 15;
 // rakieta „pierwsza linia” (20.11.2026): lustro config.RED_GATE_RAKIETY_*
 const RED_GATE_RAKIETY_TYPES = new Set(["ballistic", "mig31k", "cruise", "missile", "kab"]), RED_GATE_RAKIETY_MARGINES_KM = 60;
 // punkty katalogowe miejscowości (24.11.2026, „Kowel”): lustro config.RED_GATE_KATALOG_* i RED_GATE_PUNKTY_KATALOGOWE
@@ -365,7 +368,7 @@ const RSS_FEEDS = [
   // dokładać po osobnym kanale na każde.
   ["https://news.google.com/rss/search?q=(%22alarm%20powietrzny%22%20OR%20%22zawy%C5%82y%20syreny%22%20OR%20%22naruszenie%20przestrzeni%20powietrznej%22%20OR%20%22zestrzelono%20dron%22)&hl=pl&gl=PL&ceid=PL:pl", null]];
 /* Lustro config.BALTIC_FEEDS: po dwa kanały na kraj (sprawdzone 13.09.2026). */
-const BALTIC_FEEDS = [["https://www.lrt.lt/tema/oro-pavojus?rss", "LT"], ["https://www.15min.lt/rss", "LT"], ["https://www.lsm.lv/rss/", "LV"], ["https://eng.lsm.lv/rss/", "LV"], ["https://www.err.ee/rss", "EE"], ["https://news.err.ee/rss", "EE"]];
+const BALTIC_FEEDS = [["https://www.lrt.lt/tema/oro-pavojus?rss", "LT"], ["https://www.lrt.lt/naujienos/lietuvoje?rss", "LT"], ["https://www.lsm.lv/rss/", "LV"], ["https://eng.lsm.lv/rss/", "LV"], ["https://www.err.ee/rss", "EE"], ["https://news.err.ee/rss", "EE"]];
 const BALTIC_COUNTRY_NAMES = {"LT": "Litwa", "LV": "Łotwa", "EE": "Estonia"};
 const BALTIC_ALERT_COUNTRY_WEIGHTS = {"LT": 1.0, "LV": 0.6, "EE": 0.4};
 /* Ogłoszony alarm dla ludności LT/LV/EE — sprawdzany przed listą incydentów. */
@@ -1231,7 +1234,9 @@ function redKey(sigs, ref) {
     if (!RED_GATE_TYPES.has(String(d.type || "").toLowerCase())) continue;
     if (d.area_only && (d.uncertainty_km || 0) > RED_GATE_AREA_MAX_UNC_KM) continue;
     // V3 (18.10.2026, lustro fusion.red_key): punkt „na cel” to nie obserwacja
-    if (d.position_approximate && (d.course === "presumptive" || d.heading_source === "presumptive")) continue;
+    // wyjątek 26.12.2026: najwyżej 15 km od regionu — obiekt przy granicy, nie przypuszczenie
+    const przyGranicy = d.dist_km != null && d.dist_km <= RED_GATE_V3_BLISKO_KM;
+    if (d.position_approximate && (d.course === "presumptive" || d.heading_source === "presumptive") && !przyGranicy) continue;
     // B' (1.11.2026, lustro fusion.red_key): słaby meldunek o dronie bez kursu nie budzi syreną;
     // od 18.12.2026 także z kursem domniemanym (wyliczonym z celu)
     if ((d.course === "unknown" || d.course === "presumptive" || d.heading_source === "presumptive")

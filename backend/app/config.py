@@ -446,6 +446,13 @@ RED_GATE_TYPES = ("ballistic", "mig31k", "cruise", "missile", "kab", "shahed", "
 # Polski, nic bliżej niż 60 km), żaden nie jest opóźniony; 28.09 (2,5 km) zostaje.
 RED_GATE_BEZ_KURSU_TYPES = ("uav", "shahed")
 RED_GATE_BEZ_KURSU_KM = 30.0
+# Wyjątek od V3 (decyzja usera 26.12.2026): punkt „na cel” (kurs domniemany, pozycja rejonowa) tuż przy
+# granicy daje klucz — 26.12 dron ok. 10 km od granicy powiatu tomaszowskiego (dolot ~1 min) nie zapalał
+# czerwonego przy 9 pkt, a dron spod Hrubieszowa leciał ok. 480 km/h (2,5 min od wlotu do upadku).
+# Wdrożona sama odległość. Wariant z czasem dolotu ≤ 5 min (liczonym z kursu domniemanego) tylko w trybie
+# cienia (stealth „czerwony_v3_eta”): przeliczenie 19.10–26.12 dało 11 dodatkowych czerwonych zamiast 3.
+RED_GATE_V3_BLISKO_KM = 15.0
+RED_GATE_V3_BLISKO_ETA_MIN = 5.0
 RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN = 2
 # Rakieta (decyzja usera 20.11.2026, „pierwsza linia”). 15 min dolotu przy 800 km/h to
 # ~230 km, więc rakieta bez kursu nad zachodnią Ukrainą otwierała czerwony także w głębi
@@ -755,12 +762,20 @@ def tematy_aplikacji() -> str:
 # każdym z 7 realnych zbliżeń (obiekt < 30 km od powiatu), Lublin 5 żółtych zamiast 37
 # w 26 dni. Czerwony jak w województwach: 4,0 i klucz (fusion.red_key).
 POWIATY_PROG_ZOLTY = 2.5
+# Powiaty przy granicy (gleb ≤ 40 km od UA/BY/RU) — żółty od 2,0 jak województwa (decyzja usera
+# 26.12.2026): o 19:12 lubelskie było żółte z 2,0 pkt, a hrubieszowski z tymi samymi punktami dopiero
+# o 19:17, gdy dron był 22 km od powiatu. Przeliczenie migawek 26.11–26.12: 29 wcześniejszych żółtych
+# przy prawdziwych zbliżeniach (mediana +2, max +19 min), 155 nowych epizodów bez zbliżenia, Lublin bez zmian.
+POWIATY_PROG_ZOLTY_GRANICA = 2.0
+POWIATY_GRANICA_KM = 40.0
 POWIATY_PROG_CZERWONY = 4.0
 # Sygnały bez własnej geometrii (media, ADS-B, PAŻP, sąsiedzi…) przechodzą z województwa
 # na jego powiaty z mnożnikiem głębokości: km od granicy UA/BY/RU → mnożnik.
 POWIATY_DEPTH_CURVE = ((0, 1.0), (40, 0.8), (80, 0.6), (130, 0.4), (200, 0.25), (300, 0.15))
 # Lista powiatów z gov.pl dotyczy alertu, gdy pojawiła się najwcześniej tyle minut przed nim.
 POWIATY_GOV_PRZED_MIN = 10
+# Alert odczytany z samego artykułu gov.pl ma godzinę odczytu, nie wysłania — lista z bloku bywa starsza (26.12.2026).
+POWIATY_GOV_ARTYKUL_MIN = 60
 # Przeliczenie po nowym sygnale nie częściej niż co tyle sekund (przy nalocie NEPTUN
 # melduje co kilka sekund), a bez sygnałów i tak co POWIATY_CO_S — wynik gaśnie z wiekiem.
 POWIATY_ODSTEP_S = 5
@@ -1393,7 +1408,11 @@ QRA_NATO_MARKERS = ["nato poderwało", "nato poderwał", "myśliwce nato", "samo
 # artykułów — kolektor miał status „ok”, a Litwa była ślepa.
 BALTIC_FEEDS = [
     ("https://www.lrt.lt/tema/oro-pavojus?rss", "LT"),   # temat „oro pavojus” LRT
-    ("https://www.15min.lt/rss", "LT"),
+    # 26.12.2026: 15min.lt od 02.12 zasłania RSS wyzwaniem Cloudflare dla robotów (403
+    # „Just a moment…” także spod adresu domowego) — tego się nie obchodzi. Drugi kanał
+    # litewski to wiadomości krajowe LRT (sprawdzone 26.12: 100 wpisów, kategorie, świeże).
+    # Słabość: oba litewskie od jednego wydawcy; zapasem jest jeszcze telegram_lt.
+    ("https://www.lrt.lt/naujienos/lietuvoje?rss", "LT"),
     ("https://www.lsm.lv/rss/", "LV"),
     ("https://eng.lsm.lv/rss/", "LV"),
     ("https://www.err.ee/rss", "EE"),
@@ -1538,7 +1557,32 @@ BALTIC_FOREIGN_MARKERS = [
     "maskv", "moscow", "moskva", "peterburg", "rostov", "krasnodar", "soči", "sotši",
     # alarm w Polsce opisujemy z RCB i RSO, a nie z litewskiej relacji o nim
     "lenkij", "polij", "poola", "poland",
+    # 25.12.2026: ERR „Põhja- ja Baltimaad: julgeolekuriskide suurenemise eest
+    # vastutab Venemaa” — opis mówił o naruszeniu przestrzeni FINLANDII („Soomele …
+    # õhuruumi rikkumisega”), a lista znała Finlandię tylko po angielsku. Sąsiedzi
+    # znad Bałtyku w językach LT/LV/EE i przymiotniki angielskie („Finnish airspace”).
+    # Zatoka Fińska to akwen przy Estonii, nie zagranica — patrz BALTIC_SEA_AREA_PHRASES.
+    "soome", "suomij", "somij", "finnish",
+    "rootsi", "švedij", "svedij", "zviedrij", "swedish",
+    "taani", "danij", "dānij", "danish",
+    "saksa", "vokietij", "vācij", "vacij", "german",
+    # bez estońskiego „norra”: po szwedzku „norra” to „północny” („norra Sverige”)
+    "norvegij", "norvēģ", "norweg",
 ]
+# Akwen obok kraju bałtyckiego nazwany od sąsiada. „Droon Soome lahe kohal” to
+# zdarzenie przy Estonii, więc te frazy wycinamy przed szukaniem zagranicy.
+BALTIC_SEA_AREA_PHRASES = [
+    "soome lah", "soome laht", "gulf of finland", "somu līc", "somu lic",
+    "suomijos įlank", "suomijos ilank", "riia lah", "rīgas līc", "rigas lic",
+    "gulf of riga",
+]
+# Kategorie kanału RSS (25.12.2026). Spośród kanałów bałtyckich podaje je tylko
+# ERR: „Välismaa” (zagranica), „Arvamus”/„Opinion” (publicystyka). LRT, 15min
+# i LSM nie mają kategorii — dla nich nic się nie zmienia. Kategoria
+# zagraniczna wyklucza zdarzenie w kraju KANAŁU; artykuł z „Välismaa”, którego
+# tytuł nazywa Łotwę („Läti andis öösel õhuohu hoiatused”), dalej trafia do Łotwy.
+BALTIC_FOREIGN_CATEGORIES = {"välismaa", "world"}
+BALTIC_OPINION_CATEGORIES = {"arvamus", "opinion"}
 # Wyjątek od powyższego: tytuł mówiący i o zagranicy, i o miejscu w kraju
 # bałtyckim, to zwykle nasz alarm z zagranicznym kontekstem („Oro pavojus
 # Vilniuje dėl smūgių Ukrainoje”). Stolice, większe miasta i formy nazwy kraju.
@@ -1573,6 +1617,12 @@ BALTIC_PAST_TIME_WORDS = [
     "ceturtdien", "piektdien", "sestdien",
     "eile", "üleeile", "möödunud", "pühapäeval", "esmaspäeval", "teisipäeval", "kolmapäeval",
     "neljapäeval", "reedel", "laupäeval", "nädalavahetusel",
+    # 25.12.2026: przymiotnik dnia („kolmapäevase õhuruumi rikkumisega” — „w związku
+    # ze środowym naruszeniem”) i „wczorajszy” w odmianie; lista znała tylko „kolmapäeval”
+    "eilne", "eilse", "eilsel", "eilset",
+    "esmaspäevane", "esmaspäevase", "teisipäevane", "teisipäevase",
+    "kolmapäevane", "kolmapäevase", "neljapäevane", "neljapäevase",
+    "reedene", "reedese", "laupäevane", "laupäevase", "pühapäevane", "pühapäevase",
     "yesterday",
 ]
 BALTIC_PAST_TIME_PHRASES = ["last night", "last week", "on sunday", "on monday", "on tuesday",

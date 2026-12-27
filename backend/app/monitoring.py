@@ -69,20 +69,35 @@ def fresh(st: dict, interval_s: float, minimum_s: float = 180, now: float | None
     return bool(st.get("ok") and last and now - last <= max(minimum_s, 3 * interval_s))
 
 
-RSO_FAIL_STREAK = 2
+RSO_FAIL_STREAK = 4
+# Okno świeżości RSO: o dwa cykle dłuższe niż seria nieudanych, bo inaczej trzy
+# nieudane cykle (~3 min bez sukcesu) przekraczały stare 180 s i dawały 503
+# mimo progu. Nieudany cykl trwa dłużej niż odstęp (ponowna próba, czas oczekiwania).
+RSO_FRESH_S = max(180, (RSO_FAIL_STREAK + 2) * config.RSO_INTERVAL)
+# Start procesu. Do 26.12.2026 po każdym restarcie (wdrożenie) critical dawał 503 przez
+# ~1 min, gdy pierwszy cykl RSO trafił na serię błędów TVP — bez żadnego sukcesu `last`
+# było puste. Teraz brak sukcesu od startu liczy się od chwili startu: to samo okno
+# świeżości i ten sam próg nieudanych cykli, co przy działającym procesie.
+START_PROCESU = time.time()
 
 
 def rso_fresh(now: float | None = None) -> bool:
-    """RSO działa, gdy ostatni sukces jest świeży i nie było 2 nieudanych cykli z rzędu.
+    """RSO działa, gdy ostatni sukces jest świeży i nie było 4 nieudanych cykli z rzędu.
 
     Pojedyncze potknięcie TVP (14.09.2026: 302 na stronę błędu, po minucie znów
-    dobrze) dawało 503 w /api/health/critical i e-mail z UptimeRobot. Martwe RSO
-    nadal wychodzi po ~2 min (dwa cykle), a zatrzymana pętla — po upływie świeżości."""
+    dobrze) dawało 503 w /api/health/critical i e-mail z UptimeRobot. Do 25.12.2026
+    próg wynosił 2 cykle, ale TVP sypie 404/400 seriami po 2–3 minuty kilkanaście
+    razy na dobę (23–25.12: 12 serii w 12 h, żadna dłuższa niż 3 cykle) — decyzja
+    użytkownika z 25.12: próg 4. Martwe RSO wychodzi teraz po ~4 min zamiast ~2,
+    a zatrzymana pętla — po upływie świeżości (RSO_FRESH_S).
+    Bez sukcesu od startu procesu okno liczy się od START_PROCESU (26.12.2026)."""
     now = now or time.time()
     st = rso.status
     last = st.get("last")
-    return bool(last and now - last <= max(180, 3 * config.RSO_INTERVAL)
-                and st.get("fail_streak", 0 if st.get("ok") else RSO_FAIL_STREAK) < RSO_FAIL_STREAK)
+    od = last or START_PROCESU
+    # przed pierwszym cyklem po starcie nie ma jeszcze licznika — to nie jest „4 nieudane”
+    seria = st.get("fail_streak", 0 if (st.get("ok") or not last) else RSO_FAIL_STREAK)
+    return bool(now - od <= RSO_FRESH_S and seria < RSO_FAIL_STREAK)
 
 
 def _iso(ts: float | None) -> str | None:

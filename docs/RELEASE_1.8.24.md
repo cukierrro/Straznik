@@ -66,6 +66,8 @@ Gdy główne źródło danych o obiektach nie działa, alarm z zapasu (kanały u
 
 ## Sprawdzone
 
-- Pełny zestaw testów (249) przed zrzutami; Android składa wszystkie 33 wzorce nagłówków, w tym 5 nowych z zapasu, znak w znak jak serwer.
+- Pełny zestaw testów (250) przed wydaniem; Android składa wszystkie 33 wzorce nagłówków, w tym 5 nowych z zapasu, znak w znak jak serwer.
 - Emulator Pixel 7 (Android 14), kompilacja testowa 1.8.24: okno ikon, wybór zestawu i mapa po przeładowaniu, tryb dla daltonistów w obu wyglądach, ustawienia, numer wersji, GROTA — trasa i podpowiedzi — w trzech językach. Emulator znalazł jeden błąd (polskie nazwy zestawów w EN i UK), poprawiony przed zrzutami.
 - Klasyczny wygląd bez trybu dla daltonistów: niczego nie pobiera i wygląda jak w 1.8.23.
+
+<!-- w-play -->

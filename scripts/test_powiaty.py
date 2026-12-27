@@ -209,7 +209,17 @@ pas = [sig(50 + i, "lubelskie", s, p, t) for i, (s, p, t) in enumerate(
     [("media", 1.0, "media_keywords"), ("adsb", 1.0, "adsb_military"), ("pansa", 0.4, "pansa_zone")])]
 w_pas, _ = powiaty.oblicz(pas, REF)
 h = w_pas[HRUBIESZOWSKI]
-ok(h["score"] == 2.4 and h["level"] == "none", f"hrubieszowski 2,4 pkt — jeszcze bez żółtego ({h['score']})")
+# 26.12.2026: powiaty do 40 km od granicy mają żółty od 2,0 jak województwa (hrubieszowski: gleb 0)
+ok(h["score"] == 2.4 and h["level"] == "elevated",
+   f"hrubieszowski (przy granicy) 2,4 pkt — żółty od 2,0 ({h['score']}, {h['level']})")
+LUBLIN = "0663"
+ok(powiaty.prog_zolty(HRUBIESZOWSKI) == 2.0 and powiaty.prog_zolty(LUBLIN) == 2.5,
+   "próg żółtego: przy granicy 2,0, Lublin (w głębi) 2,5")
+ok([powiaty.poziom(x, HRUBIESZOWSKI) for x in (1.9, 2.0, 3.9, 4.0)] == ["none", "elevated", "elevated", "high"],
+   "przy granicy: 1,9 brak · 2,0 żółty · 4,0 czerwony")
+ok([powiaty.poziom(x, LUBLIN) for x in (2.0, 2.4, 2.5)] == ["none", "none", "elevated"],
+   "Lublin: 2,0 i 2,4 bez żółtego, 2,5 żółty")
+ok(powiaty.prog_zolty(None) == 2.5 and powiaty.prog_zolty("9999") == 2.5, "nieznany powiat — próg 2,5")
 w_pas, _ = powiaty.oblicz(pas + [sig(60, "lubelskie", "neighbours", 0.1, "neighbour_zone")], REF)
 ok(w_pas[HRUBIESZOWSKI]["level"] == "elevated", "2,5 pkt — żółty")
 bez_klucza = [sig(70 + i, "lubelskie", s, 1.0, t) for i, (s, t) in enumerate(
@@ -245,6 +255,40 @@ for koniec in (f"Dotyczy powiatów: {NAZWY5}", f"dotyczy powiatów : {NAZWY5}.",
     ok(powiaty.powiaty_z_tresci(tresc5, ["06"]) == PIEC, "lista na końcu: „" + koniec[:42] + "…”")
 ok(powiaty.powiaty_z_tresci(f"UWAGA! Sytuacja jest monitorowana. Dotyczy powiatów: {NAZWY5}.Oczekuj dalszych komunikatów.", ["06"]) == PIEC,
    "lista przed kolejnym zdaniem, bez spacji — ostatni powiat nie przepada (30.11.2026)")
+# 26.12.2026 (RSO 23640196, 21:14): lista po „DOTYCZY:”, bez słowa „powiatów” — szła do całego lubelskiego
+JEDENASCIE = {terc(f"powiat {n}", "lubelskie") for n in ("włodawski", "łęczyński", "świdnicki", "Chełm", "chełmski",
+              "krasnostawski", "hrubieszowski", "Zamość", "zamojski", "tomaszowski", "biłgorajski")}
+NAZWY11 = "włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski"
+for koniec in (f"DOTYCZY: {NAZWY11}", f"DOTYCZY: {NAZWY11}.", f"Dotyczy: {NAZWY11}.", f"dotyczy : {NAZWY11}"):
+    t11 = ("UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce.\r\n"
+           "Stosuj się do poleceń służb. Oczekuj dalszych komunikatów. " + koniec)
+    ok(powiaty.powiaty_z_tresci(t11, ["06"]) == JEDENASCIE, "lista po „DOTYCZY:”: „" + koniec[:30] + "…”")
+ok(powiaty.powiaty_z_tresci(f"UWAGA! Dotyczy powiatów: {NAZWY5}.", ["06"]) == PIEC,
+   "„Dotyczy powiatów:” dalej działa (dotyczy bez dwukropka nie zjada słowa „powiatów”)")
+ok(powiaty.powiaty_z_tresci("UWAGA! Zagrożenie atakiem z powietrza. DOTYCZY: województwa lubelskiego.", ["06"]) == set(),
+   "„DOTYCZY:” bez nazw powiatów — brak listy, alarm dla całego województwa")
+ok(powiaty.powiaty_z_tresci("UWAGA! DOTYCZY: hrubieszowski, ubieszowski, Zamość", ["06"]) == set(),
+   "„DOTYCZY:” z literówką — brak listy, alarm dla całego województwa")
+# Odczyt bez szukania słowa przed listą (decyzja usera 26.12.2026: „algorytm musi widzieć powiaty”) —
+# zapisy, których RCB jeszcze nie użyło, mają działać od razu, a wzmianka w zdaniu nie może zawęzić alarmu.
+POW = lambda *n: {terc(f"powiat {x}", "lubelskie") for x in n}
+for tresc, oczek, opis in (
+    ("UWAGA! Powiaty objęte alertem – hrubieszowski, tomaszowski. Oczekuj.", POW("hrubieszowski", "tomaszowski"), "dowolny wstęp przed wyliczeniem"),
+    ("Alert RCB dla powiatów: hrubieszowskiego, zamojskiego oraz miasta Zamościa.", POW("hrubieszowski", "zamojski", "Zamość"), "odmiana (dopełniacz)"),
+    ("Dotyczy: Chełma, Białej Podlaskiej i Lublina.", POW("Chełm", "Biała Podlaska", "Lublin"), "miasta w dopełniaczu, nazwa dwuwyrazowa"),
+    ("UWAGA! Znajdź bezpieczne miejsce.\nDOTYCZY:\nwłodawski\nchełmski\n", POW("włodawski", "chełmski"), "lista w kolejnych liniach"),
+    ("Dotyczy: hrubieszowski, zamojski Oczekuj dalszych komunikatów", POW("hrubieszowski", "zamojski"), "następne zdanie doklejone bez kropki"),
+    ("UWAGA! Na terenie województwa lubelskiego, powiaty: hrubieszowski, zamojski.", POW("hrubieszowski", "zamojski"), "„województwa lubelskiego” to nie powiat lubelski"),
+    ("UWAGA! Sytuacja w rejonie Chełma jest monitorowana. Znajdź bezpieczne miejsce.", set(), "wzmianka w zdaniu — nie lista, całe województwo"),
+    ("UWAGA! Zagrożenie dla województwa lubelskiego. Znajdź bezpieczne miejsce.", set(), "samo województwo — całe województwo"),
+    ("UWAGA! Zbiórka przy ul. Lubelskiej, Zamojskiej. Znajdź bezpieczne miejsce.", set(), "nazwy ulic nie są listą powiatów"),
+):
+    ok(powiaty.powiaty_z_tresci(tresc, ["06"]) == oczek, opis)
+# 26.12.2026 21:28 podkarpackie: nazwa z łącznikiem (ropczycko-sędziszowski) — bez tego cała lista przepadała
+PODK = {terc(f"powiat {x}", "podkarpackie") for x in ("dębicki", "ropczycko-sędziszowski", "Rzeszów", "rzeszowski")}
+ok(powiaty.powiaty_z_tresci("UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do "
+                            "poleceń służb. Oczekuj dalszych komunikatów. DOTYCZY: dębicki, ropczycko-sędziszowski, Rzeszów, rzeszowski",
+                            ["18"]) == PODK, "nazwa z łącznikiem: ropczycko-sędziszowski (podkarpackie 26.12)")
 ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: hrubieszowski, ubieszowski, Zamość.", ["06"]) == set(),
    "literówka w nazwie — brak listy, alarm dla całego województwa")
 ok(powiaty.powiaty_z_tresci("UWAGA! Lubelskie, powiaty: dębicki, Zamość.", ["06"]) == set(),
@@ -298,6 +342,36 @@ ok(listy.z_gov("lubelskie", "2026-10-23T18:00:00+00:00", "2026-10-23T18:05:00+00
    "lista starsza niż alert − 10 min nie dotyczy alertu")
 ok(listy.z_gov("podkarpackie", "2026-10-23T14:00:00+00:00", "2026-10-23T14:05:00+00:00")
    == {DEBICKI, terc("powiat Rzeszów", "podkarpackie")}, "pierwszy alert (bez godziny) — chwila odczytu")
+# 26.12.2026: bloki „N. Godz. HH:MM” zamiast „Aktualizacja” i „części województwa: podkarpackiego - powiaty: …”
+# bez myślnika przed województwem. Wcześniej: blok z 21:12 miał klucz bloku z 19:23 (ta sama treść) i przepadał,
+# a podkarpacki nie dawał listy — czerwony szedł do wszystkich 25 powiatów zamiast 8.
+ALERT3 = "&bdquo;UWAGA! UWAGA! UWAGA! Zagrożenie atakiem z powietrza. Znajdź bezpieczne miejsce. Stosuj się do poleceń służb. Oczekuj dalszych komunikatów.&rdquo;"
+L11 = "włodawski, łęczyński, świdnicki, Chełm, chełmski, krasnostawski, hrubieszowski, Zamość, zamojski, tomaszowski, biłgorajski"
+STRONA_2612 = (
+    "<h2>Alert RCB - zagrożenie atakiem z powietrza (26.12)</h2><p>26.12.2026</p>"
+    '<div class="editor-content"><div>'
+    f"<p><strong>4. Godz. 21:25</strong></p><p>{ALERT3}</p>"
+    "<p>Alert RCB został wysłany do odbiorc&oacute;w na terenie części wojew&oacute;dztwa: podkarpackiego - powiaty: dębicki, "
+    "ropczycko-sędziszowski, Rzesz&oacute;w, rzeszowski, łańcucki, przeworski, jarosławski, lubaczowski.</p><hr />"
+    f"<p><strong>3. Godz. 21:12</strong></p><p>{ALERT3}</p>"
+    f"<p>Alert RCB został wysłany do odbiorc&oacute;w na terenie części wojew&oacute;dztwa: - lubelskiego - powiaty: {L11}.</p><hr />"
+    f"<p><strong>1. Godz. 19.23</strong></p><p>{ALERT3}</p>"
+    f"<p>Alert RCB został wysłany do odbiorc&oacute;w na terenie części wojew&oacute;dztwa:</p><p>- lubelskiego - powiaty: {L11}.</p>"
+    "</div></div>")
+t2612 = rcb.tresc_artykulu(STRONA_2612, "Alert RCB - zagrożenie atakiem z powietrza (26.12)")
+n2612 = powiaty.zapisz_govpl("/web/rcb/alert-2612", t2612, datetime(2026, 12, 26, 20, 40, tzinfo=timezone.utc))
+ok(n2612 == 3, f"gov.pl 26.12: 3 bloki z listą (21:25 podkarpackie, 21:12 i 19:23 lubelskie) — jest {n2612}")
+l2612 = powiaty.Listy(db.rcb_listy_pow_since("2026-12-26T00:00:00+00:00"))
+PODK8 = {terc(f"powiat {x}", "podkarpackie") for x in ("dębicki", "ropczycko-sędziszowski", "Rzeszów", "rzeszowski",
+                                                         "łańcucki", "przeworski", "jarosławski", "lubaczowski")}
+ok(l2612.z_gov("podkarpackie", "2026-12-26T20:28:00+00:00", "2026-12-26T20:40:00+00:00") == PODK8,
+   "podkarpackie 21:25 bez myślnika przed województwem: 8 powiatów")
+ok(l2612.z_gov("lubelskie", "2026-12-26T20:14:00+00:00", "2026-12-26T20:40:00+00:00") == JEDENASCIE,
+   "lubelskie 21:12 („3. Godz. 21:12”) jako osobny blok z własną godziną")
+# alert z samego artykułu gov.pl (godzina odczytu 20:37) bierze listę z bloku 21:25 PL (20:25 UTC)
+gov_alert = sig(91, "podkarpackie", "rcb", 4.5, "rcb_alert", ts="2026-12-26T20:37:23+00:00", rcb_level=3, govpl=True)
+ok(l2612.dla(gov_alert, "2026-12-26T20:50:00+00:00") == PODK8,
+   "alert z artykułu gov.pl (odczyt 12 min po bloku) dostaje listę 8 powiatów z tego bloku")
 w_rcb, _ = powiaty.oblicz([alert], datetime(2026, 10, 23, 16, 30, tzinfo=timezone.utc), listy)
 ok(set(w_rcb) == g and all(s["score"] == 1.5 for s in w_rcb.values()),
    "punkty RCB tylko w powiatach z listy, w pełnej wysokości")

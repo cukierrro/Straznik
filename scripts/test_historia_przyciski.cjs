@@ -87,7 +87,11 @@ function backCtx(state) {
     window: {}, histMode: !!state.hist,
     exitHistory: () => calls.push('exitHistory'), hideCard: () => calls.push('hideCard'),
     setPanel: (open) => calls.push('setPanel:' + open),
+    // telefon poziomo (26.12.2026): menu ☰ i panel pełnego wykresu
+    tbMenuOtwarte: () => !!state.menu, tbMenuZamknij: () => calls.push('menu'),
+    tbWykres: (wl) => calls.push('wykres:' + wl),
     document: {
+      body: { classList: { contains: (k) => k === 'tb-wykres' && !!state.wykres } },
       getElementById: (id) => els[id],
       querySelectorAll: (sel) => sel === 'dialog[open]' ? dialogs : [],
       querySelector: (sel) => sel === '.brand-open' && state.brand
@@ -105,6 +109,10 @@ assert.deepEqual(back({ dialogs: ['settings', 'places-dialog'], hist: true }), [
 assert.deepEqual(back({ dialogs: ['onboard-bg'], preventCancel: true }), [true, []],
   'okno blokujące zamknięcie (cancel.preventDefault) zostaje, aplikacja nie idzie w tło');
 assert.deepEqual(back({ card: true, hist: true }), [true, ['hideCard']], 'karta obiektu przed historią');
+assert.deepEqual(back({ menu: true, wykres: true, card: true, hist: true }), [true, ['menu']],
+  'poziomo: najpierw menu ☰ — karta, panel wykresu i historia zostają');
+assert.deepEqual(back({ wykres: true, card: true, hist: true }), [true, ['wykres:false']],
+  'poziomo: potem panel pełnego wykresu — karta i historia zostają');
 assert.deepEqual(back({ legend: true }), [true, ['legend']], 'legenda');
 assert.deepEqual(back({ hist: true, panel: true }), [true, ['exitHistory']], 'tryb historii');
 assert.deepEqual(back({ panel: true }), [true, ['setPanel:false']], 'panel sygnałów');

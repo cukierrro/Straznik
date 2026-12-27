@@ -857,6 +857,11 @@ const POW_MAX_PKT = 5;
 // hrubieszowski z 2,0 pkt „poniżej progu” obok województwa z 2,0 pkt „PODWYŻSZONA UWAGA”
 // wyglądał na błąd — przy punktach poniżej progu pokazujemy, ile wynosi próg powiatu.
 const POW_PROG_ZOLTY = 2.5;
+// Powiaty przy granicy (≤ 40 km od UA/BY/RU) mają żółty od 2,0 jak województwa (26.12.2026,
+// lustro powiaty.prog_zolty; zgodność listy pilnuje scripts/test_prog_powiatu_granica.py).
+const POW_PROG_ZOLTY_GRANICA = 2.0;
+const POW_GRANICA = new Set(["0601", "0602", "0603", "0604", "0606", "0608", "0610", "0613", "0615", "0618", "0619", "0620", "0661", "0662", "1410", "1426", "1801", "1802", "1804", "1809", "1813", "1814", "1816", "1817", "1821", "1862", "2001", "2002", "2003", "2005", "2008", "2009", "2010", "2011", "2012", "2061", "2063", "2210", "2261", "2801", "2802", "2804", "2805", "2806", "2808", "2809", "2813", "2814", "2815", "2818", "2819", "2861"]);
+function powProgZolty(terc) { return POW_GRANICA.has(terc) ? POW_PROG_ZOLTY_GRANICA : POW_PROG_ZOLTY; }
 let powStanyMapy = new Map();   // TERYT → ustawiony feature-state („pkt|poziom”) — do czyszczenia i pomijania bez zmian
 let powHistoria = null;         // `powiaty` migawki wybranej suwakiem (null = migawka bez zapisu)
 // `powiaty_pkt` tej migawki — punkty poniżej progu, zapisywane od 28.11.2026 (user: w historii karta
@@ -2955,44 +2960,101 @@ const adsbTrails = new Map();    // hex → [{lat,lon,t}] — własny zapis tras
 let followHex = null;            // śledzona maszyna (kamera + rysowany ślad)
 let popupSeq = 0;
 
-/* Zakresy adresów 24-bit ICAO → kraj rejestracji. Tylko pewne, istotne dla
-   regionu — błędna flaga jest gorsza niż jej brak, więc nieznane zostają puste. */
+/* Zakresy adresów 24-bit ICAO → kraj rejestracji (pełny podział z załącznika 10 ICAO, tom III, rozdz. 9).
+   Do 26.12.2026 było tu 26 krajów i np. algierski C-130 7T-WHO (hex 0a400e) miał kartę bez kraju —
+   a ludzie z pustej karty wnioskowali „NATO”. Tabela powstała z dwóch publicznych zestawień tego załącznika
+   (tar1090 i dump1090): zostały tylko zakresy zgodne w obu, a gdzie się różnią — część wspólna. Błędna flaga
+   jest gorsza niż jej brak, więc adres spoza tabeli to „kraj rejestracji: nieustalony”. Zakresy zagnieżdżone
+   (terytoria brytyjskie w zakresie Wielkiej Brytanii, Hongkong w zakresie Chin) — wygrywa węższy.
+   Nazwy „Rosja” i „Białoruś” oraz ich zakresy czyta isForeign() (Obce maszyny, dziennik, licznik) — bez zmian,
+   pilnuje test_kraj_rejestracji.cjs. [od, do, kod ISO, nazwa polska] */
 const ICAO_RANGES = [
-  [0x100000, 0x1FFFFF, "Rosja", "🇷🇺"], [0x508000, 0x50FFFF, "Ukraina", "🇺🇦"],
-  [0x510000, 0x5103FF, "Białoruś", "🇧🇾"], [0x488000, 0x48FFFF, "Polska", "🇵🇱"],
-  [0x480000, 0x487FFF, "Holandia", "🇳🇱"], [0x3C0000, 0x3FFFFF, "Niemcy", "🇩🇪"],
-  [0x380000, 0x3BFFFF, "Francja", "🇫🇷"], [0x400000, 0x43FFFF, "Wielka Brytania", "🇬🇧"],
-  [0x300000, 0x33FFFF, "Włochy", "🇮🇹"], [0x340000, 0x37FFFF, "Hiszpania", "🇪🇸"],
-  [0x440000, 0x447FFF, "Austria", "🇦🇹"], [0x448000, 0x44FFFF, "Belgia", "🇧🇪"],
-  [0x458000, 0x45FFFF, "Dania", "🇩🇰"], [0x460000, 0x467FFF, "Finlandia", "🇫🇮"],
-  [0x468000, 0x46FFFF, "Grecja", "🇬🇷"], [0x470000, 0x477FFF, "Węgry", "🇭🇺"],
-  [0x478000, 0x47FFFF, "Norwegia", "🇳🇴"], [0x490000, 0x497FFF, "Portugalia", "🇵🇹"],
-  [0x498000, 0x49FFFF, "Czechy", "🇨🇿"], [0x4A0000, 0x4A7FFF, "Rumunia", "🇷🇴"],
-  [0x4A8000, 0x4AFFFF, "Szwecja", "🇸🇪"], [0x4B0000, 0x4B7FFF, "Szwajcaria", "🇨🇭"],
-  [0x4B8000, 0x4BFFFF, "Turcja", "🇹🇷"], [0xA00000, 0xAFFFFF, "USA", "🇺🇸"],
-  [0xC00000, 0xC3FFFF, "Kanada", "🇨🇦"], [0x7C0000, 0x7FFFFF, "Australia", "🇦🇺"],
+  [0x004000, 0x0043FF, "ZW", "Zimbabwe"], [0x006000, 0x006FFF, "MZ", "Mozambik"], [0x008000, 0x00FFFF, "ZA", "Republika Południowej Afryki"],
+  [0x010000, 0x017FFF, "EG", "Egipt"], [0x018000, 0x01FFFF, "LY", "Libia"], [0x020000, 0x027FFF, "MA", "Maroko"],
+  [0x028000, 0x02FFFF, "TN", "Tunezja"], [0x030000, 0x0303FF, "BW", "Botswana"], [0x032000, 0x032FFF, "BI", "Burundi"],
+  [0x034000, 0x034FFF, "CM", "Kamerun"], [0x035000, 0x0353FF, "KM", "Komory"], [0x036000, 0x036FFF, "CG", "Kongo"],
+  [0x038000, 0x038FFF, "CI", "Côte d’Ivoire"], [0x03E000, 0x03EFFF, "GA", "Gabon"], [0x040000, 0x040FFF, "ET", "Etiopia"],
+  [0x042000, 0x042FFF, "GQ", "Gwinea Równikowa"], [0x044000, 0x044FFF, "GH", "Ghana"], [0x046000, 0x046FFF, "GN", "Gwinea"],
+  [0x048000, 0x0483FF, "GW", "Gwinea Bissau"], [0x04A000, 0x04A3FF, "LS", "Lesotho"], [0x04C000, 0x04CFFF, "KE", "Kenia"],
+  [0x050000, 0x050FFF, "LR", "Liberia"], [0x054000, 0x054FFF, "MG", "Madagaskar"], [0x058000, 0x058FFF, "MW", "Malawi"],
+  [0x05A000, 0x05A3FF, "MV", "Malediwy"], [0x05C000, 0x05CFFF, "ML", "Mali"], [0x05E000, 0x05E3FF, "MR", "Mauretania"],
+  [0x060000, 0x0603FF, "MU", "Mauritius"], [0x062000, 0x062FFF, "NE", "Niger"], [0x064000, 0x064FFF, "NG", "Nigeria"],
+  [0x068000, 0x068FFF, "UG", "Uganda"], [0x06A000, 0x06A3FF, "QA", "Katar"], [0x06C000, 0x06CFFF, "CF", "Republika Środkowoafrykańska"],
+  [0x06E000, 0x06EFFF, "RW", "Rwanda"], [0x070000, 0x070FFF, "SN", "Senegal"], [0x074000, 0x0743FF, "SC", "Seszele"],
+  [0x076000, 0x0763FF, "SL", "Sierra Leone"], [0x078000, 0x078FFF, "SO", "Somalia"], [0x07A000, 0x07A3FF, "SZ", "Eswatini"],
+  [0x07C000, 0x07CFFF, "SD", "Sudan"], [0x080000, 0x080FFF, "TZ", "Tanzania"], [0x084000, 0x084FFF, "TD", "Czad"],
+  [0x088000, 0x088FFF, "TG", "Togo"], [0x08A000, 0x08AFFF, "ZM", "Zambia"], [0x08C000, 0x08CFFF, "CD", "Demokratyczna Republika Konga"],
+  [0x090000, 0x090FFF, "AO", "Angola"], [0x094000, 0x0943FF, "BJ", "Benin"], [0x096000, 0x0963FF, "CV", "Republika Zielonego Przylądka"],
+  [0x098000, 0x0983FF, "DJ", "Dżibuti"], [0x09A000, 0x09AFFF, "GM", "Gambia"], [0x09C000, 0x09CFFF, "BF", "Burkina Faso"],
+  [0x09E000, 0x09E3FF, "ST", "Wyspy Świętego Tomasza i Książęca"], [0x0A0000, 0x0A7FFF, "DZ", "Algieria"], [0x0A8000, 0x0A8FFF, "BS", "Bahamy"],
+  [0x0AA000, 0x0AA3FF, "BB", "Barbados"], [0x0AB000, 0x0AB3FF, "BZ", "Belize"], [0x0AC000, 0x0ACFFF, "CO", "Kolumbia"],
+  [0x0AE000, 0x0AEFFF, "CR", "Kostaryka"], [0x0B0000, 0x0B0FFF, "CU", "Kuba"], [0x0B2000, 0x0B2FFF, "SV", "Salwador"],
+  [0x0B4000, 0x0B4FFF, "GT", "Gwatemala"], [0x0B6000, 0x0B6FFF, "GY", "Gujana"], [0x0B8000, 0x0B8FFF, "HT", "Haiti"],
+  [0x0BA000, 0x0BAFFF, "HN", "Honduras"], [0x0BC000, 0x0BC3FF, "VC", "Saint Vincent i Grenadyny"], [0x0BE000, 0x0BEFFF, "JM", "Jamajka"],
+  [0x0C0000, 0x0C0FFF, "NI", "Nikaragua"], [0x0C2000, 0x0C2FFF, "PA", "Panama"], [0x0C4000, 0x0C4FFF, "DO", "Dominikana"],
+  [0x0C6000, 0x0C6FFF, "TT", "Trynidad i Tobago"], [0x0C8000, 0x0C8FFF, "SR", "Surinam"], [0x0CA000, 0x0CA3FF, "AG", "Antigua i Barbuda"],
+  [0x0CC000, 0x0CC3FF, "GD", "Grenada"], [0x0D0000, 0x0D7FFF, "MX", "Meksyk"], [0x0D8000, 0x0DFFFF, "VE", "Wenezuela"],
+  [0x100000, 0x1FFFFF, "RU", "Rosja"], [0x201000, 0x2013FF, "NA", "Namibia"], [0x202000, 0x2023FF, "ER", "Erytrea"],
+  [0x300000, 0x33FFFF, "IT", "Włochy"], [0x340000, 0x37FFFF, "ES", "Hiszpania"], [0x380000, 0x3BFFFF, "FR", "Francja"],
+  [0x3C0000, 0x3FFFFF, "DE", "Niemcy"], [0x400000, 0x43FFFF, "GB", "Wielka Brytania"], [0x400000, 0x4001BF, "BM", "Bermudy"],
+  [0x4001C0, 0x4001FF, "KY", "Kajmany"], [0x400300, 0x4003FF, "TC", "Turks i Caicos"], [0x424135, 0x4241F2, "KY", "Kajmany"],
+  [0x424200, 0x4246FF, "BM", "Bermudy"], [0x424700, 0x424899, "KY", "Kajmany"], [0x424B00, 0x424BFF, "IM", "Wyspa Man"],
+  [0x43BE00, 0x43BEFF, "BM", "Bermudy"], [0x43E700, 0x43EAFD, "IM", "Wyspa Man"], [0x43EAFE, 0x43EEFF, "GG", "Guernsey"],
+  [0x440000, 0x447FFF, "AT", "Austria"], [0x448000, 0x44FFFF, "BE", "Belgia"], [0x450000, 0x457FFF, "BG", "Bułgaria"],
+  [0x458000, 0x45FFFF, "DK", "Dania"], [0x460000, 0x467FFF, "FI", "Finlandia"], [0x468000, 0x46FFFF, "GR", "Grecja"],
+  [0x470000, 0x477FFF, "HU", "Węgry"], [0x478000, 0x47FFFF, "NO", "Norwegia"], [0x480000, 0x487FFF, "NL", "Holandia"],
+  [0x488000, 0x48FFFF, "PL", "Polska"], [0x490000, 0x497FFF, "PT", "Portugalia"], [0x498000, 0x49FFFF, "CZ", "Czechy"],
+  [0x4A0000, 0x4A7FFF, "RO", "Rumunia"], [0x4A8000, 0x4AFFFF, "SE", "Szwecja"], [0x4B0000, 0x4B7FFF, "CH", "Szwajcaria"],
+  [0x4B8000, 0x4BFFFF, "TR", "Turcja"], [0x4C0000, 0x4C7FFF, "RS", "Serbia"], [0x4C8000, 0x4C83FF, "CY", "Cypr"],
+  [0x4CA000, 0x4CAFFF, "IE", "Irlandia"], [0x4CC000, 0x4CCFFF, "IS", "Islandia"], [0x4D0000, 0x4D03FF, "LU", "Luksemburg"],
+  [0x4D2000, 0x4D23FF, "MT", "Malta"], [0x4D4000, 0x4D43FF, "MC", "Monako"], [0x500000, 0x5003FF, "SM", "San Marino"],
+  [0x501000, 0x5013FF, "AL", "Albania"], [0x501C00, 0x501FFF, "HR", "Chorwacja"], [0x502C00, 0x502FFF, "LV", "Łotwa"],
+  [0x503C00, 0x503FFF, "LT", "Litwa"], [0x504C00, 0x504FFF, "MD", "Mołdawia"], [0x505C00, 0x505FFF, "SK", "Słowacja"],
+  [0x506C00, 0x506FFF, "SI", "Słowenia"], [0x507C00, 0x507FFF, "UZ", "Uzbekistan"], [0x508000, 0x50FFFF, "UA", "Ukraina"],
+  [0x510000, 0x5103FF, "BY", "Białoruś"], [0x511000, 0x5113FF, "EE", "Estonia"], [0x513000, 0x5133FF, "BA", "Bośnia i Hercegowina"],
+  [0x514000, 0x5143FF, "GE", "Gruzja"], [0x515000, 0x5153FF, "TJ", "Tadżykistan"], [0x516000, 0x5163FF, "ME", "Czarnogóra"],
+  [0x600000, 0x6003FF, "AM", "Armenia"], [0x600800, 0x600BFF, "AZ", "Azerbejdżan"], [0x601000, 0x6013FF, "KG", "Kirgistan"],
+  [0x601800, 0x601BFF, "TM", "Turkmenistan"], [0x680000, 0x6803FF, "BT", "Bhutan"], [0x681000, 0x6813FF, "FM", "Mikronezja"],
+  [0x682000, 0x6823FF, "MN", "Mongolia"], [0x683000, 0x6833FF, "KZ", "Kazachstan"], [0x684000, 0x6843FF, "PW", "Palau"],
+  [0x700000, 0x700FFF, "AF", "Afganistan"], [0x702000, 0x702FFF, "BD", "Bangladesz"], [0x704000, 0x704FFF, "MM", "Mjanma (Birma)"],
+  [0x706000, 0x706FFF, "KW", "Kuwejt"], [0x708000, 0x708FFF, "LA", "Laos"], [0x70A000, 0x70AFFF, "NP", "Nepal"],
+  [0x70C000, 0x70C3FF, "OM", "Oman"], [0x70E000, 0x70EFFF, "KH", "Kambodża"], [0x710000, 0x717FFF, "SA", "Arabia Saudyjska"],
+  [0x718000, 0x71FFFF, "KR", "Korea Południowa"], [0x720000, 0x727FFF, "KP", "Korea Północna"], [0x728000, 0x72FFFF, "IQ", "Irak"],
+  [0x730000, 0x737FFF, "IR", "Iran"], [0x738000, 0x73FFFF, "IL", "Izrael"], [0x740000, 0x747FFF, "JO", "Jordania"],
+  [0x748000, 0x74FFFF, "LB", "Liban"], [0x750000, 0x757FFF, "MY", "Malezja"], [0x758000, 0x75FFFF, "PH", "Filipiny"],
+  [0x760000, 0x767FFF, "PK", "Pakistan"], [0x768000, 0x76FFFF, "SG", "Singapur"], [0x770000, 0x777FFF, "LK", "Sri Lanka"],
+  [0x778000, 0x77FFFF, "SY", "Syria"], [0x780000, 0x7BFFFF, "CN", "Chiny"], [0x789000, 0x789FFF, "HK", "Hongkong"],
+  [0x7C0000, 0x7FFFFF, "AU", "Australia"], [0x800000, 0x83FFFF, "IN", "Indie"], [0x840000, 0x87FFFF, "JP", "Japonia"],
+  [0x880000, 0x887FFF, "TH", "Tajlandia"], [0x888000, 0x88FFFF, "VN", "Wietnam"], [0x890000, 0x890FFF, "YE", "Jemen"],
+  [0x894000, 0x894FFF, "BH", "Bahrajn"], [0x895000, 0x8953FF, "BN", "Brunei"], [0x896000, 0x896FFF, "AE", "Zjednoczone Emiraty Arabskie"],
+  [0x897000, 0x8973FF, "SB", "Wyspy Salomona"], [0x898000, 0x898FFF, "PG", "Papua-Nowa Gwinea"], [0x8A0000, 0x8A7FFF, "ID", "Indonezja"],
+  [0x900000, 0x9003FF, "MH", "Wyspy Marshalla"], [0x901000, 0x9013FF, "CK", "Wyspy Cooka"], [0x902000, 0x9023FF, "WS", "Samoa"],
+  [0xA00000, 0xAFFFFF, "US", "USA"], [0xC00000, 0xC3FFFF, "CA", "Kanada"], [0xC80000, 0xC87FFF, "NZ", "Nowa Zelandia"],
+  [0xC88000, 0xC88FFF, "FJ", "Fidżi"], [0xC8A000, 0xC8A3FF, "NR", "Nauru"], [0xC8C000, 0xC8C3FF, "LC", "Saint Lucia"],
+  [0xC8D000, 0xC8D3FF, "TO", "Tonga"], [0xC8E000, 0xC8E3FF, "KI", "Kiribati"], [0xC90000, 0xC903FF, "VU", "Vanuatu"],
+  [0xE00000, 0xE3FFFF, "AR", "Argentyna"], [0xE40000, 0xE7FFFF, "BR", "Brazylia"], [0xE80000, 0xE80FFF, "CL", "Chile"],
+  [0xE84000, 0xE84FFF, "EC", "Ekwador"], [0xE88000, 0xE88FFF, "PY", "Paragwaj"], [0xE8C000, 0xE8CFFF, "PE", "Peru"],
+  [0xE90000, 0xE90FFF, "UY", "Urugwaj"], [0xE94000, 0xE94FFF, "BO", "Boliwia"],
 ];
+const COUNTRY_EN = {"Zimbabwe":"Zimbabwe", "Mozambik":"Mozambique", "Republika Południowej Afryki":"South Africa", "Egipt":"Egypt", "Libia":"Libya", "Maroko":"Morocco", "Tunezja":"Tunisia", "Botswana":"Botswana", "Burundi":"Burundi", "Kamerun":"Cameroon", "Komory":"Comoros", "Kongo":"Congo - Brazzaville", "Côte d’Ivoire":"Côte d’Ivoire", "Gabon":"Gabon", "Etiopia":"Ethiopia", "Gwinea Równikowa":"Equatorial Guinea", "Ghana":"Ghana", "Gwinea":"Guinea", "Gwinea Bissau":"Guinea-Bissau", "Lesotho":"Lesotho", "Kenia":"Kenya", "Liberia":"Liberia", "Madagaskar":"Madagascar", "Malawi":"Malawi", "Malediwy":"Maldives", "Mali":"Mali", "Mauretania":"Mauritania", "Mauritius":"Mauritius", "Niger":"Niger", "Nigeria":"Nigeria", "Uganda":"Uganda", "Katar":"Qatar", "Republika Środkowoafrykańska":"Central African Republic", "Rwanda":"Rwanda", "Senegal":"Senegal", "Seszele":"Seychelles", "Sierra Leone":"Sierra Leone", "Somalia":"Somalia", "Eswatini":"Eswatini", "Sudan":"Sudan", "Tanzania":"Tanzania", "Czad":"Chad", "Togo":"Togo", "Zambia":"Zambia", "Demokratyczna Republika Konga":"Congo - Kinshasa", "Angola":"Angola", "Benin":"Benin", "Republika Zielonego Przylądka":"Cape Verde", "Dżibuti":"Djibouti", "Gambia":"Gambia", "Burkina Faso":"Burkina Faso", "Wyspy Świętego Tomasza i Książęca":"São Tomé & Príncipe", "Algieria":"Algeria", "Bahamy":"Bahamas", "Barbados":"Barbados", "Belize":"Belize", "Kolumbia":"Colombia", "Kostaryka":"Costa Rica", "Kuba":"Cuba", "Salwador":"El Salvador", "Gwatemala":"Guatemala", "Gujana":"Guyana", "Haiti":"Haiti", "Honduras":"Honduras", "Saint Vincent i Grenadyny":"St. Vincent & Grenadines", "Jamajka":"Jamaica", "Nikaragua":"Nicaragua", "Panama":"Panama", "Dominikana":"Dominican Republic", "Trynidad i Tobago":"Trinidad & Tobago", "Surinam":"Suriname", "Antigua i Barbuda":"Antigua & Barbuda", "Grenada":"Grenada", "Meksyk":"Mexico", "Wenezuela":"Venezuela", "Rosja":"Russia", "Namibia":"Namibia", "Erytrea":"Eritrea", "Włochy":"Italy", "Hiszpania":"Spain", "Francja":"France", "Niemcy":"Germany", "Wielka Brytania":"United Kingdom", "Bermudy":"Bermuda", "Kajmany":"Cayman Islands", "Turks i Caicos":"Turks & Caicos Islands", "Wyspa Man":"Isle of Man", "Guernsey":"Guernsey", "Austria":"Austria", "Belgia":"Belgium", "Bułgaria":"Bulgaria", "Dania":"Denmark", "Finlandia":"Finland", "Grecja":"Greece", "Węgry":"Hungary", "Norwegia":"Norway", "Holandia":"Netherlands", "Polska":"Poland", "Portugalia":"Portugal", "Czechy":"Czechia", "Rumunia":"Romania", "Szwecja":"Sweden", "Szwajcaria":"Switzerland", "Turcja":"Türkiye", "Serbia":"Serbia", "Cypr":"Cyprus", "Irlandia":"Ireland", "Islandia":"Iceland", "Luksemburg":"Luxembourg", "Malta":"Malta", "Monako":"Monaco", "San Marino":"San Marino", "Albania":"Albania", "Chorwacja":"Croatia", "Łotwa":"Latvia", "Litwa":"Lithuania", "Mołdawia":"Moldova", "Słowacja":"Slovakia", "Słowenia":"Slovenia", "Uzbekistan":"Uzbekistan", "Ukraina":"Ukraine", "Białoruś":"Belarus", "Estonia":"Estonia", "Bośnia i Hercegowina":"Bosnia & Herzegovina", "Gruzja":"Georgia", "Tadżykistan":"Tajikistan", "Czarnogóra":"Montenegro", "Armenia":"Armenia", "Azerbejdżan":"Azerbaijan", "Kirgistan":"Kyrgyzstan", "Turkmenistan":"Turkmenistan", "Bhutan":"Bhutan", "Mikronezja":"Micronesia", "Mongolia":"Mongolia", "Kazachstan":"Kazakhstan", "Palau":"Palau", "Afganistan":"Afghanistan", "Bangladesz":"Bangladesh", "Mjanma (Birma)":"Myanmar (Burma)", "Kuwejt":"Kuwait", "Laos":"Laos", "Nepal":"Nepal", "Oman":"Oman", "Kambodża":"Cambodia", "Arabia Saudyjska":"Saudi Arabia", "Korea Południowa":"South Korea", "Korea Północna":"North Korea", "Irak":"Iraq", "Iran":"Iran", "Izrael":"Israel", "Jordania":"Jordan", "Liban":"Lebanon", "Malezja":"Malaysia", "Filipiny":"Philippines", "Pakistan":"Pakistan", "Singapur":"Singapore", "Sri Lanka":"Sri Lanka", "Syria":"Syria", "Chiny":"China", "Hongkong":"Hong Kong", "Australia":"Australia", "Indie":"India", "Japonia":"Japan", "Tajlandia":"Thailand", "Wietnam":"Vietnam", "Jemen":"Yemen", "Bahrajn":"Bahrain", "Brunei":"Brunei", "Zjednoczone Emiraty Arabskie":"United Arab Emirates", "Wyspy Salomona":"Solomon Islands", "Papua-Nowa Gwinea":"Papua New Guinea", "Indonezja":"Indonesia", "Wyspy Marshalla":"Marshall Islands", "Wyspy Cooka":"Cook Islands", "Samoa":"Samoa", "USA":"United States", "Kanada":"Canada", "Nowa Zelandia":"New Zealand", "Fidżi":"Fiji", "Nauru":"Nauru", "Saint Lucia":"St. Lucia", "Tonga":"Tonga", "Kiribati":"Kiribati", "Vanuatu":"Vanuatu", "Argentyna":"Argentina", "Brazylia":"Brazil", "Chile":"Chile", "Ekwador":"Ecuador", "Paragwaj":"Paraguay", "Peru":"Peru", "Urugwaj":"Uruguay", "Boliwia":"Bolivia"};
+const COUNTRY_UK = {"Zimbabwe":"Зімбабве", "Mozambik":"Мозамбік", "Republika Południowej Afryki":"Південно-Африканська Республіка", "Egipt":"Єгипет", "Libia":"Лівія", "Maroko":"Марокко", "Tunezja":"Туніс", "Botswana":"Ботсвана", "Burundi":"Бурунді", "Kamerun":"Камерун", "Komory":"Комори", "Kongo":"Конго – Браззавіль", "Côte d’Ivoire":"Кот-дʼІвуар", "Gabon":"Габон", "Etiopia":"Ефіопія", "Gwinea Równikowa":"Екваторіальна Гвінея", "Ghana":"Гана", "Gwinea":"Гвінея", "Gwinea Bissau":"Гвінея-Бісау", "Lesotho":"Лесото", "Kenia":"Кенія", "Liberia":"Ліберія", "Madagaskar":"Мадагаскар", "Malawi":"Малаві", "Malediwy":"Мальдіви", "Mali":"Малі", "Mauretania":"Мавританія", "Mauritius":"Маврикій", "Niger":"Нігер", "Nigeria":"Нігерія", "Uganda":"Уганда", "Katar":"Катар", "Republika Środkowoafrykańska":"Центральноафриканська Республіка", "Rwanda":"Руанда", "Senegal":"Сенегал", "Seszele":"Сейшельські Острови", "Sierra Leone":"Сьєрра-Леоне", "Somalia":"Сомалі", "Eswatini":"Есватіні", "Sudan":"Судан", "Tanzania":"Танзанія", "Czad":"Чад", "Togo":"Того", "Zambia":"Замбія", "Demokratyczna Republika Konga":"Конго – Кіншаса", "Angola":"Ангола", "Benin":"Бенін", "Republika Zielonego Przylądka":"Кабо-Верде", "Dżibuti":"Джибуті", "Gambia":"Гамбія", "Burkina Faso":"Буркіна-Фасо", "Wyspy Świętego Tomasza i Książęca":"Сан-Томе і Принсіпі", "Algieria":"Алжир", "Bahamy":"Багамські Острови", "Barbados":"Барбадос", "Belize":"Беліз", "Kolumbia":"Колумбія", "Kostaryka":"Коста-Рика", "Kuba":"Куба", "Salwador":"Сальвадор", "Gwatemala":"Гватемала", "Gujana":"Гаяна", "Haiti":"Гаїті", "Honduras":"Гондурас", "Saint Vincent i Grenadyny":"Сент-Вінсент і Гренадіни", "Jamajka":"Ямайка", "Nikaragua":"Нікарагуа", "Panama":"Панама", "Dominikana":"Домініканська Республіка", "Trynidad i Tobago":"Тринідад і Тобаго", "Surinam":"Суринам", "Antigua i Barbuda":"Антигуа і Барбуда", "Grenada":"Гренада", "Meksyk":"Мексика", "Wenezuela":"Венесуела", "Rosja":"Росія", "Namibia":"Намібія", "Erytrea":"Еритрея", "Włochy":"Італія", "Hiszpania":"Іспанія", "Francja":"Франція", "Niemcy":"Німеччина", "Wielka Brytania":"Велика Британія", "Bermudy":"Бермудські Острови", "Kajmany":"Кайманові Острови", "Turks i Caicos":"Острови Теркс і Кайкос", "Wyspa Man":"Острів Мен", "Guernsey":"Гернсі", "Austria":"Австрія", "Belgia":"Бельгія", "Bułgaria":"Болгарія", "Dania":"Данія", "Finlandia":"Фінляндія", "Grecja":"Греція", "Węgry":"Угорщина", "Norwegia":"Норвегія", "Holandia":"Нідерланди", "Polska":"Польща", "Portugalia":"Португалія", "Czechy":"Чехія", "Rumunia":"Румунія", "Szwecja":"Швеція", "Szwajcaria":"Швейцарія", "Turcja":"Туреччина", "Serbia":"Сербія", "Cypr":"Кіпр", "Irlandia":"Ірландія", "Islandia":"Ісландія", "Luksemburg":"Люксембург", "Malta":"Мальта", "Monako":"Монако", "San Marino":"Сан-Марино", "Albania":"Албанія", "Chorwacja":"Хорватія", "Łotwa":"Латвія", "Litwa":"Литва", "Mołdawia":"Молдова", "Słowacja":"Словаччина", "Słowenia":"Словенія", "Uzbekistan":"Узбекистан", "Ukraina":"Україна", "Białoruś":"Білорусь", "Estonia":"Естонія", "Bośnia i Hercegowina":"Боснія і Герцеговина", "Gruzja":"Грузія", "Tadżykistan":"Таджикистан", "Czarnogóra":"Чорногорія", "Armenia":"Вірменія", "Azerbejdżan":"Азербайджан", "Kirgistan":"Киргизстан", "Turkmenistan":"Туркменістан", "Bhutan":"Бутан", "Mikronezja":"Мікронезія", "Mongolia":"Монголія", "Kazachstan":"Казахстан", "Palau":"Палау", "Afganistan":"Афганістан", "Bangladesz":"Бангладеш", "Mjanma (Birma)":"Мʼянма (Бірма)", "Kuwejt":"Кувейт", "Laos":"Лаос", "Nepal":"Непал", "Oman":"Оман", "Kambodża":"Камбоджа", "Arabia Saudyjska":"Саудівська Аравія", "Korea Południowa":"Південна Корея", "Korea Północna":"Північна Корея", "Irak":"Ірак", "Iran":"Іран", "Izrael":"Ізраїль", "Jordania":"Йорданія", "Liban":"Ліван", "Malezja":"Малайзія", "Filipiny":"Філіппіни", "Pakistan":"Пакистан", "Singapur":"Сінгапур", "Sri Lanka":"Шрі-Ланка", "Syria":"Сирія", "Chiny":"Китай", "Hongkong":"Гонконг", "Australia":"Австралія", "Indie":"Індія", "Japonia":"Японія", "Tajlandia":"Таїланд", "Wietnam":"Вʼєтнам", "Jemen":"Ємен", "Bahrajn":"Бахрейн", "Brunei":"Бруней", "Zjednoczone Emiraty Arabskie":"Обʼєднані Арабські Емірати", "Wyspy Salomona":"Соломонові Острови", "Papua-Nowa Gwinea":"Папуа-Нова Гвінея", "Indonezja":"Індонезія", "Wyspy Marshalla":"Маршаллові Острови", "Wyspy Cooka":"Острови Кука", "Samoa":"Самоа", "USA":"США", "Kanada":"Канада", "Nowa Zelandia":"Нова Зеландія", "Fidżi":"Фіджі", "Nauru":"Науру", "Saint Lucia":"Сент-Люсія", "Tonga":"Тонга", "Kiribati":"Кірибаті", "Vanuatu":"Вануату", "Argentyna":"Аргентина", "Brazylia":"Бразилія", "Chile":"Чилі", "Ekwador":"Еквадор", "Paragwaj":"Парагвай", "Peru":"Перу", "Urugwaj":"Уругвай", "Boliwia":"Болівія"};
+function flagaISO(iso) {
+  return /^[A-Z]{2}$/.test(iso) ? String.fromCodePoint(...[...iso].map((c) => 0x1F1E6 + c.charCodeAt(0) - 65)) : "";
+}
 function hexCountry(hex) {
   const n = parseInt(hex, 16);
   if (!isFinite(n)) return null;
-  for (const [a, b, name, flag] of ICAO_RANGES) if (n >= a && n <= b) return { name, flag };
-  return null;
+  let wybrany = null;
+  for (const r of ICAO_RANGES) if (n >= r[0] && n <= r[1] && (!wybrany || r[1] - r[0] < wybrany[1] - wybrany[0])) wybrany = r;
+  return wybrany ? { name: wybrany[3], iso: wybrany[2], flag: flagaISO(wybrany[2]) } : null;
 }
-const COUNTRY_EN = { "Polska":"Poland", "Rosja":"Russia", "Białoruś":"Belarus", "Niemcy":"Germany",
-  "Francja":"France", "Wielka Brytania":"United Kingdom", "Włochy":"Italy", "Hiszpania":"Spain",
-  "Czechy":"Czechia", "Słowacja":"Slovakia", "Węgry":"Hungary", "Rumunia":"Romania",
-  "Litwa":"Lithuania", "Łotwa":"Latvia", "Estonia":"Estonia", "Ukraina":"Ukraine",
-  "Holandia":"Netherlands", "Belgia":"Belgium", "Dania":"Denmark", "Norwegia":"Norway",
-  "Szwecja":"Sweden", "Finlandia":"Finland", "Austria":"Austria", "Grecja":"Greece",
-  "Portugalia":"Portugal", "Szwajcaria":"Switzerland", "Turcja":"Türkiye",
-  "USA":"United States", "Kanada":"Canada", "Australia":"Australia" };
-const COUNTRY_UK = { "Polska":"Польща", "Rosja":"Росія", "Białoruś":"Білорусь", "Niemcy":"Німеччина",
-  "Francja":"Франція", "Wielka Brytania":"Велика Британія", "Włochy":"Італія", "Hiszpania":"Іспанія",
-  "Czechy":"Чехія", "Słowacja":"Словаччина", "Węgry":"Угорщина", "Rumunia":"Румунія",
-  "Litwa":"Литва", "Łotwa":"Латвія", "Estonia":"Естонія", "Ukraina":"Україна",
-  "Holandia":"Нідерланди", "Belgia":"Бельгія", "Dania":"Данія", "Norwegia":"Норвегія",
-  "Szwecja":"Швеція", "Finlandia":"Фінляндія", "Austria":"Австрія", "Grecja":"Греція",
-};
+/* Flota NATO E-3A (AWACS) ma rejestrację luksemburską LX-N90442…N90459. Adresy sprawdzone 26.12.2026 na
+   30 dniach archiwum mapy: LX-N90442 = 4d03c0 … LX-N90453 = 4d03cb (kolejno co jeden). Napis „NATO” tylko
+   przy zgodnym adresie i — gdy źródło ją podaje — rejestracji LX-N; poza tym zwykły Luksemburg. */
+function natoAwacs(p) {
+  const n = parseInt(p?.hex, 16);
+  return isFinite(n) && n >= 0x4D03C0 && n <= 0x4D03D1 && (!p.reg || /^LX-N/i.test(String(p.reg)));
+}
 const countryText = name => UI.t(name, COUNTRY_EN[name] || name, COUNTRY_UK[name] || COUNTRY_EN[name] || name);
 
 /* Biblioteka modelu: lokalna, bez API wyszukującego po powtarzalnych numerach.
@@ -3575,9 +3637,12 @@ function planePopupHTML(p, heli, uid) {
     <div id="${uid}-missing" style="font-size:0.6667rem;color:#9aa6be;margin-bottom:6px">${UI.t("Brak zweryfikowanego zdjęcia tego modelu/wariantu.", "No verified photo for this model/variant.", "Немає перевіреного фото цієї моделі/варіанта.")}</div>`}
     <b style="font-size:0.9rem">${nowaMapa ? "" : heli ? "🚁 " : "✈ "}${esc2(p.callsign || p.hex || "?")}</b>
       ${p.reg ? ` · ${UI.t("rej.", "reg.", "реєстр.")} ${esc2(p.reg)}` : ""}<br>
-    ${mil}${c ? `${c.flag} ${esc2(countryText(c.name))} · ` : ""}<b>${esc2(acName(p.type, p.desc))}</b>${p.year ? ` (${esc2(p.year)})` : ""}<br>
+    ${mil}<b>${esc2(acName(p.type, p.desc))}</b>${p.year ? ` (${esc2(p.year)})` : ""}<br>
+    ${UI.t("kraj rejestracji", "country of registration", "країна реєстрації")}: ${c
+      ? `<b>${c.flag} ${esc2(countryText(c.name))}</b>${natoAwacs(p) ? ` · <b>${UI.t("NATO — flota AWACS (E-3A)", "NATO — AWACS fleet (E-3A)", "НАТО — флот AWACS (E-3A)")}</b>` : ""}`
+      : `<b>${UI.t("nieustalony", "not determined", "не встановлено")}</b>`}<br>
     ${role ? `${UI.t("przeznaczenie", "role", "призначення")}: <b>${esc2(roleText(role))}</b><br>` : ""}
-    ${p.op ? `${UI.t("operator", "operator", "оператор")}: <b>${esc2(p.op)}</b><br>` : ""}
+    ${UI.t("operator", "operator", "оператор")}: ${p.op ? `<b>${esc2(p.op)}</b>` : `<span style="color:#9aa6be">${UI.t("brak danych", "no data", "немає даних")}</span>`}<br>
     <table style="margin:5px 0;border-collapse:collapse">
       ${row(UI.t("wysokość", "altitude", "висота"), altText(p.alt) + geom + vrTxt.replace(" · ", "&nbsp; "))}
       ${row(UI.t("prędkość", "speed", "швидкість"), speedRow(p))}
@@ -4128,7 +4193,7 @@ function rysujBanerPowiatu(banner, powBaner, kierunek = 0) {
       esc(wielkaPierwsza(nazwaPowiatuMapy(biez.terc)))}</b> — <span class="lvl">${
       lvl === "none" ? (pkt > 0 ? UI.t("poniżej progu", "below threshold", "нижче порога") : UI.t("brak alarmu", "no alert", "немає тривоги"))
       : LEVEL_LABEL[lvl]}</span>
-      <span class="muted">${pktTxt(pkt)}${lvl === "none" && pkt > 0 ? "/" + pktTxt(POW_PROG_ZOLTY) : ""} ${UI.t("pkt", "pts", "бал.")}${n > 1 ? ` · ${i + 1}/${n}` : ""}</span></span>`
+      <span class="muted">${pktTxt(pkt)}${lvl === "none" && pkt > 0 ? "/" + pktTxt(powProgZolty(biez.terc)) : ""} ${UI.t("pkt", "pts", "бал.")}${n > 1 ? ` · ${i + 1}/${n}` : ""}</span></span>`
     + (n > 1 ? strz(1, "M3 2l5 6-5 6", UI.t("Następny powiat", "Next county", "Наступний повіт")) : "");
   banner.querySelectorAll(".ban-strz").forEach(b => b.addEventListener("click", e => {
     e.stopPropagation();
@@ -4191,8 +4256,8 @@ function openPowCard(terc, odswiez) {
   const pkt = Number(p?.score) || 0;
   const kolor = lvl === "high" ? "#ff8aa3" : lvl === "elevated" ? "#ffcf70" : "#cfe0ff";
   const etykieta = lvl === "none"
-    ? (pkt > 0 ? UI.t(`poniżej progu powiatu (${pktTxt(POW_PROG_ZOLTY)})`, `below the county threshold (${pktTxt(POW_PROG_ZOLTY)})`,
-        `нижче порога повіту (${pktTxt(POW_PROG_ZOLTY)})`) : UI.t("brak alarmu", "no alert", "немає тривоги"))
+    ? (pkt > 0 ? UI.t(`poniżej progu powiatu (${pktTxt(powProgZolty(terc))})`, `below the county threshold (${pktTxt(powProgZolty(terc))})`,
+        `нижче порога повіту (${pktTxt(powProgZolty(terc))})`) : UI.t("brak alarmu", "no alert", "немає тривоги"))
     : LEVEL_LABEL[lvl];
   const moje = IS_APP && granicePowiatow && Powiaty
     ? savedPlaces.filter(m => m.alerts && Powiaty.powiatMiejsca(granicePowiatow, m)?.powiaty?.includes(terc)).map(m => m.name)
@@ -5894,7 +5959,7 @@ const SHADOW_FEEDS_TXT = {
   CZ: "ČT24, Český rozhlas", SE: "SVT, Sveriges Radio (Ekot)",
 };
 const balticName = (c) => UI.t(BALTIC_NAME_PL[c], BALTIC_NAME_EN[c], BALTIC_NAME_UK[c]) || c;
-const BALTIC_FEEDS_TXT = { LT: "LRT (temat „oro pavojus”), 15min", LV: "LSM (LV, EN)", EE: "ERR (ET, EN)" };
+const BALTIC_FEEDS_TXT = { LT: "LRT (temat „oro pavojus”, „Lietuvoje”)", LV: "LSM (LV, EN)", EE: "ERR (ET, EN)" };
 const BALTIC_ALERT_PTS = { LT: "0,3", LV: "0,18", EE: "0,12" };
 function agoSec(sec) {
   const m = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));
@@ -7692,6 +7757,7 @@ function wykres12Odswiez() {
   skala.innerHTML = etykiety;
   wykres12Rysuj(document.getElementById("w12-mini"), 110, 22, true);
   wykres12RysujDuzy();
+  wykres12Os();
   let rozwiniety = false;
   try { rozwiniety = localStorage.getItem("straznik_wykres12") === "1"; } catch {}
   wykres12Ustaw(rozwiniety);
@@ -7846,6 +7912,7 @@ async function toggleHistory() {
   applyZones(); syncZonesButton();
   bar.classList.remove("hidden");
   wykres12RysujDuzy();   // paintTimeline rysował przy ukrytym pasku (szerokość 0) — zgłoszenie 29.11
+  wykres12Os();
   const slider = document.getElementById("tb-slider");
   slider.max = String(histTimes.length - 1);
   slider.value = String(histTimes.length - 1);
@@ -7858,6 +7925,7 @@ async function toggleHistory() {
 }
 
 function exitHistory() {
+  tbMenuZamknij(false); tbWykres(false);
   stopHistPlay();
   if (_scrubRaf) { cancelAnimationFrame(_scrubRaf); _scrubRaf = 0; }
   histMode = false;
@@ -7873,6 +7941,180 @@ function exitHistory() {
   syncZonesButton(); applyZones(); refreshZones();
   if (state) { renderPanel(); if (mapReady) { updateVoivStates(); updateAdsb(); } }
   if (document.getElementById("watch")?.open) fillWatch();
+}
+
+/* ── Telefon poziomo w historii: pasek + małe menu w rogu (26.12.2026, wybór usera) ──────────
+   W poziomie nagłówek, cztery wiersze historii i pasek kart zasłaniały prawie całą mapę. style.css
+   (@media landscape + max-height 500px) zostawia jeden pasek z wykresem pod suwakiem; reszta jest w menu
+   ☰. Menu NIE ma własnych funkcji: każda pozycja klika prawdziwy przycisk (skoki do alarmów w
+   #tb-controls, karty w #tabbar), więc działa dokładnie jak dotąd. Dotknięcie obok menu zamyka TYLKO
+   menu (tło #tb-menu-tlo łapie je, zanim dojdzie do mapy albo karty obiektu). */
+const TB_POZIOMO = window.matchMedia ? window.matchMedia("(orientation: landscape) and (max-height: 500px)") : null;
+const tbMenuBtn = document.getElementById("tb-menu");
+const tbMenuLista = document.getElementById("tb-menu-lista");
+const tbMenuTlo = document.getElementById("tb-menu-tlo");
+const TBM_IKONY = {
+  prev: '<path d="M10 7l-5 5 5 5"/><path d="M17 6v7M17 17.5v.5"/>',
+  next: '<path d="M7 6v7M7 17.5v.5"/><path d="M14 7l5 5-5 5"/>',
+  wykres: '<path d="M4 19h16"/><path d="M4 15l4-5 4 3 5-7 3 4"/>',
+};
+const tbMenuOtwarte = () => !!tbMenuLista && !tbMenuLista.hidden;
+/* Menu i panel wykresu stoją tuż nad paskiem — jego wysokość zależy od tego, co jest otwarte obok
+   (przy liście sygnałów pasek ma trzy wiersze), więc odstęp liczymy od jego górnej krawędzi. */
+function tbNadPaskiem(el) {
+  const bar = document.getElementById("timebar"), naglowek = document.getElementById("topbar")?.getBoundingClientRect();
+  if (!el || !bar) return;
+  const H = window.innerHeight, pasek = bar.getBoundingClientRect();
+  // od góry zawsze pod licznikiem (w aplikacji jego widoczny prostokąt to cały #topbar)
+  const gora = Math.round((naglowek && naglowek.height ? naglowek.bottom : 8) + 6);
+  const nadPaskiem = Math.round(pasek.top - 8 - gora);
+  Object.assign(el.style, { top: "", bottom: "", maxHeight: "" });
+  if (el.id === "wykres12") {
+    /* Zawsze nad paskiem (suwak zostaje widoczny i kreska idzie za nim). Treść panelu dopasowuje się do
+       wysokości (style.css): nagłówek w jednej linii, wykres na resztę — mieści się już w ~110 px, czyli
+       także w aplikacji przy dużej czcionce (WebView ~360 px, 26.12.2026). */
+    Object.assign(el.style, { top: `${gora}px`, bottom: `${Math.round(H - pasek.top + 8)}px` });
+    return;
+  }
+  // menu: nad ☰, jeśli się mieści; inaczej od licznika w dół — może przykryć pasek (zamyka je dotknięcie obok)
+  const potrzeba = el.scrollHeight;
+  if (potrzeba <= nadPaskiem) el.style.bottom = `${Math.round(H - pasek.top + 8)}px`;
+  else Object.assign(el.style, { top: `${gora}px`, bottom: "auto", maxHeight: `${H - gora - 8}px` });
+}
+function tbMenuPozycje() {
+  const idx = +document.getElementById("tb-slider").value || 0;
+  const godz = i => (i >= 0 && histTimes[i]) ? wykres12Godz(Date.parse(histTimes[i])) : "";
+  const prev = prevAlarmIdx(idx), next = nextAlarmIdx(idx);
+  const klik = sel => () => document.querySelector(sel)?.click();
+  const lista = [
+    { ikona: TBM_IKONY.prev, tekst: UI.t("Poprzedni alarm", "Previous alert", "Попередня тривога"), czas: godz(prev),
+      wyl: prev < 0, akcja: klik('#tb-controls [data-act="prev-alarm"]') },
+    { ikona: TBM_IKONY.next, tekst: UI.t("Następny alarm", "Next alert", "Наступна тривога"), czas: godz(next),
+      wyl: next < 0, akcja: klik('#tb-controls [data-act="next-alarm"]') },
+    { ikona: TBM_IKONY.wykres, tekst: UI.t("Pełny wykres 12 h", "Full 12 h chart", "Повний графік 12 год"),
+      wyl: !w12 || document.getElementById("wykres12")?.hidden, akcja: () => tbWykres(true) },
+    null,
+  ];
+  // karty jak w dolnym pasku: ta sama ikona i podpis; GROTA tylko tam, gdzie jest (aplikacja, nie wyłączona)
+  for (const id of ["tab-map", "btn-panel", "btn-grota", "tab-more"]) {
+    const b = document.getElementById(id);
+    if (!b || getComputedStyle(b).display === "none") continue;
+    const svg = b.querySelector("svg")?.innerHTML || "";
+    lista.push({ ikona: svg, tekst: (b.textContent || "").trim() || b.getAttribute("aria-label") || id, akcja: () => b.click() });
+  }
+  return lista;
+}
+function tbMenuOtworz() {
+  if (!tbMenuLista || !histMode) return;
+  tbWykres(false);
+  const pozycje = tbMenuPozycje();
+  tbMenuLista.innerHTML = "";
+  // dwie kolumny (w poziomie brakuje wysokości): historia po lewej, karty po prawej
+  const kolumny = [document.createElement("div"), document.createElement("div")];
+  kolumny.forEach((k, i) => { k.className = "tbm-kol"; k.setAttribute("role", "group");
+    k.setAttribute("aria-label", i ? UI.t("Karty", "Tabs", "Вкладки") : UI.t("Historia", "History", "Історія")); tbMenuLista.append(k); });
+  let kol = 0;
+  for (const p of pozycje) {
+    if (!p) { kol = 1; continue; }
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "menuitem"); b.disabled = !!p.wyl;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${p.ikona}</svg><span></span>${p.czas ? '<span class="tbm-czas"></span>' : ""}`;
+    b.querySelector("span").textContent = p.tekst;
+    if (p.czas) b.querySelector(".tbm-czas").textContent = p.czas;
+    b.addEventListener("click", e => { e.stopPropagation(); tbMenuZamknij(false); p.akcja(); });
+    kolumny[kol].append(b);
+  }
+  tbMenuLista.setAttribute("aria-label", UI.t("Więcej w historii", "More in history", "Більше в історії"));
+  tbMenuLista.hidden = false; tbMenuTlo.hidden = false;
+  tbNadPaskiem(tbMenuLista);
+  tbMenuBtn.setAttribute("aria-expanded", "true");
+  document.body.classList.add("tb-menu-otwarte");
+  tbMenuLista.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+}
+function tbMenuZamknij(fokusNaPrzycisk) {
+  if (!tbMenuLista || tbMenuLista.hidden) return;
+  tbMenuLista.hidden = true; tbMenuTlo.hidden = true;
+  tbMenuBtn.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("tb-menu-otwarte");
+  if (fokusNaPrzycisk) tbMenuBtn.focus({ preventScroll: true });
+}
+/* „Pełny wykres 12 h” z menu: ten sam wykres co w pionie, w panelu nad paskiem po prawej. Po zamknięciu
+   wraca stan rozwinięcia sprzed otwarcia (zapamiętany wybór w pionie się nie zmienia). */
+let tbWykresByl = null;
+function tbWykres(wl) {
+  const otwarty = document.body.classList.contains("tb-wykres");
+  if (wl && !otwarty) {
+    tbWykresByl = !document.getElementById("w12-cialo").hidden;
+    document.body.classList.add("tb-wykres");
+    tbNadPaskiem(document.getElementById("wykres12"));
+    wykres12Ustaw(true);
+    document.getElementById("w12-zamknij")?.focus({ preventScroll: true });
+  } else if (!wl && otwarty) {
+    document.body.classList.remove("tb-wykres");
+    Object.assign(document.getElementById("wykres12").style, { bottom: "", top: "", maxHeight: "" });
+    wykres12Ustaw(!!tbWykresByl);
+  }
+}
+/* Wykres pod suwakiem: pole i krzywa dronów (średnia 30 min) oraz kreski rakiet, w szerokości
+   samego suwaka — oś czasu suwaka i wykresu jest ta sama. Rysowany tylko w układzie poziomym. */
+function wykres12Os() {
+  const svg = document.getElementById("tb-os"), suwak = document.getElementById("tb-slider");
+  if (!svg || !suwak) return;
+  if (!w12 || !histMode || !TB_POZIOMO?.matches) { svg.innerHTML = ""; return; }
+  const rzad = svg.parentElement.getBoundingClientRect(), r = suwak.getBoundingClientRect();
+  if (!r.width) return;
+  svg.style.left = `${Math.round(r.left - rzad.left)}px`; svg.style.right = `${Math.round(rzad.right - r.right)}px`;
+  const W = Math.round(r.width), H = 26, { seria, t0, t1, max } = w12;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = t => (t - t0) / Math.max(1, t1 - t0) * W, y = v => H - 3 - v / max * (H - 5);
+  const kawalki = [[]];
+  for (let i = 0; i < seria.length; i++) {
+    if (i && seria[i].t - seria[i - 1].t > W12_DZIURA_MS) kawalki.push([]);
+    if (i % 4 === 0 || i === seria.length - 1) kawalki[kawalki.length - 1].push([x(seria[i].t), y(seria[i].srednia)]);
+  }
+  let out = "";
+  for (const k of kawalki) {
+    if (k.length < 2) continue;
+    const d = sciezkaGladka(k);
+    out += `<path class="tbo-pole" d="${d} L${k[k.length - 1][0].toFixed(1)},${H} L${k[0][0].toFixed(1)},${H} Z"/><path class="tbo-linia" d="${d}"/>`;
+  }
+  const kosze = new Map();
+  for (const p of seria) if (p.rakiety > 0) kosze.set(Math.floor(p.t / 600000), 1);
+  for (const k of kosze.keys()) { const xx = x(k * 600000 + 300000).toFixed(1); out += `<line class="tbo-rak" x1="${xx}" x2="${xx}" y1="${H - 6}" y2="${H}"/>`; }
+  svg.innerHTML = out;
+}
+if (tbMenuBtn) {
+  tbMenuBtn.setAttribute("aria-label", UI.t("Więcej: skoki do alarmów, pełny wykres, karty", "More: alert jumps, full chart, tabs", "Більше: переходи до тривог, повний графік, вкладки"));
+  tbMenuBtn.addEventListener("click", e => { e.stopPropagation(); tbMenuOtwarte() ? tbMenuZamknij(true) : tbMenuOtworz(); });
+  // tło: dotknięcie obok menu nie może przejść do mapy (karta obiektu, przesunięcie) — tylko zamyka menu
+  for (const typ of ["pointerdown", "mousedown", "touchstart"])
+    tbMenuTlo.addEventListener(typ, e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }, { passive: false });
+  tbMenuTlo.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); tbMenuZamknij(false); });
+  /* Wspólny pointerdown dokumentu (niżej) zamyka kartę obiektu, listę sygnałów i legendę przy dotknięciu
+     poza nimi. ☰, menu i panel wykresu są „obok” — nie mogą zamykać tego, co użytkownik ma otwarte;
+     zamyka to dopiero wybrana akcja (np. skok do alarmu zmienia migawkę, „Mapa” wychodzi z historii). */
+  for (const el of [tbMenuBtn, tbMenuLista, document.getElementById("wykres12")])
+    el?.addEventListener("pointerdown", e => {
+      if (el.id !== "wykres12" || document.body.classList.contains("tb-wykres")) e.stopPropagation();
+    });
+  document.getElementById("w12-zamknij")?.addEventListener("click", e => { e.stopPropagation(); tbWykres(false); tbMenuBtn.focus({ preventScroll: true }); });
+  document.getElementById("w12-zamknij")?.setAttribute("aria-label", UI.t("Zamknij wykres", "Close chart", "Закрити графік"));
+  // Esc: najpierw menu, potem panel wykresu — i nic więcej (karta obiektu zostaje)
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") {
+      if (tbMenuOtwarte() && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        const b = [...tbMenuLista.querySelectorAll("button:not(:disabled)")], i = b.indexOf(document.activeElement);
+        b[(i + (e.key === "ArrowDown" ? 1 : -1) + b.length) % b.length]?.focus(); e.preventDefault();
+      }
+      return;
+    }
+    if (tbMenuOtwarte()) { tbMenuZamknij(true); e.preventDefault(); e.stopImmediatePropagation(); }
+    else if (document.body.classList.contains("tb-wykres")) { tbWykres(false); tbMenuBtn.focus({ preventScroll: true }); e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  // obrót do pionu: menu i panel znikają (w pionie wykres i przyciski są w pasku jak dotąd)
+  TB_POZIOMO?.addEventListener?.("change", () => { if (!TB_POZIOMO.matches) { tbMenuZamknij(false); tbWykres(false); } wykres12Os(); });
+  window.addEventListener("resize", () => requestAnimationFrame(wykres12Os));
+  if (window.ResizeObserver) new ResizeObserver(() => wykres12Os()).observe(document.getElementById("tb-slider"));
 }
 
 /* Wiek meldunku z migawki: backend zapisuje `age_min` od 18.09.2026, a duchy
@@ -10081,6 +10323,9 @@ window.straznikBack = function () {
     if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close();
     return true;
   }
+  // telefon poziomo w historii: menu ☰ i panel pełnego wykresu leżą najwyżej — wstecz zamyka najpierw je
+  if (tbMenuOtwarte()) { tbMenuZamknij(false); return true; }
+  if (document.body.classList.contains("tb-wykres")) { tbWykres(false); return true; }
   // Grota leży nad mapą na cały ekran: najpierw cofa własne kroki (karta, zakładka),
   // a gdy nie ma już czego — wracamy do Strażnika. Bez wstecz() (starszy moduł) po prostu zamyka.
   if (window.Grota?.widoczny) {

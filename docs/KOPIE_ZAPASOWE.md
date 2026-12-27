@@ -134,6 +134,12 @@ zgodne z `MANIFEST.json` co do sztuki (1811 sygnałów, 1298 subskrypcji, 718 mi
 dane aktualne na moment kopii. Zaszyfrowana paczka sekretów rozpakowana kluczem
 tymczasowym — 14 plików, cały układ; produkcyjne kopie nietknięte.
 
+Od 26.12.2026 do zaszyfrowanej paczki trafiają też pliki innych usług z tej samej
+maszyny, wskazane w `/etc/straznik-backup/dodatkowe.txt` na serwerze (wzorce glob,
+jeden na linię; listy nie ma w repozytorium). W `sekrety.tar` mają nazwy
+`dodatkowe--<ścieżka z „--” zamiast „/”>` — przy odtwarzaniu każdy plik wraca na
+ścieżkę zapisaną w nazwie. Ich liczba jest w `MANIFEST.json` (`extra_files`).
+
 Kopia na VPS działa z najniższym priorytetem (`nice`/`ionice`), żeby kompresja
 nie konkurowała z serwerem w trakcie ataku.
 

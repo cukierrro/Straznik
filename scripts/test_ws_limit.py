@@ -152,7 +152,8 @@ for _ in range(12):
 rso._recovered()
 rso.log.removeHandler(h)
 fails = [m for m in records if "nieudany cykl" in m]
-sprawdz(len(fails) == 3, f"12 nieudanych cykli → 3 wpisy (1., 2., 10.): {len(fails)}")
+nr = [int(m.split("cykl ")[1].split()[0]) for m in fails]
+sprawdz(nr == [1, 4, 10], f"12 nieudanych cykli → wpisy 1., 4. (próg monitoringu), 10.: {nr}")
 sprawdz(any("znów działa po 12" in m for m in records), "powrót RSO zapisany z liczbą cykli")
 
 if bledy:

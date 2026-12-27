@@ -64,6 +64,24 @@ ok((fusion.red_key([wariant(course="known", heading_source="source")], REF) or {
 ok((fusion.red_key([wariant(course="estimated", heading_source="measured")], REF) or {}).get("powod") == "eta",
    "kurs z ruchu przy pozycji rejonowej")
 
+print("\n2b. wyjątek przy granicy (decyzja usera 26.12.2026)")
+# 26.12.2026 ok. 22:00: „około 10 km [pozycja rejonowa] [kurs domniemany — na cel]”, 11,8 km od woj., dolot 1 min —
+# tomaszowski miał 9 pkt i zostawał żółty. Przy granicy taki punkt daje klucz; dalej V3 bez zmian.
+ok((fusion.red_key([wariant(dist_km=11.8, eta_border_min=1)], REF) or {}).get("powod") == "eta",
+   "punkt „na cel” 11,8 km od granicy, dolot 1 min → klucz")
+ok((fusion.red_key([wariant(dist_km=15.0, eta_border_min=4)], REF) or {}).get("powod") == "eta",
+   "dokładnie 15 km → klucz (granica włącznie)")
+ok(fusion.red_key([wariant(dist_km=22.8, eta_border_min=5)], REF) is None,
+   "22,8 km, dolot 5 min → bez klucza (czas dolotu z kursu domniemanego tylko w cieniu)")
+ok((fusion.red_key([wariant(dist_km=22.8, eta_border_min=5)], REF, v3_eta=True) or {}).get("powod") == "eta",
+   "ten sam punkt w wariancie cienia v3_eta → klucz")
+ok(fusion.red_key([wariant(dist_km=27.2, eta_border_min=6)], REF, v3_eta=True) is None,
+   "cień: dolot 6 min → bez klucza")
+ok(fusion.red_key([wariant(dist_km=27.2, eta_border_min=6)], REF) is None,
+   "27,2 km, dolot 6 min → V3 bez zmian, bez klucza")
+ok(fusion.red_key([wariant(dist_km=16.0, eta_border_min=None)], REF) is None,
+   "16 km bez czasu dolotu → bez klucza")
+
 print("\n3. stary sygnał bez pola course, z samym heading_source")
 stary = wariant(course=None)
 ok(fusion.red_key([stary], REF) is None, "heading_source = presumptive też rozpoznany")
@@ -73,6 +91,24 @@ rcb3 = {"id": 9, "ts": "2026-10-18T07:19:00+00:00", "source": "rcb", "event_type
         "voivodeship": "lubelskie", "points": 4.5, "title": "Alert RCB",
         "details": {"rcb_level": 3}}
 ok((fusion.red_key([KULIKOW, rcb3], REF) or {}).get("powod") == "rcb3", "rcb3 + punkt „na cel” → klucz z RCB")
+
+print("\n5. tryb cienia v3_eta tylko zapisuje")
+zapisy = []
+_stary = fusion.stealth.record
+fusion.stealth.record = lambda kind, key, data, ts=None: zapisy.append((kind, key, data)) or True
+try:
+    st = {"signals": [wariant(dist_km=22.8, eta_border_min=5)], "own_score": 7.3,
+          "level": "high", "alert_level": "high"}
+    fusion._cien_v3_eta("podkarpackie", st, REF)
+    ok(len(zapisy) == 1 and zapisy[0][0] == "czerwony_v3_eta"
+       and zapisy[0][1] == "podkarpackie:trk_00277892" and zapisy[0][2].get("pkt") == 7.3,
+       "punkt 22,8 km / 5 min → jeden wpis w cieniu z punktami i obiektem")
+    ok(st["level"] == "high" and "red_key" not in st, "cień nie zmienia stanu województwa")
+    zapisy.clear()
+    fusion._cien_v3_eta("podkarpackie", {**st, "signals": [wariant(dist_km=27.2, eta_border_min=6)]}, REF)
+    ok(not zapisy, "6 min → brak wpisu")
+finally:
+    fusion.stealth.record = _stary
 
 if bledy:
     print(f"\nBLEDY: {len(bledy)}")

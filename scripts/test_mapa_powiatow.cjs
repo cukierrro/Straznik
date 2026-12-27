@@ -236,15 +236,28 @@ console.log('\n5a. Wiersz „mój region”: który powiat (zgłoszenie usera 21
     const zPanelu = +(panel.match(/const PROG = \{ elevated: ([\d.]+),/) || [])[1];
     ok(zBackendu > 0 && zApp === zBackendu && zPanelu === zBackendu,
       `próg żółtego powiatu ten sam w serwerze, app.js i panelu (${zBackendu} / ${zApp} / ${zPanelu})`);
+    // 26.12.2026: powiaty przy granicy żółty od 2,0 (lista zgodna z serwerem: test_prog_powiatu_granica.py)
+    const gBackend = +(cfg.match(/^POWIATY_PROG_ZOLTY_GRANICA = ([\d.]+)/m) || [])[1];
+    const gApp = +(app.match(/^const POW_PROG_ZOLTY_GRANICA = ([\d.]+);/m) || [])[1];
+    const gPanel = +(panel.match(/const PROG = \{[^}]*granica: ([\d.]+)/) || [])[1];
+    ok(gBackend > 0 && gApp === gBackend && gPanel === gBackend,
+      `próg przy granicy ten sam w serwerze, app.js i panelu (${gBackend} / ${gApp} / ${gPanel})`);
     // pigułka: próg tylko przy punktach poniżej progu (przy 0 i przy poziomie — bez niego)
-    const fn = new Function('lvl', 'pkt', 'pktTxt', 'POW_PROG_ZOLTY',
+    // próg może być stałą albo funkcją powiatu (od 26.12.2026 powProgZolty(terc))
+    const fn0 = new Function('lvl', 'pkt', 'pktTxt', 'POW_PROG_ZOLTY', 'powProgZolty', 'biez',
       'return `' + (app.match(/<span class="muted">\$\{pktTxt\(pkt\)\}(\$\{[^\n]*?\}) \$\{UI\.t/) || [, ''])[1] + '`;');
+    const prog = t => (t === '0604' ? 2.0 : 2.5);
+    const fn = (lvl, pkt, pt, P, terc = '0663') => fn0(lvl, pkt, pt, P, prog, { terc });
     const pt = x => x.toFixed(1).replace('.', ',');
     ok(fn('none', 2, pt, 2.5) === '/2,5' && fn('none', 0, pt, 2.5) === '' && fn('elevated', 2.6, pt, 2.5) === '',
       'pigułka: „2,0/2,5 pkt” poniżej progu; bez progu przy 0 pkt i przy alarmie');
-    ok(/const etykieta = lvl === "none"\s*\?\s*\(pkt > 0 \? UI\.t\(`poniżej progu powiatu \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`, `below the county threshold \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`,\s*`нижче порога повіту \(\$\{pktTxt\(POW_PROG_ZOLTY\)\}\)`\)/.test(app),
+    ok(/powProgZolty\(biez\.terc\)/.test(app) ? fn('none', 1.8, pt, 2.5, '0604') === '/2,0' : true,
+      'pigułka: powiat przy granicy pokazuje swój próg („1,8/2,0 pkt”)');
+    const PR = String.raw`(?:POW_PROG_ZOLTY|powProgZolty\(terc\))`;
+    ok(new RegExp(String.raw`const etykieta = lvl === "none"\s*\?\s*\(pkt > 0 \? UI\.t\(\x60poniżej progu powiatu \(\$\{pktTxt\(${PR}\)\}\)\x60, \x60below the county threshold \(\$\{pktTxt\(${PR}\)\}\)\x60,\s*\x60нижче порога повіту \(\$\{pktTxt\(${PR}\)\}\)\x60\)`).test(app),
       'karta powiatu: „poniżej progu powiatu (2,5)” w trzech językach');
-    ok(/const poziomTxt = p => p\.level === "none"[\s\S]{0,300}?t3\(`poniżej progu \(\$\{pktTxt\(PROG\.elevated\)\}\)`, `below threshold \(\$\{pktTxt\(PROG\.elevated\)\}\)`,\s*`нижче порога \(\$\{pktTxt\(PROG\.elevated\)\}\)`\)/.test(panel),
+    const PP = String.raw`(?:PROG\.elevated|progZolty\(p\.terc\))`;
+    ok(new RegExp(String.raw`const poziomTxt = p => p\.level === "none"[\s\S]{0,300}?t3\(\x60poniżej progu \(\$\{pktTxt\(${PP}\)\}\)\x60, \x60below threshold \(\$\{pktTxt\(${PP}\)\}\)\x60,\s*\x60нижче порога \(\$\{pktTxt\(${PP}\)\}\)\x60\)`).test(panel),
       'panel „Twoje powiaty”: „poniżej progu (2,5)” w trzech językach');
   }
 }

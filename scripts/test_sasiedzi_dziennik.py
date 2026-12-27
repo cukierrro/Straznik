@@ -141,8 +141,13 @@ for kraj in ("LT", "LV", "EE", "RO", "MD", "SK", "CZ", "SE", "HU"):
                         ("past", config.BALTIC_PAST_TIME_WORDS),
                         ("discussion", config.BALTIC_DISCUSSION_MARKERS)))
     sprawdz(f"{kraj}: listy slow bez zmian", nietkniete)
-    sprawdz(f"{kraj}: lista zagranicy bez zmian",
-            r._foreign_markers(kraj) == config.BALTIC_FOREIGN_MARKERS)
+    # 25.12.2026: Estonii wycinamy „eston” (jej własną nazwę, która przyszła ze
+    # wspólnej listy szóstki sąsiadów) — i NIC więcej. Pozostałe kraje bez zmian.
+    wyciete = {"EE": {"eston"}}.get(kraj, set())
+    sprawdz(f"{kraj}: lista zagranicy bez zmian"
+            + (f" (poza własną nazwą: {', '.join(sorted(wyciete))})" if wyciete else ""),
+            r._foreign_markers(kraj) == [m for m in config.BALTIC_FOREIGN_MARKERS
+                                         if m not in wyciete])
 # Fińskie słowo, którego NIE ma we wspólnych listach, nie może działać dla
 # estońskiego kanału — inaczej słownik kanału fińskiego przeciekłby do Estonii.
 sprawdz("'ilmatilaloukkau' nie jest slowem estonskiego kanalu",

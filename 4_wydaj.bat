@@ -116,6 +116,18 @@ type "%OUT%\66_status.txt"
 echo   ^(pusto = wszystko zacommitowane^)
 
 echo.
+echo === 5b/8  Prywatne nazwy i adresy (serwery, stacje, panel) ===
+rem  24.12.2026, prosba usera: nic o stacjach, panelu i nazwach VPS nie moze trafic do publicznego
+rem  repozytorium. Wzorce z ignorowanego pliku %%USERPROFILE%%\.straznik\zakazane.txt - sam test ich nie zawiera.
+py -3 -I "%REPO%\scripts\test_brak_nazw_prywatnych.py" > "%OUT%\66b_prywatne.txt" 2>&1
+set "PRYW=%ERRORLEVEL%"
+type "%OUT%\66b_prywatne.txt"
+if not "%PRYW%"=="0" (
+  echo   PRZERWANE - w plikach albo w opisach commitow sa prywatne nazwy lub adresy
+  goto :koniec
+)
+
+echo.
 echo === 6/8  Wypchniecie na GitHuba ===
 git push origin main > "%OUT%\67_push.txt" 2>&1
 type "%OUT%\67_push.txt"

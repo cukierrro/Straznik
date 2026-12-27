@@ -20,7 +20,7 @@ function zaladuj(zapis) {
 
 sprawdz("brak zapisu = obecne ikony, nic się nie składa ani nie pobiera", () => {
   const { Z } = zaladuj();
-  assert.deepStrictEqual({ ...Z.wybor() }, { zestaw: "obecny", paleta: "01-sygnal", daltonizm: false });
+  assert.deepStrictEqual({ ...Z.wybor() }, { zestaw: "obecny", paleta: "01-sygnal", paletaObecnych: "oryginalne", daltonizm: false });
   assert.strictEqual(Z.rysowany(Z.wybor()), null);
   assert.strictEqual(Z.klucz(Z.wybor()), "obecny");
 });
@@ -36,14 +36,34 @@ sprawdz("tryb dla daltonistów zastępuje paletę i nie kasuje wybranej", () => 
   assert.deepStrictEqual({ ...Z.rysowany(Z.wybor()) }, { zestaw: "07", paleta: "05-limonka" });
   assert.ok(JSON.parse(pamiec.get("straznik_ikony")).paleta === "05-limonka");
 });
-sprawdz("daltonizm przy „Obecnych” bierze zestaw 01 MIX", () => {
+// 1.8.25: maski obecnych ikon (zo-*.webp) — daltonizm zostawia obecne kształty; zestaw 01 tylko jako zapas bez masek
+sprawdz("daltonizm przy „Obecnych” zostawia obecne kształty, a bez masek bierze zestaw 01 MIX", () => {
   const { Z } = zaladuj();
-  assert.deepStrictEqual({ ...Z.rysowany({ zestaw: "obecny", paleta: "03-zmierzch", daltonizm: true }) }, { zestaw: "01", paleta: "daltonizm" });
+  assert.deepStrictEqual({ ...Z.rysowany({ zestaw: "obecny", paleta: "03-zmierzch", daltonizm: true }) }, { zestaw: "obecny", paleta: "daltonizm" });
+  assert.ok(/if \(r\.paleta !== DALTONIZM\) throw e;[\s\S]{0,160}atlasZestawu\(m, ZESTAW_DALTONIZMU, p, c, g\)/.test(czytaj("ikony-zestawy.js")),
+    "zapas: daltonizm na zestawie 01, inna paleta → obecne ikony (błąd → ikony.webp w nowa-mapa.js)");
+});
+sprawdz("zapis z 1.8.24 (okno zapisywało „01-sygnal” każdemu) nie przemalowuje „Obecnych”", () => {
+  const { Z } = zaladuj('{"zestaw":"obecny","paleta":"01-sygnal"}');
+  assert.strictEqual(Z.rysowany(Z.wybor()), null);
+  assert.strictEqual(Z.klucz(Z.wybor()), "obecny");
+});
+sprawdz("„Obecne” mają własną paletę, inne zestawy swoją — zapis trzyma obie", () => {
+  const { Z, pamiec } = zaladuj();
+  Z.zapisz({ zestaw: "obecny", paleta: "05-limonka", paletaObecnych: "03-zmierzch" });
+  assert.deepStrictEqual({ ...Z.rysowany(Z.wybor()) }, { zestaw: "obecny", paleta: "03-zmierzch" });
+  Z.zapisz({ ...Z.wybor(), zestaw: "02" });
+  assert.deepStrictEqual({ ...Z.rysowany(Z.wybor()) }, { zestaw: "02", paleta: "05-limonka" });
+  assert.deepStrictEqual(JSON.parse(pamiec.get("straznik_ikony")), { zestaw: "02", paleta: "05-limonka", paletaObecnych: "03-zmierzch" });
+  Z.zapisz({ ...Z.wybor(), zestaw: "obecny", paletaObecnych: "oryginalne" });
+  assert.strictEqual(Z.rysowany(Z.wybor()), null, "„Oryginalne kolory” = ikony.webp bez zmian");
+  for (const zly of ["<b>", "../x", "daltonizm", 7, null]) assert.strictEqual(Z.popraw({ paletaObecnych: zly }).paletaObecnych, "oryginalne", String(zly));
 });
 sprawdz("klucz pamięci rozróżnia zestaw, paletę i daltonizm", () => {
   const { Z } = zaladuj();
-  const k = new Set([{ zestaw: "04" }, { zestaw: "04", paleta: "02-bursztyn" }, { zestaw: "04", daltonizm: true }, { zestaw: "05" }].map((v) => Z.klucz(v)));
-  assert.strictEqual(k.size, 4);
+  const k = new Set([{ zestaw: "04" }, { zestaw: "04", paleta: "02-bursztyn" }, { zestaw: "04", daltonizm: true }, { zestaw: "05" },
+    { zestaw: "obecny", paletaObecnych: "02-bursztyn" }, { zestaw: "obecny", daltonizm: true }, { zestaw: "obecny" }].map((v) => Z.klucz(v)));
+  assert.strictEqual(k.size, 7);
 });
 
 const { Z } = zaladuj();
@@ -104,6 +124,24 @@ sprawdz("ścieżki zestawów: tylko [kolor 0–2, polecenia ścieżki, reguła 0
     }
   }
   assert.deepStrictEqual(meta.zestawy.filter((z) => z.cieniowanie).map((z) => z.id), ["01", "02", "03", "04"]);
+});
+sprawdz("maski „Obecnych”: zo.json z klatkami wszystkich ikon i dwa pliki WebP (dokładność — test_ikony_obecne.py)", () => {
+  const zo = JSON.parse(fs.readFileSync(path.join(K, "zo.json"), "utf8"));
+  assert.deepStrictEqual(Object.keys(zo.klatki), Array.from(Z.IKONY));
+  Z.IKONY.forEach((t, n) => assert.deepStrictEqual(zo.klatki[t], [128 * (n % 4), 128 * Math.floor(n / 4)], t));
+  for (const r of ["maski", "swiatlo"]) {
+    const b = fs.readFileSync(path.join(K, `zo-${r}.webp`));
+    assert.ok(b.slice(0, 4).toString() === "RIFF" && b.slice(8, 12).toString() === "WEBP", r);
+  }
+  const src = czytaj("ikony-zestawy.js");
+  assert.ok(/json\("zo\.json"\), obrazek\("zo-maski\.webp"\), obrazek\("zo-swiatlo\.webp"\)/.test(src) && /cieniuj\(g, mk, sw, zo\.klatki, p\.kolory\)/.test(src));
+});
+sprawdz("okno: „Oryginalne kolory” tylko przy „Obecnych”, każdy zestaw pokazuje swoją paletę, napis o stałych kolorach usunięty", () => {
+  const src = czytaj("ikony-zestawy.js");
+  assert.ok(/radio\("iz-p", ORYGINALNE, T\("Oryginalne kolory", "Original colours", "Оригінальні кольори"\)/.test(src));
+  assert.ok(/i\.closest\("\.iz-opcja"\)\.hidden = oryg && zestaw !== OBECNY/.test(src));
+  assert.ok(/if \(okno\.dataset\.zestaw !== z\) zaznaczPalete\(okno, stary, z\)/.test(src));
+  assert.ok(!/stałe kolory|fixed colours/.test(src.replace(/\/\*[\s\S]*?\*\//g, "")));
 });
 sprawdz("tłumaczenia okna: EN w i18n.js i UK w słowniku", () => {
   const s = czytaj("i18n.js");

@@ -6,6 +6,11 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.25: nowy wygląd GROTY i „Sprawdź trasę” z opcją „Skąd: od adresu”; powiaty do 40 km od granicy z żółtym
+od 2 pkt jak województwa; obiekt do 15 km od granicy potwierdza czerwony; alerty RCB tylko dla wymienionych powiatów;
+historia na telefonie w poziomie; palety także dla obecnych ikon; kraj rejestracji dla wszystkich państw.
+Szczegóły: `docs/RELEASE_1.8.25.md`.
+
 Wersja 1.8.24: Menu → „Ikony obiektów” — 10 zestawów ikon i 10 palet do wyboru (domyślnie obecne); tryb dla
 daltonistów w obu wyglądach (Ustawienia → Mapa); GROTA: trasa z Twojej pozycji pod dowolny adres i podpowiedzi
 miejscowości z telefonu; wielkość tekstu „Mniejsza” i dopasowanie do małych okien na stronie; numer wersji na starcie.

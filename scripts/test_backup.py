@@ -66,6 +66,38 @@ src = (Path(__file__).resolve().parent / "backup_vps.py").read_text(encoding="ut
 ok('"--recipient-file", str(RECIPIENT)' in src and '"sekrety.tar.gpg"' in src and "plain.unlink()" in src,
    "sekrety szyfrowane kluczem publicznym, jawny tar usuwany przed spakowaniem")
 
+# Inne usługi na maszynie (audyt 26.12.2026: panel stacji bez żadnej kopii). Lista ścieżek
+# leży w pliku NA SERWERZE, nie w repo; tu sprawdzamy jej czytanie na katalogu tymczasowym.
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    t = Path(tmp)
+    (t / "panel" / "www").mkdir(parents=True)
+    (t / "panel" / "__pycache__").mkdir()
+    (t / "panel" / "serwer.py").write_text("x")
+    (t / "panel" / "serwer.py.przed-v3").write_text("x")
+    (t / "panel" / "stary.bak-2026").write_text("x")
+    (t / "panel" / "__pycache__" / "serwer.pyc").write_text("x")
+    (t / "panel" / "www" / "index.html").write_text("x")
+    (t / "konta.json").write_text("x")
+    lista = t / "dodatkowe.txt"
+    lista.write_text(f"# komentarz\n\n{t}/panel/*\n{t}/panel/www/*\n{t}/konta.json\n{t}/konta.json\n"
+                     f"wzgledna/*.py\n{t}/brak/*\n", encoding="utf-8")
+    pary = b._dodatkowe(lista)
+    pliki = sorted(p.name for p, _ in pary)
+    nazwy = [n for _, n in pary]
+    ok(pliki == ["index.html", "konta.json", "serwer.py"],
+       f"dodatkowe: pliki z listy bez kopii roboczych, __pycache__, katalogów i powtórek ({pliki})")
+    ok(all(n.startswith("dodatkowe--") and "/" not in n and "\\" not in n for n in nazwy)
+       and len(set(nazwy)) == len(nazwy), "dodatkowe: nazwy w archiwum spłaszczone i rozróżnialne")
+    ok(b._dodatkowe(t / "nie-ma.txt") == [], "dodatkowe: brak pliku listy = nic dodatkowego")
+    (t / "duzo").mkdir()
+    for i in range(b.DODATKOWE_MAX + 20):
+        (t / "duzo" / f"{i}.txt").write_text("x")
+    lista.write_text(f"{t}/duzo/*\n", encoding="utf-8")
+    ok(len(b._dodatkowe(lista)) == b.DODATKOWE_MAX, "dodatkowe: twardy limit liczby plików")
+ok("_sekrety() + dodatkowe" in src.replace("\n", " ") and "--recipient-file" in src,
+   "dodatkowe pliki idą do zaszyfrowanej części razem z sekretami")
+
 if bledy:
     print(f"\nBLEDY: {len(bledy)}")
     sys.exit(1)

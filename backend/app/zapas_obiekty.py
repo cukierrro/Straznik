@@ -33,7 +33,7 @@ import logging
 import re
 import time
 
-from . import config, geo, stealth, swiadek
+from . import config, geo, pobieranie, stealth, swiadek
 from .swiadek import SRODKI
 from .collectors.telegram_pszsu import _GERAN_JET, _KURS_RE, KIERUNKI, liczba, typ_wpisu
 
@@ -535,11 +535,9 @@ def publiczne(teraz: float | None = None) -> dict:
 
 async def _pobierz(client, kanal: str) -> str | None:
     try:
-        r = await client.get(f"https://t.me/s/{kanal}", headers={"User-Agent": UA})
-        r.raise_for_status()
-        if len(r.content) > STRONA_MAX:
-            raise ValueError("za duża strona")
-        return r.text
+        # limit w trakcie pobierania, nie po nim (audyt 26.12.2026, app/pobieranie.py)
+        return await pobieranie.strona(client, f"https://t.me/s/{kanal}", max_bajtow=STRONA_MAX,
+                                       headers={"User-Agent": UA})
     except Exception as exc:                          # noqa: BLE001
         status["kanaly"].setdefault(kanal, {}).update(ok=False, blad=repr(exc)[:160])
         log.warning("zapas: %s: %r", kanal, exc)

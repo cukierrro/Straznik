@@ -1,3 +1,40 @@
+# Guide screenshots — release 1.8.25 (changes on top of 1.8.24)
+
+`1825/*-{pl,en,uk}.jpg` — 8 screens in three languages: `menu` and `about` (version 1.8.25), `set-aplikacja`
+(installed version 1.8.25), `ikony` (the Object icons window, set “Current”/„Obecne”), `ikony-wybor` (the Current set
+with the Signal palette chosen with a real tap — new in 1.8.25), `legend2` (the Regions tab with the new line about
+county thresholds: 2.5 pts, 2 pts near the border), and the new `historia-poziomo` and `historia-poziomo-menu`
+(history on a phone turned sideways, 2400 x 1080, the ☰ menu opened with a real tap).
+
+- Where: Pixel 7 emulator (AVD Pixel_7_zrzuty_1213, the same one as 1.8.24), Android 14, 1080 x 2400,
+  27 December 2026, 13:00 to 13:15 (Europe/Warsaw). Unchanged `screencap` frames, only encoded as JPEG (quality 88).
+- What: debug build of 1.8.25 (code 156) from branch `poprawki-audyt-2612`, the same interface code as the release,
+  installed over 1.8.24 (the update kept the example places).
+- Data: live server data. The landscape frames: the map view was moved to Poland and Ukraine with `map.jumpTo` after
+  the rotation (the rotation itself left the view over the Mediterranean); everything else by real taps.
+
+`grota/g03…g39-*.jpg` — the whole GROTA series again (new look MIX B+C), 35 screens x PL/EN/UK (720 x 1600, like
+the earlier series), plus the new `g39-skad` (Check a route → From: an address). `g01` and `g33` are Strażnik screens
+and did not change.
+
+- Where: Pixel 7 emulator (AVD Pixel_7), Android 14, 1080 x 2400 scaled to 720 x 1600 (LANCZOS, JPEG 88),
+  27 December 2026, 12:10 to 13:00 (Europe/Warsaw). Debug build of 1.8.25 from `poprawki-audyt-2612` (GROTA 344b03d).
+- State built through the interface: the places Dom/Home/Дім (Lublin, ul. Królewska 4, shelters ul. Złota 2 and
+  ul. Bernardyńska 14), Praca/Work/Робота and Rodzice (Siedliszcze); the route Dom → ul. Złota 2 recorded with emulator
+  GPS points along the street; the note on ul. Złota 2; the agreed place Kolejowa 1, Chełm; the offline map 25 km around
+  Dom downloaded from the server; `g32` with Wi-Fi and mobile data switched off on the emulator. Place names were changed
+  for EN/UK in the app's storage (data only), and back.
+- Substituted locally (nobody received a notification): on `g07`, `g08`, `g34`, `g36` and the first `g10` attempt the
+  WebView function `straznikAlarmDla` returned red with 0 minutes for Chełmski County and elevated (indirect sources) for
+  Lublin; the real function was restored before `g10`. `g35` comes from `otworzGrote({zakladka:"teraz", bezGps:true})`,
+  the same call the alert screen's “I'm somewhere else” button makes.
+- `g31`: one place “Dom” near Rosnowo with the shelter OZO-974226E07ED0 and the save date 07.12.2026 (before the list of
+  14.12.2026 moved that number to Koszalin) was written to the app's storage, as someone who saved it earlier has it,
+  and removed after the frame.
+- The emulator review before the series found and fixed (GROTA 2d41e7e, 913a05b, 8e59f17, 344b03d): the route's goal
+  under the map panel, the address search after a suggestion (Zamość → districts in Warsaw and Dynów), the bottom bar at
+  115% text in Ukrainian, the search in Rules by word stem, the counts on the offline map and a few texts.
+
 # Guide screenshots — release 1.8.24 (changes on top of 1.8.23)
 
 `1824/*-{pl,en,uk}.jpg` — 8 screens in three languages: `menu` (version under the heading, the new Object icons row),

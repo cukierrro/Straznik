@@ -14,3 +14,6 @@
 .shot-link:hover,.shot-link:focus-visible{transform:perspective(1400px) rotateY(0) rotateZ(0)}
 @media(max-width:700px){.shot-link{max-width:280px;transform:perspective(1400px) rotateY(-5deg) rotateZ(-1deg)}.hero .shot-link{max-width:250px;transform:perspective(1400px) rotateY(-7deg) rotateZ(1deg)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.shot-link{transition:none}}
+/* 1.8.25: kadr telefonu obróconego poziomo (2400×1080) — cały wiersz siatki i szersza ramka, żeby był czytelny */
+.shots figure.poziomo{grid-column:1/-1}.shots figure.poziomo .shot-link{max-width:640px;border-radius:26px}.shots figure.poziomo .shot-link::after{left:13px;top:50%;transform:translateY(-50%)}.shots figure.poziomo .shot-link::before{display:none}.shots figure.poziomo figcaption{max-width:640px}
+@media(max-width:700px){.shots figure.poziomo .shot-link{max-width:100%}}

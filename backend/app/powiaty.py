@@ -21,7 +21,7 @@ od 23.10.2026, 380 powiatów od 18.11.2026):
   * Alert RCB/RSO: tylko powiaty z listy (gov.pl, potem treść RSO), bez listy całe
     województwo;
   * pozostałe: punkty województwa × krzywa głębokości powiatu od granicy UA/BY/RU.
-Próg żółtego 2,5 (kalibracja 18.11.2026), czerwony 4,0 i klucz. Podtrzymanie 10 min,
+Próg żółtego 2,5 (kalibracja 18.11.2026; przy granicy 2,0 od 26.12.2026), czerwony 4,0 i klucz. Podtrzymanie 10 min,
 cisza powtórki 60 min, ponowienie czerwonego — te same mechanizmy co województwa,
 pod kluczami `pow:<TERYT>`.
 
@@ -195,24 +195,117 @@ def odleglosci(lat: float, lon: float) -> dict[str, float]:
 # ── listy powiatów Alertu RCB ──────────────────────────────────────────────────
 _NAGLOWEK = re.compile(r"\b([A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ-]{4,}(?:KIEGO|SKIEGO))\s*:", re.U)
 _DOPELNIACZ = {fold(v) + "go": k for v, k in WOJ_KOD.items()}     # lubelskiego → 06
-# Lista w treści, po słowie „powiaty/powiatów”, do końca zdania. Dopisywana ręcznie, więc co alert inaczej:
-# „Dotyczy powiatów: …”, „dotyczy powiatów : …”, „Dotyczy powiatow: …”, „Dotyczy powiatów …”,
-# „Powiaty: …”, „województwa lubelskiego: powiaty- …”, „LUBELSKIE, powiaty:…”, „Lubelskie, powiaty: …”.
-# 19.12.2026 ostatni zapis nie był znany i czerwony z listą 5 powiatów poszedł do wszystkich 24.
-# 30.11.2026 stała przed kolejnym zdaniem, bez spacji („krasnostawski.Oczekuj”) — i ten powiat przepadł.
-_LISTA_W_TRESCI = re.compile(r"\bpowiat(?:y|ów|ow)\b\s*[:–-]?\s*([^.:;]+)", re.I | re.U)
+# Lista powiatów w treści RSO. Wpisywana ręcznie, więc co kilka tygodni inaczej: „Dotyczy powiatów: …”,
+# „dotyczy powiatów : …”, „Powiaty: …”, „województwa lubelskiego: powiaty- …”, „LUBELSKIE, powiaty:…”,
+# 30.11 „…krasnostawski.Oczekuj”, 19.12 kolejny wariant, 26.12 „… komunikatów. DOTYCZY: włodawski, …”.
+# Każdy nowy zapis kończył się alarmem dla całego województwa (19.12 i 26.12: czerwony w 24 powiatach
+# zamiast 5 i 11). Decyzja usera 26.12: algorytm ma sam WIDZIEĆ powiaty, nie szukać słowa przed listą.
+# Dlatego nie dopasowujemy zapisu, tylko szukamy w treści WYLICZENIA nazw powiatów województwa z `provinces`:
+#   • treść dzielimy na odcinki (kropka, dwukropek, średnik, wykrzyknik, nowa linia), odcinki na pozycje
+#     (przecinek, „i”, „oraz”);
+#   • odcinek jest listą, gdy jego pozycje to nazwy powiatów, a obok nazw stoją tylko słowa wstępu
+#     („dotyczy”, „powiaty”, „na terenie”, „miasto”…); ostatnia pozycja może mieć doklejone następne zdanie
+#     („biłgorajski Oczekuj …” — brak kropki), jeśli zaczyna się wielką literą;
+#   • lista z choć jedną nieznaną pozycją („hrubieszowski, ubieszowski”) = brak listy = całe województwo;
+#   • pojedyncza wzmianka w zwykłym zdaniu („w rejonie Chełm …”) listą NIE jest — też całe województwo.
+# Zawsze wolimy alarm za szeroki niż powiat pominięty. Odmowę z nazwami w treści logujemy, żeby nowy zapis
+# był widoczny od razu, a nie po fałszywym czerwonym.
+_ODCINKI = re.compile(r"[.:;!?\n\r]+")
+_POZYCJE = re.compile(r",|\s+i\s+|\s+oraz\s+", re.I)
+_SLOWA = re.compile(r"[^\W\d_]+", re.U)
+_SLOWA_WSTEPU = {"dotyczy", "powiat", "powiaty", "powiatow", "powiatu", "pow", "m", "miasto", "miasta", "na", "terenie",
+                 "teren", "dla", "w", "grodzki", "grodzkie", "ziemski", "ziemskie", "prawach", "praw"}
+
+
+def _warianty(w: str) -> list[str]:
+    """Słowo i jego możliwe mianowniki: „hrubieszowskiego/-skim” → „hrubieszowski”, „Chełma/Chełmie” → „chelm”,
+    „Zamościa/Zamościu” → „zamosc”, „Białej Podlaskiej” → „biala podlaska”. Tylko w obrębie słownika nazw."""
+    out = [w]
+    for kon, zam in (("iego", "i"), ("im", "i"), ("ich", "i"), ("iej", "a"), ("ej", "a"), ("ia", ""), ("iu", ""), ("ie", ""), ("a", ""), ("u", "")):
+        if w.endswith(kon) and len(w) > len(kon) + 2:
+            out.append(w[: -len(kon)] + zam)
+    return out
+
+
+def _nazwa(f: list[str], i: int, nazwy: dict) -> tuple[set[str], int]:
+    """Nazwa powiatu od słowa i (dwuwyrazowa ma pierwszeństwo): (terce, ile słów); (∅, 0) gdy brak."""
+    if i + 1 < len(f):
+        for a in _warianty(f[i]):
+            for b in _warianty(f[i + 1]):
+                for laczenie in (f"{a} {b}", f"{a}-{b}"):        # „Biała Podlaska”, „ropczycko-sędziszowski”
+                    if laczenie in nazwy:
+                        return nazwy[laczenie], 2
+    for a in _warianty(f[i]):
+        if a in nazwy:
+            return nazwy[a], 1
+    return set(), 0
+
+
+def _pozycja(tekst: str, nazwy: dict, pierwsza: bool, ostatnia: bool):
+    """(terce, czysta) dla jednej pozycji wyliczenia; terce puste = brak nazwy powiatu."""
+    sl = _SLOWA.findall(tekst)
+    f = [fold(x) for x in sl]
+    terce, obce, wstep, i = set(), [], set(), 0
+    while i < len(f):
+        if i and f[i - 1].startswith("wojewodztw"):
+            # „województwa lubelskiego” to województwo, nie powiat lubelski — słowo wstępu
+            wstep.add(i); obce.append(i); i += 1; continue
+        znalezione, ile = _nazwa(f, i, nazwy)
+        if ile:
+            terce |= znalezione; i += ile; continue
+        obce.append(i); i += 1
+    if not terce:
+        return set(), False
+    zle = [k for k in obce if f[k] not in _SLOWA_WSTEPU and k not in wstep and not f[k].startswith("wojewodztw")]
+    pierwsza_nazwa = min(k for k in range(len(f)) if k not in obce)
+    if zle and pierwsza:
+        # wstęp przed pierwszą nazwą prawdziwego wyliczenia („Powiaty objęte alertem – hrubieszowski, …”)
+        zle = [k for k in zle if k > pierwsza_nazwa]
+    if zle and ostatnia:
+        # doklejone następne zdanie: wszystkie obce słowa PO nazwach, pierwsze z wielkiej litery
+        ostatnia_nazwa = max(k for k in range(len(f)) if k not in obce)
+        if min(zle) > ostatnia_nazwa and sl[min(zle)][:1].isupper():
+            zle = [k for k in zle if k < ostatnia_nazwa]
+    return terce, not zle
+
+
+def _wyliczenie(t: str, woj_kody: list[str], sl: dict) -> tuple[set[str], bool]:
+    """(powiaty, pewna) z wyliczeń w treści. pewna=False: są nazwy, ale nie układają się w listę."""
+    nazwy: dict[str, set[str]] = {}
+    for (w, n), terc in sl.items():
+        if w in woj_kody:
+            nazwy.setdefault(n, set()).add(terc)
+    wynik, podejrzane = set(), False
+    for odc in _ODCINKI.split(t):
+        poz = [x for x in _POZYCJE.split(odc) if x.strip()]
+        if not poz:
+            continue
+        wiele = len(poz) > 1          # wstęp i doklejone zdanie dopuszczamy tylko w wyliczeniu, nie w zwykłym zdaniu
+        oceny = [_pozycja(x, nazwy, wiele and k == 0, wiele and k == len(poz) - 1) for k, x in enumerate(poz)]
+        z_nazwa = [o for o in oceny if o[0]]
+        if not z_nazwa:
+            continue
+        if len(poz) == 1 and not oceny[0][1]:
+            podejrzane = True            # nazwa w zwykłym zdaniu — to nie lista
+            continue
+        if len(z_nazwa) == len(oceny) and all(o[1] for o in oceny):
+            for o in oceny:
+                wynik |= o[0]
+        else:
+            return set(), False          # wyliczenie z nieznaną pozycją — nie zgadujemy
+    return wynik, not (podejrzane and not wynik)
 
 
 def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
-    """Powiaty (TERYT) z treści komunikatu RSO. Formy (24.09–23.10.2026):
+    """Powiaty (TERYT) z treści komunikatu RSO. Formy (24.09–26.12.2026):
       „… województw: LUBELSKIEGO: puławski, …, Lublin, … PODKARPACKIEGO: … wysłano Alert RCB …”
-      „… Dotyczy powiatów: hrubieszowski, Zamość, …” i inne zapisy listy
-      (_LISTA_W_TRESCI; województwo z pola `provinces`)
+      „… Dotyczy powiatów: hrubieszowski, Zamość, …”, „… DOTYCZY: włodawski, …” i każde inne
+      wyliczenie nazw powiatów województwa z pola `provinces` (_wyliczenie)
     Ten sam przymiotnik bywa w kilku województwach — rozstrzyga nagłówek listy.
-    Taką listę bierzemy tylko, gdy znamy KAŻDĄ nazwę: literówka = brak listy = całe
+    Listę bierzemy tylko, gdy znamy KAŻDĄ nazwę: literówka = brak listy = całe
     województwo. Inaczej powiat z literówką nie dostałby alarmu."""
     sl = geometria()["slownik"]
-    t = re.sub(r"\s+", " ", tekst or "")
+    t = re.sub(r"[ \t]+", " ", tekst or "")
     t = re.split(r"\bwysłano\b", t.split(" o treści:")[0])[0]
     odc, wynik = [], set()
     nag = list(_NAGLOWEK.finditer(t))
@@ -220,13 +313,12 @@ def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
         kod = _DOPELNIACZ.get(fold(m.group(1)))
         if kod:
             odc.append((kod, t[m.end():nag[i + 1].start() if i + 1 < len(nag) else len(t)]))
-    for m in [] if odc else _LISTA_W_TRESCI.finditer(t):
-        nazwy = [fold(x.strip()) for x in re.split(r",|\s+i\s+|\s+oraz\s+", m.group(1)) if x.strip()]
-        znane = [{sl.get((w, n)) for w in woj_kody} - {None} for n in nazwy]
-        if znane and all(znane):
-            wynik.update(*znane)
-        elif len(nazwy) > 1:
-            return set()             # to lista, ale z nieznaną nazwą
+    if not odc:
+        wynik, pewna = _wyliczenie(t, woj_kody, sl)
+        if not wynik and not pewna:
+            log.warning("RSO: nazwy powiatów w treści, ale bez pewnej listy (nieznana pozycja albo wzmianka w zdaniu)"
+                        " — alarm dla całego województwa: %s", t[:300])
+        return wynik
     for kod, lista in odc:
         for tok in lista.split(","):
             terc = sl.get((kod, fold(tok.strip().strip("."))))
@@ -234,6 +326,8 @@ def powiaty_z_tresci(tekst: str, woj_kody: list[str]) -> set[str]:
                 wynik.add(terc)
     return wynik
 
+
+_GODZ_BLOKU = re.compile(r"\bgodz\.?\s*(\d{1,2})[:.](\d{2})\b", re.I)
 
 _zapisane: set[str] = set()
 
@@ -279,6 +373,12 @@ def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
         godz = rcb.godzina_aktualizacji(blok[akt[-1].start():]) if akt else None
         if akt:
             blok = blok[akt[-1].start():]
+        if not godz:
+            # 26.12.2026: bloki „3. Godz. 21:12” zamiast „Aktualizacja — HH:MM”. Bez godziny blok z 21:12 miał
+            # ten sam klucz co blok z 19:23 (ta sama treść) i nie zapisywał się wcale.
+            g = _GODZ_BLOKU.search(blok)
+            if g:
+                godz = f"{int(g.group(1)):02d}:{g.group(2)}"
         cytaty = rcb.CYTAT_RE.findall(blok)
         if not cytaty:
             continue
@@ -286,8 +386,18 @@ def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
         if not any(a in rcb._fold(tresc) for a in rcb.AIR_FOLD):
             continue
         odb = rcb_odbiorcy.odbiorcy(blok)
+        terce_wprost = None
         if not odb:
-            continue                     # układ nierozpoznany ściśle — bez listy
+            # zapas: to samo czytanie wyliczeń co w RSO (26.12.2026 „części województwa: podkarpackiego - powiaty: …”
+            # bez myślnika przed województwem — ścisły parser odpadał), tylko gdy w bloku jest JEDNO województwo
+            woje = sorted({v for k2, v in rcb_odbiorcy.DOPELNIACZ.items() if re.search(rf"\b{k2}\b", fold(blok))})
+            if len(woje) == 1 and WOJ_KOD.get(woje[0]):
+                po = blok.split(cytaty[-1], 1)[-1] if cytaty else blok
+                lista, _ = _wyliczenie(re.sub(r"[ \t]+", " ", po), [WOJ_KOD[woje[0]]], sl)
+                if lista:
+                    odb, terce_wprost = {woje[0]: None}, sorted(lista)
+        if not odb:
+            continue                     # układ nierozpoznany — bez listy
         k = "gov:" + hashlib.sha1(f"{href}|{godz}|{tresc}".encode()).hexdigest()[:20]
         if k in _zapisane:
             continue
@@ -299,7 +409,8 @@ def zapisz_govpl(href: str, tekst: str, teraz: datetime | None = None) -> int:
         odw = rcb._czy_odwolanie(tresc)
         for voiv, nazwy in odb.items():
             kod = WOJ_KOD.get(voiv)
-            terc = None if nazwy is None else sorted(sl[(kod, n)] for n in nazwy if (kod, n) in sl)
+            terc = terce_wprost if terce_wprost is not None else (
+                None if nazwy is None else sorted(sl[(kod, n)] for n in nazwy if (kod, n) in sl))
             if db.add_rcb_lista_pow(f"{k}:{kod}", ts.isoformat(timespec="seconds"), "govpl",
                                     None, voiv, terc, odw):
                 nowe += 1
@@ -318,10 +429,10 @@ class Listy:
             if w["zrodlo"] == "rso" and w["rso_id"] and w["powiaty"]:
                 self.rso.setdefault(str(w["rso_id"]), []).append((w["ts"], w["powiaty"]))
 
-    def z_gov(self, voiv: str, alert_ts: str, ref_iso: str) -> set[str] | None:
+    def z_gov(self, voiv: str, alert_ts: str, ref_iso: str, przed_min: int | None = None) -> set[str] | None:
         try:
             od = (datetime.fromisoformat(alert_ts)
-                  - timedelta(minutes=config.POWIATY_GOV_PRZED_MIN)).isoformat(timespec="seconds")
+                  - timedelta(minutes=przed_min or config.POWIATY_GOV_PRZED_MIN)).isoformat(timespec="seconds")
         except (TypeError, ValueError):
             return None
         for w in reversed(self.gov):
@@ -341,7 +452,11 @@ class Listy:
 
     def dla(self, s: dict, ref_iso: str) -> set[str] | None:
         d = s.get("details") or {}
-        return self.z_gov(s.get("voivodeship"), s.get("ts", ""), ref_iso) or self.z_rso(d.get("rso_id"), ref_iso)
+        # Alert z samego artykułu gov.pl ma godzinę ODCZYTU artykułu, a lista — godzinę bloku („Godz. 21:25”).
+        # 26.12.2026: lista 20:25 UTC, alert 20:37 UTC → poza oknem 10 min i czerwony w 25 powiatach zamiast 8.
+        # Dla takiego alertu bierzemy najnowszą listę tego województwa z ostatniej godziny.
+        przed = config.POWIATY_GOV_ARTYKUL_MIN if d.get("govpl") else None
+        return self.z_gov(s.get("voivodeship"), s.get("ts", ""), ref_iso, przed) or self.z_rso(d.get("rso_id"), ref_iso)
 
 
 # ── przeniesienie sygnałów na powiaty ──────────────────────────────────────────
@@ -474,10 +589,18 @@ def _bez_powtorzen(signals: list[dict]) -> list[dict]:
     return out + [s for _, s in neptun.values()]
 
 
-def poziom(score: float) -> str:
+def prog_zolty(terc: str | None) -> float:
+    """Próg żółtego powiatu: przy granicy (config.POWIATY_GRANICA_KM) jak województwa, w głębi 2,5."""
+    p = powiaty().get(terc or "")
+    if p is not None and (p.get("gleb") if p.get("gleb") is not None else 999) <= config.POWIATY_GRANICA_KM:
+        return config.POWIATY_PROG_ZOLTY_GRANICA
+    return config.POWIATY_PROG_ZOLTY
+
+
+def poziom(score: float, terc: str | None = None) -> str:
     if score >= config.POWIATY_PROG_CZERWONY:
         return "high"
-    if score >= config.POWIATY_PROG_ZOLTY:
+    if score >= prog_zolty(terc):
         return "elevated"
     return "none"
 
@@ -517,7 +640,7 @@ def oblicz(signals: list[dict], ref: datetime, listy: Listy | None = None, *,
             if x.get("event_type") == "neptun_wave" and x.get("title"):
                 x["title"] = x["title"].replace(f" od woj. {klucz(t)} ", " od powiatu ")
         score = fusion.round1(st["score"])
-        lvl = poziom(score)
+        lvl = poziom(score, t)
         rk = fusion.red_key(st["signals"], ref) if lvl == "high" else None
         if lvl == "high" and not rk:
             lvl = "elevated"
@@ -791,7 +914,7 @@ def _przejscia(wynik: dict, teraz: float | None = None) -> None:
         _powiadom(t, old, new, st)
     p = powiaty()
     _publiczne = {t: {"level": l, "score": (wynik.get(t) or {}).get("score", 0.0),
-                      "name": p[t]["name"], "woj": p[t]["woj"], **dla_groty(wynik.get(t), l, teraz)}
+                      "name": p[t]["name"], "woj": p[t]["woj"], **dla_groty(wynik.get(t), l, teraz, t)}
                   for t, l in sorted(aktywne.items())}
     # 22.11.2026 (user): pigułka „mój region” pokazuje punkty powiatu także poniżej progu,
     # jak dotąd punkty województwa. Osobne pole, bo stare wersje aplikacji traktują wpis
@@ -801,7 +924,7 @@ def _przejscia(wynik: dict, teraz: float | None = None) -> None:
     _sygnaly = {t: rozbicie(st) for t, st in sorted(wynik.items()) if (st.get("score") or 0) > 0}
 
 
-def dla_groty(st: dict | None, level: str, teraz: float) -> dict:
+def dla_groty(st: dict | None, level: str, teraz: float, terc: str | None = None) -> dict:
     """Czas dolotu do powiatu i „twardość” poziomu dla modułu GROTA (12.12.2026).
 
     12.12 o 21:05 czerwony dla powiatu chełmskiego, a człowiek był w Lublinie: GROTA
@@ -832,7 +955,7 @@ def dla_groty(st: dict | None, level: str, teraz: float) -> dict:
     if level == "high":
         twardy = bool(st.get("red_key"))
     else:
-        twardy = level != "none" and twarde >= config.POWIATY_PROG_ZOLTY - 1e-9
+        twardy = level != "none" and twarde >= prog_zolty(terc) - 1e-9
     return {"eta": eta, "twardy": twardy}
 
 

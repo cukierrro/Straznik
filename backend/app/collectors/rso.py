@@ -269,13 +269,15 @@ async def _fetch(client: httpx.AsyncClient):
 
 def _fail(error: str) -> None:
     # fail_streak: kolejne nieudane cykle; monitoring.rso_fresh zgłasza awarię
-    # dopiero od drugiego z rzędu, dioda i szczegóły pokazują błąd od razu
+    # dopiero od czwartego z rzędu (od 25.12.2026, wcześniej od drugiego),
+    # szczegóły w /api/health pokazują błąd od razu
     streak = status.get("fail_streak", 0) + 1
     status.update(ok=False, error=error, fail_streak=streak)
     # 17.09.2026 RSO padało przy syrenach, a w dzienniku nie było śladu — monitoring
     # zgłaszał awarię, której nie dało się potem odtworzyć. Logujemy początek awarii
     # i co 10. nieudany cykl, bez zalewania dziennika co minutę.
-    if streak in (1, 2) or streak % 10 == 0:
+    # 1. = początek serii, 4. = moment, w którym monitoring uznaje RSO za martwe
+    if streak in (1, 4) or streak % 10 == 0:
         log.warning("RSO: nieudany cykl %d z rzędu: %s", streak, error[:200])
 
 

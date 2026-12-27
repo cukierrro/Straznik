@@ -62,16 +62,26 @@ function silnik() {
 }
 
 const T = (hhmm) => Date.parse(`2026-10-18T${hhmm}:00Z`);   // czas UTC
+/* Drugi (ogólny) kanał litewski z listy silnika, nie adres wpisany na sztywno: 26.12.2026
+   15min.lt zasłonił RSS wyzwaniem dla robotów i zastąpiły go wiadomości krajowe LRT. Test
+   dotyczy treści wpisów, nie redakcji — działa z każdym drugim kanałem LT. */
+const LT_OGOLNY = () => {
+  const m = /const BALTIC_FEEDS = (\[[^\n]*\]);/.exec(fs.readFileSync('frontend/engine.js', 'utf8'));
+  assert.ok(m, 'engine.js ma listę BALTIC_FEEDS');
+  const lt = JSON.parse(m[1]).filter(([, c]) => c === 'LT').map(([u]) => u);
+  assert.ok(lt.length >= 2, 'Litwa ma dwa kanały');
+  return lt[1];
+};
 const L15 = 'https://www.15min.lt/naujiena/aktualu/lietuva/panevezio-ir-siauliu-apskrityse-raudonas-oro-pavojus-56-2787174';
 
 test('zawężenie alarmu na Litwie to nie odwołanie', async () => {
   const s = silnik();
-  s.ustaw('https://www.15min.lt/rss', [{ tytul: 'Panevėžio ir Šiaulių apskrityse – raudonas oro pavojus, Kaune stabdomi skrydžiai',
+  s.ustaw(LT_OGOLNY(), [{ tytul: 'Panevėžio ir Šiaulių apskrityse – raudonas oro pavojus, Kaune stabdomi skrydžiai',
     link: L15, opublikowano: T('04:19') }]);
   await s.E.baltyk.tickRss();
   assert.ok(s.sygnaly('baltic_alert').length > 0, 'alarm 07:19 czasu litewskiego wchodzi');
   s.zegar.teraz = T('04:59');
-  s.ustaw('https://www.15min.lt/rss', [{ tytul: 'Panevėžio apskrityje – raudonas oro pavojus, Kaune stabdomi skrydžiai',
+  s.ustaw(LT_OGOLNY(), [{ tytul: 'Panevėžio apskrityje – raudonas oro pavojus, Kaune stabdomi skrydžiai',
     link: L15, opis: 'Šiaulių apskrityje oro pavojus atšauktas.', opublikowano: T('04:19') }]);
   await s.E.baltyk.tickRss();
   assert.equal(s.sygnaly('baltic_clear').length, 0, 'tytuł nadal ogłasza alarm — to nie odwołanie');

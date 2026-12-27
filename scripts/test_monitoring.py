@@ -128,12 +128,54 @@ asyncio.run(rso._check(_FlakyClient(2)))
 sprawdz(rso.status["ok"] is False and rso.status["fail_streak"] == 1
         and monitoring.critical_check()["checks"]["rso"]["ok"],
         "jeden nieudany cykl: dioda z błędem, ale critical jeszcze ok")
+for n in (2, 3):
+    asyncio.run(rso._check(_FlakyClient(2)))
+    sprawdz(rso.status["fail_streak"] == n and monitoring.critical_check()["checks"]["rso"]["ok"],
+            f"{n} nieudane cykle z rzędu: critical jeszcze ok (próg 4 od 25.12.2026)")
 asyncio.run(rso._check(_FlakyClient(2)))
-sprawdz(rso.status["fail_streak"] == 2 and not monitoring.critical_check()["checks"]["rso"]["ok"],
-        "dwa nieudane cykle z rzędu = RSO nie działa")
+sprawdz(rso.status["fail_streak"] == 4 and not monitoring.critical_check()["checks"]["rso"]["ok"],
+        "cztery nieudane cykle z rzędu = RSO nie działa")
+# seria 3 nieudanych cykli trwa ~3,5 min bez sukcesu — świeżość nie może jej
+# przerwać wcześniej niż licznik (stare okno 180 s robiło 503 mimo progu)
+rso.status.update(ok=False, last=time.time() - 3.5 * config.RSO_INTERVAL, fail_streak=3)
+sprawdz(monitoring.critical_check()["checks"]["rso"]["ok"],
+        "3 nieudane cykle i 3,5 min od sukcesu: critical jeszcze ok")
+rso.status.update(ok=False, last=time.time() - monitoring.RSO_FRESH_S - 5, fail_streak=3)
+sprawdz(not monitoring.critical_check()["checks"]["rso"]["ok"],
+        "po upływie okna świeżości RSO nie działa, nawet bez 4 nieudanych")
+rso.status.update(ok=False, last=time.time() - 60, fail_streak=3)
 asyncio.run(rso._check(_FlakyClient(0)))
 sprawdz(rso.status["fail_streak"] == 0 and monitoring.critical_check()["checks"]["rso"]["ok"],
         "sukces zeruje licznik")
+# 26.12.2026: po restarcie (wdrożenie) nie ma jeszcze żadnego sukcesu — 25 i 26.12 critical
+# dawał 503 przez minutę, gdy pierwszy cykl trafił na błąd TVP. Okno liczy się od startu.
+zapas_startu = monitoring.START_PROCESU
+zapas_rso = dict(rso.status)
+try:
+    teraz = time.time()
+    monitoring.START_PROCESU = teraz - 30
+    rso.status.clear(); rso.status.update(ok=False, last=None, error=None)
+    sprawdz(monitoring.rso_fresh(teraz), "tuż po starcie, przed pierwszym cyklem: critical ok")
+    rso.status.update(ok=False, last=None, error="404", fail_streak=1)
+    sprawdz(monitoring.rso_fresh(teraz), "po starcie pierwszy cykl nieudany: critical jeszcze ok")
+    rso.status.update(fail_streak=3)
+    sprawdz(monitoring.rso_fresh(teraz), "po starcie 3 nieudane cykle: critical jeszcze ok")
+    rso.status.update(fail_streak=4)
+    sprawdz(not monitoring.rso_fresh(teraz), "po starcie 4 nieudane cykle z rzędu = RSO nie działa")
+    monitoring.START_PROCESU = teraz - monitoring.RSO_FRESH_S - 5
+    rso.status.update(fail_streak=2)
+    sprawdz(not monitoring.rso_fresh(teraz),
+            "bez żadnego sukcesu dłużej niż okno świeżości od startu = RSO nie działa")
+    rso.status.clear(); rso.status.update(ok=False, last=None, error=None)
+    sprawdz(not monitoring.rso_fresh(teraz),
+            "pętla RSO nie ruszyła wcale od startu (brak licznika) = po oknie nie działa")
+    monitoring.START_PROCESU = teraz - 30
+    rso.status.update(ok=False, last=teraz - monitoring.RSO_FRESH_S - 5, fail_streak=1)
+    sprawdz(not monitoring.rso_fresh(teraz),
+            "stary sukces sprzed okna nie jest zastępowany świeżym startem")
+finally:
+    monitoring.START_PROCESU = zapas_startu
+    rso.status.clear(); rso.status.update(zapas_rso)
 notify.fcm_status["last_error_at"] = time.time() + 1
 sprawdz(not monitoring.critical_check()["checks"]["fcm"]["ok"], "ostatnia wysyłka FCM nieudana = nie ok")
 notify.fcm_status["last_error_at"] = None

@@ -43,7 +43,10 @@
 
   /* Bok sylwetki D (px ekranu) przy danym przybliżeniu — JEDNA tabela dla sylwetki, grotu,
      plakietek, zaznaczenia, pulsu i podpisów. Widok kraju 25 px, region ok. 32, z bliska 42.
-     Poniżej D = 28 zostają tylko „!”, liczba i grot — reszta plakietek dopiero po przybliżeniu. */
+     Poniżej D = 28 zostają tylko „!”, liczba i grot — reszta plakietek dopiero po przybliżeniu.
+     Od 26.12.2026 (decyzja usera, gęste fale przy pełnym rozmiarze ikon) „?”, „≈” i zegar dopiero od
+     przybliżenia ZNACZKI_OD — niżej, nawet przy dużej ikonie, tylko „!”, liczba i grot. */
+  const ZNACZKI_OD = 7;
   const ROZMIAR = [[3, 24], [4, 25], [5, 27], [6, 31], [7, 35], [9, 42]];
   const SZCZEGOLY_OD = 28, SZCZEGOLY_MALE_OD = 19.5, D_REGION = 32, D_KRAJ = 25;
   // samoloty: z daleka tak duże jak drony, z bliska o piątą część mniejsze
@@ -299,7 +302,7 @@
   function ulozZnaczniki(features, w) {
     const { zoom, grupuj, wybrany, zajete = [], skala = 1 } = w;
     if (zoom >= ROZLACZ_OD) return { features, zajete: [] };
-    const rzut = rzutowanie(w), promien = promienPrzy(zoom) * skala, zDala = bokPrzy(zoom) * skala < SZCZEGOLY_OD;
+    const rzut = rzutowanie(w), promien = promienPrzy(zoom) * skala, zDala = zoom < ZNACZKI_OD || bokPrzy(zoom) * skala < SZCZEGOLY_OD;   // stany niewidoczne = nie dzielą grup
     const el = features.map((f) => {
       const p = f.properties, id = String(p.tid ?? p.hex ?? "");
       return { f, p, id, xy: rzut(f.geometry.coordinates), r: promien, sam: !!id && id === wybrany };
@@ -383,11 +386,12 @@
   }
 
   /* Grupowanie wyłączone (21.12.2026, uwagi czytelników i pomysł usera): każdy obiekt ma własną ikonę, bez
-     kropek i liczb. Gdy jest ciasno, ikony maleją — WSZYSTKIE jednakowo (user 21.12.2026: „widzę różne
-     rozmiary dronów, nie wiem od czego zależą”), najwyżej do MALA_IKONA px i NAJMNIEJ pełnego rozmiaru.
-     Rozmiar dobiera najciaśniejsza piąta część obiektów, żeby jedna para nie zmniejszała całej mapy.
-     Żaden obiekt nie jest przesuwany; tylko zgłoszone w tym samym punkcie stoją ciasno obok siebie. */
-  const MALA_IKONA = 15, NAJMNIEJ = 0.62;
+     kropek i liczb, zawsze w PEŁNYM rozmiarze — takim jak przy grupowaniu — i ikony mogą na siebie zachodzić.
+     Do 26.12.2026 przy ciasnocie wszystkie malały do 62% (najwyżej 15 px), co dawało rozmiar niemonotoniczny
+     z przybliżeniem: z daleka tłok zlewał się w jeden punkt i wracał pełny rozmiar, a w średnim przybliżeniu
+     drony były mniejsze niż z daleka (zrzuty usera 25.12, trzy obiekty pod Zaporożem). User 26.12: unikanie
+     nakładania to zadanie trybu „grupuj”, który je spełnia — tu rozmiar ma być pełny, nakładanie dozwolone.
+     Żaden obiekt nie jest przesuwany; tylko zgłoszone w tym samym punkcie stoją obok siebie w pierścieniu. */
   /* Miejsce n-tego obiektu z tego samego punktu: środek, potem kolejne pierścienie po 6, 12, 18… */
   function wPierscieniu(n) {
     let m = 0;
@@ -401,30 +405,31 @@
       lat - (dx * Math.sin(b) + dy * Math.cos(b)) * st * Math.cos(lat * Math.PI / 180)];
   }
   function ulozOsobno(features, w) {
-    const { zoom, wybrany, skala = 1 } = w, rzut = rzutowanie(w), r = promienPrzy(zoom) * skala;
-    const najmniej = Math.min(1, Math.max(NAJMNIEJ, MALA_IKONA / (bokPrzy(zoom) * skala))), punkty = [];
+    const { zoom, skala = 1 } = w, rzut = rzutowanie(w), r = promienPrzy(zoom) * skala, krok = 2 * r;
     const el = features.map((f) => ({ f, id: String(f.properties.tid ?? f.properties.hex ?? ""), xy: rzut(f.geometry.coordinates) }))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));   // układ nie zależy od kolejności danych
+    /* „Ten sam punkt” = łańcuch obiektów bliżej niż 3 px od siebie. Do 26.12.2026 obiekt dołączał tylko do
+       PIERWSZEGO obiektu punktu: przy A–B 2 px i B–C 2 px (A–C 4 px) C stawał osobno tuż obok przesuniętego B
+       i jedna ikona zakrywała drugą (test na archiwum: 4041 takich par w 99 migawkach). Teraz cały łańcuch to
+       jedna grupa, a pierścień stoi wokół jej pierwszego obiektu — ten zostaje dokładnie na swoim miejscu. */
+    const grupy = [];
     for (const e of el) {
-      e.g = punkty.find((g) => Math.hypot(g.xy[0] - e.xy[0], g.xy[1] - e.xy[1]) < 3);
-      if (!e.g) punkty.push(e.g = { xy: e.xy, ile: 0 });
-      e.nr = e.g.ile++;
+      const blisko = grupy.filter((g) => g.some((c) => Math.hypot(c.xy[0] - e.xy[0], c.xy[1] - e.xy[1]) < 3));
+      if (!blisko.length) { grupy.push([e]); continue; }
+      for (const g of blisko.slice(1)) { blisko[0].push(...g); grupy.splice(grupy.indexOf(g), 1); }
+      blisko[0].push(e);
     }
-    const potrzeba = punkty.map((g) => {                // skala, przy której ten punkt nikogo nie dotyka
-      let miejsce = Infinity;
-      for (const x of punkty) if (x !== g) miejsce = Math.min(miejsce, Math.hypot(x.xy[0] - g.xy[0], x.xy[1] - g.xy[1]) / 2);
-      return miejsce / r / (2 * wPierscieniu(g.ile - 1).m + 1);
-    }).sort((a, b) => a - b);
-    // samoloty biorą rozmiar od dronów, żeby cała mapa miała jedną miarę
-    const wsp = w.wspolna ?? Math.max(najmniej, Math.min(1, potrzeba[Math.floor(potrzeba.length / 5)] ?? 1));
-    for (const g of punkty) g.sk = wsp;
+    const miejsce = new Map();
+    for (const g of grupy) {
+      g.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      g.forEach((e, nr) => miejsce.set(e, { nr, kotwica: g[0].f.geometry.coordinates }));
+    }
     return {
-      features: el.map(({ f, id, nr, g }) => {
-        const sk = Math.round((id && id === wybrany ? 1 : g.sk) * 100) / 100, { m, dx, dy } = wPierscieniu(nr), krok = 2 * r * g.sk;
-        const p = sk < 1 ? { ...f.properties, nm_sk: sk } : f.properties;
-        return { ...f, properties: p, ...(m ? { geometry: { type: "Point", coordinates: oPiksele(f.geometry.coordinates, dx * krok, dy * krok, w) } } : {}) };
+      features: el.map((e) => {
+        const { nr, kotwica } = miejsce.get(e), { m, dx, dy } = wPierscieniu(nr);
+        return m ? { ...e.f, geometry: { type: "Point", coordinates: oPiksele(kotwica, dx * krok, dy * krok, w) } } : e.f;
       }),
-      zajete: [], wspolna: el.length ? wsp : undefined,
+      zajete: [],
     };
   }
 
@@ -453,7 +458,7 @@
       }
     }
     /* Nazwy obrazków dla gotowego układu: sylwetka, grot i plakietki przy D kraju albo regionu. */
-    function ubierz(map, f, D) {
+    function ubierz(map, f, D, zoom) {
       const p = f.properties, kolor = KOLOR[p.nm_kolor];
       // grupa, na którą brakuje miejsca (obok stoi inny rodzaj albo zaznaczony obiekt): sama liczba w jej
       // prawdziwym położeniu, z plusem — bez niego wyglądała jak licznik sąsiedniej ikony
@@ -463,8 +468,8 @@
       }
       if (p.nm_kropka) return { ...f, properties: { ...p, nm_ikona: obraz(map, "nm|kropka|" + p.nm_kolor, () => obrazKropki(kolor), 3) } };
       const [, pkt, niep, st] = p.nm_stany, sk = p.nm_sk || 1;
-      // bez grupowania ikony są mniejsze, ale „?”, „≈” i zegar mają się pokazywać mniej więcej tam, gdzie dotąd
-      const tlo = D * sk >= (grupuj ? SZCZEGOLY_OD : SZCZEGOLY_MALE_OD) && D >= SZCZEGOLY_OD ? D_REGION : D_KRAJ;
+      // nm_sk < 1 dziś nie występuje (od 26.12.2026 ikony bez grupowania mają pełny rozmiar); zostaje jako zabezpieczenie
+      const tlo = zoom >= ZNACZKI_OD && D * sk >= (grupuj ? SZCZEGOLY_OD : SZCZEGOLY_MALE_OD) && D >= SZCZEGOLY_OD ? D_REGION : D_KRAJ;
       const { lista, R } = ulozPlakietki({ punkty: pkt === "1", niepewny: niep === "1", stary: st === "1", liczba: p.nm_n, znak: p.nm_znak }, tlo);
       const x = { nm_ikona: obraz(map, "nm|" + p.nm_typ, () => obrazSylwetki(atlas, p.nm_typ), 4), nm_b: D_REGION / tlo / Math.sqrt(sk) };
       if (p.nm_znak === "grot") x.nm_grot = obraz(map, ["nm|grot", p.nm_kolor, R].join("|"), () => obrazGrotu(kolor, R), GESTOSC);
@@ -475,7 +480,7 @@
     /* Układ znaczników dla bieżącego przybliżenia. Surowe dane zostają w `surowe`, żeby po
        przybliżeniu lub obrocie ułożyć je od nowa bez czekania na następny stan z serwera. */
     const surowe = new Map(), zajete = new Map();
-    let wybrany = null, grupuj = false, widok = "", wspolna;   // domyślnie bez grupowania (decyzja usera 21.12.2026)
+    let wybrany = null, grupuj = false, widok = "";   // domyślnie bez grupowania (decyzja usera 21.12.2026)
     try { grupuj = localStorage.getItem("straznik_grupy_nm") === "1"; } catch {}
     const stanWidoku = (map) => ({ zoom: Math.floor(map.getZoom() * 4) / 4, bearing: Math.round(map.getBearing() / 15) * 15,
       pitch: Math.round(map.getPitch() / 10) * 10 });
@@ -486,17 +491,18 @@
       let features = fc.features;
       if (grupuj && w.zoom >= ROZLACZ_OD) zajete.delete(zrodlo);
       else {
-        const u = (grupuj ? ulozZnaczniki : ulozOsobno)(features, { ...w, grupuj, wybrany, skala, zajete: zrodlo === "adsb" ? zajete.get("threats") : [], wspolna: zrodlo === "adsb" ? wspolna : undefined });
-        zajete.set(zrodlo, u.zajete); if (zrodlo === "threats") wspolna = u.wspolna;
+        const u = (grupuj ? ulozZnaczniki : ulozOsobno)(features, { ...w, grupuj, wybrany, skala, zajete: zrodlo === "adsb" ? zajete.get("threats") : [] });
+        zajete.set(zrodlo, u.zajete);
         features = u.features;
       }
-      return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala)) };
+      return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala, w.zoom)) };
     }
     const obrazSladu = (map, p) => { const typ = ikonaTypu(p, false);
       return obraz(map, "nm|slad|" + typ, () => { const c = plotno(148); rysujWyblakla(c.getContext("2d"), atlas, typ, 74, 74, 128); return c; }, 4); };
     const obrazOka = (map) => obraz(map, "nm|oko", () => { const n = 2 * (OKO.r + 2) * 4, c = plotno(n); rysujOko(c.getContext("2d"), n / 2, n / 2, 4); return c; }, 4);
-    // blade ikony (ostatni meldunek, zapas) mają ten sam rozmiar co reszta mapy: cecha `sk` = skalaIkon()
-    const skalaIkon = () => (grupuj ? 1 : wspolna ?? 1);
+    // blade ikony (ostatni meldunek, zapas) mają ten sam rozmiar co reszta mapy: cecha `sk` = skalaIkon();
+    // od 26.12.2026 reszta mapy ma zawsze pełny rozmiar, więc i one
+    const skalaIkon = () => 1;
     const ukladSladu = { "icon-size": wgRozmiaru((d) => ["*", d / D_REGION, ["coalesce", ["get", "sk"], 1]]),
       "text-offset": wgRozmiaru((d) => ["literal", [0, ((OKO.y + OKO.r) * d / D_REGION + 2) / 12]]) };
     // przesunięcie ikony MapLibre mnoży przez icon-size, więc oko trzyma się rogu przy każdym przybliżeniu
@@ -542,8 +548,8 @@
         b.title = grupuj
           ? UI.t("Grupowanie włączone: te same obiekty mają jedną ikonę z liczbą. Dotknij, żeby pokazać każdy osobno", "Grouping is on: identical objects share one icon with a count. Tap to show each one separately",
             "Групування ввімкнено: однакові об'єкти мають один значок із числом. Торкніться, щоб показати кожен окремо")
-          : UI.t("Każdy obiekt osobno; gdzie jest ciasno, ikony są mniejsze. Dotknij, żeby połączyć te same obiekty w jedną ikonę z liczbą", "Each object separately; icons get smaller where it is crowded. Tap to merge identical objects into one icon with a count",
-            "Кожен об'єкт окремо; де тісно, значки менші. Торкніться, щоб об'єднати однакові об'єкти в один значок із числом");
+          : UI.t("Każdy obiekt osobno, w pełnym rozmiarze — przy tłoku ikony mogą na siebie zachodzić. Dotknij, żeby połączyć te same obiekty w jedną ikonę z liczbą", "Each object separately, at full size — where it is crowded, icons may overlap. Tap to merge identical objects into one icon with a count",
+            "Кожен об'єкт окремо, у повному розмірі — де тісно, значки можуть накладатися. Торкніться, щоб об'єднати однакові об'єкти в один значок із числом");
       };
       b.addEventListener("click", () => {
         grupuj = !grupuj;

@@ -226,18 +226,40 @@ function uruchom(search, fetchAtrapa) {
   for (const z of [3.5, 4.2, 5, 6, 7, 9, 12]) {
     const u = osob(fala, { zoom: z }), rozm = new Set(u.map(skali)), sk = skali(u[0]);
     ok(u.length === 150 && !u.some((f) => f.properties.nm_n || f.properties.nm_kropka), `zoom ${z}: 150 obiektów = 150 ikon, bez kropek i liczb`);
-    ok(rozm.size === 1 && sk >= 0.61 && sk * zla.api.bokPrzy(z) >= 14.8, `zoom ${z}: wszystkie ikony tej samej wielkości (${Math.round(sk * zla.api.bokPrzy(z))} px)`);
-    const stoi = u.filter((a) => u.some((b) => b !== a && odstep(a, b, z) < 1.8 * r(z) * sk)).length;
-    ok(sk < 0.63 || stoi <= 60, `zoom ${z}: ikony większe od najmniejszych prawie się nie stykają (${stoi} z 150)`);
+    // 26.12.2026 (decyzja usera): bez grupowania pełny rozmiar zawsze, nakładanie dozwolone — do tego jest „grupuj”
+    ok(rozm.size === 1 && sk === 1, `zoom ${z}: wszystkie ikony tej samej, pełnej wielkości (${Math.round(sk * zla.api.bokPrzy(z))} px)`);
+    // przesunięty może być tylko obiekt zgłoszony „w tym samym punkcie” (< 3 px od innego) — stoi wtedy w pierścieniu
+    const zrodlo = (f) => fala.find((g) => g.properties.tid === f.properties.tid);
+    const przesuniete = u.filter((f) => !rown(f.geometry.coordinates, zrodlo(f).geometry.coordinates));
+    const bezPowodu = przesuniete.filter((f) => !fala.some((g) => g !== zrodlo(f) && odstep(g, zrodlo(f), z) < 3));
+    ok(bezPowodu.length === 0, `zoom ${z}: tłok nie przesuwa obiektów — tylko te z tego samego punktu stoją w pierścieniu (${przesuniete.length})`);
     ok(rown(u, osob([...fala].reverse(), { zoom: z })), `zoom ${z}: układ nie zależy od kolejności danych`);
   }
   {
     const para = [...Array(12)].map((_, i) => ob('s' + i, 20 + i * 2, 50)).concat(ob('t', 20.2, 50));
     ok(osob(para).every((f) => !f.properties.nm_sk), 'jedna ciasna para nie zmniejsza ikon na całej mapie');
-    ok(osob([trzy[0]], { wspolna: 0.7 })[0].properties.nm_sk === 0.7, 'samoloty mają ten sam rozmiar co drony');
+    const samoloty = [...Array(8)].map((_, i) => ({ ...ob('x', 25 + i * 0.01, 50), properties: { hex: 'h' + i, nm_typ: 'jet' } }));
+    ok(osob(samoloty, { zoom: 5, skala: 0.9 }).every((f) => !f.properties.nm_sk) && osob(trzy, { zoom: 5 }).every((f) => !f.properties.nm_sk),
+      'samoloty i drony w ciasnocie — ta sama, pełna miara (bez zmniejszania)');
     ok(/nm_b: D_REGION \/ tlo \/ Math\.sqrt\(sk\)/.test(modul), 'znaczniki maleją wolniej niż ikona, żeby dało się je odczytać');
   }
   ok(osob([trzy[0], ob('d', 40, 50)]).every((f) => !f.properties.nm_sk), 'gdzie jest luźno, ikony mają pełny rozmiar');
+  {
+    // 26.12.2026 (decyzja usera): „?”, „≈” i zegar dopiero od przybliżenia 7 — przy pełnym rozmiarze gęsta fala
+    // zamieniała się w las znaczków; „!”, liczba i grot zostają zawsze
+    const ZN = Number(modul.match(/const ZNACZKI_OD = ([\d.]+);/)?.[1]);
+    ok(ZN === 7 && /const tlo = zoom >= ZNACZKI_OD && /.test(modul) && /ubierz\(map, f, bokPrzy\(w\.zoom\) \* skala, w\.zoom\)/.test(modul),
+      'znaczki „?”, „≈” i zegar dopiero od przybliżenia 7 (próg w ubierz, dostaje bieżący zoom)');
+    const D_KRAJ = Number(modul.match(/D_KRAJ = (\d+)/)[1]);
+    const male = zla.api.ulozPlakietki({ punkty: true, niepewny: true, stary: true, liczba: 3, znak: 'pytajnik' }, D_KRAJ).lista.map((p) => p.co);
+    ok(male.includes('punkty') && male.includes('liczba') && !male.some((c) => ['pytajnik', 'niepewny', 'stary'].includes(c)),
+      `poniżej progu zostają „!” i liczba, bez „?”, „≈” i zegara (${male.join(', ')})`);
+    const pelne = zla.api.ulozPlakietki({ punkty: true, niepewny: true, liczba: 3, znak: 'pytajnik' }, Number(modul.match(/D_REGION = (\d+)/)[1])).lista.map((p) => p.co);
+    ok(['punkty', 'niepewny', 'liczba', 'pytajnik'].every((c) => pelne.includes(c)), 'od progu wszystkie znaczki wracają');
+    const niewidoczne = uloz([st('a', 0, '0000k', 'swiezy'), st('b', 0.002, '0010k', 'niepewny')], { zoom: 6.5 });
+    ok(niewidoczne.length === 1 && niewidoczne[0].properties.nm_n === 2,
+      'z grupowaniem przy 6,5 grupa nie dzieli się według „≈”, którego jeszcze nie widać');
+  }
   ok(rown(osob(trzy, { zoom: 5.5 }).map((f) => f.geometry.coordinates), trzy.map((f) => f.geometry.coordinates)), 'obiekty z różnych miejsc nie są przesuwane');
   ok(osob(trzy, { wybrany: 'b' }).find((f) => f.properties.tid === 'b').properties.nm_sk === undefined, 'zaznaczony obiekt ma pełny rozmiar');
   const miasto = Array.from({ length: 20 }, (_, i) => ob('m' + String(i).padStart(2, '0'), 25, 50));
@@ -335,7 +357,11 @@ function uruchom(search, fetchAtrapa) {
   ok(['uav', 'jet', 'recon', 'cruise', 'ballistic', 'kab'].every((t) => new RegExp(`(false|true), "${t}"\\]`).test(podzial)), 'ikona przy każdym wierszu podziału');
 
   console.log('5. Zakres zmian');
-  const blok = css.slice(css.indexOf('Nowy wygląd mapy — wersja testowa'));
+  // sekcja nowego wyglądu kończy się na pierwszym nagłówku „/* ── …” bez „nowa-mapa” (np. telefon poziomo w historii
+  // z 26.12.2026 — ten dotyczy OBU wyglądów i ma własny test, test_historia_poziomo.cjs)
+  const odNowej = css.slice(css.indexOf('Nowy wygląd mapy — wersja testowa'));
+  const naglowki = [...odNowej.matchAll(/\n\/\* ── ([^\n]*)/g)].filter((m) => !/nowa-mapa/.test(m[1]));
+  const blok = naglowki.length ? odNowej.slice(0, naglowki[0].index) : odNowej;
   const reguly = blok.slice(blok.indexOf('*/') + 2).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media[^{]*\{/g, '').match(/[^{}]+(?=\{)/g).map((r) => r.trim()).filter(Boolean);
   ok(reguly.length > 10 && reguly.every((r) => r.split(',').every((x) => /nowa-mapa|nm-/.test(x))), `style tylko dla nowego wyglądu (${reguly.length} reguł)`);
   ok(/SB39: "myśliwiec \(Gripen\)"/.test(app) && /E737: "wczesne ostrzeganie/.test(app), 'Gripen i Wedgetail mają rolę pod kodami z danych');
