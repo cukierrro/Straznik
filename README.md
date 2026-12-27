@@ -6,6 +6,10 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.26: w GROCIE kursor nie przeskakuje już na początek przy wpisywaniu nazwy i adresu; historia na telefonie
+w poziomie z kolumną rozwijanych ikon zamiast pasków, przyciskami mapy pod licznikiem i niższym paskiem.
+Szczegóły: `docs/RELEASE_1.8.26.md`.
+
 Wersja 1.8.25: nowy wygląd GROTY i „Sprawdź trasę” z opcją „Skąd: od adresu”; powiaty do 40 km od granicy z żółtym
 od 2 pkt jak województwa; obiekt do 15 km od granicy potwierdza czerwony; alerty RCB tylko dla wymienionych powiatów;
 historia na telefonie w poziomie; palety także dla obecnych ikon; kraj rejestracji dla wszystkich państw.

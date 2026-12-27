@@ -2781,7 +2781,7 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
   body.history-mode #disclaimer:not(.hidden) { position: fixed !important; z-index: 32; left: calc(10px + var(--safe-l)); top: calc(122px + var(--safe-t));
     bottom: auto; width: 44px; height: 44px; padding: 0 !important; border-radius: 12px; cursor: pointer;
     display: flex !important; align-items: center !important; justify-content: center; text-align: left; -webkit-tap-highlight-color: transparent; }
-  body.history-mode #disclaimer::before { content: "⚠"; font-size: 20px; line-height: 1; flex: none; }
+  body.history-mode #disclaimer::before { content: "⚠"; font-size: 1.2rem; line-height: 1; flex: none; }
   body.history-mode #disclaimer:not(.rozwiniete) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   body.history-mode #disclaimer:not(.rozwiniete) #disclaimer-x { display: none; }
   body.history-mode #disclaimer.rozwiniete { width: min(520px, 68vw); height: auto; min-height: 44px; padding: 6px 44px 6px 12px !important;
