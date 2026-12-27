@@ -42,13 +42,19 @@ OTHER_IMAGES = {"mikrus-logo.svg": (86, 14)}
 #         Pixel_7, 1080×2400), +3: set-dzwiek3 (godziny ciszy zjechały niżej pod suwak);
 #         pliki 1795 zostają w repo
 SIZE = {f"screens/1818/attr-{lang}.jpg": (1080, 2340) for lang in ("pl", "en", "uk")}
+# 1.8.25: historia na telefonie obróconym poziomo — dwa kadry 2400×1080 (screencap w poziomie) × PL/EN/UK
+SIZE.update({f"screens/1825/{n}-{lang}.jpg": (2400, 1080)
+             for n in ("historia-poziomo", "historia-poziomo-menu") for lang in ("pl", "en", "uk")})
 # 1.8.22 (nowy wygląd): cała seria nowa — 38 ekranów × PL/EN/UK w docs/screens/1822, w tym trzy nowe
 #         (karta grupy, „Co znaczą znaki na mapie”, zakładka Oznaczenia); z dawnych serii w instrukcji nic
 #         nie zostało, 7 archiwalnych jest tylko w historii zmian. Stare pliki zostają w repo (iPhone).
 # 1.8.24: osiem nowych ekranów × PL/EN/UK w docs/screens/1824. Instrukcje iPhone'a przeszły z 1823/menu
 #         i 1823/about na 1824 (te same ekrany się zmieniły), więc sześć plików 1823 przestało być
 #         używane i liczba spadła ze 145 do 139. Pliki zostają w repo, jak setki starszych.
-EXPECTED_SHOTS = 139
+# 1.8.25: osiem ekranów × PL/EN/UK w docs/screens/1825 (menu, about, set-aplikacja, ikony, ikony-wybor, legend2,
+#         historia-poziomo, historia-poziomo-menu); instrukcje Androida przeszły z 1824/1823 na 1825, iPhone zostaje
+#         przy starszych (iOS wychodzi osobno), więc przestały być używane tylko trzy pliki — 139 + 24 − 3 = 160.
+EXPECTED_SHOTS = 160
 
 
 class Page(HTMLParser):
