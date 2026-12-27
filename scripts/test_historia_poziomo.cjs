@@ -41,7 +41,35 @@ const reguly = blok.split('\n').filter((l) => /\{/.test(l) && !/^\s*\/\*/.test(l
 const obce = reguly.filter((l) => !/(\.history-mode|body\.tb-menu-otwarte|\.tb-menu|\.w12-zamknij)/.test(l.split("{")[0]));
 ok(reguly.length > 20 && obce.length === 0, `każda reguła bloku dotyczy trybu historii albo samego menu (${reguly.length} reguł, obcych: ${obce.length} ${obce.slice(0, 2).join(' | ')})`);
 ok(/body\.history-mode #tabbar[^{]*\{ display: none !important; \}|body\.history-mode #tabbar, body\.history-mode #timebar \.tb-mode/.test(blok), 'pasek kart schowany w historii poziomo (karty są w menu)');
-ok(/body\.history-mode \.tb-menu \{[^}]*width: 50px; height: 40px;[^}]*border: 1px solid #3a4765; background: #222d47;/.test(blok), '☰ w tej samej ramce co „×1” (50×40, ta sama obwódka i tło)');
+// 1.8.26: ☰ ma wysokość „×1” (#timebar .tb-speed, 36 px) — porównujemy z regułą „×1”, nie z wpisaną liczbą
+// „×1” w poziomie ma własną, niższą wysokość (1.8.26) — wtedy ona jest wzorcem
+const wysX1 = (blok.match(/body\.history-mode #timebar \.tb-speed \{[^}]*?height: (\d+)px/) || css.match(/#timebar \.tb-speed \{[^}]*?height: (\d+)px/) || [])[1];
+const wysMenu = (blok.match(/body\.history-mode \.tb-menu \{[^}]*?width: \d+px; height: (\d+)px;[^}]*border: 1px solid #3a4765; background: #222d47;/) || [])[1];
+ok(wysX1 && wysMenu === wysX1, `☰ w tej samej ramce co „×1” (wysokość ${wysMenu}, „×1” ma ${wysX1} px; ta sama obwódka i tło)`);
+// 1.8.26 (zgłoszenie usera 27.12): przyciski mapy w rzędzie pod licznikiem, plakietka w jednej linii, opis chwili w jednej linii
+ok(/body\.history-mode #map-actions \{[^}]*flex-direction: row;/.test(blok), 'przyciski mapy w rzędzie w prawym górnym rogu (kolumna wchodziła pod pasek)');
+ok(/const podLicznikiem = histMode && TB_POZIOMO\?\.matches && pasek;\s*box\.style\.top = podLicznikiem \? `\$\{Math\.round\(pasek\.getBoundingClientRect\(\)\.bottom \+ 6\)\}px` : "";/.test(app),
+  'rząd przycisków stoi pod faktyczną dolną krawędzią licznika (licznik rośnie z wielkością tekstu)');
+ok(/body\.history-mode #my-banner \{[^}]*white-space: nowrap; overflow: hidden;/.test(blok), 'plakietka poziomu w jednej linii');
+// 1.8.26 (user 27.12: „rząd ikon na pasku bocznym, rozwijany, razem z ostrzeżeniem, że nieoficjalne źródło”)
+ok(/body\.history-mode:not\(\.ban-rozwiniety\) #my-banner \{[^}]*width: 44px; height: 44px;/.test(blok)
+  && /body\.history-mode:not\(\.ban-rozwiniety\) #my-banner > span:not\(\.znak\) \{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip:/.test(blok),
+  'plakietka zwinięta do ikony znaku; treść schowana tylko wizualnie (czytnik ekranu ją czyta)');
+ok(/body\.history-mode #disclaimer:not\(\.hidden\) \{ position: fixed !important;[^}]*top: calc\(122px \+ var\(--safe-t\)\);[^}]*width: 44px; height: 44px;/.test(blok)
+  && /body\.history-mode #disclaimer::before \{ content: "⚠"/.test(blok)
+  && /body\.history-mode #disclaimer:not\(\.rozwiniete\) > span \{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip:/.test(blok),
+  'ostrzeżenie „źródło nieoficjalne” to ikona ⚠ pod ⓘ — nie znika, tekst zostaje dla czytnika');
+const ikony = app.slice(app.indexOf('const ikonyPoziomo = () =>'), app.indexOf('const ikonyPoziomo = () =>') + 1500);
+ok(/const ikonyPoziomo = \(\) => histMode && !!TB_POZIOMO\?\.matches;/.test(ikony)
+  && /getElementById\("my-banner"\)\?\.addEventListener\("click", e => \{\s*if \(!ikonyPoziomo\(\)\) return;/.test(ikony) && /\}, true\);/.test(ikony),
+  'pierwsze dotknięcie plakietki tylko ją rozwija (przechwycone przed kartą powiatu), poza historią poziomo bez zmian');
+ok(/banZwinT = setTimeout\(\(\) => banRozwin\(false\), 8000\)/.test(ikony), 'rozwinięta plakietka zwija się sama po 8 s');
+ok(/getElementById\("disclaimer"\)\?\.addEventListener\("click", e => \{\s*if \(!ikonyPoziomo\(\) \|\| e\.target\.closest\("#disclaimer-x"\)\) return;/.test(ikony),
+  'ikona ostrzeżenia rozwija się dotknięciem, ✕ dalej je chowa');
+ok(/getComputedStyle\(c\)\.position !== "fixed"/.test(app) && /let gora = tab\?\.offsetHeight \? tab\.getBoundingClientRect\(\)\.top : m\.bottom;/.test(app),
+  'mapa nie liczy ikon w rogu ani ukrytego paska kart jako zasłoniętego dołu (środek uciekał na Turcję)');
+ok(/body\.history-mode #tb-info \{[^}]*-webkit-line-clamp: 1;/.test(blok), 'opis chwili w jednej linii');
+ok(!/bottom: calc\(118px/.test(blok) && /\.tb-menu-lista \{[^}]*bottom: calc\(var\(--stack-h/.test(blok), 'menu ☰ nad paskiem według jego prawdziwej wysokości (--stack-h)');
 ok(/\.tb-menu-tlo \{ position: fixed; inset: 0; z-index: 1250;/.test(blok) && /\.tb-menu-lista \{ position: fixed; z-index: 1260;/.test(blok),
   'tło menu na całym ekranie pod menu, nad mapą i kartą obiektu (karta ma 1200)');
 ok(/body\.history-mode\.panel-open #timebar/.test(blok), 'przy otwartej liście sygnałów pasek przechodzi na trzy wiersze (nie wychodzi poza ekran)');
