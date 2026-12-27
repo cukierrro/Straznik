@@ -1014,7 +1014,7 @@
     const pos = { lat: e.lngLat.lat, lon: e.lngLat.lng };
     const pick = S.pick; S.pick = null; pickDoneAt = Date.now(); map.getCanvas().style.cursor = "";
     if (pick.purpose === "place") addPlace(pick.name, pos, pick.kind);
-    else if (pick.purpose === "move") { const pl = S.places.find((x) => x.id === pick.id); if (pl) movePlace(pl, pos, { addr: "wskazane na mapie", approx: false }); return; }
+    else if (pick.purpose === "move") { const pl = S.places.find((x) => x.id === pick.id); if (pl) movePlace(pl, pos, { addr: "wskazane na mapie", approx: false, zGps: false }); return; }
     else if (pick.purpose === "live") { useManualPos(pos, "punkt wskazany na mapie"); return; }
     else if (pick.purpose === "cel") { ustawCel({ ...pos, label: "miejsce wskazane na mapie" }); S.tab = "teraz"; return; }
     else if (pick.purpose === "paczka") { setUserPos(pos, false); S.posLabel = "punkt wskazany na mapie"; S.tab = "przygotuj"; render(); return; }
@@ -1180,6 +1180,14 @@
     return p && C.distanceM(pos.lat, pos.lon, p.lat, p.lon) > DALEKIE_SCHRONIENIE_M;
   });
 
+  /* Skąd jest położenie miejsca. „wskazane na mapie” bywa zapisane wprost w `addr` (przeniesienie na mapie) —
+     tłumaczymy je przy wyświetlaniu, żeby nie zostało po polsku w EN/UK; z GPS pisze „pozycja z telefonu”
+     (przegląd 27.12.2026: dom zapisany „Moją pozycją” był opisany „wskazane na mapie”). */
+  function opisPolozenia(pl) {
+    if (pl.addr && pl.addr !== "wskazane na mapie") return esc(pl.addr);
+    return pl.zGps && !pl.addr ? T("pozycja z telefonu") : T("wskazane na mapie");
+  }
+
   function movePlace(pl, pos, extra = {}) {
     const wTyle = schronieniaWTyle(pl, pos);
     if (wTyle.length) {
@@ -1254,7 +1262,8 @@
 
   function rule(id, alert = false, wSekcji = false) {
     const r = C.RULES[id];
-    const temat = r.temat && T(r.temat);
+    // temat bywa końcówką tytułu („Przygotuj się, zanim wystąpi zagrożenie — zanim wystąpi zagrożenie”)
+    const temat = r.temat && !(!wSekcji && C.fold(T(r.title)).includes(C.fold(T(r.temat)))) && T(r.temat);
     const naglowek = wSekcji && temat
       ? esc(duzaLitera(temat))
       : `${esc(T(r.title))}${temat ? ` <span class="rule-temat">— ${esc(temat)}</span>` : ""}`;
@@ -1705,7 +1714,7 @@
     if (edit) return `${gora}<h2>${T("Edytuj dane miejsca")}</h2>${placeEdit(pl)}`;
     return `${gora}
       <div class="miejsce-tytul">${kindBadge(pl.kind, "lg")}<div class="grow"><h2>${esc(pl.name)}</h2>
-        <span class="small muted">${pl.addr ? esc(pl.addr) : T("wskazane na mapie")} · ${esc(trybNazwa(pl.mode))}</span>
+        <span class="small muted">${opisPolozenia(pl)} · ${esc(trybNazwa(pl.mode))}</span>
         ${pl.approx ? `<span class="trust-uwaga small">${T("(przybliżone — popraw w „Edytuj”)")}</span>` : ""}</div>
         <button type="button" class="btn ghost icon-only" data-act="place-on-map" data-id="${id}" title="${esc(T("Pokaż na mapie"))}" aria-label="${esc(T("Pokaż na mapie"))}">${I("map-pin")}</button></div>
       ${ostrzezenieZmian(pl)}
@@ -1819,7 +1828,7 @@
       ${dodaj ? kartaDodawania(used, A) : ""}
       ${list ? `<div class="place-list">${list}</div>
         <p class="muted small">${T("Dotknij miejsca, aby zobaczyć szczegóły.")}${S.places.length > 1 ? " " + T("Kolejność zmienisz, przeciągając kafel za uchwyt ⋮⋮.") : ""}</p>`
-        : `<p class="muted">${T("Nie masz jeszcze zapisanych miejsc — dodaj dom, pracę albo szkołę dziecka poniżej.")}</p>`}
+        : `<p class="muted">${T("Nie masz jeszcze zapisanych miejsc — dodaj dom, pracę albo szkołę dziecka powyżej.")}</p>`}
       ${rule("P-DEKALOG")}`;
   }
 
@@ -2838,10 +2847,14 @@
   function filtrujZasady() {
     const pole = document.getElementById("zasady-szukaj"), st = document.getElementById("zasady-status");
     if (!pole) return;
-    const q = C.fold(pole.value || "");
+    const q = C.fold(pole.value || "").trim();
+    /* Po rdzeniu: „piwnica” ma znaleźć „piwnice”, „schronienia” — „schronienie” (przegląd 27.12.2026).
+       Słowo od 5 liter traci samogłoski z końca; wszystkie słowa muszą wystąpić. */
+    const rdzenie = q.split(/\s+/).filter(Boolean).map((w) => (w.length >= 5 ? w.replace(/[aeiouy]+$/, "") : w));
     let ile = 0;
     for (const el of panel.querySelectorAll("[data-szukaj]")) {
-      const pasuje = q.length < 2 || C.fold(el.textContent).includes(q);
+      const tekst = q.length < 2 ? "" : C.fold(el.textContent);
+      const pasuje = q.length < 2 || rdzenie.every((w) => tekst.includes(w));
       el.hidden = !pasuje;
       if (pasuje) ile++;
       if (pasuje && q.length >= 2 && el.tagName === "DETAILS") el.open = true;
@@ -2864,7 +2877,9 @@
     const view = S.tab;
     if (root.dataset.view !== view) { root.dataset.view = view; requestAnimationFrame(() => map.resize()); }
     // duży tekst (od ok. 140% bazy 15 px): dolny pasek w dwóch rzędach po bokach TERAZ — inaczej etykiety nie mieszczą się w 1/5 szerokości
-    const duzy = parseFloat(getComputedStyle(document.documentElement).fontSize) >= 21;
+    // …także przy powiększeniu tekstu w Strażniku (130% zmienia czcionkę samej Groty, nie strony — przegląd
+    // 27.12.2026: „Підготовка” łamało się w środku słowa już przy 115%); 16 px Groty = 115% (baza 14 px)
+    const duzy = parseFloat(getComputedStyle(document.documentElement).fontSize) >= 21 || parseFloat(getComputedStyle(root).fontSize) >= 16;
     if (root.classList.contains("g-duzy-tekst") !== duzy) { root.classList.toggle("g-duzy-tekst", duzy); requestAnimationFrame(() => map.resize()); }
     ustawArkusz();
     /* Panel przerysowujemy w całości, więc bez tego przewinięcie skakało — najbardziej widać to było
@@ -2925,8 +2940,9 @@
   function pokazWybranyNaMapie() {
     const p = S.tab === "mapa" && S.selectedId && S.byId.get(S.selectedId);
     if (!p || !mapaJest()) return;
-    const c = map.getCanvas(), xy = map.project([p.lon, p.lat]), m = 28;
-    if (xy.x < m || xy.y < m || xy.x > c.clientWidth - m || xy.y > c.clientHeight - m) map.easeTo({ center: [p.lon, p.lat], duration: 300 });
+    const c = map.getCanvas(), xy = map.project([p.lon, p.lat]), m = 28, zakryte = zakrytaMapa();
+    if (xy.x < m || xy.y < m || xy.x > c.clientWidth - m || xy.y > c.clientHeight - zakryte - m)
+      map.easeTo({ center: [p.lon, p.lat], offset: [0, -zakryte / 2], duration: 300 });
   }
   function zmienArkusz(poziom) {
     S.arkusz = { ktx: kontekstArkusza(), poziom };
@@ -3182,8 +3198,9 @@
     if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], id]);
     showRoute(id);
     render();
-    // karta urosła do pełnej i stoi wyżej — pokazujemy ją, zamiast zostawiać człowieka w połowie listy
-    panel.querySelector(".main-opt")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // karta urosła do pełnej i stoi wyżej — pokazujemy jej POCZĄTEK (adres i czas), zamiast zostawiać człowieka
+    // w połowie listy. Od nowego wyglądu propozycja ma kilka ekranów wysokości, więc „center” lądowało na zdjęciu.
+    panel.querySelector(".main-opt")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function liveFilterChanged() {
@@ -3277,10 +3294,22 @@
     computeLive(); fitLive(); render();
   }
 
-  function fitPadding() {
+  /* Ile mapy od dołu przykrywa panel (przegląd na emulatorze 27.12.2026). W układzie telefonu z etapu 2 kanwa
+     sięga pod panel — na średniej wysokości panel zasłania ok. 140 px — i trasa kończyła się „Celem” pod nim.
+     Panel obok mapy (komputer) albo mapa w treści panelu (TERAZ) niczego nie zasłania. */
+  function zakrytaMapa() {
     const el = document.getElementById("g-map");
-    const p = Math.round(Math.max(30, Math.min(90, Math.min(el.clientWidth, el.clientHeight) * 0.14)));
-    return { top: p, bottom: p + 20, left: p, right: p + 30 };     // prawy dół: przyciski mapy
+    if (!el || !panel.getClientRects().length) return 0;
+    const m = el.getBoundingClientRect(), g = (uchwyt && uchwyt.getClientRects().length ? uchwyt : panel).getBoundingClientRect();
+    if (g.top <= m.top || g.left >= m.right || g.right <= m.left) return 0;
+    return Math.max(0, Math.min(m.bottom - g.top, m.height * 0.85));
+  }
+  function fitPadding() {
+    const el = document.getElementById("g-map"), zakryte = zakrytaMapa();
+    const p = Math.round(Math.max(30, Math.min(90, Math.min(el.clientWidth, el.clientHeight - zakryte) * 0.14)));
+    // podpisy „Tu jesteś” i „Cel” stoją obok punktu (ok. 40 px w bok, 30 px w pionie) — margines musi je zmieścić;
+    // prawy dół: przyciski mapy
+    return { top: Math.max(p, 44), bottom: Math.max(p + 20, 56) + zakryte, left: Math.max(p, 48), right: Math.max(p + 30, 60) };
   }
 
   function fitLive() {
@@ -3545,7 +3574,7 @@
       movePlace(pl, { lat: it.lat, lon: it.lon }, { addr: it.label, approx: it.acc > 25 });
     } else if (act === "place-move-gps") {
       const pl = S.places.find((x) => x.id === b.dataset.id); if (!pl) return;
-      try { const pos = await locate(); movePlace(pl, pos, { addr: "", approx: pos.acc > 300 }); }
+      try { const pos = await locate(); movePlace(pl, pos, { addr: "", approx: pos.acc > 300, zGps: true }); }
       catch (err) { komunikat(T(err.message) + " " + T("Wpisz adres albo wskaż miejsce na mapie.")); }
     } else if (act === "place-move-map") {
       S.pick = { purpose: "move", id: b.dataset.id }; map.getCanvas().style.cursor = "crosshair"; render();
@@ -3871,7 +3900,7 @@
         } });
     } else if (act === "place-gps") {
       const name = document.getElementById("new-place-name").value.trim();
-      try { const pos = await locate(); addPlace(name, pos, S.adding); map.flyTo({ center: [pos.lon, pos.lat], zoom: 14 }); }
+      try { const pos = await locate(); addPlace(name, pos, S.adding, { zGps: true }); map.flyTo({ center: [pos.lon, pos.lat], zoom: 14 }); }
       catch (err) { komunikat(T(err.message) + " " + T("Wskaż miejsce na mapie.")); }
       render();
     } else if (act === "place-map") {

@@ -450,7 +450,9 @@
 
   async function geocode(q, idx, ref) {
     // kod pocztowy i numer mieszkania tylko przeszkadzają („20/3”, „38 m. 12” — baza zna budynki, nie lokale)
-    const clean = q.replace(/\b\d{2}-\d{3}\b/g, " ").replace(/(\d+\s*[a-zA-Z]?)\s*(\/\s*\d+\w*|\s+(m|lok|lokal|mieszk)\.?\s*\d+\w*)/gi, "$1");
+    // przecinek na końcu zostaje po podpowiedzi („Zamość, ”) — z nim GUGiK nie zwraca miasta (przegląd 27.12.2026)
+    const clean = q.replace(/\b\d{2}-\d{3}\b/g, " ").replace(/(\d+\s*[a-zA-Z]?)\s*(\/\s*\d+\w*|\s+(m|lok|lokal|mieszk)\.?\s*\d+\w*)/gi, "$1")
+      .replace(/[\s,]+$/, "");
     const variants = queryVariants(clean, idx);
     const tries = variants.slice(0, 3);
     const structured = variants.filter((v) => v.query.includes(",")).pop();
@@ -468,7 +470,11 @@
         if (v.approx === "numer" && d.type === "address")
           items = items.map((it) => ({ ...it, acc: 80, detail: `${it.detail} · ${T("tego numeru nie ma w bazie adresów — sprawdź położenie na mapie")}`.replace(/^ · /, "") }));
         // GUGiK nie zna dzielnic jako miejscowości („Mokotów” to dla niego wieś w gminie Klwów) — dokładamy je ze spisu
-        if (d.type === "city") findLocalities(idx, v.city, ref).filter((x) => x.kind === "d").forEach((x) => items.unshift(x));
+        if (d.type === "city") {
+          findLocalities(idx, v.city, ref).filter((x) => x.kind === "d").forEach((x) => items.unshift(x));
+          // od najbliższej: osiedle „Zamość” w Warszawie nie może stać przed miastem Zamość wybranym z podpowiedzi
+          if (ref) items.sort((a, b) => distanceM(ref.lat, ref.lon, a.lat, a.lon) - distanceM(ref.lat, ref.lon, b.lat, b.lon));
+        }
         if (items.length) return { items: items.slice(0, 8), offline: false, notFound: false, approx: d.type !== "address" || !!v.approx };
       } catch (e) {
         offline = true;                                          // brak sieci — nie ma sensu pytać o kolejne warianty

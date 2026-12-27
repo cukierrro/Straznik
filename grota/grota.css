@@ -741,6 +741,10 @@
 #grota-widok .seg.zasady-czesci button span { overflow-wrap: anywhere; }
 #grota-widok .view-head h2.grow { flex: 1 1 10rem; overflow-wrap: break-word; }
 
+/* Przewijanie do nagłówka sekcji (Lista, wybór schronień, Zasady) i do propozycji: odstęp od krawędzi panelu,
+   żeby wyższy od nagłówka przycisk obok („Schowaj”) nie był ucięty u góry (przegląd na emulatorze 27.12.2026). */
+#grota-widok #grota h2[tabindex="-1"], #grota-widok #grota h3[tabindex="-1"], #grota-widok #grota .sekcja-gora, #grota-widok #grota .main-opt { scroll-margin-top: 16px; }
+
 /* ---------- pojemnik modułu (dopisane przy eksporcie, tools/eksport_modulu.cjs) ---------- */
 #grota-widok { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: var(--bg); color: var(--fg);
   /* 0.9333rem = 14 px przy bazie 15 px z :root Strażnika — px nie widzi mnożnika wielkości tekstu */
