@@ -52,6 +52,7 @@
   const POZIOMY = ["niski", "sredni", "wysoki"];
   const NAZWA_POZIOMU = { niski: "niski", sredni: "średni", wysoki: "wysoki" };
   let uchwyt = null, arkuszResize = 0, gest = null;
+  let zaznaczenie = ["==", ["get", "id"], ""];     // filtr zaznaczonego punktu (ustawZaznaczenie)
   // TERAZ na telefonie (MIX B+C, etap 3): mapa jako karta w treści — między dwiema częściami panelu
   const MAPA_W_TRESCI = "<!--g-mapa-->";
   const mapWrap = document.getElementById("g-map").parentNode;
@@ -439,11 +440,18 @@
 
   // znak tylko tam, gdzie dostęp jest znany — „nieznany” ma kolor „na żądanie”, ale nie dostaje klucza
   const filterZnakow = () => ["all", filterExpr(), ["!=", ["get", "dostep"], "nieznany"]];
+  // pierścień zaznaczenia (ps-sel) i znak zaznaczonego punktu nad sąsiadami (ps-znak-sel) zawsze razem
+  function ustawZaznaczenie(expr) {
+    zaznaczenie = expr;
+    if (map.getLayer("ps-sel")) map.setFilter("ps-sel", expr);
+    if (map.getLayer("ps-znak-sel")) map.setFilter("ps-znak-sel", ["all", filterZnakow(), expr]);
+  }
 
   function applyFilter() {
     writeLS(FILTER_KEY, S.filter);
     for (const id of ["ps", "ps-hit"]) if (map.getLayer(id)) map.setFilter(id, filterExpr());
     if (map.getLayer("ps-znak")) map.setFilter("ps-znak", filterZnakow());
+    if (map.getLayer("ps-znak-sel")) map.setFilter("ps-znak-sel", ["all", filterZnakow(), zaznaczenie]);
   }
 
   /* Obrazy znaków rysowane na płótnie — bez plików i bez sieci; po każdej zmianie stylu mapy trzeba je
@@ -676,6 +684,14 @@
     map.addLayer({ id: "ps-sel", type: "circle", source: "ps", filter: ["==", ["get", "id"], S.selectedId || ""], paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 7, 13, 10, 16, 16, 18, 17], "circle-color": "rgba(0,0,0,0)",
       "circle-stroke-color": "#16a34a", "circle-stroke-width": 4,
+    } });
+    /* Znak zaznaczonego punktu jeszcze raz, nad wszystkimi (przegląd 27.12.2026): z bliska znak sąsiada sprzed
+       47 m przykrywał znak zaznaczonego — w zielonym pierścieniu „Całodobowo” stał klucz „Na żądanie”. */
+    map.addLayer({ id: "ps-znak-sel", type: "symbol", source: "ps", minzoom: 13,
+      filter: ["all", filterZnakow(), zaznaczenie = ["==", ["get", "id"], S.selectedId || ""]], layout: {
+      "icon-image": ["match", ["get", "dostep"], "24h", "zd-24h", "godziny", "zd-godziny", "zd-na_zadanie"],
+      "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.62, 16, 1, 18, 1.08],
+      "icon-allow-overlap": true, "icon-ignore-placement": true,
     } });
     map.addSource("route", { type: "geojson", data: routeGeojson() });
     map.addLayer({ id: "route-straight", type: "line", source: "route", filter: ["==", ["get", "kind"], "prosta"],
@@ -938,7 +954,7 @@
     }
     S.route = ownRouteState(pl, id, { lat: pl.lat, lon: pl.lon });
     S.selectedId = id;
-    if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], id]);
+    if (map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], id]);
     drawRoute(); fitRoute();
   }
 
@@ -1023,7 +1039,7 @@
 
   function select(id, fly) {
     S.selectedId = id;
-    if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], id || ""]);
+    if (map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], id || ""]);
     const p = S.byId.get(id);
     if (p && fly) map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15) });
     if (S.tab !== "mapa" && (S.tab !== "teraz" || !S.live)) S.tab = "mapa";
@@ -2148,7 +2164,7 @@
   function sprZPokaz(id) {
     const Z = S.sprZ; if (!Z) return;
     Z.wybrany = id;
-    if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], id || ""]);
+    if (map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], id || ""]);
     if (id) showRoute(id, { lat: Z.lat, lon: Z.lon }); else render();
   }
 
@@ -2178,7 +2194,7 @@
     drawRoute();
     userMarker?.remove();
     map.getSource("acc")?.setData({ type: "FeatureCollection", features: [] });
-    if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], ""]);
+    if (map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], ""]);
     updatePlaceLabels();
     S.tab = "mapa";
     render();
@@ -2514,7 +2530,7 @@
       <div class="row"><b class="grow">${T("Mapa offline")}${maPaczki ? " ✓" : ""}</b>
         ${maPaczki ? `<button class="btn ghost place-btn danger-ghost" data-act="mapy-usun">${I("trash-2")}${T("Usuń wszystkie mapy")}</button>` : ""}</div>
       ${maPaczki
-        ? `<p class="small">${T("Pobrane:")} <b>${plural(st.kafelkow, "element mapy", "elementy mapy", "elementów mapy")}</b>${S.zasoby
+        ? `<p class="small">${T("Pobrane:")} <b>${plural(st.kafelkow, "kafelek mapy", "kafelki mapy", "kafelków mapy")}</b>${S.zasoby
             ? ` · ${T("styl mapy: {s}", { s: styl })} · ${S.zasoby.trasy ? T("dane do tras: {n}", { n: plural(S.zasoby.trasy, "obszar", "obszary", "obszarów") }) : `<b>${T("bez danych do tras")}</b>`}` : ""}</p><ul class="small muted">${lista}</ul>`
         : `<p class="small muted">${T("Przy alarmie sieć bywa przeciążona. Mapa pobrana wcześniej działa bez internetu — punkty schronienia i odległości działają zawsze, offline dochodzą do nich ulice.")}</p>
            <p class="small muted">${T("<b>Mapa offline to też miejsce dla innych.</b> W czasie alarmu z Groty korzystają tysiące osób naraz, a serwer jest jeden. Każdy, kto ma mapę w telefonie, zwalnia łącze komuś, kto nie zdążył jej pobrać.")}</p>
@@ -3077,6 +3093,7 @@
     map.setPaintProperty("ps", "circle-opacity", op);
     map.setPaintProperty("ps", "circle-stroke-opacity", op);
     if (map.getLayer("ps-znak")) map.setPaintProperty("ps-znak", "icon-opacity", op);
+    if (map.getLayer("ps-znak-sel")) map.setPaintProperty("ps-znak-sel", "icon-opacity", op);
   }
 
   // Podzbiory punktów trzymamy w pamięci — siatka do wyszukiwania budowana jest raz na każdy zestaw filtrów.
@@ -3195,7 +3212,7 @@
     }
     S.wybraneRecznie = id;
     S.selectedId = id;
-    if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], id]);
+    if (map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], id]);
     showRoute(id);
     render();
     // karta urosła do pełnej i stoi wyżej — pokazujemy jej POCZĄTEK (adres i czas), zamiast zostawiać człowieka
@@ -3238,8 +3255,11 @@
         <button type="button" class="chip${allAccess ? " on" : ""}" data-act="${px}-all" aria-pressed="${allAccess}">${T("Pokaż wszystkie")}</button></div>
       <div class="filter-row">${ACCESS_ITEMS.map(([k, label]) => {
         const c = near[k], on = F.dostep.includes(k);
+        // do punktu z wyznaczoną trasą — długość i czas trasy, jak w nagłówku propozycji (przegląd 27.12.2026:
+        // kafelek „3,3 km · 51 min” obok nagłówka „5,5 km · ok. 79 min trasą” dla tego samego punktu)
+        const d = c && px === "lf" ? dojscie(c) : c && { distM: c.distM, min: c.estMin };
         return `<button type="button" class="fchip${on ? " on" : ""}" data-act="${px}" data-val="${k}" aria-pressed="${on}">
-          ${znakDostepu(k)}<span>${T(label)}</span><small>${c ? `${fmtDist(c.distM)}${c.estMin ? ` · ${T("{m} min", { m: c.estMin })}` : ""}` : T("brak w pobliżu")}</small></button>`;
+          ${znakDostepu(k)}<span>${T(label)}</span><small>${d ? `${fmtDist(d.distM)}${d.min ? ` · ${T("{m} min", { m: d.min })}` : ""}` : T("brak w pobliżu")}</small></button>`;
       }).join("")}</div>
       ${o.typesOpen ? "" : `<div class="type-row skrot">${skrotRodzajow(gr).map(([k, label, icon]) =>
         `<button type="button" class="tchip${gr.includes(k) ? " on" : ""}" data-act="${px}-group" data-val="${k}" aria-pressed="${gr.includes(k)}">
@@ -3258,7 +3278,7 @@
   function liveFilterBar() {
     return accessFilterBar({ F: S.liveFilter, near: S.liveNear || {}, prefix: "lf", typesOpen: S.liveTypesOpen, title: "Prowadź do punktów",
       note: "Filtr włączony — Grota prowadzi tylko do zaznaczonych punktów. Odległości przy przyciskach pokazują, ile dzieli Cię od najbliższego punktu każdego rodzaju.",
-      always: "Grota prowadzi tylko do punktów o sprawdzonym położeniu. Punkty wątpliwe pomija i pisze o nich pod propozycją." });
+      always: "Grota prowadzi tylko do punktów o sprawdzonym położeniu. Punkty wątpliwe pomija i pisze o nich pod propozycją. Odległości przy przyciskach liczone są w linii prostej, a do punktu z wyznaczoną trasą — trasą." });
   }
 
   // Jedno dotknięcie: pozycja → najbliższe miejsce. Świeża pozycja (do 2 min) nie jest pobierana ponownie.
@@ -3324,7 +3344,7 @@
     map.fitBounds(b, { padding: fitPadding(), maxZoom: 16, duration: 600 });
     const id = S.live.options[0]?.p.id || "";
     S.selectedId = id;
-    if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], id]);
+    if (map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], id]);
     if (id) showRoute(id);
   }
 
@@ -3694,7 +3714,7 @@
       if (S.sprKier === "skad") {
         S.sprZ = null; S.addrSprZ = { q: "" };
         if (S.route?.zAdresu) { S.route = null; drawRoute(); }
-        if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], S.selectedId || ""]);
+        if (map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], S.selectedId || ""]);
       } else {
         S.spr = null; S.sprBlad = null; S.addrSpr = { q: "" };
         if (S.route?.id === "spr") { S.route = null; drawRoute(); }
@@ -3708,7 +3728,7 @@
       S.sprOpen = !(k === "skad" ? S.sprZ : S.spr);
       // trasa drugiej opcji schodzi z mapy; wynik tej, na którą przełączono, wraca (każda pamięta swój adres)
       if (S.route && (S.route.id === "spr" || S.route.zAdresu)) { S.route = null; drawRoute(); }
-      if (map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], (k === "skad" && S.sprZ?.wybrany) || S.selectedId || ""]);
+      if (map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], (k === "skad" && S.sprZ?.wybrany) || S.selectedId || ""]);
       if (k === "skad" && S.sprZ?.wybrany) sprZPokaz(S.sprZ.wybrany);
       else if (k === "dokad" && S.spr && S.userPos) showRoute("spr");
       render();
@@ -4038,7 +4058,7 @@
       drawPlaces();
       if (S.userPos) setUserPos(S.userPos, false);
       drawRoute();
-      if (S.selectedId && map.getLayer("ps-sel")) map.setFilter("ps-sel", ["==", ["get", "id"], S.selectedId]);
+      if (S.selectedId && map.getLayer("ps-sel")) ustawZaznaczenie(["==", ["get", "id"], S.selectedId]);
     });
     render();
   }

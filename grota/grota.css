@@ -744,6 +744,8 @@
 /* Przewijanie do nagłówka sekcji (Lista, wybór schronień, Zasady) i do propozycji: odstęp od krawędzi panelu,
    żeby wyższy od nagłówka przycisk obok („Schowaj”) nie był ucięty u góry (przegląd na emulatorze 27.12.2026). */
 #grota-widok #grota h2[tabindex="-1"], #grota-widok #grota h3[tabindex="-1"], #grota-widok #grota .sekcja-gora, #grota-widok #grota .main-opt { scroll-margin-top: 16px; }
+/* Lista pobranych obszarów w karcie Mapa offline: kropki wewnątrz karty, nie na jej krawędzi (przegląd 27.12.2026). */
+#grota-widok #grota .card ul.small { padding-left: 1.25em; margin: 6px 0 4px; }
 
 /* ---------- pojemnik modułu (dopisane przy eksporcie, tools/eksport_modulu.cjs) ---------- */
 #grota-widok { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: var(--bg); color: var(--fg);

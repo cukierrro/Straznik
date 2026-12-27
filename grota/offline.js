@@ -447,7 +447,9 @@
           }
           await zapiszWiele(SKLEP, pary);
           for (const [, v] of pary) zajete += v.byteLength;
-          for (const e of g.wpisy) { zrobione += e.len; pobrane += e.len; if (e.graf) komorekGrafu++; else kafelkow++; }
+          // części paczki zachodzą na siebie na granicach — ten sam kafelek z następnej części już nie jest pobierany,
+          // a liczba „pobrano” zgadza się z tym, co leży w telefonie (przegląd 27.12.2026: 2039 pobranych, 2024 w telefonie)
+          for (const e of g.wpisy) { zrobione += e.len; pobrane += e.len; mamy.add(e.klucz); if (e.graf) komorekGrafu++; else kafelkow++; }
           postep();
         }
         // część jest w telefonie w całości — dopiero teraz wolno zapisać, że mamy właśnie tę wersję
@@ -562,7 +564,9 @@
   async function stan() {
     const d = await otworz();
     const ile = await new Promise((res) => {
-      const r = d.transaction(SKLEP, "readonly").objectStore(SKLEP).count();
+      // same kafelki („z/x/y” — klucze od cyfry); styl, ikony, czcionki i dane do tras mają klucze od litery.
+      // Bez tego nagłówek mówił „2024 elementy mapy”, a komunikat po pobraniu „2010 kafelków” (przegląd 27.12.2026).
+      const r = d.transaction(SKLEP, "readonly").objectStore(SKLEP).count(IDBKeyRange.bound("0", "9\uffff"));
       r.onsuccess = () => res(r.result); r.onerror = () => res(0);
     });
     let miejsce = null;
