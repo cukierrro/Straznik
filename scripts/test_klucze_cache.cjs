@@ -108,7 +108,10 @@ for (const { nazwa, plik, klucz, zrodlo } of ZASOBY) {
     const cPlik = git('log', '-1', '--format=%H', '--', plik);
     // -G: ostatni commit, który ruszył linię pasującą do wzorca w index.html
     const wzor = nazwa.split('.').join('[.]') + '[?]v=';
-    const cKlucz = git('log', '-1', '--format=%H', '-G', wzor, '--', zrodlo);
+    // --diff-merges=first-parent: klucz podbity przy rozwiązywaniu konfliktu w commicie SCALENIA
+    // (27.12.2026, scalenie main do 1.8.25 — app.js?v=1.8.25a) bez tego jest niewidoczny dla -G,
+    // bo git log domyślnie nie porównuje scaleń z rodzicami; test wskazywał wtedy starszy commit z main.
+    const cKlucz = git('log', '-1', '--format=%H', '--no-patch', '--diff-merges=first-parent', '-G', wzor, '--', zrodlo);
     // Klucz dopiero wpisany i jeszcze niezacommitowany: w historii źródła nie ma go
     // z czym porównać. Sprawdzi się przy następnym uruchomieniu, już po commicie.
     if (!cKlucz && git('status', '--porcelain', '--', zrodlo)) return;
