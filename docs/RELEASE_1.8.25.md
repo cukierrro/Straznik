@@ -66,3 +66,5 @@ alarmem, pełnym wykresem i kartami. W pionie, na komputerze i w klasycznym wygl
 - Bez grupowania ikony mają zawsze pełny rozmiar i mogą zachodzić; znaczki „?”, „≈” i zegar od przybliżenia 7.
 - Android 15 i nowszy: ciemne paski systemu także przy jasnym motywie telefonu.
 - Poprawki z przeglądu bezpieczeństwa.
+
+<!-- w-play -->
