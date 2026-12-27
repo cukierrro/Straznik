@@ -87,6 +87,10 @@ ctx.granicePowiatow = granice;
 console.log('3. Ekran alarmu');
 sprawdz(/id="alarm-miejsca"/.test(html), 'wiersz „Twoje miejsce” pod nazwą powiatu');
 sprawdz(/id="alarm-grota-inne"[^>]*class="[^"]*app-only/.test(html), '„Jestem gdzie indziej” tylko w aplikacji');
+{ // 27.12.2026: przy alarmie bez zapisanego miejsca przycisk ma być ukryty — własne display .alarm-choice przebijało [hidden]
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'frontend', 'style.css'), 'utf8');
+  sprawdz(/\.alarm-choice\[hidden\]\s*\{\s*display:\s*none/.test(css), '„Jestem gdzie indziej” naprawdę znika, gdy ma atrybut hidden (alarm bez zapisanego miejsca)');
+}
 const klik = cut('document.getElementById("alarm-grota")?.addEventListener', '\n/* Android: wybór z natywnego');   // dalej: wejście z ekranu natywnego (test_po_alarmie.cjs)
 sprawdz(/pozycja: \{ lat: pl\.gps\.lat, lon: pl\.gps\.lon/.test(klik), '„Jestem tu (…)” szuka od zapisanego miejsca');
 sprawdz((klik.match(/bezGps: true/g) || []).length === 2, 'bez zapisanego miejsca i „gdzie indziej” — bez automatycznego GPS');
