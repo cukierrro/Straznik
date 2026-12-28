@@ -1,3 +1,39 @@
+# Guide screenshots — release 1.8.27 (changes on top of 1.8.26)
+
+`1827/*-{pl,en,uk}.jpg` — 3 screens in three languages: `set-aplikacja` (Language, text and version with the new
+Settings backup part, installed version 1.8.27), the new `kopia-zapis` (the “Save settings to a file” window with
+Cancel / Save on the phone / Share, opened with a real tap) and `historia-poziomo-ikony` (history on a phone turned
+sideways, 2400 x 1080: the level banner expanded with the ‹ › arrows and the new « button, and the unofficial-source
+warning expanded, all with real taps; in Polish the › arrow was tapped once, so the banner shows the second place).
+
+- Where: Pixel 7 emulator (AVD Pixel_7_API_36), Android 16, 1080 x 2400, 28 December 2026, 17:54 to 17:57
+  (Europe/Warsaw). Unchanged `screencap` frames, only encoded as JPEG (quality 90).
+- What: debug build of 1.8.27 (code 158) from branch `wydanie-1.8.27` (apk sha256 \560b3c6cd0c92af…), the same interface code
+  as the release; live data. Example places Dom/Home/Дім (Kraków) and Praca/Work/Робота (Wieliczka) were written to
+  the app's storage; the place names were changed per language in storage (data only). Language switched with
+  `localStorage` plus `cmd locale set-app-locales`.
+- Substitutions: in the Android guides the frames replace `1825/set-aplikacja` and `1826/historia-poziomo-ikony`;
+  those files stay in the repository.
+
+`grota/g11-mapa*`, `grota/g13-mapa-filtry*`, `grota/g29-zasady-dane*`, `grota/g31-zmiana-wykazu*` (PL, `-en`, `-uk`)
+were retaken after the PSP register of 28 December 2026 (90 147 points in the register, 90 110 in the pack: 37 points
+whose coordinates lie more than 5 km outside the province of their address are left out).
+
+- Where: Pixel 7 emulator (AVD Pixel_7_grota, the one kept for GROTA series), Android 14, the `wm size` override
+  removed for the run (1080 x 2400, `innerHeight` 839) and put back afterwards; scaled to 720 x 1600 (LANCZOS,
+  JPEG 88). 28 December 2026, 18:03 to 18:14 (Europe/Warsaw). The status bar shows a 12-hour clock.
+- What: the same debug build of 1.8.27 (GROTA module f9ff29c244, register of 28 December).
+- `g11`: one place Dom/Home/Дім in Lublin's Old Town written to storage; “You are here” is an emulator GPS fix
+  (`emu geo fix`) taken with the locate button — location permission was granted for the run and revoked afterwards;
+  the view was set with `map.jumpTo` (zoom 15). `g13`: opened with a real tap; the counters are the ones the pack holds
+  (19 510 / 7971 / 62 629 by access, 88 046 / 907 / 1157 by location certainty; 287 / 211 / 139 for the first three
+  building types). `g29`: the Data tab and the section opened over DevTools (click + exact `scrollTop`), focus removed.
+- `g31`: one place Dom/Home/Дім with the shelter OZO-D7703FC7B89F and the register date 2026-12-21 recorded at saving
+  was written to storage, as someone who saved it before this update has it. The register of 28 December moved that
+  number from “7, Ostrzeszów” to “55, Torzeniec” (15 km, “On request”), the only number moved by more than 3 km between
+  the two registers, so the warning comes in its certain wording. The places that were on the emulator before the run
+  were written back afterwards. Nothing in the frames is retouched.
+
 # Guide screenshots — release 1.8.26 (changes on top of 1.8.25)
 
 `1826/*-{pl,en,uk}.jpg` — 3 screens in three languages, history on a phone turned sideways (2400 x 1080):
@@ -42,7 +78,7 @@ and did not change.
   WebView function `straznikAlarmDla` returned red with 0 minutes for Chełmski County and elevated (indirect sources) for
   Lublin; the real function was restored before `g10`. `g35` comes from `otworzGrote({zakladka:"teraz", bezGps:true})`,
   the same call the alert screen's “I'm somewhere else” button makes.
-- `g31`: one place “Dom” near Rosnowo with the shelter OZO-974226E07ED0 and the save date 07.12.2026 (before the list of
+- `g31` (replaced on 28 December 2026, see the 1.8.27 section above): one place “Dom” near Rosnowo with the shelter OZO-974226E07ED0 and the save date 07.12.2026 (before the list of
   14.12.2026 moved that number to Koszalin) was written to the app's storage, as someone who saved it earlier has it,
   and removed after the frame.
 - The emulator review before the series found and fixed (GROTA 2d41e7e, 913a05b, 8e59f17, 344b03d): the route's goal
