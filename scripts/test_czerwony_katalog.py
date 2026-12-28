@@ -5,7 +5,8 @@ NEPTUN podaje czasem jako pozycję „potwierdzoną” środek miejscowości ze 
 te same współrzędne co do metra u wielu różnych dronów. Kowel (51.21548, 24.70077) leży
 54,7 km od granicy, czyli równo na 15 min dolotu, i od 2.08 do 20.11 otworzył 25 z 56
 czerwonych; 24.11 dwa kolejne w pow. hrubieszowskim. Dron w takim punkcie dalej niż 50 km
-od regionu nie otwiera czerwonego. Bliżej — po staremu. Rakiety — po staremu.
+od regionu nie otwiera czerwonego. Bliżej — po staremu. Rakieta — tylko ze słabego meldunku
+(28.12.2026: „rakieta” w Kowlu z 1 meldunku o średniej wiarygodności); pewna — po staremu (20.11 Lwów).
 Przypadki to prawdziwe obiekty z historii.
 
 Uruchomienie:  py scripts/test_czerwony_katalog.py
@@ -75,6 +76,15 @@ PRZYPADKI = [
     ("Shahed w Kowlu: też dron", {"type": "shahed"}, False),
     ("rakieta „we Lwowie” 57,2 km (20.11 04:32) — rakiety po staremu",
      {"type": "missile", "lat": 49.8397, "lon": 24.0297, "dist_km": 57.2, "eta_border_min": 1}, True),
+    ("28.12 17:52: rakieta w Kowlu 54,7 km, średnia, 1 zgłoszenie, pozycja rejonowa — bez klucza",
+     {"type": "missile", "confidence": "medium", "source_count": 1, "position_approximate": True,
+      "position_quality": "approx", "eta_border_min": 1}, False),
+    ("rakieta w Kowlu, wysoka, ale 1 zgłoszenie — słaba, bez klucza",
+     {"type": "missile", "confidence": "high", "source_count": 1, "eta_border_min": 1}, False),
+    ("rakieta w Kowlu, wysoka, 2 zgłoszenia — pewna, klucz",
+     {"type": "missile", "confidence": "high", "source_count": 2, "eta_border_min": 1}, True),
+    ("słaba rakieta w Kowlu, ale region 49 km — po staremu",
+     {"type": "cruise", "confidence": "medium", "source_count": 1, "dist_km": 49.0, "eta_border_min": 1}, True),
     ("dron 54,7 km poza punktem katalogowym — po staremu", {"lat": 51.10, "lon": 24.80}, True),
     ("bez współrzędnych — po staremu", {"lat": None, "lon": None}, True),
 ]

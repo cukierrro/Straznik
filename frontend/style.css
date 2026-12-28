@@ -851,6 +851,9 @@ body.history-mode #my-banner { display: none; }
   background: rgba(214, 40, 57, .22); border-radius: 9px; padding: 8px 10px; margin: 14px 0 0; }
 dialog label.set-check { display: flex; gap: 10px; align-items: center; margin: 10px 0 6px;
   color: var(--text); font-size: 0.9333rem; }
+/* 28.12.2026: atrybut hidden musi wygrać z display:flex — inaczej pole „Dołącz trasy GPS”
+   pokazywało się też w podglądzie przed WCZYTANIEM kopii, gdzie nic nie zmienia */
+dialog label.set-check[hidden] { display: none; }
 dialog .set-check input { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; padding: 0; }
 /* Suwak jak w ustawieniach Androida (15.09.2026). Prawdziwy checkbox zostaje (klawiatura,
    czytniki ekranu, role="switch"), ale jest niewidoczny nad narysowanym torem. */
@@ -2791,6 +2794,11 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
     justify-content: flex-start; gap: 10px; }
   body.history-mode:not(.ban-rozwiniety) #status-row > #my-banner { flex: none; width: 44px; height: 44px; padding: 0 !important; justify-content: center; gap: 0; cursor: pointer; }
   body.history-mode:not(.ban-rozwiniety) #my-banner .ban-strz { display: none; }
+  /* rozwinięta plakietka: „«” na prawym końcu zwija ją z powrotem do kwadratu (28.12.2026) */
+  body.history-mode.ban-rozwiniety #my-banner { position: relative; padding-right: 40px !important; }
+  body.history-mode.ban-rozwiniety #my-banner::after { content: "«"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: rgba(255, 255, 255, .08);
+    font-size: 1.1rem; line-height: 1; color: var(--text, #edf4ff); pointer-events: none; }
   body.history-mode:not(.ban-rozwiniety) #my-banner > span:not(.znak) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* otwarta lista sygnałów albo legenda zabiera lewą część ekranu — pasek ma wtedy ~380 px: trzy wiersze
      (oś czasu, przyciski, „NA ŻYWO”…☰), opis chwili jest w otwartej liście */

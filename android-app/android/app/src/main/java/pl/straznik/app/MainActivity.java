@@ -15,6 +15,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BackgroundPlugin.class);
+        // kopia ustawień w pliku (1.8.27): zapis do cache/kopia i systemowe udostępnianie
+        registerPlugin(KopiaPlugin.class);
         super.onCreate(savedInstanceState);
         // kanały powiadomień potrzebne dla alarmów z pusha (StraznikFcmService)
         Alarms.createChannels(this);

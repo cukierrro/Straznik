@@ -1604,7 +1604,7 @@
 
   function placeSummary(pl, saved) {
     // zmiana w wykazie musi być widać na zwiniętej karcie — inaczej człowiek nie ma powodu jej otworzyć
-    const zmian = S.points.length ? C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {})
+    const zmian = S.points.length ? C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {}, S.meta?.pominiete || {})
       .filter((z) => !uznane(pl).has(kluczZmiany(z))).length : 0;
     // schronienia i trasy są wypisane pod spodem; liczba zostaje tylko do czasu wczytania punktów
     return `${esc(pl.addr || T(P.PLACE_KINDS[pl.kind]?.label || ""))} · ${esc(trybNazwa(pl.mode))}${S.points.length ? "" : ` · ${T("schronienia: {n}/3", { n: pl.shelters.length })}`}${
@@ -1640,13 +1640,17 @@
   }
 
   function ostrzezenieZmian(pl) {
-    const zmiany = C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {}).filter((z) => !uznane(pl).has(kluczZmiany(z)));
+    const zmiany = C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {}, S.meta?.pominiete || {}).filter((z) => !uznane(pl).has(kluczZmiany(z)));
     if (!zmiany.length) return "";
     const data = S.meta?.data_danych ? ` ${T("z {d}", { d: esc(S.meta.data_danych) })}` : "";
     const pozycje = zmiany.map((z) => {
       const maTrase = trasaDoStarego(pl, z.id);
       if (z.powod === "znikl") {
         return `<li><b>${T("Tego punktu nie ma już w wykazie PSP{d}.", { d: data })}</b> ${T("Musisz wybrać inne miejsce schronienia.")}
+          ${maTrase ? " " + T("Nagrana do niego trasa jest nieaktualna.") : ""}</li>`;
+      }
+      if (z.powod === "pominiety") {
+        return `<li><b>${esc(z.adres)}.</b> ${T("Ten punkt jest pominięty: współrzędne z wykazu PSP prowadzą do innego województwa niż jego adres.")} ${T("Musisz wybrać inne miejsce schronienia.")}
           ${maTrase ? " " + T("Nagrana do niego trasa jest nieaktualna.") : ""}</li>`;
       }
       const gdzieByl = z.byl ? (z.bylaGmina ? `${esc(z.byl)}, ${T("gm. {g}", { g: esc(z.bylaGmina) })}` : esc(z.byl)) : null;
@@ -1749,14 +1753,14 @@
      (nie ma go w S.byId, więc nie widać go wśród kart). Nic nie znika samo; trasa nagrana do zwalnianego
      punktu wymaga potwierdzenia, bo jej utrata jest nieodwracalna. Notatka zostaje, jak przy „Usuń z listy”. */
   function zwolnijMiejsce(pl) {
-    const zmienione = new Map(C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {}).map((z) => [z.id, z]));
+    const zmienione = new Map(C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {}, S.meta?.pominiete || {}).map((z) => [z.id, z]));
     const kolej = [...pl.shelters].sort((a, b) => (zmienione.has(b) ? 1 : 0) - (zmienione.has(a) ? 1 : 0));
     return `<div class="card sim zwolnij">
       <p><b>${T("Lista ma już 3 schronienia.")}</b> ${T("Aby wybrać nowe, najpierw zwolnij jedno z zapisanych.")}</p>
       <ul class="lista-punktow">${kolej.map((sid) => {
         const p = S.byId.get(sid), z = zmienione.get(sid);
-        const nazwa = esc(p ? p.adres : sid);
-        const opis = !p ? T("nie ma go już w wykazie PSP") : z ? (z.powod === "przeniesiony" ? T("pod tym numerem jest teraz inny obiekt") : T("PSP poprawiło położenie")) : "";
+        const nazwa = esc(p ? p.adres : z?.adres || sid);
+        const opis = z?.powod === "pominiety" ? T("pominięty: złe współrzędne w wykazie PSP") : !p ? T("nie ma go już w wykazie PSP") : z ? (z.powod === "przeniesiony" ? T("pod tym numerem jest teraz inny obiekt") : T("PSP poprawiło położenie")) : "";
         return `<li class="row"><span class="grow"><b>${nazwa}</b>${opis ? `<span class="small trust-uwaga"> · ${opis}</span>` : ""}</span>
           <button type="button" class="btn ghost" data-act="zwolnij-schronienie" data-place="${esc(pl.id)}" data-id="${esc(sid)}">${I("x")}${T("Zwolnij")}</button></li>`;
       }).join("")}</ul></div>`;
@@ -2834,9 +2838,10 @@
       <details class="card sekcja-zasad" data-szukaj${rozwin("zd-4")}><summary>${T("Ograniczenia danych")}</summary>
       <p>${T("Publiczny zbiór PSP nie podaje rodzaju obiektu, liczby miejsc ani tego, czy obiekt jest teraz otwarty. „Na żądanie” oznacza, że ktoś musi go otworzyć.")}</p>
       <p>${T("Położenie sprawdzamy automatycznie: czy punkt stoi na budynku, czy zgadza się z adresem, czy leży we właściwej gminie i województwie. Punkty wątpliwe (czerwona obwódka) nie są polecane jako pierwsze; „do sprawdzenia” (żółta) to drobniejsze rozbieżności. To nie jest kontrola obiektu przez urząd.")}</p>
+      ${Object.keys(S.meta?.pominiete || {}).length ? `<p>${T("Punkty pominięte w tej wersji: {n}. Ich współrzędne z wykazu PSP leżą ponad 5 km poza województwem z adresu, więc prowadziłyby w złe miejsce. Wrócą, gdy PSP je poprawi.", { n: J.liczba(Object.keys(S.meta.pominiete).length) })}</p>` : ""}
       </details>
       <details class="card sekcja-zasad" data-szukaj${rozwin("zd-5")}><summary>${T("Przesunięte szpilki — błąd źródła, nie Groty")}</summary>
-      <p>${T("W publicznym zbiorze PSP część punktów ma współrzędne postawione obok budynku, którego dotyczą. Sprawdziliśmy to na danych z całej Polski: <b>999 punktów</b> (1,1%) nie stoi na żadnym budynku. Przy 603 z nich budynek jest w promieniu 30 m (najczęściej blok — szpilka wylądowała na podwórku, parkingu albo trawniku), przy 244 w 30–60 m, przy 105 w 60–150 m, a <b>47 punktów nie ma żadnego budynku w promieniu 150 m</b> — tam szpilka wskazuje pole, las albo miejsce poza miejscowością z adresu.")}</p>
+      <p>${T("W publicznym zbiorze PSP część punktów ma współrzędne postawione obok budynku, którego dotyczą. Sprawdziliśmy to na danych z całej Polski: <b>967 punktów</b> (1,1%) nie stoi na żadnym budynku. Przy 603 z nich budynek jest w promieniu 30 m (najczęściej blok — szpilka wylądowała na podwórku, parkingu albo trawniku), przy 246 w 30–60 m, przy 94 w 60–150 m, a <b>24 punkty nie mają żadnego budynku w promieniu 150 m</b> — tam szpilka wskazuje pole, las albo miejsce poza miejscowością z adresu.")}</p>
       <p>${T("To błąd danych źródłowych i ich dalszego przetwarzania, nie Groty. Nie przesuwamy punktów po cichu, bo nie mamy czym potwierdzić, gdzie naprawdę jest schronienie. Zamiast tego: oznaczamy je, nie polecamy jako pierwszych i przy każdym piszemy, co stoi najbliżej szpilki i jak daleko — żeby w terenie szukać budynku, a nie kropki na mapie.")}</p>
       <p>${T("Jeśli widzisz punkt postawiony w złym miejscu, zgłoś to gminie albo komendzie PSP, która przekazuje dane do zbioru — poprawka u źródła naprawia go we wszystkich aplikacjach naraz.")}</p>
       <p>${T("Czas dojścia to szacunek: zanim trasa się wyznaczy — z odległości w linii prostej, potem z trasy po drogach i ścieżkach (bez korków i utrudnień). Nie jest gwarancją.")}</p>
@@ -3677,7 +3682,7 @@
       if (pl) {
         // świadome „zostawiam jak jest" zapamiętujemy przy TYCH identyfikatorach — przy następnej zmianie
         // wykazu ostrzeżenie pojawi się znowu, bo to będzie już inna zmiana
-        const zmiany = C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {});
+        const zmiany = C.zmienioneSchronienia(pl, S.byId, S.meta?.przeniesione || {}, S.meta?.pominiete || {});
         pl.uznaneZmiany = [...new Set([...(pl.uznaneZmiany || []), ...zmiany.map(kluczZmiany)])];
         savePlaces(); render();
       }

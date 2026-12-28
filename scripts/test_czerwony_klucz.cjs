@@ -194,3 +194,16 @@ test('historia pokazuje czerwień województwa, gdy klucz JEST', () => {
   const h = Engine.historyFrom(snaps, [alertSchronienie], new Date(REF).toISOString());
   assert.equal(h.levels.lubelskie, 'high');
 });
+
+test('obiekt zgubiony z mapy dalej niż 50 km nie otwiera czerwonego (28.12.2026, lustro fusion.red_key)', () => {
+  const ref = t('2026-12-28T17:52:06Z');
+  const rakieta = { source: 'neptun', event_type: 'neptun_threat', voivodeship: 'lubelskie', ts: '2026-12-28T17:41:07Z',
+    t: t('2026-12-28T17:41:07Z'), details: { track_id: 'trk_00480755', type: 'uav', course: 'unknown',
+      heading_source: 'unknown', lat: 51.0, lon: 24.4, dist_km: 40, eta_border_min: 1, confidence: 'high', source_count: 3 } };
+  const zgub = km => tid => (tid === 'trk_00480755' ? [t('2026-12-28T17:44:00Z'), km] : null);
+  assert.ok(Engine.redKey([rakieta], ref), 'bez lost — po staremu');
+  assert.equal(Engine.redKey([rakieta], ref, zgub(54.7)), null, 'zgubiony 54,7 km — bez klucza');
+  assert.equal(Engine.redKey([rakieta], ref, zgub(null)), null, 'zgubiony, km nieznane — bez klucza');
+  assert.ok(Engine.redKey([rakieta], ref, zgub(12.5)), 'zgubiony 12,5 km — wyjątek, klucz zostaje');
+  assert.ok(Engine.redKey([rakieta], ref, () => null), 'na mapie — klucz jest');
+});

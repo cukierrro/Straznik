@@ -809,7 +809,14 @@ async def _deliver_level(voiv: str, level: str, score: float, signals: list[dict
     headline = alarm_headline(signals)
     if ponowienie:
         headline = naglowek_ponowienia(ponowienie, headline)
-    reasons = reasons_split(signals)
+    # 28.12.2026 (zgłoszenie usera): powody od najmocniejszego i tylko te, które dały punkty —
+    # jak w powiecie od 22.11 (powiaty.wiadomosc). Lista z fusion jest w kolejności CZASU, od
+    # najstarszego, razem z sygnałami za +0 pkt, więc w trzech liniach na telefonie stał np.
+    # „dron ok. 200 km od granicy”, a meldunki, które dały poziom, spadały niżej albo wypadały.
+    # Nagłówek, ETA i pole `tresc` nadal z pełnej listy. Most do powiatów kopiuje te powody.
+    powody = sorted((s for s in signals if (s.get("counted_points") or 0) > 0),
+                    key=lambda s: -(s.get("counted_points") or 0))
+    reasons = reasons_split(powody or signals)
     eta_alarm = any((s.get("details") or {}).get("eta_alarm") for s in signals)
     tresc = None
     try:

@@ -346,7 +346,10 @@ ok(/<select id="set-podzial">\s*<option value="pow">Powiaty<\/option>\s*<option 
 ok(i18n.includes('["Counties", "Provinces"]') && i18n.includes('["Повіти", "Воєводства"]'), 'opcje po angielsku i ukraińsku');
 ok(i18n.includes('"Map division"') && i18n.includes('"Поділ мапи"'), 'nagłówek po angielsku i ukraińsku');
 ok(/map\.on\("click", "pow-extrude"/.test(app) && /function openPowCard\(terc[,)]/.test(app), 'dotknięcie powiatu otwiera jego kartę');
-ok(/const powBaner = histMode \? null : powiatyWStanie\(\);/.test(app), 'wiersz „mój region” z powiatów moich miejsc (tor powiatów)');
+// 28.12.2026: w historii plakietka bierze powiaty z wybranej chwili (powiatyWHistorii), na żywo — powiatyWStanie
+ok(/const powBaner = powiatyBanera_\(\);/.test(app) && /function powiatyBanera_\(\) \{ return histMode \? powiatyWHistorii\(\) : powiatyWStanie\(\); \}/.test(app)
+  && /function powiatyWHistorii\(\) \{\s*if \(torTematow\(\) !== "pow" \|\| standalone \|\| !powHistoria\) return null;/.test(app),
+  'wiersz „mój region” z powiatów moich miejsc (tor powiatów; w historii z wybranej chwili)');
 
 if (bledy) { console.log(`\nBLEDY: ${bledy}`); process.exit(1); }
 console.log('\nOK - mapa powiatów: granice, stan, przełącznik, nazwy, historia i tłumaczenia');

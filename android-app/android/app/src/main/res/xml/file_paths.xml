@@ -4,4 +4,6 @@
     <cache-path name="my_cache_images" path="." />
     <!-- APK aktualizacji (od 1.8.04 w pamięci aplikacji, nie w cache) -->
     <files-path name="aktualizacja" path="aktualizacja/" />
+    <!-- kopia ustawień do udostępnienia (KopiaPlugin, od 1.8.27); jeden plik, kasowany przy następnej kopii -->
+    <cache-path name="kopia" path="kopia/" />
 </paths>

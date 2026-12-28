@@ -46,7 +46,7 @@ sprawdz("wybór widać także przy pełnej liście; limit liczony po zapisanych 
 sprawdz("„Zwolnij” obejmuje też punkt spoza wykazu, zmienione idą pierwsze, nic nie znika samo", () => {
   const z = funkcja("zwolnijMiejsce");
   assert.ok(/pl\.shelters\]\.sort/.test(z) && /zmienioneSchronienia\(pl, S\.byId/.test(z), "lista z pl.shelters, nie z S.byId");
-  assert.ok(/esc\(p \? p\.adres : sid\)/.test(z), "punkt spoza wykazu pokazany numerem, bezpiecznie");
+  assert.ok(/esc\(p \? p\.adres : (z\?\.adres \|\| )?sid\)/.test(z), "punkt spoza paczki pokazany adresem, gdy go znamy, inaczej numerem — bezpiecznie");
   assert.ok(/data-act="zwolnij-schronienie"/.test(z));
   const a = akcja('act === "zwolnij-schronienie"');
   assert.ok(/pl\.shelters = pl\.shelters\.filter\(\(x\) => x !== sid\)/.test(a));

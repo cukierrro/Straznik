@@ -55,6 +55,18 @@ sprawdz("przeniesiony punkt wykryty, ze starym adresem i zamknięciem", () => {
   assert.ok(z.odMiejscaM > 15000, `odległość od domu: ${z.odMiejscaM} m`);
 });
 
+sprawdz("punkt pominięty przez nas nie jest zgłaszany jako usunięty z wykazu PSP", () => {
+  // 28.12.2026: punkty ze współrzędnymi w cudzym województwie nie wchodzą do paczki, ale w wykazie SĄ
+  const pl = { ...DOM, shelters: ["OZO-POMINIETY"] };
+  const [z] = core.zmienioneSchronienia(pl, indeks(PUNKT_GOSTYN), PRZENIESIONE, { "OZO-POMINIETY": "ul. Dolna 6, Lubawka" });
+  assert.strictEqual(z.powod, "pominiety");
+  assert.strictEqual(z.adres, "ul. Dolna 6, Lubawka", "bez adresu człowiek nie wie, o które schronienie chodzi");
+  const grota = fs.readFileSync(path.join(KORZEN, "grota", "grota.js"), "utf-8");
+  const wywolania = grota.match(/C\.zmienioneSchronienia\([^;]*?S\.meta\?\.przeniesione \|\| \{\}[^)]*\)/g) || [];
+  assert.ok(wywolania.length >= 4, `wywołań: ${wywolania.length}`);
+  for (const w of wywolania) assert.ok(w.includes("S.meta?.pominiete"), "wywołanie bez listy pominiętych: " + w);
+});
+
 sprawdz("punkt usunięty z wykazu też wymaga decyzji", () => {
   const pl = { ...DOM, shelters: ["OZO-ZNIKNAL"] };
   const [z] = core.zmienioneSchronienia(pl, indeks(PUNKT_GOSTYN), PRZENIESIONE);

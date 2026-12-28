@@ -409,6 +409,17 @@
     button("ts-2", "Większa", "Larger");
     button("ts-3", "Największa", "Largest");
     button("jak-ts", "Czego dotyczy to ustawienie", "What this setting covers");
+    // Kopia ustawień w pliku (1.8.27) — po identyfikatorach, jak reszta sekcji
+    button("kopia-h", "Kopia ustawień", "Settings backup");
+    button("kopia-opis", "Na zmianę telefonu: zapisz miejsca i ustawienia do pliku, a na nowym telefonie wczytaj ten plik. Nic nie trafia na serwer.", "For a new phone: save your places and settings to a file, then load that file on the new phone. Nothing is sent to the server.");
+    button("kopia-zapisz", "Zapisz ustawienia do pliku", "Save settings to a file");
+    button("kopia-wczytaj", "Wczytaj ustawienia z pliku", "Load settings from a file");
+    button("jak-kopia", "Co jest w pliku", "What the file contains");
+    button("kopia-note-1", "W pliku: Moje miejsca (nazwy, województwa, powiaty i zapisane położenia), język, wielkość tekstu i ustawienia mapy", "In the file: My places (names, provinces, counties and saved locations), language, text size and map settings");
+    button("kopia-note-2", ", ustawienia alarmów (tryb czerwonego, głośność syreny i sygnału uwagi, godziny ciszy, latarka)", ", alert settings (red alert mode, siren and attention sound volume, quiet hours, flashlight)");
+    button("kopia-note-3", ", miejsca i notatki z GROTY oraz — po zaznaczeniu — nagrane trasy GPS", ", places and notes from GROTA and — if ticked — recorded GPS routes");
+    button("kopia-note-4", ". Zgody na powiadomienia trzeba nadać na nowym urządzeniu od nowa.", ". Notification permissions have to be granted again on the new device.");
+    button("kopia-note-5", " Przełącznika „Alarmy na tym telefonie” w pliku nie ma — po wczytaniu alarmy są włączone.", " The “Alerts on this phone” switch is not in the file — after loading, alerts are on.");
     {
       const ts = document.getElementById("ts-note");
       if (ts) ts.innerHTML = en
@@ -574,6 +585,17 @@
      Bloki z pogrubieniami i odnosnikami stoja nizej, w HTML_UK — tam kolejnosc slow
      w zdaniu ukrainskim jest inna niz w angielskim i tlumaczenie po kawalku wyszloby zle. */
   const EN2UK = {
+    // Kopia ustawień w pliku (1.8.27). Klucz to CAŁY napis po angielsku (bez spacji na brzegach).
+    "Settings backup": "Копія налаштувань",
+    "For a new phone: save your places and settings to a file, then load that file on the new phone. Nothing is sent to the server.": "Для зміни телефону: збережіть місця й налаштування у файл, а на новому телефоні завантажте цей файл. На сервер нічого не надсилається.",
+    "Save settings to a file": "Зберегти налаштування у файл",
+    "Load settings from a file": "Завантажити налаштування з файлу",
+    "What the file contains": "Що є у файлі",
+    "In the file: My places (names, provinces, counties and saved locations), language, text size and map settings": "У файлі: Мої місця (назви, воєводства, повіти й збережені розташування), мова, розмір тексту й налаштування мапи",
+    ", alert settings (red alert mode, siren and attention sound volume, quiet hours, flashlight)": ", налаштування тривог (режим червоного, гучність сирени й сигналу уваги, години тиші, ліхтарик)",
+    ", places and notes from GROTA and — if ticked — recorded GPS routes": ", місця й нотатки з GROTA та — якщо позначено — записані GPS-маршрути",
+    ". Notification permissions have to be granted again on the new device.": ". Дозволи на сповіщення на новому пристрої треба надати знову.",
+    "The “Alerts on this phone” switch is not in the file — after loading, alerts are on.": "Перемикача «Тривоги на цьому телефоні» у файлі немає — після завантаження тривоги ввімкнені.",
     // Wielkość tekstu (zgłoszenie #4). Klucz to CAŁY napis po angielsku.
     "Text size": "Розмір тексту",
     "Larger": "Більший", "Smaller": "Менший",
@@ -1314,6 +1336,17 @@
     set("#ts-2", "Larger");
     set("#ts-3", "Largest");
     set("#jak-ts", "What this setting covers");
+    // Kopia ustawień w pliku (1.8.27)
+    set("#kopia-h", "Settings backup");
+    set("#kopia-opis", "For a new phone: save your places and settings to a file, then load that file on the new phone. Nothing is sent to the server.");
+    set("#kopia-zapisz", "Save settings to a file");
+    set("#kopia-wczytaj", "Load settings from a file");
+    set("#jak-kopia", "What the file contains");
+    set("#kopia-note-1", "In the file: My places (names, provinces, counties and saved locations), language, text size and map settings");
+    set("#kopia-note-2", ", alert settings (red alert mode, siren and attention sound volume, quiet hours, flashlight)");
+    set("#kopia-note-3", ", places and notes from GROTA and — if ticked — recorded GPS routes");
+    set("#kopia-note-4", ". Notification permissions have to be granted again on the new device.");
+    set("#kopia-note-5", " The “Alerts on this phone” switch is not in the file — after loading, alerts are on.");
     {
       const tsNote = document.getElementById("ts-note");
       if (tsNote) tsNote.innerHTML = "Changes the size of <b>every piece of text</b> at once — in the panel, on the cards, in the legend and on the alert screen. Spacing and buttons keep their size so the layout does not fall apart. It applies at once, with no saving and no restart. On Android it <b>multiplies</b> with the system font size, so with a large system font “Normal” is usually enough. Labels on the map itself come from the map server and this setting does not change them.";

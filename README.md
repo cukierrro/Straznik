@@ -6,6 +6,10 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
+Wersja 1.8.27: kopia ustawień w pliku na zmianę telefonu (miejsca, alarmy, GROTA — bez kont i bez serwera); GROTA z wykazem PSP
+z 28 grudnia 2026 (90 110 punktów); w historii w poziomie plakietkę zwija «, a strzałki przełączają powiaty z wybranej chwili;
+przy największym oddaleniu znaczniki maleją razem z mapą. Szczegóły: `docs/RELEASE_1.8.27.md`.
+
 Wersja 1.8.26: w GROCIE kursor nie przeskakuje już na początek przy wpisywaniu nazwy i adresu; historia na telefonie
 w poziomie z kolumną rozwijanych ikon zamiast pasków, przyciskami mapy pod licznikiem i niższym paskiem.
 Szczegóły: `docs/RELEASE_1.8.26.md`.
