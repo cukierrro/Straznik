@@ -219,11 +219,21 @@ test('strona: kopia.js przed app.js, przyciski i pole pliku w Ustawieniach, okno
   const app = czytaj('frontend', 'app.js');
   assert.match(app, /Nie wysyłaj go innym osobom i nie publikuj/);
   assert.match(app, /tb\.checked = false;/, 'trasy GPS domyślnie NIE są dołączane');
-  // teksty w trzech językach
-  const kt = app.slice(app.indexOf('function kopiaTeksty()'), app.indexOf('\n}\n', app.indexOf('function kopiaTeksty()')));
-  for (const id of ['kopia-h', 'kopia-opis', 'kopia-zapisz', 'kopia-wczytaj', 'jak-kopia', 'kopia-note'])
-    assert.match(kt, new RegExp(`t\\("${id}",\\s*"[^"]+",\\s*"[^"]+",\\s*"[^"]+"`), `${id}: PL/EN/UK`);
-  assert.doesNotMatch(kt, /zapisałeś|zapisałaś|wybrałeś|wybrałaś/i, 'teksty bezosobowe');
+  // teksty sekcji w trzech językach — w i18n.js po identyfikatorach, jak reszta ustawień:
+  // podgląd języka w oknie (button), przejście na EN (set) i słownik EN→UK (klucz = cały napis)
+  const i18n = czytaj('frontend', 'i18n.js');
+  const uk = i18n.slice(i18n.indexOf('const EN2UK = {'));
+  const sekcja = html.slice(html.indexOf('id="kopia-h"'), html.indexOf('</details>', html.indexOf('id="jak-kopia"')));
+  const idy = [...sekcja.matchAll(/id="(kopia-(?:h|opis|zapisz|wczytaj|note-\d)|jak-kopia)"/g)].map((m) => m[1]);
+  assert.ok(idy.length >= 9, 'napisy sekcji mają identyfikatory');
+  for (const id of idy) {
+    const pv = new RegExp(`button\\("${id}", "([^"]+)", "([^"]+)"\\)`).exec(i18n);
+    const en = new RegExp(`set\\("#${id}", "([^"]+)"\\)`).exec(i18n);
+    assert.ok(pv && en, `${id}: brak w podglądzie języka albo w przejściu na EN`);
+    assert.equal(pv[2], en[1], `${id}: dwa różne teksty angielskie`);
+    assert.ok(uk.includes(`"${en[1].trim()}":`), `${id}: brak tłumaczenia UK w EN2UK`);
+    assert.doesNotMatch(pv[1], /zapisałeś|zapisałaś|wybrałeś|wybrałaś|zaznaczyłeś|zaznaczyłaś/i, 'teksty bezosobowe');
+  }
 });
 
 test('Android: wtyczka udostępniania z FileProvider, osobna ścieżka, zarejestrowana', () => {

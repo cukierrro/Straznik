@@ -10066,11 +10066,11 @@ async function zapiszPlikKopii(nazwa, tresc) {
     }
     throw new Error("brak zapisu pliku w tej wersji aplikacji");
   }
-  const url = URL.createObjectURL(new Blob([tresc], { type: "application/json" }));
+  const adres = URL.createObjectURL(new Blob([tresc], { type: "application/json" }));   // blob: z tej strony, nie z danych zewnętrznych
   const a = document.createElement("a");
-  a.href = url; a.download = nazwa; a.rel = "noopener";
+  a.href = adres; a.download = nazwa; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  setTimeout(() => URL.revokeObjectURL(adres), 60000);
   return "pobrano";
 }
 /* Ustawienia alarmu do pliku: w aplikacji na Androidzie prawda z warstwy natywnej,
@@ -10132,19 +10132,10 @@ async function alarmyZKopii(a) {
     (r) => !!r && r.quietOn === c.on && r.quietFrom === c.od && r.quietTo === c.do && r.quietRed === c.czerwony);
   return bledy;
 }
+/* Napisy samego okna kopii. Sekcję w Ustawieniach tłumaczy i18n.js po identyfikatorach
+   (podgląd języka w oknie, przejście na EN i słownik EN→UK) — tak jak resztę ustawień. */
 function kopiaTeksty() {
   const t = (id, pl, en, uk) => { const el = document.getElementById(id); if (el) el.textContent = UI.t(pl, en, uk); };
-  t("kopia-h", "Kopia ustawień", "Settings backup", "Копія налаштувань");
-  t("kopia-opis", "Na zmianę telefonu: zapisz miejsca i ustawienia do pliku, a na nowym telefonie wczytaj ten plik. Nic nie trafia na serwer.",
-    "For a new phone: save your places and settings to a file, then load that file on the new phone. Nothing is sent to the server.",
-    "Для зміни телефону: збережіть місця й налаштування у файл, а на новому телефоні завантажте цей файл. На сервер нічого не надсилається.");
-  t("kopia-zapisz", "Zapisz ustawienia do pliku", "Save settings to a file", "Зберегти налаштування у файл");
-  t("kopia-wczytaj", "Wczytaj ustawienia z pliku", "Load settings from a file", "Завантажити налаштування з файлу");
-  t("jak-kopia", "Co jest w pliku", "What the file contains", "Що є у файлі");
-  t("kopia-note",
-    "Moje miejsca (nazwy, województwa, powiaty i zapisane położenia), ustawienia alarmów (tryb czerwonego, głośność syreny i sygnału uwagi, godziny ciszy, latarka), język, wielkość tekstu i ustawienia mapy, a w aplikacji także miejsca, notatki i — jeśli zaznaczysz — nagrane trasy z GROTY. Przełącznika „Alarmy na tym telefonie” w pliku nie ma: po wczytaniu alarmy są włączone. Zgody systemowe (powiadomienia, alarm pełnoekranowy, bateria) trzeba nadać na nowym telefonie od nowa.",
-    "My places (names, provinces, counties and saved locations), alert settings (red alert mode, siren and attention sound volume, quiet hours, flashlight), language, text size and map settings, and in the app also places, notes and — if you tick it — recorded routes from GROTA. The “Alerts on this phone” switch is not in the file: after loading, alerts are on. System permissions (notifications, full-screen alert, battery) have to be granted again on the new phone.",
-    "Мої місця (назви, воєводства, повіти й збережені розташування), налаштування тривог (режим червоного, гучність сирени й сигналу уваги, години тиші, ліхтарик), мова, розмір тексту й налаштування мапи, а в застосунку також місця, нотатки та — якщо позначите — записані маршрути з GROTA. Перемикача «Тривоги на цьому телефоні» у файлі немає: після завантаження тривоги ввімкнені. Системні дозволи (сповіщення, повноекранна тривога, батарея) на новому телефоні треба надати знову.");
   t("kopia-okno-x", "Zamknij", "Close", "Закрити");
   t("kopia-okno-nie", "Anuluj", "Cancel", "Скасувати");
   t("kopia-trasy-t", "Dołącz nagrane trasy GPS z GROTY", "Include recorded GPS routes from GROTA", "Додати записані GPS-маршрути з GROTA");
@@ -10167,13 +10158,23 @@ function kopiaOkno({ tytul, html, tak, trasy = null }) {
   const tl = document.getElementById("kopia-trasy-l"), tb = document.getElementById("kopia-trasy");
   tl.hidden = trasy === null;
   tb.checked = false;   // trasy pokazują codzienne drogi — dołączane tylko z wyboru
+  /* Przyciski kończą od razu, nie czekając na zdarzenie „close” — w Chrome 156 (podgląd
+     28.12.2026) zamknięcie okna nie zawsze je wysyłało i obietnica wisiała. „close” zostaje
+     dla ✕, Esc i systemowego „wstecz” (wtedy = Anuluj). */
   return new Promise((gotowe) => {
-    let wynik = false;
+    let koniec = false;
     const tak = document.getElementById("kopia-okno-tak"), nie = document.getElementById("kopia-okno-nie");
-    const zamknij = (w) => { wynik = w; okno.close(); };
-    tak.onclick = () => zamknij({ trasy: tb.checked });
-    nie.onclick = () => zamknij(false);
-    okno.addEventListener("close", () => { tak.onclick = nie.onclick = null; gotowe(wynik); }, { once: true });
+    const zakoncz = (w) => {
+      if (koniec) return;
+      koniec = true;
+      okno.removeEventListener("close", naZamkniecie);
+      if (okno.open) okno.close();
+      gotowe(w);
+    };
+    const naZamkniecie = () => zakoncz(false);
+    tak.onclick = () => zakoncz({ trasy: tb.checked });
+    nie.onclick = () => zakoncz(false);
+    okno.addEventListener("close", naZamkniecie);
     okno.showModal();
   });
 }
