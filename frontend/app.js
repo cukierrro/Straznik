@@ -10235,7 +10235,7 @@ function kopiaPodglad(plan) {
     const opis = [cz2, sy, lat, ci].filter(Boolean).join(", ");
     li.push(UI.t("Ustawienia alarmów", "Alert settings", "Налаштування тривог") + (opis ? `: ${opis}` : ""));
   }
-  if (s.ustawienia) li.push(UI.t(`Ustawienia aplikacji i mapy (${s.ustawienia})`, `App and map settings (${s.ustawienia})`, `Налаштування застосунку й мапи (${s.ustawienia})`));
+  if (s.ustawienia) li.push(UI.t("Ustawienia aplikacji i mapy (język, wielkość tekstu, wygląd mapy i ikon)", "App and map settings (language, text size, map and icon look)", "Налаштування застосунку й мапи (мова, розмір тексту, вигляд мапи й значків)"));
   if (s.grotaMiejsca !== null) li.push(UI.t(`GROTA: miejsca ${s.grotaMiejsca}, notatki ${s.grotaNotatki}, trasy ${s.grotaTrasy}`, `GROTA: places ${s.grotaMiejsca}, notes ${s.grotaNotatki}, routes ${s.grotaTrasy}`, `GROTA: місця ${s.grotaMiejsca}, нотатки ${s.grotaNotatki}, маршрути ${s.grotaTrasy}`));
   let html = `<p>${UI.t(`Plik${data ? ` z ${esc(data)}` : ""}. Po wczytaniu zostaną zastąpione:`, `File${data ? ` from ${esc(data)}` : ""}. Loading it will replace:`, `Файл${data ? ` від ${esc(data)}` : ""}. Після завантаження буде замінено:`)}</p>`
     + `<ul>${li.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;

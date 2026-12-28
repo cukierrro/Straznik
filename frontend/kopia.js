@@ -239,7 +239,7 @@
     if (d.miejsca !== undefined) {
       const P = root.StraznikPlaces;
       if (!Array.isArray(d.miejsca) || !P) return BLAD('miejsca');
-      if (d.miejsca.length > MAKS_MIEJSC) return BLAD('miejsca', `>${MAKS_MIEJSC}`);
+      if (d.miejsca.length > MAKS_MIEJSC) return BLAD('miejsca');   // komunikat mówi o limicie 8
       const miejsca = [], idy = new Set();
       for (const m of d.miejsca) {
         if (!m || typeof m !== 'object' || Array.isArray(m)) return BLAD('miejsca');
