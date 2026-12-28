@@ -1343,6 +1343,21 @@
       Napisy na samej mapie pochodzą z serwera map i tym ustawieniem się nie zmieniają.</div>
     </details>
 
+    <!-- Kopia ustawień w pliku (1.8.27, zgłoszenie z FB: zmiana telefonu bez utraty miejsc
+         i ustawień alarmu). Bez kont i bez serwera. Logika i allowlista kluczy: kopia.js;
+         przyciski i zapis pliku: app.js (sekcja „kopia ustawień”), które ustawia też
+         napisy w trzech językach po identyfikatorach. -->
+    <h3 style="margin-top:16px" id="kopia-h">Kopia ustawień</h3>
+    <p class="fineprint" id="kopia-opis">Na zmianę telefonu: zapisz miejsca i ustawienia do pliku, a na nowym telefonie wczytaj ten plik. Nic nie trafia na serwer.</p>
+    <div class="btn-row">
+      <button type="button" id="kopia-zapisz" class="chip">Zapisz ustawienia do pliku</button>
+      <button type="button" id="kopia-wczytaj" class="chip">Wczytaj ustawienia z pliku</button>
+    </div>
+    <input type="file" id="kopia-plik" accept=".json,application/json,text/plain" hidden>
+    <details class="jak"><summary id="jak-kopia">Co jest w pliku</summary>
+    <div class="fineprint" id="kopia-note">Moje miejsca (nazwy, województwa, powiaty i zapisane położenia), ustawienia alarmów (tryb czerwonego, głośność syreny i sygnału uwagi, godziny ciszy, latarka), język, wielkość tekstu i ustawienia mapy, a w aplikacji także miejsca, notatki i — jeśli zaznaczysz — nagrane trasy z GROTY. Przełącznika „Alarmy na tym telefonie” w pliku nie ma: po wczytaniu alarmy są włączone. Zgody systemowe (powiadomienia, alarm pełnoekranowy, bateria) trzeba nadać na nowym telefonie od nowa.</div>
+    </details>
+
     <h3 style="margin-top:16px" class="app-only" id="set-h-wersja">Wersja aplikacji</h3>
     <p class="fineprint app-only" id="app-version">—</p>
     <div class="btn-row app-only no-ios no-sklep">
@@ -1386,6 +1401,21 @@
   </form>
 </dialog>
 
+<!-- Kopia ustawień: ostrzeżenie przed zapisem i podgląd przed wczytaniem. Leży PO
+     oknie ustawień — systemowe „wstecz” zamyka najpierw okno późniejsze w DOM. -->
+<dialog id="kopia-okno" aria-labelledby="kopia-okno-h">
+  <button type="button" class="dlg-x dlg-x-slowo"><span id="kopia-okno-x">Zamknij</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="about-body" style="max-height:none">
+    <h2 id="kopia-okno-h" style="font-size:1.1333rem;letter-spacing:.06em">Kopia ustawień</h2>
+    <div id="kopia-okno-tresc"></div>
+    <label class="set-check app-only" id="kopia-trasy-l" hidden><input type="checkbox" id="kopia-trasy"><span id="kopia-trasy-t">Dołącz nagrane trasy GPS z GROTY</span></label>
+    <div class="about-actions">
+      <button type="button" id="kopia-okno-nie" class="chip">Anuluj</button>
+      <button type="button" id="kopia-okno-tak" class="chip primary">Zapisz</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="places-dialog" class="places-dialog" aria-labelledby="places-h">
   <form id="places-form">
     <!-- 1.7.98: Moje miejsca otwierają się z Ustawień i ✕ do nich wraca, ale nic tego
@@ -1425,6 +1455,8 @@
 <script src="aircraft-photo-catalog.js?v=1.7.19"></script>
 <script src="aircraft-photos.js?v=1.7.79"></script>
 <script src="places.js?v=1.8.11pe"></script>
+<!-- kopia ustawień w pliku (1.8.27): allowlista kluczy i walidacja importu -->
+<script src="kopia.js?v=1.8.27kop"></script>
 <!-- powiat zapisanego miejsca liczony na telefonie (etap 3 alarmów powiatowych) -->
 <script src="powiaty.js?v=1.8.11pe"></script>
 
@@ -1440,7 +1472,7 @@
 <script src="nowa-mapa.js?v=nm48"></script>
 <script src="nowa-legenda.js?v=nm21"></script>
 <script src="nowe-ekrany.js?v=nm25"></script>
-<script src="app.js?v=1.8.26e"></script>
+<script src="app.js?v=1.8.27kop"></script>
 <script src="panel-powiaty.js?v=1.8.24p"></script>
 <script src="zapas.js?v=1.8.23c"></script>
 <script src="instrukcja.js?v=1.8.24a"></script>

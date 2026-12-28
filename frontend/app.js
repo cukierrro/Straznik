@@ -10036,6 +10036,243 @@ for (const b of document.querySelectorAll("#yellow-volume .chip")) {
   });
 }
 renderYellowLevel();
+/* ── kopia ustawień w pliku (1.8.27, zgłoszenie z FB) ─────────────────────────
+   Ustawienia → Język, tekst i wersja → „Kopia ustawień”. Logika, allowlista kluczy
+   i walidacja pliku: kopia.js (window.StraznikKopia). Tutaj: okna, zapis pliku
+   i — najważniejsze — wyrównanie warstwy natywnej po wczytaniu. Same wpisy
+   w localStorage nie wystarczą: alarm przy zamkniętej aplikacji składa Alarms.java
+   z własnych SharedPreferences i przychodzi tylko dla tematów FCM, na które zapisał
+   się telefon. Dlatego po imporcie: ustawienia alarmu przez wtyczkę (z potwierdzeniem,
+   jak przy ręcznej zmianie), potem syncObservedRegions — dopiero wtedy przeładowanie. */
+const Kopia = window.StraznikKopia || null;
+/* PUNKT ROZSZERZENIA dla iOS: wtyczka natywna „StraznikKopia” z metodą
+   udostepnij({ nazwa, tresc, tytul }) → { ok: true } (zapis do pamięci podręcznej
+   i systemowe okno udostępniania; ok:false = użytkownik zamknął okno). Na Androidzie
+   to KopiaPlugin.java. Bez wtyczki: na iPhonie Web Share z plikiem, na stronie pobranie. */
+const kopiaNatywna = () => window.Capacitor?.Plugins?.StraznikKopia || null;
+async function zapiszPlikKopii(nazwa, tresc) {
+  const nat = kopiaNatywna();
+  if (IS_APP && nat?.udostepnij) {
+    const r = await nat.udostepnij({ nazwa, tresc,
+      tytul: UI.t("Zapisz kopię ustawień Strażnika", "Save the Strażnik settings backup", "Зберегти копію налаштувань Strażnik") });
+    return r?.ok === false ? "anulowano" : "udostepniono";
+  }
+  if (IS_APP) {
+    // WebView Androida nie pobiera plików blob:, więc bez wtyczki zostaje tylko Web Share (iOS)
+    const plik = new File([tresc], nazwa, { type: "application/json" });
+    if (navigator.canShare?.({ files: [plik] })) {
+      try { await navigator.share({ files: [plik] }); return "udostepniono"; }
+      catch (e) { if (e?.name === "AbortError") return "anulowano"; throw e; }
+    }
+    throw new Error("brak zapisu pliku w tej wersji aplikacji");
+  }
+  const url = URL.createObjectURL(new Blob([tresc], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = nazwa; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return "pobrano";
+}
+/* Ustawienia alarmu do pliku: w aplikacji na Androidzie prawda z warstwy natywnej,
+   gdzie indziej kopie z localStorage — i tylko te, które ktoś ustawił, żeby kopia
+   ze strony nie nadpisała telefonowi trybu czerwonego wartościami domyślnymi. */
+async function alarmyDoKopii() {
+  const bg = BG();
+  if (IS_APP && !IS_IOS && bg?.status) {
+    try {
+      const s = await bg.status(), a = {};
+      if (TRYBY_CZERWONEGO.includes(s.redMode)) a.czerwonyTryb = s.redMode;
+      if (Object.prototype.hasOwnProperty.call(CHIME_LEVELS, s.yellowLevel)) a.zoltyPoziom = s.yellowLevel;
+      if (Number.isInteger(s.sirenLevel)) a.syrenaPoziom = s.sirenLevel;
+      if (typeof s.torch === "boolean") a.latarka = s.torch;
+      if (typeof s.forceMaxVolume === "boolean") a.pelnaGlosnosc = s.forceMaxVolume;
+      if (typeof s.quietOn === "boolean") a.cisza = { on: s.quietOn, od: s.quietFrom, do: s.quietTo, czerwony: s.quietRed };
+      return a;
+    } catch {}
+  }
+  const ma = (k) => { try { return localStorage.getItem(k) !== null; } catch { return false; } };
+  const a = {};
+  if (ma("straznik_zolty_poziom")) a.zoltyPoziom = chimeLevel();
+  if (!IS_IOS) {
+    if (ma("straznik_czerwony_tryb") || ma("straznik_czerwony_cisza")) a.czerwonyTryb = czerwonyTryb();
+    if (ma(SYRENA_POZIOM_KLUCZ)) a.syrenaPoziom = poziomSyreny();
+    if (ma(CISZA_KLUCZ)) a.cisza = ciszaUstawienia();
+  }
+  return a;
+}
+/* Ustawienia alarmu z pliku → warstwa natywna. Każda zmiana tą samą metodą co przełącznik
+   w Ustawieniach i uznana dopiero po potwierdzeniu; tylko to, co różni się od obecnego
+   stanu (np. latarka przy włączeniu błyska na próbę). Zwraca nazwy nieudanych kroków. */
+async function alarmyZKopii(a) {
+  const bg = BG(), bledy = [];
+  if (!a || !IS_APP || !bg) return bledy;
+  if (IS_IOS) {
+    if (a.zoltyPoziom) { try { await bg.setYellowLevel?.({ level: a.zoltyPoziom }); } catch {} }
+    return bledy;
+  }
+  let s = {};
+  try { s = (await bg.status?.()) || {}; } catch {}
+  const krok = async (nazwa, trzeba, wywolaj, potwierdzone) => {
+    if (!trzeba) return;
+    try { if (!potwierdzone(await wywolaj())) bledy.push(nazwa); } catch (err) { console.warn("kopia:", nazwa, err); bledy.push(nazwa); }
+  };
+  await krok("czerwony", a.czerwonyTryb && a.czerwonyTryb !== s.redMode && bg.setRedMode,
+    () => bg.setRedMode({ mode: a.czerwonyTryb }), (r) => r?.redMode === a.czerwonyTryb);
+  await krok("zolty", a.zoltyPoziom && a.zoltyPoziom !== s.yellowLevel && bg.setYellowLevel,
+    () => bg.setYellowLevel({ level: a.zoltyPoziom }), (r) => r?.yellowLevel === a.zoltyPoziom);
+  await krok("syrena", a.syrenaPoziom !== undefined && a.syrenaPoziom !== s.sirenLevel && bg.setSirenLevel,
+    () => bg.setSirenLevel({ level: a.syrenaPoziom }), (r) => r?.sirenLevel === a.syrenaPoziom);
+  await krok("latarka", typeof a.latarka === "boolean" && a.latarka !== s.torch && s.torchAvailable !== false && bg.setTorch,
+    () => bg.setTorch({ enabled: a.latarka }), (r) => r?.torch === a.latarka);
+  await krok("glosnosc", typeof a.pelnaGlosnosc === "boolean" && a.pelnaGlosnosc !== s.forceMaxVolume && bg.setForceMaxVolume,
+    () => bg.setForceMaxVolume({ enabled: a.pelnaGlosnosc }), (r) => r?.forceMaxVolume === a.pelnaGlosnosc);
+  const c = a.cisza;
+  await krok("cisza", c && bg.setQuietHours && !(s.quietOn === c.on && s.quietFrom === c.od && s.quietTo === c.do && s.quietRed === c.czerwony),
+    () => bg.setQuietHours({ enabled: c.on, from: c.od, to: c.do, red: c.czerwony }),
+    (r) => !!r && r.quietOn === c.on && r.quietFrom === c.od && r.quietTo === c.do && r.quietRed === c.czerwony);
+  return bledy;
+}
+function kopiaTeksty() {
+  const t = (id, pl, en, uk) => { const el = document.getElementById(id); if (el) el.textContent = UI.t(pl, en, uk); };
+  t("kopia-h", "Kopia ustawień", "Settings backup", "Копія налаштувань");
+  t("kopia-opis", "Na zmianę telefonu: zapisz miejsca i ustawienia do pliku, a na nowym telefonie wczytaj ten plik. Nic nie trafia na serwer.",
+    "For a new phone: save your places and settings to a file, then load that file on the new phone. Nothing is sent to the server.",
+    "Для зміни телефону: збережіть місця й налаштування у файл, а на новому телефоні завантажте цей файл. На сервер нічого не надсилається.");
+  t("kopia-zapisz", "Zapisz ustawienia do pliku", "Save settings to a file", "Зберегти налаштування у файл");
+  t("kopia-wczytaj", "Wczytaj ustawienia z pliku", "Load settings from a file", "Завантажити налаштування з файлу");
+  t("jak-kopia", "Co jest w pliku", "What the file contains", "Що є у файлі");
+  t("kopia-note",
+    "Moje miejsca (nazwy, województwa, powiaty i zapisane położenia), ustawienia alarmów (tryb czerwonego, głośność syreny i sygnału uwagi, godziny ciszy, latarka), język, wielkość tekstu i ustawienia mapy, a w aplikacji także miejsca, notatki i — jeśli zaznaczysz — nagrane trasy z GROTY. Przełącznika „Alarmy na tym telefonie” w pliku nie ma: po wczytaniu alarmy są włączone. Zgody systemowe (powiadomienia, alarm pełnoekranowy, bateria) trzeba nadać na nowym telefonie od nowa.",
+    "My places (names, provinces, counties and saved locations), alert settings (red alert mode, siren and attention sound volume, quiet hours, flashlight), language, text size and map settings, and in the app also places, notes and — if you tick it — recorded routes from GROTA. The “Alerts on this phone” switch is not in the file: after loading, alerts are on. System permissions (notifications, full-screen alert, battery) have to be granted again on the new phone.",
+    "Мої місця (назви, воєводства, повіти й збережені розташування), налаштування тривог (режим червоного, гучність сирени й сигналу уваги, години тиші, ліхтарик), мова, розмір тексту й налаштування мапи, а в застосунку також місця, нотатки та — якщо позначите — записані маршрути з GROTA. Перемикача «Тривоги на цьому телефоні» у файлі немає: після завантаження тривоги ввімкнені. Системні дозволи (сповіщення, повноекранна тривога, батарея) на новому телефоні треба надати знову.");
+  t("kopia-okno-x", "Zamknij", "Close", "Закрити");
+  t("kopia-okno-nie", "Anuluj", "Cancel", "Скасувати");
+  t("kopia-trasy-t", "Dołącz nagrane trasy GPS z GROTY", "Include recorded GPS routes from GROTA", "Додати записані GPS-маршрути з GROTA");
+}
+kopiaTeksty();
+function grotaWTejAplikacji() { return IS_APP && !grotaWylaczona(); }
+function ileTrasGroty() {
+  try {
+    const m = JSON.parse(localStorage.getItem("grota_miejsca") || "[]");
+    return Array.isArray(m) ? m.reduce((n, pl) => n + (pl?.routes && typeof pl.routes === "object" ? Object.keys(pl.routes).length : 0), 0) : 0;
+  } catch { return 0; }
+}
+/* Jedno okno na oba kroki: ostrzeżenie przed zapisem i podgląd przed wczytaniem. */
+function kopiaOkno({ tytul, html, tak, trasy = null }) {
+  const okno = document.getElementById("kopia-okno");
+  if (!okno) return Promise.resolve(false);
+  document.getElementById("kopia-okno-h").textContent = tytul;
+  document.getElementById("kopia-okno-tresc").innerHTML = html;
+  document.getElementById("kopia-okno-tak").textContent = tak;
+  const tl = document.getElementById("kopia-trasy-l"), tb = document.getElementById("kopia-trasy");
+  tl.hidden = trasy === null;
+  tb.checked = false;   // trasy pokazują codzienne drogi — dołączane tylko z wyboru
+  return new Promise((gotowe) => {
+    let wynik = false;
+    const tak = document.getElementById("kopia-okno-tak"), nie = document.getElementById("kopia-okno-nie");
+    const zamknij = (w) => { wynik = w; okno.close(); };
+    tak.onclick = () => zamknij({ trasy: tb.checked });
+    nie.onclick = () => zamknij(false);
+    okno.addEventListener("close", () => { tak.onclick = nie.onclick = null; gotowe(wynik); }, { once: true });
+    okno.showModal();
+  });
+}
+document.getElementById("kopia-zapisz")?.addEventListener("click", async (e) => {
+  if (!Kopia) return;
+  const zGrota = grotaWTejAplikacji(), trasy = zGrota ? ileTrasGroty() : 0;
+  const p = (pl, en, uk) => `<p>${UI.t(pl, en, uk)}</p>`;
+  const html = p("Plik zawiera <b>nazwy i położenia Twoich miejsc</b>" + (zGrota ? ", miejsca i notatki z GROTY" : "") + " oraz ustawienia alarmów. Zachowaj go dla siebie — np. na własnym Dysku Google albo w e-mailu do siebie. <b>Nie wysyłaj go innym osobom i nie publikuj.</b>",
+      "The file contains <b>the names and locations of your places</b>" + (zGrota ? ", places and notes from GROTA" : "") + " and your alert settings. Keep it to yourself — e.g. on your own Google Drive or in an e-mail to yourself. <b>Do not send it to other people or publish it.</b>",
+      "Файл містить <b>назви й розташування ваших місць</b>" + (zGrota ? ", місця й нотатки з GROTA" : "") + " та налаштування тривог. Зберігайте його для себе — наприклад, на власному Google Диску або в листі собі. <b>Не надсилайте його іншим і не публікуйте.</b>")
+    + `<p class="fineprint">${UI.t("Strażnik niczego nie wysyła na serwer — plik powstaje na tym urządzeniu.", "Strażnik sends nothing to the server — the file is created on this device.", "Strażnik нічого не надсилає на сервер — файл створюється на цьому пристрої.")}</p>`;
+  const wybor = await kopiaOkno({
+    tytul: UI.t("Zapisz ustawienia do pliku", "Save settings to a file", "Зберегти налаштування у файл"),
+    html, tak: UI.t("Zapisz plik", "Save file", "Зберегти файл"), trasy: trasy > 0 ? trasy : null });
+  if (!wybor) return;
+  e.target.disabled = true;
+  try {
+    const plik = Kopia.zbuduj(localStorage, { alarmy: await alarmyDoKopii(), grota: zGrota, trasy: wybor.trasy,
+      zrodlo: IS_IOS ? "ios" : IS_APP ? "android" : "www" });
+    const wynik = await zapiszPlikKopii(Kopia.nazwaPliku(), JSON.stringify(plik, null, 1));
+    if (wynik === "pobrano") toast(UI.t("Plik z ustawieniami jest w pobranych plikach.", "The settings file is in your downloads.", "Файл із налаштуваннями — у завантаженнях."), 6000);
+  } catch (err) {
+    console.warn("kopia: zapis", err);
+    alert(UI.t("Nie udało się zapisać pliku z ustawieniami.", "Could not save the settings file.", "Не вдалося зберегти файл із налаштуваннями."));
+  } finally { e.target.disabled = false; }
+});
+document.getElementById("kopia-wczytaj")?.addEventListener("click", () => document.getElementById("kopia-plik")?.click());
+function kopiaBlad(w) {
+  const s = String(w.szczegol || "").slice(0, 60);   // alert() to zwykły tekst — bez esc
+  const T = {
+    rozmiar: ["Plik jest za duży (ponad 2 MB) — to nie jest kopia ustawień Strażnika.", "The file is too large (over 2 MB) — it is not a Strażnik settings backup.", "Файл завеликий (понад 2 МБ) — це не копія налаштувань Strażnik."],
+    json: ["To nie jest plik kopii ustawień Strażnika.", "This is not a Strażnik settings backup file.", "Це не файл копії налаштувань Strażnik."],
+    format: ["To nie jest plik kopii ustawień Strażnika.", "This is not a Strażnik settings backup file.", "Це не файл копії налаштувань Strażnik."],
+    wersja: Number(w.szczegol) > Kopia.WERSJA
+      ? ["Plik pochodzi z nowszej wersji Strażnika — zaktualizuj aplikację i spróbuj ponownie.", "The file comes from a newer version of Strażnik — update the app and try again.", "Файл створено новішою версією Strażnik — оновіть застосунок і спробуйте ще раз."]
+      : ["Nieznana wersja pliku kopii — nic nie wczytano.", "Unknown backup file version — nothing was loaded.", "Невідома версія файлу копії — нічого не завантажено."],
+    klucz: [`Plik zawiera nieznane pole „${s}” — nic nie wczytano.`, `The file contains an unknown field “${s}” — nothing was loaded.`, `Файл містить невідоме поле «${s}» — нічого не завантажено.`],
+    miejsca: [`Błędne miejsca w pliku${s ? ` („${s}”)` : ""}: więcej niż 8, złe województwo albo współrzędne — nic nie wczytano.`, `Invalid places in the file${s ? ` (“${s}”)` : ""}: more than 8, a wrong province or coordinates — nothing was loaded.`, `Помилкові місця у файлі${s ? ` («${s}»)` : ""}: понад 8, неправильне воєводство або координати — нічого не завантажено.`],
+    ustawienie: [`Błędna wartość ustawienia „${s}” — nic nie wczytano.`, `Invalid value of the setting “${s}” — nothing was loaded.`, `Неправильне значення налаштування «${s}» — нічого не завантажено.`],
+    alarmy: ["Błędne ustawienia alarmów w pliku — nic nie wczytano.", "Invalid alert settings in the file — nothing was loaded.", "Помилкові налаштування тривог у файлі — нічого не завантажено."],
+    grota: ["Błędne dane GROTY w pliku — nic nie wczytano.", "Invalid GROTA data in the file — nothing was loaded.", "Помилкові дані GROTA у файлі — нічого не завантажено."],
+  }[w.kod] || ["Nie udało się wczytać pliku.", "Could not load the file.", "Не вдалося завантажити файл."];
+  return UI.t(...T);
+}
+function kopiaPodglad(plan) {
+  const s = Kopia.podsumuj(plan), li = [];
+  const data = (() => { const d = new Date(plan.utworzono); return isNaN(d) ? "" : d.toLocaleString(UI.lang === "en" ? "en-GB" : UI.lang === "uk" ? "uk-UA" : "pl-PL"); })();
+  if (s.miejsca !== null) li.push(UI.t(
+    `Moje miejsca: ${s.miejsca} z pliku zamiast obecnych ${savedPlaces.length} (alarmy dla ${s.miejscaAlarmy}, z zapisanym położeniem ${s.miejscaGps})`,
+    `My places: ${s.miejsca} from the file instead of the current ${savedPlaces.length} (alerts for ${s.miejscaAlarmy}, with a saved location ${s.miejscaGps})`,
+    `Мої місця: ${s.miejsca} з файлу замість поточних ${savedPlaces.length} (тривоги для ${s.miejscaAlarmy}, зі збереженим розташуванням ${s.miejscaGps})`));
+  if (s.alarmy) {
+    const a = s.alarmy, cz = { syrena: UI.t("z syreną", "with the siren", "із сиреною"), wibracja: UI.t("tylko wibracja", "vibration only", "лише вібрація"), zwykle: UI.t("zwykłe powiadomienie", "normal notification", "звичайне сповіщення") };
+    const cz2 = a.czerwonyTryb ? UI.t(`czerwony ${cz[a.czerwonyTryb]}`, `red ${cz[a.czerwonyTryb]}`, `червоний ${cz[a.czerwonyTryb]}`) : "";
+    const lat = typeof a.latarka === "boolean" ? (a.latarka ? UI.t("z latarką", "with the flashlight", "з ліхтариком") : UI.t("bez latarki", "no flashlight", "без ліхтарика")) : "";
+    const ci = a.cisza ? (a.cisza.on ? UI.t(`godziny ciszy ${minutyNaCzas(a.cisza.od)}–${minutyNaCzas(a.cisza.do)}`, `quiet hours ${minutyNaCzas(a.cisza.od)}–${minutyNaCzas(a.cisza.do)}`, `години тиші ${minutyNaCzas(a.cisza.od)}–${minutyNaCzas(a.cisza.do)}`) : UI.t("bez godzin ciszy", "no quiet hours", "без годин тиші")) : "";
+    const sy = a.syrenaPoziom !== undefined ? UI.t(`syrena ${a.syrenaPoziom}%`, `siren ${a.syrenaPoziom}%`, `сирена ${a.syrenaPoziom}%`) : "";
+    const opis = [cz2, sy, lat, ci].filter(Boolean).join(", ");
+    li.push(UI.t("Ustawienia alarmów", "Alert settings", "Налаштування тривог") + (opis ? `: ${opis}` : ""));
+  }
+  if (s.ustawienia) li.push(UI.t(`Ustawienia aplikacji i mapy (${s.ustawienia})`, `App and map settings (${s.ustawienia})`, `Налаштування застосунку й мапи (${s.ustawienia})`));
+  if (s.grotaMiejsca !== null) li.push(UI.t(`GROTA: miejsca ${s.grotaMiejsca}, notatki ${s.grotaNotatki}, trasy ${s.grotaTrasy}`, `GROTA: places ${s.grotaMiejsca}, notes ${s.grotaNotatki}, routes ${s.grotaTrasy}`, `GROTA: місця ${s.grotaMiejsca}, нотатки ${s.grotaNotatki}, маршрути ${s.grotaTrasy}`));
+  let html = `<p>${UI.t(`Plik${data ? ` z ${esc(data)}` : ""}. Po wczytaniu zostaną zastąpione:`, `File${data ? ` from ${esc(data)}` : ""}. Loading it will replace:`, `Файл${data ? ` від ${esc(data)}` : ""}. Після завантаження буде замінено:`)}</p>`
+    + `<ul>${li.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  if (s.grotaPominieta) html += `<p class="fineprint">${UI.t("Dane GROTY z pliku zostaną pominięte — GROTA działa tylko w aplikacji na telefon.", "GROTA data from the file will be skipped — GROTA only works in the phone app.", "Дані GROTA з файлу буде пропущено — GROTA працює лише в застосунку на телефоні.")}</p>`;
+  html += `<p class="fineprint">${UI.t("Obecnych ustawień nie da się potem przywrócić — jeśli są potrzebne, najpierw zapisz je do pliku. Po wczytaniu aplikacja uruchomi się ponownie.", "The current settings cannot be restored afterwards — if you need them, save them to a file first. After loading, the app restarts.", "Поточні налаштування потім не відновити — якщо вони потрібні, спершу збережіть їх у файл. Після завантаження застосунок перезапуститься.")}</p>`;
+  return html;
+}
+/* Wczytanie po potwierdzeniu: localStorage → warstwa natywna alarmu → tematy FCM
+   (miejsca, powiaty) → przeładowanie. Kolejność ma znaczenie: synchronizacja tematów
+   liczy powiaty z NOWYCH miejsc, więc savedPlaces musi być już podmienione. */
+async function wczytajKopie(plan) {
+  Kopia.zastosuj(localStorage, plan);
+  const bledy = await alarmyZKopii(plan.alarmy);
+  savedPlaces = Places?.load(localStorage) || [];
+  renderPlacesSummary();
+  try { await wczytajGranicePowiatow(); } catch {}
+  let tematy = true;
+  try { await syncObservedRegions(); } catch (err) { console.warn("kopia: tematy", err); tematy = false; }
+  if (bledy.length || !tematy)
+    alert(UI.t("Ustawienia wczytano, ale część ustawień alarmu nie została potwierdzona przez telefon. Sprawdź je w Ustawieniach → Sygnały dźwiękowe i Alarmy.",
+      "Settings were loaded, but the phone did not confirm some alert settings. Check them in Settings → Alert sounds and Alerts.",
+      "Налаштування завантажено, але телефон не підтвердив частину налаштувань тривог. Перевірте їх у Налаштуваннях → Звукові сигнали та Тривоги."));
+  setTimeout(() => location.reload(), 300);
+}
+document.getElementById("kopia-plik")?.addEventListener("change", async (e) => {
+  const input = e.target, plik = input.files?.[0];
+  input.value = "";   // ten sam plik wybrany drugi raz też ma wywołać „change”
+  if (!plik || !Kopia) return;
+  if (plik.size > Kopia.MAKS_BAJTOW) { alert(kopiaBlad({ kod: "rozmiar" })); return; }
+  let tresc;
+  try { tresc = await plik.text(); } catch { alert(kopiaBlad({ kod: "json" })); return; }
+  const w = Kopia.sprawdz(tresc, { grotaDostepna: grotaWTejAplikacji() });
+  if (!w.ok) { alert(kopiaBlad(w)); return; }
+  const tak = await kopiaOkno({ tytul: UI.t("Wczytać ustawienia z pliku?", "Load settings from the file?", "Завантажити налаштування з файлу?"),
+    html: kopiaPodglad(w.plan), tak: UI.t("Wczytaj i zastąp", "Load and replace", "Завантажити й замінити") });
+  if (!tak) return;
+  await wczytajKopie(w.plan);
+});
 /* B13 (17.10.2026): rozszerzenie powiadomień iOS ma własny kontener i nie widzi
    ustawień aplikacji — czyta język i poziom żółtego ze wspólnej grupy, do której
    zapisuje wyłącznie ta strona. Przy starcie, bo kto nigdy nie zmienia ustawień,
