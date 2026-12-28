@@ -4207,7 +4207,7 @@ function rysujBanerPowiatu(banner, powBaner, kierunek = 0) {
 }
 function przesunBanerPowiatu(d) {
   const banner = document.getElementById("my-banner");
-  const lista = histMode ? null : powiatyWStanie();
+  const lista = powiatyBanera_();
   if (!banner || !lista || lista.length < 2) return;
   const { uloz, maks, biez } = powiatyBanera(lista, kolejnoscPowiatowMiejsc(), banerPowWybor);
   const j = (uloz.indexOf(biez) + d + uloz.length) % uloz.length;
@@ -5258,7 +5258,7 @@ function renderPanel() {
   const banner = document.getElementById("my-banner");
   /* 1.8.10: telefon na alarmach dla powiatów — wiersz pokazuje powiat moich miejsc
      z najwyższym poziomem (tak jak dzwoni alarm), a nie całe województwo. */
-  const powBaner = histMode ? null : powiatyWStanie();
+  const powBaner = powiatyBanera_();
   if (powBaner?.length) {
     rysujBanerPowiatu(banner, powBaner);
   } else if (mine && f.voivodeships[mine]) {
@@ -6148,6 +6148,16 @@ const potwierdzonyNatywnie = () => Date.now() < poAlarmieDo;
 /* Tor powiatów (etap 3): otwarta aplikacja alarmuje z poziomów POWIATÓW zapisanych
    miejsc (`fusion.powiaty` — serwer podaje tylko powiaty z poziomem), tak jak push.
    Bez tego otwarta aplikacja grałaby dla województwa, a push milczał dla powiatu. */
+/* Powiaty miejsc z chwili wybranej w historii (28.12.2026, user: w historii strzałki ‹ › plakietki nie działały —
+   plakietka pokazywała ostatni stan na żywo, a przełączanie było w historii wyłączone). Bez zapisu powiatów
+   w migawce (przed 21.11.2026) — null, jak dotąd. */
+function powiatyWHistorii() {
+  if (torTematow() !== "pow" || standalone || !powHistoria) return null;
+  const obs = powiatyDoTematow();
+  if (!obs.length) return null;
+  return obs.map(t => ({ terc: t, ...(powHistoria[t] || { level: "none", score: +(powHistoriaPkt?.[t]) || 0, woj: granicePowiatow?.pow?.[t]?.w }) }));
+}
+function powiatyBanera_() { return histMode ? powiatyWHistorii() : powiatyWStanie(); }
 function powiatyWStanie() {
   // Tryb wbudowany (engine.js, serwer niedostępny) liczy tylko województwa — wtedy
   // otwarta aplikacja alarmuje jak dotąd z ich poziomów. Inaczej brak słownika
@@ -8310,6 +8320,9 @@ function showHistoryAt(idx) {
     powHistoria = snap && Object.prototype.hasOwnProperty.call(snap, "powiaty") ? (snap.powiaty || {}) : null;
     powHistoriaPkt = snap?.powiaty_pkt && typeof snap.powiaty_pkt === "object" ? snap.powiaty_pkt : null;
     updatePowStates(powHistoria || {}, powHistoriaPkt);
+    // plakietka poziomu z tej samej chwili co mapa (strzałki ‹ › przełączają powiaty z migawki)
+    const banerHist = document.getElementById("my-banner"), powHist = powiatyWHistorii();
+    if (banerHist && powHist?.length) rysujBanerPowiatu(banerHist, powHist);
   }
 
   renderHistoryPanel(sigs, perVoiv, when, ageMin, poziomHist, h?.podtrzymanie || {});
@@ -10236,12 +10249,18 @@ function banRozwin(tak) {
 }
 document.getElementById("my-banner")?.addEventListener("click", e => {
   if (!ikonyPoziomo()) return;
-  if (!document.body.classList.contains("ban-rozwiniety") || e.target.closest(".znak")) {
-    e.stopImmediatePropagation(); e.preventDefault();
-    banRozwin(!document.body.classList.contains("ban-rozwiniety"));
-    return;
+  const b = e.currentTarget, rozwiniety = document.body.classList.contains("ban-rozwiniety");
+  if (!rozwiniety) { e.stopImmediatePropagation(); e.preventDefault(); banRozwin(true); return; }
+  // strzałki ‹ › przełączają powiat — plakietka zostaje rozwinięta
+  if (e.target.closest(".ban-strz")) { banRozwin(true); return; }
+  /* 28.12.2026 (user: „po rozwinięciu powinno dać się go zamknąć … jakoś trzeba go też chować do kwadratu”):
+     znak „«” na prawym końcu (style.css) i znak poziomu zwijają bez otwierania karty; dotknięcie treści otwiera
+     kartę powiatu jak dotąd i od razu zwija plakietkę do kwadratu. */
+  const r = b.getBoundingClientRect();
+  if (e.clientX >= r.right - 40 || e.target.closest(".znak")) {
+    e.stopImmediatePropagation(); e.preventDefault(); banRozwin(false); return;
   }
-  banRozwin(true);   // praca z rozwiniętą plakietką przedłuża czas do zwinięcia
+  banRozwin(false);
 }, true);
 document.getElementById("disclaimer")?.addEventListener("click", e => {
   if (!ikonyPoziomo() || e.target.closest("#disclaimer-x")) return;

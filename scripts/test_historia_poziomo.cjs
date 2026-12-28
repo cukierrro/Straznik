@@ -64,6 +64,11 @@ ok(/const ikonyPoziomo = \(\) => histMode && !!TB_POZIOMO\?\.matches;/.test(ikon
   && /getElementById\("my-banner"\)\?\.addEventListener\("click", e => \{\s*if \(!ikonyPoziomo\(\)\) return;/.test(ikony) && /\}, true\);/.test(ikony),
   'pierwsze dotknięcie plakietki tylko ją rozwija (przechwycone przed kartą powiatu), poza historią poziomo bez zmian');
 ok(/banZwinT = setTimeout\(\(\) => banRozwin\(false\), 8000\)/.test(ikony), 'rozwinięta plakietka zwija się sama po 8 s');
+// 28.12.2026 (user): rozwiniętą plakietkę da się zwinąć samemu — „«” na prawym końcu albo znak; dotknięcie treści otwiera kartę i zwija
+ok(/if \(e\.clientX >= r\.right - 40 \|\| e\.target\.closest\("\.znak"\)\) \{\s*e\.stopImmediatePropagation\(\); e\.preventDefault\(\); banRozwin\(false\); return;/.test(ikony)
+  && /if \(e\.target\.closest\("\.ban-strz"\)\) \{ banRozwin\(true\); return; \}/.test(ikony) && /banRozwin\(false\);\s*\}, true\);/.test(ikony)
+  && /body\.history-mode\.ban-rozwiniety #my-banner::after \{ content: "«"/.test(blok),
+  'rozwinięta plakietka: „«” i znak zwijają, strzałki przełączają powiat, treść otwiera kartę i zwija do kwadratu');
 ok(/getElementById\("disclaimer"\)\?\.addEventListener\("click", e => \{\s*if \(!ikonyPoziomo\(\) \|\| e\.target\.closest\("#disclaimer-x"\)\) return;/.test(ikony),
   'ikona ostrzeżenia rozwija się dotknięciem, ✕ dalej je chowa');
 ok(/getComputedStyle\(c\)\.position !== "fixed"/.test(app) && /let gora = tab\?\.offsetHeight \? tab\.getBoundingClientRect\(\)\.top : m\.bottom;/.test(app),
