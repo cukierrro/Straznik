@@ -28,6 +28,8 @@ const RED_GATE_ETA_MIN = 15, RED_GATE_KM = 50, RED_GATE_MAX_AGE_MS = 25*60*1000;
 const RED_GATE_AREA_MAX_UNC_KM = 30;   // pozycja rejonowa ±70 km nie otwiera czerwonego (15.10.2026)
 // dron bez kursu (B', 1.11.2026): lustro config.RED_GATE_BEZ_KURSU_*
 const RED_GATE_BEZ_KURSU_TYPES = new Set(["uav", "shahed"]), RED_GATE_BEZ_KURSU_KM = 30, RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN = 2;
+// rakieta bez kursu ze słabego meldunku (28.12.2026): lustro config.RED_GATE_RAKIETA_SLABA_MAX_ZGLOSZEN
+const RED_GATE_RAKIETA_SLABA_MAX_ZGLOSZEN = 2;
 // wyjątek od V3 tuż przy granicy (26.12.2026, lustro config.RED_GATE_V3_BLISKO_KM; wariant z czasem
 // dolotu działa tylko w cieniu na serwerze)
 const RED_GATE_V3_BLISKO_KM = 15;
@@ -1253,6 +1255,11 @@ function redKey(sigs, ref, lost = null) {
     if ((d.course === "unknown" || d.course === "presumptive" || d.heading_source === "presumptive")
         && RED_GATE_BEZ_KURSU_TYPES.has(String(d.type || "").toLowerCase())
         && !(d.confidence === "high" && (d.source_count || 0) >= RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN)
+        && !(d.dist_km != null && d.dist_km <= RED_GATE_BEZ_KURSU_KM)) continue;
+    // rakieta bez kursu ze słabego meldunku (28.12.2026, lustro fusion.red_key)
+    if ((d.course === "unknown" || d.course === "presumptive" || d.heading_source === "presumptive")
+        && RED_GATE_RAKIETY_TYPES.has(String(d.type || "").toLowerCase())
+        && d.confidence !== "high" && (d.source_count || 0) <= RED_GATE_RAKIETA_SLABA_MAX_ZGLOSZEN
         && !(d.dist_km != null && d.dist_km <= RED_GATE_BEZ_KURSU_KM)) continue;
     if (!rakietaPierwszaLinia(s)) continue;   // 20.11.2026, lustro fusion.red_key
     if (katalogBlokuje(s)) continue;          // 24.11.2026, lustro fusion.red_key
