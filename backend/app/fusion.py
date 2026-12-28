@@ -1155,9 +1155,19 @@ def punkt_katalogowy(d: dict) -> str | None:
 
 def katalog_blokuje(s: dict) -> bool:
     """Dron w punkcie katalogowym dalej niż RED_GATE_KATALOG_KM od regionu nie otwiera czerwonego
-    (decyzja usera 24.11.2026). `dist_km` jest zawsze do regionu sygnału (województwo albo powiat)."""
+    (decyzja usera 24.11.2026). `dist_km` jest zawsze do regionu sygnału (województwo albo powiat).
+
+    Rakieta tak samo, ale tylko ze SŁABEGO meldunku — bez wysokiej wiarygodności z co najmniej
+    RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN zgłoszeniami (decyzja usera 28.12.2026): 28.12 17:52 UTC czerwony
+    w lubelskim dała „rakieta” w Kowlu z 1 meldunku o średniej wiarygodności. Pewna rakieta w punkcie
+    zostaje kluczem — 20.11 04:33 „we Lwowie” 57 km (wysoka, 2–20 zgłoszeń) była prawdziwym zagrożeniem;
+    wariant dla wszystkich rakiet opóźniał ten czerwony o 6 min (przeliczenie 2.08–28.12)."""
     d = s.get("details") or {}
-    if (d.get("type") or "").lower() not in config.RED_GATE_KATALOG_TYPES:
+    typ = (d.get("type") or "").lower()
+    slaba_rakieta = (typ in config.RED_GATE_RAKIETY_TYPES
+                     and not (d.get("confidence") == "high"
+                              and (d.get("source_count") or 0) >= config.RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN))
+    if typ not in config.RED_GATE_KATALOG_TYPES and not slaba_rakieta:
         return False
     km = d.get("dist_km")
     if km is None or km <= config.RED_GATE_KATALOG_KM:
@@ -1165,7 +1175,7 @@ def katalog_blokuje(s: dict) -> bool:
     return punkt_katalogowy(d) is not None
 
 
-def red_key(signals: list[dict], ref: datetime | None = None, *, v3_eta: bool = False) -> dict | None:
+def red_key(signals: list[dict], ref: datetime | None = None, *, v3_eta: bool = False, lost=None) -> dict | None:
     """Czy wolno zapalić czerwony — i dlaczego (decyzja usera 23.09.2026).
 
     Suma punktów nie wystarcza, bo pośrednie sygnały (alert RCB o monitorowaniu,
@@ -1173,6 +1183,9 @@ def red_key(signals: list[dict], ref: datetime | None = None, *, v3_eta: bool = 
     mapie — tak powstało wszystkie siedem czerwonych alarmów do 23.09.2026.
     Czerwony wymaga jednego z dwóch: oficjalnego wezwania do schronienia albo
     obiektu uderzeniowego, który leci na Polskę i jest blisko.
+
+    `lost(track_id)` (jak w accumulate; na żywo neptun.zgubiony) — obiekt, który zniknął z mapy
+    dalej niż NEPTUN_LOST_EXEMPT_KM od granicy, nie otwiera czerwonego (decyzja usera 28.12.2026).
     """
     teraz = ref or datetime.now(timezone.utc)
     najnowszy = None
@@ -1196,6 +1209,19 @@ def red_key(signals: list[dict], ref: datetime | None = None, *, v3_eta: bool = 
             continue
         if d.get("area_only") and (d.get("uncertainty_km") or 0) > config.RED_GATE_AREA_MAX_UNC_KM:
             continue
+        # Obiekt zgubiony z mapy (decyzja usera 28.12.2026): 28.12 17:52 UTC czerwony w lubelskim dała
+        # „rakieta” z jednego meldunku, której NEPTUN już nie pokazywał; 05.12 03:51 i 03:53 to samo
+        # 11–13 min po zniknięciu. Wyjątek jak przy wygaszaniu punktów (lost_weight): zgubiony
+        # ≤ NEPTUN_LOST_EXEMPT_KM od granicy zostaje — NEPTUN gubi obiekty wlatujące nad Polskę
+        # (27.12 06:54 dron 12,5 km). Przeliczenie 28.11–28.12: znikają tylko te trzy czerwone.
+        if lost is not None and d.get("track_id"):
+            try:
+                zgub = lost(d["track_id"])
+            except Exception as exc:              # noqa: BLE001
+                log.debug("zgubiony obiekt %s: %s", d.get("track_id"), exc)
+                zgub = None
+            if zgub and (zgub[1] is None or zgub[1] > config.NEPTUN_LOST_EXEMPT_KM):
+                continue
         # V3 (decyzja usera 18.10.2026): punkt „na cel” — kurs DOMNIEMANY przy pozycji
         # rejonowej — wyznacza źródło z celu i kursu (ok. 40 km przed celem), nie jest
         # obserwacją. 18.10 09:20 taki punkt „kursem na Kulików” (cel w Ukrainie) dał
@@ -1243,7 +1269,7 @@ def _cien_v3_eta(voiv: str, st: dict, ref: datetime | None) -> None:
     czerwony tam, gdzie wdrożona reguła (sama odległość ≤ 15 km) go nie daje. Tylko zapis, bez skutków.
     Przegląd i decyzja ok. 09.01.2027."""
     try:
-        k = red_key(st["signals"], ref, v3_eta=True)
+        k = red_key(st["signals"], ref, v3_eta=True, lost=lost_provider if ref is None else None)
         if not k:
             return
         teraz = ref or datetime.now(timezone.utc)
@@ -1317,7 +1343,8 @@ def compute_state(signals: list[dict] | None = None, ref: datetime | None = None
         # żeby żółte świętokrzyskie z samych przeniesień nie wyglądało jak alarm.
         st["alert_level"] = alert_level(st["own_score"], st["score"], levels.get(voiv, "none"))
         # Czerwony tylko z kluczem: oficjalne wezwanie do schronienia albo bliski obiekt.
-        klucz = red_key(st["signals"], ref) if "high" in (st["level"], st["alert_level"]) else None
+        klucz = (red_key(st["signals"], ref, lost=lost_provider if live else None)
+                 if "high" in (st["level"], st["alert_level"]) else None)
         if klucz and czysty is not None:
             c = czysty[voiv]
             if st["level"] == "high" and c["level"] != "high":
@@ -1420,7 +1447,7 @@ def _dane_ponowienia(st: dict) -> tuple[list[dict], tuple]:
         if s.get("event_type") in ("rso_alert", "rcb_alert") and s.get("counted_points", 1) is not None:
             if najnowszy is None or (s.get("ts") or "") > (najnowszy.get("ts") or ""):
                 najnowszy = s
-        if s.get("source") == "neptun" and s.get("event_type") != "neptun_wave" and red_key([s], teraz):
+        if s.get("source") == "neptun" and s.get("event_type") != "neptun_wave" and red_key([s], teraz, lost=lost_provider):
             d = s.get("details") or {}
             lat, lon = d.get("lat"), d.get("lon")
             obiekty.append({"tor": d.get("track_id"), "km": d.get("dist_km"), "rejon": bool(d.get("position_approximate")),

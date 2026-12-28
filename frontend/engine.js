@@ -1210,13 +1210,17 @@ function rakietaPierwszaLinia(s) {
    miejscowości dalej niż 50 km od regionu nie otwiera czerwonego. */
 function katalogBlokuje(s) {
   const d = s.details || {};
-  if (!RED_GATE_KATALOG_TYPES.has(String(d.type || "").toLowerCase())) return false;
+  const typ = String(d.type || "").toLowerCase();
+  // rakieta tylko ze słabego meldunku (28.12.2026, lustro fusion.katalog_blokuje)
+  const slabaRakieta = RED_GATE_RAKIETY_TYPES.has(typ)
+    && !(d.confidence === "high" && (d.source_count || 0) >= RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN);
+  if (!RED_GATE_KATALOG_TYPES.has(typ) && !slabaRakieta) return false;
   if (d.dist_km == null || d.dist_km <= RED_GATE_KATALOG_KM) return false;
   if (d.lat == null || d.lon == null) return false;
   return RED_GATE_PUNKTY_KATALOGOWE.some(p => haversine(d.lat, d.lon, p.lat, p.lon) <= RED_GATE_KATALOG_TOL_KM);
 }
 
-function redKey(sigs, ref) {
+function redKey(sigs, ref, lost = null) {
   // Liczy się BIEŻĄCA ocena państwa: po obniżeniu stopnia stary alert dopłaca jeszcze
   // zanikającą nadwyżkę punktów, ale nie trzyma już czerwonego.
   let najnowszy = null;
@@ -1233,6 +1237,13 @@ function redKey(sigs, ref) {
     const d = s.details || {};
     if (!RED_GATE_TYPES.has(String(d.type || "").toLowerCase())) continue;
     if (d.area_only && (d.uncertainty_km || 0) > RED_GATE_AREA_MAX_UNC_KM) continue;
+    // obiekt zgubiony z mapy dalej niż LOST_EXEMPT_KM od granicy nie otwiera czerwonego
+    // (28.12.2026, lustro fusion.red_key — w historii `lost` z migawek, zgubioneZMigawek)
+    if (lost && d.track_id) {
+      let zgub = null;
+      try { zgub = lost(d.track_id); } catch {}
+      if (zgub && (zgub[1] == null || zgub[1] > LOST_EXEMPT_KM)) continue;
+    }
     // V3 (18.10.2026, lustro fusion.red_key): punkt „na cel” to nie obserwacja
     // wyjątek 26.12.2026: najwyżej 15 km od regionu — obiekt przy granicy, nie przypuszczenie
     const przyGranicy = d.dist_km != null && d.dist_km <= RED_GATE_V3_BLISKO_KM;
@@ -1423,7 +1434,7 @@ function stateFrom(sigs, refT, lost = null, officialsExtra = null) {
     st.level = st.score >= TH_HIGH ? "high" : st.score >= TH_ELEVATED ? "elevated" : "none";
     st.alert_level = alertLevel(st.own_score, st.score);
     // Czerwony wymaga klucza: alert RCB „znajdź bezpieczne miejsce" albo bliski obiekt.
-    st.red_key = (st.level === "high" || st.alert_level === "high") ? redKey(st.signals, ref) : null;
+    st.red_key = (st.level === "high" || st.alert_level === "high") ? redKey(st.signals, ref, lost) : null;
     // Zapas nigdy nie przesądza o czerwonym (lustro fusion.bez_zapasu): musi wystarczyć reszta sygnałów
     if (st.red_key && sigs.some(s => s.details?.zapas)) {
       bezZapasu = bezZapasu || stateFrom(sigs.filter(s => !s.details?.zapas), ref, lost, officialsExtra).voivodeships;
