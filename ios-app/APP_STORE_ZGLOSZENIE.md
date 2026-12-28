@@ -1236,3 +1236,60 @@ ocena zachowana), zrzuty, etykiety prywatności i notatki dla recenzenta
 
 Znaki: opis 1.8.26 nie zawierał `☰`, więc poszedł znak w znak jak w Google Play
 (389 znaków, 4 punkty). Tabela znaków z §31 bez zmian.
+
+## 33. Zgłoszenie 1.8.27 (28.12.2026, 21:15) — nowa wersja, nie podmiana
+
+Build 2612281957, wersja 1.8.27, publikacja automatyczna po zatwierdzeniu,
+bez wydania etapowego, ocena zachowana. 1.8.26 było już „Ready for
+Distribution”, więc kolejka była wolna i tym razem zakładaliśmy **nową wersję**,
+a nie przerabialiśmy wiszącej jak w §32. Zrzuty odziedziczone („6 of 10” dla
+iPhone’a z wysepką): 1.8.27 nie zmienia domyślnego wyglądu aplikacji.
+
+**Zakładanie nowej wersji.** W pasku bocznym, przy nagłówku „iOS App”, jest
+przycisk opisany `aria-label="Add iOS App"` (wizualnie plus). Otwiera okno
+**New Version** z jednym polem `versionString` i przyciskami Cancel / Create.
+Po Create panel przechodzi na `…/version/inflight`, a wersja ma stan
+**Prepare for Submission**.
+
+**Pułapka: `.click()` z JavaScriptu na „Add iOS App” NIE działa** — strona
+odpowiedziała paskiem „An error has occurred. Try again later.”, okno się nie
+otworzyło. Po przeładowaniu i kliknięciu myszą (przez `ref`) wszystko poszło za
+pierwszym razem. To ta sama rodzina co pułapka z §26: panel nie ufa zdarzeniom
+składanym skryptem. Wyjątek bez zmian: treść pola `whatsNew` nadal wchodzi
+TYLKO setterem natywnym (`HTMLTextAreaElement.prototype.value` + `input`
+i `change`), bo `form_input` kłamie, że zadziałał.
+
+**Nowy znak sprawdzony w „What's New”: `«` (U+00AB) — panel PRZYJMUJE.**
+Tabela po czterech wydaniach:
+
+| znak | panel |
+|---|---|
+| `•` `„` `”` | przyjmuje (od 1.8.00) |
+| `→` | przyjmuje (sprawdzone w 1.8.24) |
+| `«` | **przyjmuje** — sprawdzone w 1.8.27 |
+| `☰` | odrzuca (sprawdzone w 1.8.25) |
+| `⚙` | niesprawdzone, nadal unikać |
+
+Tekst z Google Play wymagał dwóch poprawek, obu z tego samego powodu — nie da
+się go przenieść w ciemno:
+
+1. `☰` wyleciał: „drugie dotknięcie ☰ zamyka menu” → „drugie dotknięcie
+   przycisku menu je zamyka”.
+2. Pierwszy punkt mówił „miejsca, **alarmy** i GROTA na nowy telefon”. Na
+   iPhonie alarmy się nie przenoszą (`red-mode`, `quiet-hours` i `torch-row` są
+   w `index.html` `android-only`, a `alarmyDoKopii` pomija je przy `IS_IOS`;
+   zostaje sama głośność żółtego sygnału uwagi). W App Store poszło „miejsca,
+   ustawienia i GROTA”.
+
+**Co weszło po stronie iOS.** Wtyczka natywna `StraznikKopia` (`udostepnij`)
+w nowym pliku `StraznikKopiaPlugin.swift`, w tym samym celu SPM co
+`StraznikBackgroundPlugin` — bez żadnej rejestracji, bo Capacitor skanuje klasy
+w czasie działania. Wybrana zamiast zapasu przez `navigator.share`, bo Web Share
+z plikiem wymaga świeżego dotknięcia, a kopia powstaje dopiero po potwierdzeniu
+w oknie. Przed wysyłką osobny przebieg `tryb=sprawdzenie` (run 52365805818):
+BUILD SUCCEEDED — warto tak robić zawsze, gdy dochodzi kod Swift, bo tej gałęzi
+nie da się skompilować na Windowsie.
+
+**Czego w tym wydaniu NIE sprawdzono na iPhonie:** czy okno udostępniania
+naprawdę się otwiera, czy „Zapisz w Plikach” zapisuje plik i czy da się go
+wczytać z powrotem. Kompilacja tego nie dowodzi.
