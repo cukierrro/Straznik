@@ -262,3 +262,31 @@ test('okno kopii: pole „Dołącz trasy GPS” ukryte, gdy nie dotyczy (atrybut
 test('podgląd wczytania wymienia poziom żółtego', () => {
   assert.match(czytaj('frontend', 'app.js'), /\[cz2, zo, sy, lat, ci\]/);
 });
+
+test('„Zapisz w telefonie”: systemowe „Zapisz jako” bez konta Google (Android), przycisk tylko w aplikacji Android', () => {
+  const java = czytaj('android-app', 'android', 'app', 'src', 'main', 'java', 'pl', 'straznik', 'app', 'KopiaPlugin.java');
+  const m = java.match(/public void zapiszWTelefonie\(PluginCall call\) \{[\s\S]*?\n    \}/);
+  assert.ok(m, 'metoda zapiszWTelefonie');
+  assert.match(m[0], /MAKS_BAJTOW/, 'ten sam limit 2 MB');
+  assert.match(m[0], /Intent\.ACTION_CREATE_DOCUMENT/);
+  assert.match(m[0], /Intent\.CATEGORY_OPENABLE/);
+  assert.match(m[0], /bezpiecznaNazwa\(/, 'nazwa pliku oczyszczona');
+  assert.match(m[0], /startActivityForResult\(call, \w+, "poWyborzePliku"\)/);
+  assert.match(java, /@ActivityCallback\s+private void poWyborzePliku\(PluginCall call, ActivityResult \w+\)/);
+  assert.match(java, /RESULT_OK[\s\S]*ret\.put\("ok", false\)/, 'zamknięcie okna bez wyboru = ok:false, nie błąd');
+  assert.match(java, /openOutputStream\(uri, "wt"\)/, 'nadpisanie całego pliku (wt), nie dopisanie');
+
+  const html = czytaj('frontend', 'index.html');
+  assert.match(html, /<button type="button" id="kopia-okno-tel" class="chip" hidden>/, 'przycisk domyślnie ukryty');
+  const app = czytaj('frontend', 'app.js');
+  assert.match(app, /const kopiaWTelefonie = \(\) => IS_APP && !IS_IOS && !!kopiaNatywna\(\)\?\.zapiszWTelefonie;/, 'tylko aplikacja Android z wtyczką');
+  assert.match(app, /tel\.hidden = !telefon;/);
+  assert.match(app, /telefon: kopiaWTelefonie\(\)/);
+  assert.match(app, /tel\.onclick = \(\) => zakoncz\(\{ trasy: tb\.checked, cel: "telefon" \}\)/);
+  assert.match(app, /cel === "telefon" && kopiaWTelefonie\(\)[\s\S]{0,80}nat\.zapiszWTelefonie\(\{ nazwa, tresc \}\)/);
+  assert.match(app, /"Zapisz w telefonie", "Save on the phone", "Зберегти на телефоні"/, 'przycisk w trzech językach');
+  assert.match(app, /"Plik z ustawieniami zapisano w telefonie\.", "The settings file was saved on the phone\.", "Файл із налаштуваннями збережено на телефоні\."/);
+  for (const [plik, tekst] of [['index.html', 'Zapisz w telefonie'], ['en.html', 'Save on the phone'], ['uk.html', 'Зберегти на телефоні']])
+    assert.ok(czytaj('docs', plik).includes(`<kbd>${tekst}</kbd>`), `instrukcja ${plik} opisuje „${tekst}”`);
+});
+
