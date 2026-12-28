@@ -1249,6 +1249,14 @@ def red_key(signals: list[dict], ref: datetime | None = None, *, v3_eta: bool = 
                          and (d.get("source_count") or 0) >= config.RED_GATE_BEZ_KURSU_MIN_ZGLOSZEN)
                 and not (km is not None and km <= config.RED_GATE_BEZ_KURSU_KM)):
             continue
+        # Rakieta bez kursu ze słabego meldunku (decyzja usera 28.12.2026): bez wysokiej wiarygodności
+        # i z najwyżej RED_GATE_RAKIETA_SLABA_MAX_ZGLOSZEN zgłoszeniami dalej niż 30 km — bez klucza.
+        if ((d.get("course") == "unknown" or "presumptive" in (d.get("course"), d.get("heading_source")))
+                and (d.get("type") or "").lower() in config.RED_GATE_RAKIETY_TYPES
+                and d.get("confidence") != "high"
+                and (d.get("source_count") or 0) <= config.RED_GATE_RAKIETA_SLABA_MAX_ZGLOSZEN
+                and not (km is not None and km <= config.RED_GATE_BEZ_KURSU_KM)):
+            continue
         # „Pierwsza linia” dla rakiet (decyzja usera 20.11.2026, config.RED_GATE_RAKIETY_*)
         if not rakieta_pierwsza_linia(s):
             continue

@@ -83,8 +83,12 @@ PRZYPADKI = [
      {"type": "missile", "confidence": "high", "source_count": 1, "eta_border_min": 1}, False),
     ("rakieta w Kowlu, wysoka, 2 zgłoszenia — pewna, klucz",
      {"type": "missile", "confidence": "high", "source_count": 2, "eta_border_min": 1}, True),
-    ("słaba rakieta w Kowlu, ale region 49 km — po staremu",
-     {"type": "cruise", "confidence": "medium", "source_count": 1, "dist_km": 49.0, "eta_border_min": 1}, True),
+    # region ≤ 50 km: punkt katalogowy nie blokuje, ale od 28.12 blokuje ogólna reguła słabej rakiety bez kursu
+    # (średnia, ≤ 2 zgłoszenia, > 30 km — test_czerwony_bez_kursu.py); z 3 zgłoszeniami klucz jest
+    ("słaba rakieta w Kowlu, region 49 km, 1 zgłoszenie — bez klucza (reguła słabej rakiety)",
+     {"type": "cruise", "confidence": "medium", "source_count": 1, "dist_km": 49.0, "eta_border_min": 1}, False),
+    ("rakieta w Kowlu, region 49 km, średnia, 3 zgłoszenia — klucz",
+     {"type": "cruise", "confidence": "medium", "source_count": 3, "dist_km": 49.0, "eta_border_min": 1}, True),
     ("dron 54,7 km poza punktem katalogowym — po staremu", {"lat": 51.10, "lon": 24.80}, True),
     ("bez współrzędnych — po staremu", {"lat": None, "lon": None}, True),
 ]
