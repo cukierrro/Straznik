@@ -641,7 +641,7 @@ def oblicz(signals: list[dict], ref: datetime, listy: Listy | None = None, *,
                 x["title"] = x["title"].replace(f" od woj. {klucz(t)} ", " od powiatu ")
         score = fusion.round1(st["score"])
         lvl = poziom(score, t)
-        rk = fusion.red_key(st["signals"], ref) if lvl == "high" else None
+        rk = fusion.red_key(st["signals"], ref, lost=lost) if lvl == "high" else None
         if lvl == "high" and not rk:
             lvl = "elevated"
         c = max(clear.get(klucz(t), ""), krajowe)
