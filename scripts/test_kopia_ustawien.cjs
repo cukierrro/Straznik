@@ -251,3 +251,14 @@ test('Android: wtyczka udostępniania z FileProvider, osobna ścieżka, zarejest
     /registerPlugin\(KopiaPlugin\.class\);[\s\S]*super\.onCreate/, 'wtyczka zarejestrowana przed super.onCreate');
   assert.match(czytaj('frontend', 'app.js'), /Capacitor\?\.Plugins\?\.StraznikKopia/);
 });
+
+test('okno kopii: pole „Dołącz trasy GPS” ukryte, gdy nie dotyczy (atrybut hidden wygrywa z display:flex)', () => {
+  // 28.12.2026, emulator: przy WCZYTYWANIU pole było widoczne, bo dialog label.set-check { display:flex } zdejmował hidden
+  const css = czytaj('frontend', 'style.css');
+  assert.match(css, /dialog label\.set-check\[hidden\]\s*\{\s*display:\s*none/, 'reguła [hidden] dla pola w oknie');
+  assert.match(czytaj('frontend', 'app.js'), /tl\.hidden = trasy === null;/, 'pole pokazywane tylko przy zapisie z trasami');
+});
+
+test('podgląd wczytania wymienia poziom żółtego', () => {
+  assert.match(czytaj('frontend', 'app.js'), /\[cz2, zo, sy, lat, ci\]/);
+});

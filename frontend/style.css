@@ -851,6 +851,9 @@ body.history-mode #my-banner { display: none; }
   background: rgba(214, 40, 57, .22); border-radius: 9px; padding: 8px 10px; margin: 14px 0 0; }
 dialog label.set-check { display: flex; gap: 10px; align-items: center; margin: 10px 0 6px;
   color: var(--text); font-size: 0.9333rem; }
+/* 28.12.2026: atrybut hidden musi wygrać z display:flex — inaczej pole „Dołącz trasy GPS”
+   pokazywało się też w podglądzie przed WCZYTANIEM kopii, gdzie nic nie zmienia */
+dialog label.set-check[hidden] { display: none; }
 dialog .set-check input { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; padding: 0; }
 /* Suwak jak w ustawieniach Androida (15.09.2026). Prawdziwy checkbox zostaje (klawiatura,
    czytniki ekranu, role="switch"), ale jest niewidoczny nad narysowanym torem. */

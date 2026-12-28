@@ -10232,7 +10232,9 @@ function kopiaPodglad(plan) {
     const lat = typeof a.latarka === "boolean" ? (a.latarka ? UI.t("z latarką", "with the flashlight", "з ліхтариком") : UI.t("bez latarki", "no flashlight", "без ліхтарика")) : "";
     const ci = a.cisza ? (a.cisza.on ? UI.t(`godziny ciszy ${minutyNaCzas(a.cisza.od)}–${minutyNaCzas(a.cisza.do)}`, `quiet hours ${minutyNaCzas(a.cisza.od)}–${minutyNaCzas(a.cisza.do)}`, `години тиші ${minutyNaCzas(a.cisza.od)}–${minutyNaCzas(a.cisza.do)}`) : UI.t("bez godzin ciszy", "no quiet hours", "без годин тиші")) : "";
     const sy = a.syrenaPoziom !== undefined ? UI.t(`syrena ${a.syrenaPoziom}%`, `siren ${a.syrenaPoziom}%`, `сирена ${a.syrenaPoziom}%`) : "";
-    const opis = [cz2, sy, lat, ci].filter(Boolean).join(", ");
+    const zp = { normal: UI.t("normalnie", "normal", "звичайно"), quiet: UI.t("ciszej", "quieter", "тихіше"), silent: UI.t("bez dźwięku", "silent", "без звуку") }[a.zoltyPoziom];
+    const zo = zp ? UI.t(`żółty ${zp}`, `yellow ${zp}`, `жовтий ${zp}`) : "";
+    const opis = [cz2, zo, sy, lat, ci].filter(Boolean).join(", ");
     li.push(UI.t("Ustawienia alarmów", "Alert settings", "Налаштування тривог") + (opis ? `: ${opis}` : ""));
   }
   if (s.ustawienia) li.push(UI.t("Ustawienia aplikacji i mapy (język, wielkość tekstu, wygląd mapy i ikon)", "App and map settings (language, text size, map and icon look)", "Налаштування застосунку й мапи (мова, розмір тексту, вигляд мапи й значків)"));
