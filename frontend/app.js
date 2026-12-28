@@ -10050,8 +10050,15 @@ const Kopia = window.StraznikKopia || null;
    i systemowe okno udostępniania; ok:false = użytkownik zamknął okno). Na Androidzie
    to KopiaPlugin.java. Bez wtyczki: na iPhonie Web Share z plikiem, na stronie pobranie. */
 const kopiaNatywna = () => window.Capacitor?.Plugins?.StraznikKopia || null;
-async function zapiszPlikKopii(nazwa, tresc) {
+/* „Zapisz w telefonie” (28.12.2026): systemowe okno „Zapisz jako” — Pobrane albo inny folder,
+   bez konta Google (telefony bez usług Google, np. Huawei, nie mają w udostępnianiu Dysku). */
+const kopiaWTelefonie = () => IS_APP && !IS_IOS && !!kopiaNatywna()?.zapiszWTelefonie;
+async function zapiszPlikKopii(nazwa, tresc, cel) {
   const nat = kopiaNatywna();
+  if (cel === "telefon" && kopiaWTelefonie()) {
+    const r = await nat.zapiszWTelefonie({ nazwa, tresc });
+    return r?.ok === false ? "anulowano" : "zapisano";
+  }
   if (IS_APP && nat?.udostepnij) {
     const r = await nat.udostepnij({ nazwa, tresc,
       tytul: UI.t("Zapisz kopię ustawień Strażnika", "Save the Strażnik settings backup", "Зберегти копію налаштувань Strażnik") });
@@ -10138,6 +10145,7 @@ function kopiaTeksty() {
   const t = (id, pl, en, uk) => { const el = document.getElementById(id); if (el) el.textContent = UI.t(pl, en, uk); };
   t("kopia-okno-x", "Zamknij", "Close", "Закрити");
   t("kopia-okno-nie", "Anuluj", "Cancel", "Скасувати");
+  t("kopia-okno-tel", "Zapisz w telefonie", "Save on the phone", "Зберегти на телефоні");
   t("kopia-trasy-t", "Dołącz nagrane trasy GPS z GROTY", "Include recorded GPS routes from GROTA", "Додати записані GPS-маршрути з GROTA");
 }
 kopiaTeksty();
@@ -10149,7 +10157,7 @@ function ileTrasGroty() {
   } catch { return 0; }
 }
 /* Jedno okno na oba kroki: ostrzeżenie przed zapisem i podgląd przed wczytaniem. */
-function kopiaOkno({ tytul, html, tak, trasy = null }) {
+function kopiaOkno({ tytul, html, tak, trasy = null, telefon = false }) {
   const okno = document.getElementById("kopia-okno");
   if (!okno) return Promise.resolve(false);
   document.getElementById("kopia-okno-h").textContent = tytul;
@@ -10158,6 +10166,8 @@ function kopiaOkno({ tytul, html, tak, trasy = null }) {
   const tl = document.getElementById("kopia-trasy-l"), tb = document.getElementById("kopia-trasy");
   tl.hidden = trasy === null;
   tb.checked = false;   // trasy pokazują codzienne drogi — dołączane tylko z wyboru
+  const tel = document.getElementById("kopia-okno-tel");
+  tel.hidden = !telefon;
   /* Przyciski kończą od razu, nie czekając na zdarzenie „close” — w Chrome 156 (podgląd
      28.12.2026) zamknięcie okna nie zawsze je wysyłało i obietnica wisiała. „close” zostaje
      dla ✕, Esc i systemowego „wstecz” (wtedy = Anuluj). */
@@ -10172,7 +10182,8 @@ function kopiaOkno({ tytul, html, tak, trasy = null }) {
       gotowe(w);
     };
     const naZamkniecie = () => zakoncz(false);
-    tak.onclick = () => zakoncz({ trasy: tb.checked });
+    tak.onclick = () => zakoncz({ trasy: tb.checked, cel: "udostepnij" });
+    tel.onclick = () => zakoncz({ trasy: tb.checked, cel: "telefon" });
     nie.onclick = () => zakoncz(false);
     okno.addEventListener("close", naZamkniecie);
     okno.showModal();
@@ -10188,13 +10199,15 @@ document.getElementById("kopia-zapisz")?.addEventListener("click", async (e) => 
     + `<p class="fineprint">${UI.t("Strażnik niczego nie wysyła na serwer — plik powstaje na tym urządzeniu.", "Strażnik sends nothing to the server — the file is created on this device.", "Strażnik нічого не надсилає на сервер — файл створюється на цьому пристрої.")}</p>`;
   const wybor = await kopiaOkno({
     tytul: UI.t("Zapisz ustawienia do pliku", "Save settings to a file", "Зберегти налаштування у файл"),
-    html, tak: UI.t("Zapisz plik", "Save file", "Зберегти файл"), trasy: trasy > 0 ? trasy : null });
+    html, tak: kopiaWTelefonie() ? UI.t("Udostępnij", "Share", "Поділитися") : UI.t("Zapisz plik", "Save file", "Зберегти файл"),
+    trasy: trasy > 0 ? trasy : null, telefon: kopiaWTelefonie() });
   if (!wybor) return;
   e.target.disabled = true;
   try {
     const plik = Kopia.zbuduj(localStorage, { alarmy: await alarmyDoKopii(), grota: zGrota, trasy: wybor.trasy,
       zrodlo: IS_IOS ? "ios" : IS_APP ? "android" : "www" });
-    const wynik = await zapiszPlikKopii(Kopia.nazwaPliku(), JSON.stringify(plik, null, 1));
+    const wynik = await zapiszPlikKopii(Kopia.nazwaPliku(), JSON.stringify(plik, null, 1), wybor.cel);
+    if (wynik === "zapisano") toast(UI.t("Plik z ustawieniami zapisano w telefonie.", "The settings file was saved on the phone.", "Файл із налаштуваннями збережено на телефоні."), 6000);
     if (wynik === "pobrano") toast(UI.t("Plik z ustawieniami jest w pobranych plikach.", "The settings file is in your downloads.", "Файл із налаштуваннями — у завантаженнях."), 6000);
   } catch (err) {
     console.warn("kopia: zapis", err);
