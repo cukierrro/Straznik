@@ -367,6 +367,37 @@ ok(PLIK.exists() and json.loads(PLIK.read_text(encoding="utf-8")) == wzorce,
    f"{PLIK.name} aktualny ({len(WZORCE)} wzorców) — po zmianie szablonów uruchom z --zapisz-wzorce")
 
 print()
+# 28.12.2026: powody województwa od najmocniejszego, bez sygnałów za +0 pkt (zgłoszenie usera:
+# w pushu pierwszy był „dron ok. 200 km od granicy”, a meldunki, które dały poziom, dalej).
+async def powody_woj():
+    zlapane = {}
+
+    async def fcm(voiv, level, score, reasons, **kw):
+        zlapane["reasons"] = reasons
+        return True
+
+    async def nic(*a, **k):
+        return 0
+
+    stare = (notify.send_fcm, notify.send_webpush, notify.send_ntfy, notify.send_telegram)
+    notify.send_fcm, notify.send_webpush, notify.send_ntfy, notify.send_telegram = fcm, nic, nic, nic
+    try:
+        await notify._deliver_level("lubelskie", "high", 4.5, [
+            sygn(id=1, title="Dron ok. 200 km od granicy", counted_points=0.0, ts="2026-12-28T10:00:00+00:00"),
+            sygn(id=2, title="Dron 30 km od granicy", counted_points=1.0, ts="2026-12-28T10:05:00+00:00"),
+            sygn(id=3, title="Dron 8 km od granicy", counted_points=2.5, ts="2026-12-28T10:10:00+00:00",
+                 details={"type": "uav", "dist_km": 8})])
+        return zlapane.get("reasons") or ""
+    finally:
+        notify.send_fcm, notify.send_webpush, notify.send_ntfy, notify.send_telegram = stare
+
+
+pw = asyncio.run(powody_woj())
+linie = [l for l in pw.split("\n") if l.startswith("•")]
+ok(len(linie) == 2 and "8 km" in linie[0] and "30 km" in linie[1],
+   f"powody województwa od najmocniejszego (+2,5 przed +1,0): {linie}")
+ok("200 km" not in pw, "sygnał za +0 pkt nie zajmuje linii w powiadomieniu")
+
 if bledy:
     print(f"BŁĘDY ({len(bledy)}):")
     for b in bledy:
