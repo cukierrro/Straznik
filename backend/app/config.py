@@ -466,6 +466,12 @@ RED_GATE_TYPES = ("ballistic", "mig31k", "cruise", "missile", "kab", "shahed", "
 # Polski, nic bliżej niż 60 km), żaden nie jest opóźniony; 28.09 (2,5 km) zostaje.
 RED_GATE_BEZ_KURSU_TYPES = ("uav", "shahed")
 RED_GATE_BEZ_KURSU_KM = 30.0
+# Rakieta bez kursu (decyzja usera 28.12.2026): bez wysokiej wiarygodności i z najwyżej tyloma zgłoszeniami
+# dalej niż RED_GATE_BEZ_KURSU_KM nie otwiera czerwonego. Średnia wiarygodność w NEPTUN-ie idzie z pozycją
+# rejonową, także przy 4–6+ zgłoszeniach (18 meldunków o rakietach od 2.08) — tych reguła nie rusza.
+# Przeliczenie 2.08–28.12: znika czerwony 05.12 03:54 lubelskie (rakieta 149 km, 1 zgłoszenie, bez RCB);
+# 03.11 01:18 (3 zgłoszenia) i trzy pewne rakiety z 20.11 zostają.
+RED_GATE_RAKIETA_SLABA_MAX_ZGLOSZEN = 2
 # Wyjątek od V3 (decyzja usera 26.12.2026): punkt „na cel” (kurs domniemany, pozycja rejonowa) tuż przy
 # granicy daje klucz — 26.12 dron ok. 10 km od granicy powiatu tomaszowskiego (dolot ~1 min) nie zapalał
 # czerwonego przy 9 pkt, a dron spod Hrubieszowa leciał ok. 480 km/h (2,5 min od wlotu do upadku).
