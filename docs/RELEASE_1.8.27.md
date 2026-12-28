@@ -51,3 +51,5 @@ Uwagi z 28 grudnia 2026:
 Przy całej Europie na ekranie znaczniki obiektów miały stałą wielkość i wystawały poza obszar meldunku — nad Ukrainą zlewały się
 w plamę, a część wyglądała, jakby była nad Rosją albo nad morzem. Poniżej przybliżenia 3,2 znaczniki maleją płynnie szybciej niż
 mapa; od przybliżenia 4 bez zmian.
+
+<!-- w-play -->
