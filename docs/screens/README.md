@@ -15,6 +15,14 @@ warning expanded, all with real taps; in Polish the › arrow was tapped once, s
 - Substitutions: in the Android guides the frames replace `1825/set-aplikacja` and `1826/historia-poziomo-ikony`;
   those files stay in the repository.
 
+With iOS 1.8.27 the iPhone guides moved to `1827/historia-poziomo-ikony` as well and show `1827/kopia-zapis` in the
+new “Settings backup in a file” part — that frame is an Android one and its caption says so, because the window has
+two buttons on iPhone (Cancel / Save file), not three. `1826/historia-poziomo-ikony` PL/EN/UK is then no longer used
+anywhere and stays in the repository, like the older unused frames. On the iOS branch `EXPECTED_SHOTS` goes 148 → 151:
++9 frames of 1827, −3 of `1825/set-aplikacja` (which the iPhone guides never used), −3 of
+`1826/historia-poziomo-ikony` (which, before this release, they were the last to use). There is no iPhone frame of the
+save window: this branch has no Mac or simulator for screenshots, so the text names the difference instead.
+
 `grota/g11-mapa*`, `grota/g13-mapa-filtry*`, `grota/g29-zasady-dane*`, `grota/g31-zmiana-wykazu*` (PL, `-en`, `-uk`)
 were retaken after the PSP register of 28 December 2026 (90 147 points in the register, 90 110 in the pack: 37 points
 whose coordinates lie more than 5 km outside the province of their address are left out).
