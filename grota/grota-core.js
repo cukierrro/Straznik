@@ -74,7 +74,9 @@
                          w paczce z 26.10, np. Kromolice → Gostyń, Toruń → inna ulica),
        „poprawiony”    — adres ten sam, PSP poprawiło tylko współrzędne (11 wpisów; punkt przy
                          al. Sikorskiego na Mokotowie leżał 222 km od swojego adresu, na Kujawach),
-       „znikl”         — punktu nie ma już w wykazie.
+       „znikl”         — punktu nie ma już w wykazie,
+       „pominiety”     — punkt jest w wykazie, ale jego współrzędne leżą daleko poza województwem
+                         z adresu, więc nie wchodzi do paczki (od wykazu z 28.12.2026).
      Przepisań na inny obiekt (zmiana adresu i gminy) było w samym wykazie z 26.10 dwadzieścia pięć;
      lista w paczce jest szersza, bo sięga wszystkich wydanych wykazów i liczy każde przesunięcie.
      Czego NIE robimy: nie zgłaszamy schronienia tylko dlatego, że jest daleko od miejsca. Na wsi
@@ -87,11 +89,12 @@
      Dlatego każdy wpis niesie `zm` — wykaz, w którym punkt stanął tam, gdzie stoi dziś — a miejsce
      pamięta w `wykaz`, z którego wykazu pochodzi każde zapisane schronienie (od 1.8.01). Gdy daty
      nie znamy (zapisy starsze), nie da się tego rozstrzygnąć i interfejs mówi warunkowo. */
-  function zmienioneSchronienia(miejsce, byId, przeniesione = {}) {
+  function zmienioneSchronienia(miejsce, byId, przeniesione = {}, pominiete = {}) {
     const out = [];
     const zapisane = miejsce.wykaz || {};
     for (const id of miejsce.shelters || []) {
       const p = byId.get(id);
+      if (!p && pominiete[id]) { out.push({ id, powod: "pominiety", adres: pominiete[id], zapisanoZWykazu: zapisane[id] || null }); continue; }
       if (!p) { out.push({ id, powod: "znikl", zapisanoZWykazu: zapisane[id] || null }); continue; }
       const prz = przeniesione[id];
       if (!prz) continue;
