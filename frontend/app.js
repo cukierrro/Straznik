@@ -7887,7 +7887,23 @@ function paintTimeline(points) {
 }
 
 function fetchTimeline() {
-  return standalone ? Engine.timeline() : Engine.timelineFrom(srvSnaps, srvSigs);
+  if (standalone) return Engine.timeline();
+  const pkt = Engine.timelineFrom(srvSnaps, srvSigs);
+  return mapaPowiatow() ? poziomZapisanyNaOsi(pkt, srvSnaps) : pkt;
+}
+/* 29.12.2026 (Radar Wschodu, czerwony 28.12 18:52–19:14): w widoku powiatów mapa i opis pod suwakiem
+   biorą poziom ZAPISANY w migawce (`powiaty` — to, co serwer wtedy liczył i rozsyłał), a pasek przeliczał
+   chwilę od nowa w engine.js według reguł z dnia oglądania. Po zmianie klucza czerwonego (28.12) mapa
+   świeciła na czerwono, a pasek pod nią na żółto. Historia pokazuje to, co było wtedy na mapie
+   (decyzja usera 19.12.2026), więc pasek bierze ten sam zapisany poziom. Migawka bez pola `powiaty`
+   (sprzed jego zapisu) zostaje przy przeliczeniu — tak samo robi wtedy mapa. Punktacja bez zmian. */
+function poziomZapisanyNaOsi(pkt, snaps) {
+  return pkt.map((p, i) => {
+    const sn = snaps[i];
+    if (!sn || sn.t !== p.t || !sn.powiaty || typeof sn.powiaty !== "object") return p;
+    const level = najwyzszyPowiatHistorii(sn.powiaty)?.level || "none";
+    return level === p.level ? p : { ...p, level, zapisany: true };
+  });
 }
 
 async function toggleHistory() {
@@ -10045,10 +10061,10 @@ renderYellowLevel();
    się telefon. Dlatego po imporcie: ustawienia alarmu przez wtyczkę (z potwierdzeniem,
    jak przy ręcznej zmianie), potem syncObservedRegions — dopiero wtedy przeładowanie. */
 const Kopia = window.StraznikKopia || null;
-/* PUNKT ROZSZERZENIA dla iOS: wtyczka natywna „StraznikKopia” z metodą
-   udostepnij({ nazwa, tresc, tytul }) → { ok: true } (zapis do pamięci podręcznej
-   i systemowe okno udostępniania; ok:false = użytkownik zamknął okno). Na Androidzie
-   to KopiaPlugin.java. Bez wtyczki: na iPhonie Web Share z plikiem, na stronie pobranie. */
+/* Wtyczka natywna „StraznikKopia”: udostepnij({ nazwa, tresc, tytul }) → { ok: true } (zapis do pamięci
+   podręcznej i systemowe okno udostępniania; ok:false = użytkownik zamknął okno). Android: KopiaPlugin.java
+   (też zapiszWTelefonie), iOS od 1.8.27: StraznikKopiaPlugin.swift. Bez wtyczki (starsza aplikacja):
+   Web Share z plikiem, na stronie pobranie. */
 const kopiaNatywna = () => window.Capacitor?.Plugins?.StraznikKopia || null;
 /* „Zapisz w telefonie” (28.12.2026): systemowe okno „Zapisz jako” — Pobrane albo inny folder,
    bez konta Google (telefony bez usług Google, np. Huawei, nie mają w udostępnianiu Dysku). */
