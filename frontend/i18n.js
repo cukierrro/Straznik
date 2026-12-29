@@ -1180,8 +1180,14 @@
       + "than 50 km to the border, with a report no older than 25 minutes. It is not opened by a "
       + "position given only as an area with more than 30 km of uncertainty, nor by a “towards "
       + "the target” point — an object with a presumed heading and an area position that the "
-      + "source derives from the target and heading rather than from an observation. Nor do "
-      + "reconnaissance drones or reports alone. "
+      + "source derives from the target and heading rather than from an observation — unless it is "
+      + "at most 15 km from the province or county (from 26.12.2026). Nor do "
+      + "reconnaissance drones or reports alone. A weak report is not enough either: a drone with an "
+      + "unknown heading more than 30 km from the border (without high confidence and 2 reports), a "
+      + "missile with an unknown heading more than 30 km away with medium confidence and at most 2 "
+      + "reports, a drone (and, with a weak report, also a missile) given at a town centre from the source’s catalogue (e.g. Kovel) more than "
+      + "50 km from the province or county, and an object that disappeared from the map more than "
+      + "50 km from the border (from 28.12.2026). "
       + "When a region has 4 pts without a confirmation it stays yellow, and Strażnik "
       + "says so on the card. The rule applies from 23.09.2026: before that an RCB alert "
       + "about a monitored situation together with Ukrainian oblast alarms and the media "
@@ -1237,7 +1243,7 @@
     ]);
     // „Gdzie co znajdziesz” i poziomy PO IDENTYFIKATORACH (14.10.2026): setMany po kolejności
     // nadpisywał textContent i w EN/UK znikały kolorowe kwadraty poziomów.
-    { const el = document.getElementById("ab-lvl-1"); if (el) el.innerHTML = "<b>≥ 2 pts — ELEVATED ATTENTION:</b> yellow region, short attention sound and heads-up notification."; }
+    { const el = document.getElementById("ab-lvl-1"); if (el) el.innerHTML = "<b>≥ 2 pts — ELEVATED ATTENTION:</b> yellow region, short attention sound and heads-up notification. A county: from 2.5 pts, and the 52 counties within 40 km of the border with Ukraine, Belarus and Russia — from 2 pts."; }
     { const el = document.getElementById("ab-lvl-2"); if (el) el.innerHTML = "<b>≥ 4 pts and a confirmation — HIGH PRIORITY:</b> red region, modulated air-raid siren, vibration and loud notification."; }
     { const el = document.getElementById("ab-gdzie-1"); if (el) el.innerHTML = "<b>Map</b> — objects, zones and province colours. On the side: <b>my region</b>, <b>zones</b> (airspace closed by the military — information only, no points) and <b>whole PL</b>."; }
     { const el = document.getElementById("ab-gdzie-2"); if (el) el.innerHTML = "<b>Signals</b> — province cards with scores, the signal list, objects near the border, military aviation."; }
@@ -1492,8 +1498,13 @@
       + "на Польщу — менш ніж 15 хвилин лету чи ближче ніж 50 км до кордону, з повідомленням, не "
       + "старшим за 25 хвилин. Його не відкривають позиція, подана лише як район із похибкою понад "
       + "30 км, і точка «на ціль» — об’єкт із припущеним курсом і районною позицією, яку джерело "
-      + "визначає з цілі й курсу, а не зі спостереження. Так само розвідувальні дрони й самі лише "
-      + "повідомлення. Коли регіон має 4 бали без підтвердження, він "
+      + "визначає з цілі й курсу, а не зі спостереження, — хіба що вона щонайбільше за 15 км від "
+      + "воєводства чи повіту (від 26.12.2026). Так само розвідувальні дрони й самі лише "
+      + "повідомлення. Слабкого повідомлення теж не досить: дрон із невідомим курсом далі ніж 30 км "
+      + "від кордону (без високої достовірності й 2 повідомлень), ракета з невідомим курсом далі ніж "
+      + "30 км із середньою достовірністю й щонайбільше 2 повідомленнями, дрон (а при слабкому повідомленні й ракета), поданий у центрі "
+      + "населеного пункту з каталогу джерела (напр. Ковель), далі ніж 50 км від воєводства чи повіту, "
+      + "та об’єкт, що зник із мапи далі ніж 50 км від кордону (від 28.12.2026). Коли регіон має 4 бали без підтвердження, він "
       + "лишається жовтим, і Strażnik пише про це на картці. Правило діє від 23.09.2026: раніше тривога "
       + "RCB про моніторинг ситуації разом із тривогами в областях України та ЗМІ могла зробити регіон "
       + "червоним із порожньою мапою.";
@@ -1505,7 +1516,7 @@
       "<b>Низько летючі ракети</b> без повідомлень спостерігачів можуть узагалі не з’явитися в даних.",
       "<b>Зліт МіГ-31К</b> і тривоги для всієї України показуємо як інформацію, а не як тривогу для Польщі."
     ].forEach((html, i) => { const li = document.querySelectorAll("#about-blind li")[i]; if (li) li.innerHTML = html; });
-    { const el = document.getElementById("ab-lvl-1"); if (el) el.innerHTML = "<b>≥ 2 бали — ПІДВИЩЕНА УВАГА:</b> регіон жовтим, короткий звуковий сигнал і спливне сповіщення."; }
+    { const el = document.getElementById("ab-lvl-1"); if (el) el.innerHTML = "<b>≥ 2 бали — ПІДВИЩЕНА УВАГА:</b> регіон жовтим, короткий звуковий сигнал і спливне сповіщення. Повіт: від 2,5 бала, а 52 повіти в межах 40 км від кордону з Україною, Білоруссю та Росією — від 2 балів."; }
     { const el = document.getElementById("ab-lvl-2"); if (el) el.innerHTML = "<b>≥ 4 бали й підтвердження — ВИСОКИЙ ПРІОРИТЕТ:</b> регіон червоним, модульована сирена повітряної тривоги, вібрація і гучне сповіщення."; }
     { const el = document.getElementById("ab-gdzie-1"); if (el) el.innerHTML = "<b>Мапа</b> — об’єкти, зони й кольори воєводств. Збоку: <b>мій регіон</b>, <b>зони</b> (закриття неба військовими — лише інформація, без балів) і <b>вся Польща</b>."; }
     { const el = document.getElementById("ab-gdzie-2"); if (el) el.innerHTML = "<b>Сигнали</b> — картки воєводств із балами, список сигналів, об’єкти біля кордону, військова авіація."; }

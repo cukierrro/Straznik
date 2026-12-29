@@ -8,6 +8,7 @@ versionCode 159, versionName 1.8.28. 29 grudnia 2026.
 - Historia w poziomie: przyciski mapy tuż nad paskiem historii; licznik obiektów tuż pod paskiem stanu telefonu.
 - Historia w widoku powiatów: pasek suwaka ma kolor poziomu zapisanego w tamtej chwili, jak mapa.
 - Historia w aplikacji liczy czerwony według reguł z 28 grudnia.
+- Okno „O aplikacji”: progi żółtego dla powiatów i aktualne reguły czerwonego.
 <!-- /zmiany -->
 
 ## Menu w pionie
