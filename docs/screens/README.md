@@ -12,6 +12,15 @@ above the history bar (new in 1.8.28; before, the row stood under the object cou
   (the inset was counted twice) looks the same as before here.
 - Substitutions: in the Android guides the frames replace `1826/historia-poziomo`; those files stay in the repository.
 
+With iOS 1.8.28 the iPhone guides moved to this frame as well, so `1826/historia-poziomo` PL/EN/UK is no longer used
+anywhere and stays in the repository, like the older unused frames. `EXPECTED_SHOTS` stays 151 on the iOS branch:
++3 frames of 1828, −3 of 1826 (which, before this release, the iPhone guides were the last to use).
+
+The counter fix is the one thing this frame does NOT show, and on iPhone it is the one place it would be visible:
+the emulator's top inset is 0, an iPhone's is not. Taking an iPhone frame would need a Mac or a simulator, which the
+iOS branch does not have, so the guides describe the new position in words and show the Android frame, as their own
+note says.
+
 # Guide screenshots — release 1.8.27 (changes on top of 1.8.26)
 
 `1827/*-{pl,en,uk}.jpg` — 3 screens in three languages: `set-aplikacja` (Language, text and version with the new
