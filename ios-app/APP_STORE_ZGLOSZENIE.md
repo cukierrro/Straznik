@@ -1293,3 +1293,36 @@ nie da się skompilować na Windowsie.
 **Czego w tym wydaniu NIE sprawdzono na iPhonie:** czy okno udostępniania
 naprawdę się otwiera, czy „Zapisz w Plikach” zapisuje plik i czy da się go
 wczytać z powrotem. Kompilacja tego nie dowodzi.
+
+## 34. Zgłoszenie 1.8.28 (29.12.2026, 22:35) — powtórka §33 bez niespodzianek
+
+Build 2612292037, wersja 1.8.28, publikacja automatyczna po zatwierdzeniu, bez
+wydania etapowego, ocena zachowana (wszystkie trzy odczytane programowo przed
+zapisem). 1.8.27 było „Ready for Distribution”, więc znowu zakładaliśmy nową
+wersję przyciskiem **Add iOS App** — myszą, nie skryptem, jak każe §33. Zrzuty
+odziedziczone: 1.8.28 nie zmienia domyślnego wyglądu aplikacji.
+
+Przebieg był dokładnie ten z §33 i nic nowego się nie wydarzyło. Opis z Google
+Play (`opis-1.8.28.txt`) **przeszedł bez poprawek** — nie było w nim `☰` ani
+obietnicy przenoszenia ustawień alarmu, która przy 1.8.27 wymagała zmiany.
+Pole `whatsNew` znów wypełnił setter natywny, treść odczytana z powrotem
+wiersz po wierszu przed zapisem; Save zgasł, czerwonego paska nie było.
+
+**Czego w tym wydaniu NIE sprawdzono na iPhonie.** Całe wydanie jest we
+froncie, więc kodu natywnego nie ruszano i osobnej kompilacji sprawdzającej nie
+było. Niesprawdzone zostały dwie rzeczy widoczne tylko na urządzeniu:
+
+* **Położenie licznika w historii w poziomie.** Margines u góry liczył się dwa
+  razy (raz `#topbar`, raz blok poziomy), a wielkość tego błędu to wcięcie
+  bezpieczne. Emulator Androida zgłasza górne wcięcie 0, więc tam poprawki nie
+  widać ani na ekranie, ani na kadrze 1828 — iPhone jest jedynym miejscem,
+  gdzie ta zmiana jest widoczna. Zrzutu z iPhone'a nie ma: gałąź iOS nie ma
+  Maca ani symulatora, więc instrukcje opisują nowe położenie słowami.
+* **Dotknięcie przyciemnionego tła** (zamyka okno i połyka klik z tego samego
+  dotknięcia, `tloZamknieteAt`, 700 ms, faza capture). Na Androidzie objawiało
+  się to ponownym otwarciem menu; na iOS kolejność zdarzeń dotyku bywa inna
+  i trzeba to sprawdzić palcem, nie myszą.
+
+Build czekał w TestFlighcie między wgraniem a zgłoszeniem, więc obie rzeczy
+dało się obejrzeć wcześniej — warto tak robić zawsze, gdy poprawka jest
+widoczna wyłącznie na iPhonie.
