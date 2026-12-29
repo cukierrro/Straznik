@@ -1,10 +1,11 @@
-# Wydanie 1.8.28 — menu w pionie, obiekty bez przeskoków przy przybliżaniu, pasek historii zgodny z mapą
+# Wydanie 1.8.28 — menu w pionie, obiekty bez przeskoków przy przybliżaniu, przyciski mapy nad paskiem historii
 
 versionCode 159, versionName 1.8.28. 29 grudnia 2026.
 
 <!-- zmiany -->
 - Menu w pionie: drugie dotknięcie karty Menu zamyka menu; dotknięcie przyciemnionego tła nie klika już tego, co pod nim.
 - Mapa bez grupowania: obiekty nie przeskakują przy przybliżaniu i oddalaniu; w pierścieniu tylko obiekty zgłoszone najwyżej 300 m od siebie.
+- Historia w poziomie: przyciski mapy tuż nad paskiem historii; licznik obiektów tuż pod paskiem stanu telefonu.
 - Historia w widoku powiatów: pasek suwaka ma kolor poziomu zapisanego w tamtej chwili, jak mapa.
 - Historia w aplikacji liczy czerwony według reguł z 28 grudnia.
 <!-- /zmiany -->
@@ -26,6 +27,13 @@ zgłoszone najwyżej 300 m od siebie (zwykle punkt katalogowy, np. środek miast
 Pozostałe obiekty stoją zawsze dokładnie w swoim miejscu i przy oddaleniu mogą na siebie zachodzić. Pierścień jest przeliczany
 w drobniejszych krokach przybliżenia. Pomiar na żywych danych z 29 grudnia: przeskoki 12–58 px → 0 px; dziesięć obiektów w jednym
 punkcie przy płynnym przybliżaniu: 9–14 px → około 3 px na krok.
+
+## Historia w poziomie — przyciski mapy i licznik
+
+Na wniosek z 29 grudnia 2026 rząd przycisków mapy (mój region, strefy, cała Polska, grupuj) stoi w historii w poziomie tuż nad
+paskiem historii, po prawej, a nie pod licznikiem u góry. Licznik obiektów stał na części telefonów za nisko: w nowym wyglądzie
+górny margines (pasek stanu) był doliczany dwa razy — w położeniu paska i w jego wewnętrznym odstępie. Na telefonach, na których
+mapa sięga pod pasek stanu, licznik i ikony po lewej stały przez to o wysokość paska stanu niżej. Margines liczy się teraz raz.
 
 ## Historia w widoku powiatów
 

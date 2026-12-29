@@ -6,7 +6,7 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
-Wersja 1.8.28: drugie dotknięcie karty Menu w pionie zamyka menu; obiekty na mapie nie przeskakują przy przybliżaniu i oddalaniu
+Wersja 1.8.28: drugie dotknięcie karty Menu w pionie zamyka menu; w historii w poziomie przyciski mapy stoją tuż nad paskiem; obiekty na mapie nie przeskakują przy przybliżaniu i oddalaniu
 (w pierścieniu tylko obiekty zgłoszone w tym samym punkcie); pasek historii w widoku powiatów ma kolor poziomu zapisanego
 w tamtej chwili, jak mapa; historia w aplikacji liczy czerwony według reguł z 28 grudnia. Szczegóły: `docs/RELEASE_1.8.28.md`.
 

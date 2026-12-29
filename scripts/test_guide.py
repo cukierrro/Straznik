@@ -51,6 +51,8 @@ SIZE.update({f"screens/1826/{n}-{lang}.jpg": (2400, 1080)
 # 1.8.27: rozwinięta plakietka z « i strzałkami w historii w poziomie (2400×1080), a w pionie Język, tekst i wersja
 #         z kopią ustawień i nowe okno zapisu kopii (1080×2400) — docs/screens/1827
 SIZE.update({f"screens/1827/historia-poziomo-ikony-{lang}.jpg": (2400, 1080) for lang in ("pl", "en", "uk")})
+# 1.8.28: historia w poziomie z przyciskami mapy tuż nad paskiem (2400×1080) — docs/screens/1828
+SIZE.update({f"screens/1828/historia-poziomo-{lang}.jpg": (2400, 1080) for lang in ("pl", "en", "uk")})
 # 1.8.22 (nowy wygląd): cała seria nowa — 38 ekranów × PL/EN/UK w docs/screens/1822, w tym trzy nowe
 #         (karta grupy, „Co znaczą znaki na mapie”, zakładka Oznaczenia); z dawnych serii w instrukcji nic
 #         nie zostało, 7 archiwalnych jest tylko w historii zmian. Stare pliki zostają w repo (iPhone).
@@ -64,6 +66,7 @@ SIZE.update({f"screens/1827/historia-poziomo-ikony-{lang}.jpg": (2400, 1080) for
 #         (doszła historia-poziomo-ikony); sześć plików 1825 przestało być używane — 160 − 6 + 9 = 163.
 # 1.8.27: 1825/set-aplikacja i 1826/historia-poziomo-ikony zastąpione kadrami 1827, doszło okno kopii-zapis —
 #         163 − 6 + 9 = 166.
+# 1.8.28: 1826/historia-poziomo zastąpione kadrami 1828 (przyciski mapy nad paskiem) — 166 − 3 + 3 = 166.
 EXPECTED_SHOTS = 166
 
 

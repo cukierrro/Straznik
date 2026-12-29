@@ -1,3 +1,17 @@
+# Guide screenshots — release 1.8.28 (changes on top of 1.8.27)
+
+`1828/historia-poziomo-{pl,en,uk}.jpg` — history on a phone turned sideways (2400 x 1080) with the map buttons in a row just
+above the history bar (new in 1.8.28; before, the row stood under the object counter).
+
+- Where: Pixel 7 emulator (AVD Pixel_7_API_36), Android 16, 1080 x 2400 rotated to landscape, 29 December 2026,
+  20:17 to 20:18 (Europe/Warsaw). Unchanged `screencap` frames, only encoded as JPEG (quality 90).
+- What: debug build of 1.8.28 (code 159) from branch `wydanie-1.8.28` (commit 0da10fe, apk sha256 d63df3249314a3bc…),
+  the same interface code as the release; live data. Example places Dom/Home/Дім (Kraków) and Praca/Work/Робота
+  (Wieliczka) in the app's storage, names changed per language (data only). Language switched with `localStorage` plus
+  `cmd locale set-app-locales`. The emulator reports a top safe-area inset of 0, so the counter position fixed in 1.8.28
+  (the inset was counted twice) looks the same as before here.
+- Substitutions: in the Android guides the frames replace `1826/historia-poziomo`; those files stay in the repository.
+
 # Guide screenshots — release 1.8.27 (changes on top of 1.8.26)
 
 `1827/*-{pl,en,uk}.jpg` — 3 screens in three languages: `set-aplikacja` (Language, text and version with the new
