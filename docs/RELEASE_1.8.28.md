@@ -48,3 +48,5 @@ powiatów i widok województw liczą się jak dotąd.
 Serwer i strona stosują od 28 grudnia 2026 nowe reguły klucza czerwonego: obiekt zgubiony z mapy dalej niż 50 km od granicy,
 słaba rakieta w punkcie katalogowym dalej niż 50 km i słaba rakieta bez kursu dalej niż 30 km (najwyżej 2 zgłoszenia) nie
 otwierają czerwonego. Aplikacja 1.8.27 liczyła historię jeszcze po staremu; 1.8.28 ma te same reguły co serwer.
+
+<!-- w-play -->
