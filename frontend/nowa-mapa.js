@@ -408,17 +408,23 @@
     return [lon + (dx * Math.cos(b) - dy * Math.sin(b)) * st,
       lat - (dx * Math.sin(b) + dy * Math.cos(b)) * st * Math.cos(lat * Math.PI / 180)];
   }
+  const TEN_SAM_PUNKT_KM = 0.3;                         // jak tolerancja punktu katalogowego na serwerze
   function ulozOsobno(features, w) {
     const { zoom, skala = 1 } = w, rzut = rzutowanie(w), r = promienPrzy(zoom) * skala, krok = 2 * r;
     const el = features.map((f) => ({ f, id: String(f.properties.tid ?? f.properties.hex ?? ""), xy: rzut(f.geometry.coordinates) }))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));   // układ nie zależy od kolejności danych
-    /* „Ten sam punkt” = łańcuch obiektów bliżej niż 3 px od siebie. Do 26.12.2026 obiekt dołączał tylko do
-       PIERWSZEGO obiektu punktu: przy A–B 2 px i B–C 2 px (A–C 4 px) C stawał osobno tuż obok przesuniętego B
-       i jedna ikona zakrywała drugą (test na archiwum: 4041 takich par w 99 migawkach). Teraz cały łańcuch to
-       jedna grupa, a pierścień stoi wokół jej pierwszego obiektu — ten zostaje dokładnie na swoim miejscu. */
-    const grupy = [];
+    /* „Ten sam punkt” = łańcuch obiektów najwyżej TEN_SAM_PUNKT_KM od siebie W TERENIE (29.12.2026, zgłoszenie
+       usera). Do 29.12 próg był 3 px na ekranie, więc zależał od przybliżenia: z daleka 3 px to ponad 100 km,
+       obiekty z różnych miejsc lądowały we wspólnym pierścieniu daleko od siebie (także poza Ukrainą), a przy
+       przybliżaniu wypadały z niego i skakały na swoje miejsce — wyglądało to jak szybki ruch (pomiar 29.12:
+       przeskoki 12–58 px przy oddaleniu). Teraz przynależność nie zmienia się z przybliżeniem; obiekty z różnych
+       miejsc zawsze stoją dokładnie w swoim miejscu i mogą na siebie zachodzić (decyzja usera 26.12.2026).
+       Cały łańcuch to jedna grupa (od 26.12.2026), a pierścień stoi wokół jej pierwszego obiektu. */
+    const grupy = [], kmLon = (lat) => 111.32 * Math.cos(lat * Math.PI / 180);
+    const km = (a, b) => Math.hypot((a.f.geometry.coordinates[0] - b.f.geometry.coordinates[0]) * kmLon(a.f.geometry.coordinates[1]),
+      (a.f.geometry.coordinates[1] - b.f.geometry.coordinates[1]) * 110.57);
     for (const e of el) {
-      const blisko = grupy.filter((g) => g.some((c) => Math.hypot(c.xy[0] - e.xy[0], c.xy[1] - e.xy[1]) < 3));
+      const blisko = grupy.filter((g) => g.some((c) => km(c, e) <= TEN_SAM_PUNKT_KM));
       if (!blisko.length) { grupy.push([e]); continue; }
       for (const g of blisko.slice(1)) { blisko[0].push(...g); grupy.splice(grupy.indexOf(g), 1); }
       blisko[0].push(e);
@@ -434,6 +440,7 @@
         return m ? { ...e.f, geometry: { type: "Point", coordinates: oPiksele(kotwica, dx * krok, dy * krok, w) } } : e.f;
       }),
       zajete: [],
+      pierscien: grupy.some((g) => g.length > 1),
     };
   }
 
@@ -483,10 +490,17 @@
 
     /* Układ znaczników dla bieżącego przybliżenia. Surowe dane zostają w `surowe`, żeby po
        przybliżeniu lub obrocie ułożyć je od nowa bez czekania na następny stan z serwera. */
-    const surowe = new Map(), zajete = new Map();
+    const surowe = new Map(), zajete = new Map(), pierscienie = new Map();
     let wybrany = null, grupuj = false, widok = "";   // domyślnie bez grupowania (decyzja usera 21.12.2026)
     try { grupuj = localStorage.getItem("straznik_grupy_nm") === "1"; } catch {}
-    const stanWidoku = (map) => ({ zoom: Math.floor(map.getZoom() * 4) / 4, bearing: Math.round(map.getBearing() / 15) * 15,
+    /* Krok przeliczania układu: 0,25 przybliżenia, a gdy na mapie stoi pierścień (kilka obiektów w jednym punkcie)
+       — 0,05 (29.12.2026, zgłoszenie usera). Pierścień jest przesunięciem w terenie liczonym dla jednego
+       przybliżenia, więc między przeliczeniami rozjeżdżał się albo ściskał względem ikon: przy 10 dronach
+       w Kowlu przeskok 9–14 px co ćwierć stopnia. Przy 0,05 — około 2–3 px; bez pierścieni nic nie zależy
+       od przybliżenia i zostaje rzadszy krok, żeby nie obciążać telefonu. */
+    let saPierscienie = false;
+    const krokZoomu = () => (saPierscienie && !grupuj ? 20 : 4);
+    const stanWidoku = (map) => ({ zoom: Math.floor(map.getZoom() * krokZoomu()) / krokZoomu(), bearing: Math.round(map.getBearing() / 15) * 15,
       pitch: Math.round(map.getPitch() / 10) * 10 });
     function uloz(map, zrodlo, fc, historia) {
       surowe.set(zrodlo, fc);
@@ -497,6 +511,8 @@
       else {
         const u = (grupuj ? ulozZnaczniki : ulozOsobno)(features, { ...w, grupuj, wybrany, skala, zajete: zrodlo === "adsb" ? zajete.get("threats") : [] });
         zajete.set(zrodlo, u.zajete);
+        if (!grupuj) pierscienie.set(zrodlo, !!u.pierscien);
+        saPierscienie = [...pierscienie.values()].some(Boolean);
         features = u.features;
       }
       return { type: "FeatureCollection", features: features.map((f) => ubierz(map, f, bokPrzy(w.zoom) * skala, w.zoom)) };

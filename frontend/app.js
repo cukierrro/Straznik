@@ -11042,8 +11042,21 @@ document.addEventListener("pointerdown", (e) => {
 
   // Dla modalnych okien kliknięcie w przyciemnione tło ma ten sam sens.
   const dialog = e.target instanceof HTMLDialogElement ? e.target : null;
-  if (dialog?.open) dialog.close();
+  if (dialog?.open) { dialog.close(); tloZamknieteAt = e.timeStamp; }
 }, { passive: true });
+/* 29.12.2026 (zgłoszenie usera: w pionie drugie dotknięcie „Menu” nie zamykało menu, tylko „otwierało je
+   ponownie”; znikało dopiero po przytrzymaniu ok. sekundy). Okno zamyka się wyżej już przy PRZYŁOŻENIU palca
+   do tła, a klik z tego samego dotknięcia przychodzi po podniesieniu — wtedy pod palcem nie ma już tła, tylko
+   to, co leżało pod oknem (karta „Menu” na pasku), więc otwierało je od nowa. Przytrzymanie nie daje kliku,
+   stąd „działało”. Klik zaraz po zamknięciu okna dotknięciem tła należy do tego samego dotknięcia — połykamy go. */
+let tloZamknieteAt = -1e9;
+const TLO_KLIK_MS = 700;
+document.addEventListener("click", (e) => {
+  if (e.timeStamp - tloZamknieteAt < TLO_KLIK_MS && !e.target?.closest?.("dialog[open]")) {
+    e.stopPropagation(); e.preventDefault();
+  }
+  tloZamknieteAt = -1e9;
+}, true);
 
 /* W trybie backendu (apka na serwerze) alarmy przy zamkniętej aplikacji dostarcza
    FCM, a powiadomienie systemowe wymaga zgody POST_NOTIFICATIONS. Wbudowany silnik

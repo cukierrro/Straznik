@@ -236,10 +236,13 @@ function uruchom(search, fetchAtrapa) {
     ok(u.length === 150 && !u.some((f) => f.properties.nm_n || f.properties.nm_kropka), `zoom ${z}: 150 obiektów = 150 ikon, bez kropek i liczb`);
     // 26.12.2026 (decyzja usera): bez grupowania pełny rozmiar zawsze, nakładanie dozwolone — do tego jest „grupuj”
     ok(rozm.size === 1 && sk === 1, `zoom ${z}: wszystkie ikony tej samej, pełnej wielkości (${Math.round(sk * zla.api.bokPrzy(z))} px)`);
-    // przesunięty może być tylko obiekt zgłoszony „w tym samym punkcie” (< 3 px od innego) — stoi wtedy w pierścieniu
+    // przesunięty może być tylko obiekt zgłoszony „w tym samym punkcie” — od 29.12.2026 najwyżej 0,3 km W TERENIE
+    // od innego (dotąd < 3 px na ekranie, co z daleka znaczyło ponad 100 km) — stoi wtedy w pierścieniu
     const zrodlo = (f) => fala.find((g) => g.properties.tid === f.properties.tid);
     const przesuniete = u.filter((f) => !rown(f.geometry.coordinates, zrodlo(f).geometry.coordinates));
-    const bezPowodu = przesuniete.filter((f) => !fala.some((g) => g !== zrodlo(f) && odstep(g, zrodlo(f), z) < 3));
+    const kmMiedzy = (a, b) => Math.hypot((a.geometry.coordinates[0] - b.geometry.coordinates[0]) * 111.32 * Math.cos(a.geometry.coordinates[1] * Math.PI / 180),
+      (a.geometry.coordinates[1] - b.geometry.coordinates[1]) * 110.57);
+    const bezPowodu = przesuniete.filter((f) => !fala.some((g) => g !== zrodlo(f) && kmMiedzy(g, zrodlo(f)) <= 0.3));
     ok(bezPowodu.length === 0, `zoom ${z}: tłok nie przesuwa obiektów — tylko te z tego samego punktu stoją w pierścieniu (${przesuniete.length})`);
     ok(rown(u, osob([...fala].reverse(), { zoom: z })), `zoom ${z}: układ nie zależy od kolejności danych`);
   }
@@ -276,6 +279,27 @@ function uruchom(search, fetchAtrapa) {
     let nakryte = 0;
     u.forEach((a, i) => u.slice(i + 1).forEach((b) => { if (odstep(a, b, z) < 1.8 * r(z) * skali(a)) nakryte++; }));
     ok(nakryte === 0, `20 obiektów w jednym punkcie: każdy widać osobno (zoom ${z}, obrót ${bearing}°)`);
+  }
+  {
+    // 29.12.2026 (zgłoszenie usera): przy oddaleniu obiekty skakały, bo „ten sam punkt” zależał od przybliżenia
+    const blisko = [...Array(6)].map((_, i) => ob('b' + i, 30 + i * 0.03, 49 + i * 0.02));   // co ~2–3 km
+    for (const z of [1, 1.5, 2, 3, 4]) ok(rown(osob(blisko, { zoom: z }).map((f) => f.geometry.coordinates), blisko.map((f) => f.geometry.coordinates)),
+      `zoom ${z}: obiekty 2–3 km od siebie stoją w swoich miejscach (nie trafiają do pierścienia)`);
+    const kowel = [...Array(10)].map((_, i) => ob('k' + i, 24.70077, 51.21548));
+    const zbiorPrzes = (z) => osob(kowel.concat(blisko), { zoom: z }).filter((f) => !rown(f.geometry.coordinates, [24.70077, 51.21548])
+      && f.properties.tid.startsWith('k')).map((f) => f.properties.tid).sort().join();
+    ok([1, 2, 3, 4, 6, 8].every((z) => zbiorPrzes(z) === zbiorPrzes(5)), 'skład pierścienia nie zależy od przybliżenia');
+    // przeskok między dwoma przeliczeniami co 0,05 przybliżenia (krok przy pierścieniu): najwyżej 4 px
+    let skok = 0;
+    for (let z = 3; z <= 8.5; z += 0.05) {
+      const a = osob(kowel, { zoom: z }), b = osob(kowel, { zoom: z + 0.05 }), P = pxz(z + 0.05);
+      a.forEach((f, i) => { const p = P(f.geometry.coordinates), q = P(b[i].geometry.coordinates); skok = Math.max(skok, Math.hypot(p[0] - q[0], p[1] - q[1])); });
+    }
+    ok(skok <= 4, `pierścień 10 obiektów w jednym punkcie: przeskok między przeliczeniami ≤ 4 px (${skok.toFixed(1)})`);
+    ok(/const krokZoomu = \(\) => \(saPierscienie && !grupuj \? 20 : 4\);/.test(modul) && /Math\.floor\(map\.getZoom\(\) \* krokZoomu\(\)\) \/ krokZoomu\(\)/.test(modul),
+      'układ z pierścieniem przeliczany co 0,05 przybliżenia, bez niego co 0,25');
+    ok(osob(kowel, { zoom: 5 }).length === 10 && zla.api.ulozOsobno(kowel, { zoom: 5 }).pierscien === true
+      && zla.api.ulozOsobno(blisko, { zoom: 2 }).pierscien === false, 'układ zgłasza, czy stoi w nim pierścień');
   }
   ok(JSON.stringify(fala) === kopia, 'surowe obiekty nadal nietknięte');
   ok(/grupuj = false, widok/.test(modul) && /getItem\("straznik_grupy_nm"\) === "1"/.test(modul), 'grupowanie jest domyślnie wyłączone, a wybór zostaje zapamiętany');
