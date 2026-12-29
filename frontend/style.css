@@ -2763,12 +2763,15 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
   body.history-mode .tb-os .tbo-rak { stroke: #ff6b7d; stroke-width: 2; vector-effect: non-scaling-stroke; }
   body.history-mode #tb-slider { position: relative; z-index: 1; align-self: flex-end; }
   /* nowy wygląd ma nagłówek-panel przez całą szerokość — w historii poziomo zostaje sam licznik */
-  body.nowa-mapa.history-mode #topbar { left: auto; right: 0; width: auto; padding: calc(6px + var(--safe-t)) calc(8px + var(--safe-r)) 0 0;
+  /* nowe-ekrany.css stawia ten pasek na top: 6px + --safe-t, więc margines u góry NIE wchodzi już do paddingu.
+     Do 1.8.27 był liczony dwa razy: na telefonach, gdzie mapa sięga pod pasek stanu (--safe-t > 0), licznik stał
+     o całą wysokość paska stanu za nisko (zgłoszenie usera 29.12.2026). Emulator ma --safe-t = 0, więc tam nie było widać. */
+  body.nowa-mapa.history-mode #topbar { left: auto; right: 0; width: auto; top: calc(6px + var(--safe-t)); padding: 0 calc(8px + var(--safe-r)) 0 0;
     background: none; border: 0; box-shadow: none; border-radius: 0; }
   /* przyciski mapy: kolumna samych ikon pod licznikiem (podpisy są w aria-label) — wyższa nie mieści się nad paskiem */
   /* 1.8.26: rząd w prawym górnym rogu pod licznikiem — kolumna wchodziła pod pasek historii,
      a przy większym tekście licznik nachodził na jej pierwszy przycisk (zgłoszenie usera 27.12) */
-  body.history-mode #map-actions { top: calc(52px + var(--safe-t)); bottom: auto; right: calc(8px + var(--safe-r)); left: auto;
+  body.history-mode #map-actions { top: auto; bottom: calc(var(--stack-h, 106px) + 14px + var(--safe-b)); right: calc(8px + var(--safe-r)); left: auto;
     flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; width: auto; max-width: calc(54vw - 24px); }
   body.history-mode #map-actions > button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; }
   /* nowy wygląd daje kafelkom min-height 4.3rem (podpis pod ikoną) — w rzędzie same ikony, kwadrat 40×40 */

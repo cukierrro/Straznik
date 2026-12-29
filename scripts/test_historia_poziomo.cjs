@@ -33,7 +33,11 @@ ok(ikona && ikona[1] === 'M5.5 7h13M5.5 12h13M5.5 17h13' && ikona[2] === 'M7 7l1
   '☰: trzy kreski równej długości, ✕: krzyżyk o tym samym zasięgu, obie wyśrodkowane (12, 12)');
 
 console.log('2. Styl tylko w poziomie i w historii');
-const m = css.indexOf('@media (orientation: landscape) and (max-height: 500px) {\n  body.history-mode #topbar .brand');
+// blok historii poziomo: ten nagłówek @media, którego treść zawiera reguły licznika (nagłówek może poprzedzać komentarz)
+const NAGL = '@media (orientation: landscape) and (max-height: 500px) {';
+let m = -1;
+for (let i = css.indexOf(NAGL); i >= 0; i = css.indexOf(NAGL, i + 1))
+  if (css.slice(i, css.indexOf('\n}\n', i)).includes('body.history-mode #topbar .brand')) { m = i; break; }
 const blok = m >= 0 ? css.slice(m, css.indexOf('\n}\n', m)) : '';
 ok(m >= 0, 'blok @media (orientation: landscape) and (max-height: 500px)');
 ok(/\.tb-menu, \.tb-os, \.w12-zamknij \{ display: none; \}/.test(css.slice(0, m)), 'poza tym układem ☰, wykres pod suwakiem i ✕ wykresu są ukryte');
@@ -48,8 +52,16 @@ const wysMenu = (blok.match(/body\.history-mode \.tb-menu \{[^}]*?width: \d+px; 
 ok(wysX1 && wysMenu === wysX1, `☰ w tej samej ramce co „×1” (wysokość ${wysMenu}, „×1” ma ${wysX1} px; ta sama obwódka i tło)`);
 // 1.8.26 (zgłoszenie usera 27.12): przyciski mapy w rzędzie pod licznikiem, plakietka w jednej linii, opis chwili w jednej linii
 ok(/body\.history-mode #map-actions \{[^}]*flex-direction: row;/.test(blok), 'przyciski mapy w rzędzie w prawym górnym rogu (kolumna wchodziła pod pasek)');
-ok(/const podLicznikiem = histMode && TB_POZIOMO\?\.matches && pasek;\s*box\.style\.top = podLicznikiem \? `\$\{Math\.round\(pasek\.getBoundingClientRect\(\)\.bottom \+ 6\)\}px` : "";/.test(app),
-  'rząd przycisków stoi pod faktyczną dolną krawędzią licznika (licznik rośnie z wielkością tekstu)');
+// 1.8.28 (wybór usera 29.12): rząd tuż nad paskiem historii w prawym dolnym rogu, nie pod licznikiem
+ok(/body\.history-mode #map-actions \{ top: auto; bottom: calc\(var\(--stack-h, 106px\) \+ 14px \+ var\(--safe-b\)\);/.test(blok)
+  && /box\.style\.top = "";\s*if \(pasek && box\.getBoundingClientRect\(\)\.top < pasek\.getBoundingClientRect\(\)\.bottom\) box\.classList\.add\("no-room"\);/.test(app),
+  'rząd przycisków mapy tuż nad paskiem historii; gdy nie mieści się pod licznikiem — schowany');
+// 1.8.28 (zgłoszenie usera 29.12): margines u góry liczony raz — w nowym wyglądzie pasek ma już top: 6px + --safe-t
+const ne = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'nowe-ekrany.css'), 'utf8');
+ok(/body\.nowa-mapa #topbar \{ top: calc\(6px \+ var\(--safe-t\)\);/.test(ne)
+  && /body\.nowa-mapa\.history-mode #topbar \{[^}]*top: calc\(6px \+ var\(--safe-t\)\); padding: 0 /.test(blok)
+  && !/body\.nowa-mapa\.history-mode #topbar \{[^}]*padding: calc\([^)]*--safe-t/.test(blok),
+  'licznik w historii poziomo: margines paska stanu liczony raz (do 1.8.27 dwa razy — licznik za nisko)');
 ok(/body\.history-mode #my-banner \{[^}]*white-space: nowrap; overflow: hidden;/.test(blok), 'plakietka poziomu w jednej linii');
 // 1.8.26 (user 27.12: „rząd ikon na pasku bocznym, rozwijany, razem z ostrzeżeniem, że nieoficjalne źródło”)
 ok(/body\.history-mode:not\(\.ban-rozwiniety\) (#status-row > )?#my-banner \{[^}]*width: 44px; height: 44px;/.test(blok)

@@ -10698,11 +10698,10 @@ function fitMapActions() {
   if (getComputedStyle(box).flexDirection.startsWith("row")) {   // nowy wygląd na telefonie: jeden rząd nad paskiem
     if (box.scrollWidth > box.clientWidth + 1) box.classList.add("compact");
     const pasek = document.getElementById("topbar");
-    /* Historia w poziomie (1.8.26): rząd stoi tuż pod licznikiem w prawym górnym rogu. Wysokość licznika
-       zależy od wielkości tekstu, więc liczymy ją tutaj — przy stałym odstępie licznik nachodził na
-       pierwszy przycisk (zgłoszenie usera 27.12.2026). */
-    const podLicznikiem = histMode && TB_POZIOMO?.matches && pasek;
-    box.style.top = podLicznikiem ? `${Math.round(pasek.getBoundingClientRect().bottom + 6)}px` : "";
+    /* Historia w poziomie: od 1.8.28 rząd stoi tuż nad paskiem historii w prawym dolnym rogu (style.css,
+       bottom z --stack-h) — wybór usera 29.12.2026; w 1.8.26–1.8.27 stał pod licznikiem u góry. Gdy przy
+       bardzo niskim ekranie albo dużym tekście nie mieści się pod licznikiem, chowamy go jak dotąd. */
+    box.style.top = "";
     if (pasek && box.getBoundingClientRect().top < pasek.getBoundingClientRect().bottom) box.classList.add("no-room");
     return;
   }
