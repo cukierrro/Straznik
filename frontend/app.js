@@ -7887,7 +7887,23 @@ function paintTimeline(points) {
 }
 
 function fetchTimeline() {
-  return standalone ? Engine.timeline() : Engine.timelineFrom(srvSnaps, srvSigs);
+  if (standalone) return Engine.timeline();
+  const pkt = Engine.timelineFrom(srvSnaps, srvSigs);
+  return mapaPowiatow() ? poziomZapisanyNaOsi(pkt, srvSnaps) : pkt;
+}
+/* 29.12.2026 (Radar Wschodu, czerwony 28.12 18:52–19:14): w widoku powiatów mapa i opis pod suwakiem
+   biorą poziom ZAPISANY w migawce (`powiaty` — to, co serwer wtedy liczył i rozsyłał), a pasek przeliczał
+   chwilę od nowa w engine.js według reguł z dnia oglądania. Po zmianie klucza czerwonego (28.12) mapa
+   świeciła na czerwono, a pasek pod nią na żółto. Historia pokazuje to, co było wtedy na mapie
+   (decyzja usera 19.12.2026), więc pasek bierze ten sam zapisany poziom. Migawka bez pola `powiaty`
+   (sprzed jego zapisu) zostaje przy przeliczeniu — tak samo robi wtedy mapa. Punktacja bez zmian. */
+function poziomZapisanyNaOsi(pkt, snaps) {
+  return pkt.map((p, i) => {
+    const sn = snaps[i];
+    if (!sn || sn.t !== p.t || !sn.powiaty || typeof sn.powiaty !== "object") return p;
+    const level = najwyzszyPowiatHistorii(sn.powiaty)?.level || "none";
+    return level === p.level ? p : { ...p, level, zapisany: true };
+  });
 }
 
 async function toggleHistory() {
@@ -10045,10 +10061,10 @@ renderYellowLevel();
    się telefon. Dlatego po imporcie: ustawienia alarmu przez wtyczkę (z potwierdzeniem,
    jak przy ręcznej zmianie), potem syncObservedRegions — dopiero wtedy przeładowanie. */
 const Kopia = window.StraznikKopia || null;
-/* PUNKT ROZSZERZENIA dla iOS: wtyczka natywna „StraznikKopia” z metodą
-   udostepnij({ nazwa, tresc, tytul }) → { ok: true } (zapis do pamięci podręcznej
-   i systemowe okno udostępniania; ok:false = użytkownik zamknął okno). Na Androidzie
-   to KopiaPlugin.java. Bez wtyczki: na iPhonie Web Share z plikiem, na stronie pobranie. */
+/* Wtyczka natywna „StraznikKopia”: udostepnij({ nazwa, tresc, tytul }) → { ok: true } (zapis do pamięci
+   podręcznej i systemowe okno udostępniania; ok:false = użytkownik zamknął okno). Android: KopiaPlugin.java
+   (też zapiszWTelefonie), iOS od 1.8.27: StraznikKopiaPlugin.swift. Bez wtyczki (starsza aplikacja):
+   Web Share z plikiem, na stronie pobranie. */
 const kopiaNatywna = () => window.Capacitor?.Plugins?.StraznikKopia || null;
 /* „Zapisz w telefonie” (28.12.2026): systemowe okno „Zapisz jako” — Pobrane albo inny folder,
    bez konta Google (telefony bez usług Google, np. Huawei, nie mają w udostępnianiu Dysku). */
@@ -10682,11 +10698,10 @@ function fitMapActions() {
   if (getComputedStyle(box).flexDirection.startsWith("row")) {   // nowy wygląd na telefonie: jeden rząd nad paskiem
     if (box.scrollWidth > box.clientWidth + 1) box.classList.add("compact");
     const pasek = document.getElementById("topbar");
-    /* Historia w poziomie (1.8.26): rząd stoi tuż pod licznikiem w prawym górnym rogu. Wysokość licznika
-       zależy od wielkości tekstu, więc liczymy ją tutaj — przy stałym odstępie licznik nachodził na
-       pierwszy przycisk (zgłoszenie usera 27.12.2026). */
-    const podLicznikiem = histMode && TB_POZIOMO?.matches && pasek;
-    box.style.top = podLicznikiem ? `${Math.round(pasek.getBoundingClientRect().bottom + 6)}px` : "";
+    /* Historia w poziomie: od 1.8.28 rząd stoi tuż nad paskiem historii w prawym dolnym rogu (style.css,
+       bottom z --stack-h) — wybór usera 29.12.2026; w 1.8.26–1.8.27 stał pod licznikiem u góry. Gdy przy
+       bardzo niskim ekranie albo dużym tekście nie mieści się pod licznikiem, chowamy go jak dotąd. */
+    box.style.top = "";
     if (pasek && box.getBoundingClientRect().top < pasek.getBoundingClientRect().bottom) box.classList.add("no-room");
     return;
   }
@@ -11042,8 +11057,21 @@ document.addEventListener("pointerdown", (e) => {
 
   // Dla modalnych okien kliknięcie w przyciemnione tło ma ten sam sens.
   const dialog = e.target instanceof HTMLDialogElement ? e.target : null;
-  if (dialog?.open) dialog.close();
+  if (dialog?.open) { dialog.close(); tloZamknieteAt = e.timeStamp; }
 }, { passive: true });
+/* 29.12.2026 (zgłoszenie usera: w pionie drugie dotknięcie „Menu” nie zamykało menu, tylko „otwierało je
+   ponownie”; znikało dopiero po przytrzymaniu ok. sekundy). Okno zamyka się wyżej już przy PRZYŁOŻENIU palca
+   do tła, a klik z tego samego dotknięcia przychodzi po podniesieniu — wtedy pod palcem nie ma już tła, tylko
+   to, co leżało pod oknem (karta „Menu” na pasku), więc otwierało je od nowa. Przytrzymanie nie daje kliku,
+   stąd „działało”. Klik zaraz po zamknięciu okna dotknięciem tła należy do tego samego dotknięcia — połykamy go. */
+let tloZamknieteAt = -1e9;
+const TLO_KLIK_MS = 700;
+document.addEventListener("click", (e) => {
+  if (e.timeStamp - tloZamknieteAt < TLO_KLIK_MS && !e.target?.closest?.("dialog[open]")) {
+    e.stopPropagation(); e.preventDefault();
+  }
+  tloZamknieteAt = -1e9;
+}, true);
 
 /* W trybie backendu (apka na serwerze) alarmy przy zamkniętej aplikacji dostarcza
    FCM, a powiadomienie systemowe wymaga zgody POST_NOTIFICATIONS. Wbudowany silnik

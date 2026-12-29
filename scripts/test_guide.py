@@ -51,6 +51,8 @@ SIZE.update({f"screens/1826/{n}-{lang}.jpg": (2400, 1080)
 # 1.8.27: rozwinięta plakietka z « i strzałkami w historii w poziomie (2400×1080), a w pionie Język, tekst i wersja
 #         z kopią ustawień i nowe okno zapisu kopii (1080×2400) — docs/screens/1827
 SIZE.update({f"screens/1827/historia-poziomo-ikony-{lang}.jpg": (2400, 1080) for lang in ("pl", "en", "uk")})
+# 1.8.28: historia w poziomie z przyciskami mapy tuż nad paskiem (2400×1080) — docs/screens/1828
+SIZE.update({f"screens/1828/historia-poziomo-{lang}.jpg": (2400, 1080) for lang in ("pl", "en", "uk")})
 # 1.8.22 (nowy wygląd): cała seria nowa — 38 ekranów × PL/EN/UK w docs/screens/1822, w tym trzy nowe
 #         (karta grupy, „Co znaczą znaki na mapie”, zakładka Oznaczenia); z dawnych serii w instrukcji nic
 #         nie zostało, 7 archiwalnych jest tylko w historii zmian. Stare pliki zostają w repo (iPhone).
@@ -75,6 +77,10 @@ SIZE.update({f"screens/1827/historia-poziomo-ikony-{lang}.jpg": (2400, 1080) for
 #         148 + 9 (kadry 1827) − 3 (1825/set-aplikacja) = 154.
 # iOS 1.8.27: instrukcje iPhone'a też przeszły na 1827/historia-poziomo-ikony i pokazują okno kopii (kadr już
 #         liczony), więc trzy pliki 1826/historia-poziomo-ikony PL/EN/UK wypadły z użycia: 154 − 3 = 151.
+# 1.8.28: 1826/historia-poziomo zastąpione kadrami 1828 (przyciski mapy nad paskiem). Na gałęzi Androida
+#         wyszło 166 − 3 + 3 = 166; tutaj kadr 1826 był w użyciu DWA razy (instrukcje Androida i iPhone'a),
+#         więc po samym scaleniu byłoby 151 + 3 = 154, a po przeniesieniu instrukcji iPhone'a na 1828
+#         trzy pliki 1826/historia-poziomo PL/EN/UK wypadły z użycia: 154 − 3 = 151. Pliki zostają w repo.
 EXPECTED_SHOTS = 151
 
 

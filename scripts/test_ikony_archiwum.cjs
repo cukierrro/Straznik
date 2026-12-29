@@ -8,7 +8,9 @@
 // w obu trybach sprawdza:
 //   bez grupowania — każdy obiekt ma ikonę, wszystkie w pełnym rozmiarze (żadnego nm_sk), rozmiar
 //     rośnie z przybliżeniem, nic nie jest przesuwane poza obiektami z tego samego punktu
-//     (< 3 px, pierścień o kroku pełnej średnicy), układ nie zależy od kolejności danych;
+//     (od 29.12.2026 najwyżej 0,3 km W TERENIE — dotąd < 3 px na ekranie, co z daleka znaczyło
+//     ponad 100 km i dawało przeskoki przy zmianie przybliżenia; pierścień o kroku pełnej średnicy),
+//     układ nie zależy od kolejności danych;
 //   z grupowaniem — nic nie ginie (suma liczb = liczba obiektów), nic się nie zmniejsza,
 //     pojedyncze ikony nie zachodzą na siebie.
 //
@@ -86,11 +88,13 @@ for (const m of migawki) {
         'bez grupowania: każdy obiekt ma własną ikonę, bez liczb i kropek', opis);
       ok(!u.some((f) => f.properties.nm_sk), 'bez grupowania: wszystkie ikony w pełnym rozmiarze (żadnego zmniejszania)', opis);
       const r = NM.promienPrzy(z) * skala, wg = new Map(fs0.map((f) => [klucz(f), f]));
-      // grupa „tego samego punktu” liczona niezależnie od kodu: spójna składowa grafu „bliżej niż 3 px”
+      // grupa „tego samego punktu” liczona niezależnie od kodu: spójna składowa grafu „najwyżej 0,3 km w terenie”
+      const kmM = (a, b) => Math.hypot((a[0] - b[0]) * 111.32 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110.57);
+      const tenSam = (a, b) => kmM(a.geometry.coordinates, b.geometry.coordinates) <= 0.3;
       const grupaOd = (f0) => {
         const g = new Set([f0]), kolejka = [f0];
         while (kolejka.length) { const a = kolejka.pop();
-          for (const b of fs0) if (!g.has(b) && odl(a.geometry.coordinates, b.geometry.coordinates, z) < 3) { g.add(b); kolejka.push(b); } }
+          for (const b of fs0) if (!g.has(b) && tenSam(a, b)) { g.add(b); kolejka.push(b); } }
         return [...g];
       };
       for (const f of u) {
@@ -98,7 +102,7 @@ for (const m of migawki) {
         if (rown(f.geometry.coordinates, zr.geometry.coordinates)) continue;
         przesunietych++;
         const grupa = grupaOd(zr);
-        ok(grupa.length > 1, 'przesunięty tylko obiekt zgłoszony w tym samym punkcie (< 3 px od innego)', `${opis} ${klucz(f)}`);
+        ok(grupa.length > 1, 'przesunięty tylko obiekt zgłoszony w tym samym punkcie (≤ 0,3 km od innego)', `${opis} ${klucz(f)}`);
         let m = 0; while (grupa.length - 1 > 3 * m * (m + 1)) m++;          // liczba pierścieni dla tej grupy
         let rozpietosc = 0;
         for (const a of grupa) for (const b of grupa) rozpietosc = Math.max(rozpietosc, odl(a.geometry.coordinates, b.geometry.coordinates, z));
@@ -106,10 +110,10 @@ for (const m of migawki) {
           'przesunięcie nie większe niż promień pierścienia grupy i jej rozpiętość', `${opis} ${klucz(f)}`);
       }
       // ten sam punkt: każdy widoczny osobno — środki co najmniej o średnicę ikony od siebie
-      const wPunkcie = u.filter((f) => fs0.some((g) => klucz(g) !== klucz(f) && odl(g.geometry.coordinates, wg.get(klucz(f)).geometry.coordinates, z) < 3));
+      const wPunkcie = u.filter((f) => fs0.some((g) => klucz(g) !== klucz(f) && tenSam(g, wg.get(klucz(f)))));
       for (let i = 0; i < wPunkcie.length; i++) for (let j = i + 1; j < wPunkcie.length; j++) {
         const a = wPunkcie[i], b = wPunkcie[j];
-        if (odl(wg.get(klucz(a)).geometry.coordinates, wg.get(klucz(b)).geometry.coordinates, z) >= 3) continue;
+        if (!tenSam(wg.get(klucz(a)), wg.get(klucz(b)))) continue;
         ok(odl(a.geometry.coordinates, b.geometry.coordinates, z) >= 1.9 * r, 'obiekty z tego samego punktu nie zakrywają się nawzajem', `${opis} ${klucz(a)}/${klucz(b)}`);
       }
       ok(rown(u, NM.ulozOsobno([...fs0].reverse(), { ...w, grupuj: false, skala, zajete: [] }).features),
