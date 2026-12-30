@@ -54,6 +54,14 @@
 /* iPhone: zasady App Store zabraniają linków do płatności poza aplikacją (3.1.1a),
    a przełączniki głośności i pełnego ekranu nie mają tam odpowiednika w systemie. */
 .ios-app .no-ios, .ios-app .android-only { display: none !important; }
+/* Pasek gestu „do ekranu głównego” (30.12.2026, zgłoszenie użytkownika): iOS przekazuje stronie dotyk z dolnej krawędzi,
+   a mapa brała go za przesunięcie i przewijała się w górę razem z wychodzeniem z aplikacji. Przezroczysty pas
+   wysokości wcięcia u dołu (tam iOS rysuje kreskę gestu) przejmuje dotyk; nic z aplikacji tam nie leży (pasek zakładek
+   i dolny stos zaczynają się nad wcięciem), więc karty i przyciski działają. Bez wcięcia (stary iPhone z przyciskiem) — 0 px.
+   Tylko iPhone/iPad (aplikacja i Safari) — Android sam nie oddaje dotyku z obszaru gestów systemu. */
+#strefa-gestu { display: none; }
+.ios-app #strefa-gestu, .ua-ios #strefa-gestu { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 39;
+  height: var(--safe-b); touch-action: none; -webkit-user-select: none; user-select: none; background: transparent; }
 /* Wydanie z Google Play: bez odnośników do zbiórki poza sklepem. */
 .sklep-app .no-sklep { display: none !important; }
 /* Teksty o zgodzie na pełny ekran, usłudze w tle i ustawieniach Androida opisują
@@ -808,8 +816,15 @@ body.history-mode #my-banner { display: none; }
   padding: 7px 11px; font-size: 0.8rem; line-height: 1.35; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   display: flex; flex-direction: column; gap: 6px;
 }
-#national-banner .nat-row { border-left: 3px solid var(--nat, #c06bff); padding-left: 8px; }
-#national-banner .muted { font-size: 0.7333rem; }
+#national-banner { position: relative; padding-right: 46px; }
+#national-banner .nat-row { border-left: 3px solid var(--nat, #c06bff); padding-left: 8px; display: block; width: 100%; text-align: left;
+  background: none; border-top: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; cursor: pointer; }
+#national-banner .nat-row b { display: block; }
+#national-banner .muted { display: block; font-size: 0.7333rem; }
+/* ✕ jak w ostrzeżeniu o nieoficjalnym źródle: 36 px pola dotyku w prawym górnym rogu */
+#national-banner .nat-x { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; min-width: 36px; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+#national-banner .nat-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 /* kolor tylko od sąsiadów: kreskowana ramka i przygaszony opis, bez pulsowania */
 #my-banner.level-spill { border-color: rgba(255,176,32,.4); border-style: dashed; }
 #my-banner.level-spill .lvl { color: #c9a86a; }
@@ -2721,6 +2736,24 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
    Skoki do alarmów, pełny wykres i karty są w menu (#tb-menu-lista, app.js: tbMenu*).
    Poza tym układem nic się nie zmienia — przycisk ☰ i wykres pod suwakiem są ukryte. */
 .tb-menu, .tb-os, .w12-zamknij { display: none; }
+/* Historia w PIONIE na telefonie (30.12.2026, zgłoszenie usera): plakietka powiatu jak w poziomie — kwadrat ze znakiem
+   poziomu w lewej kolumnie pod ⓘ (#attr-i: top = wysokość nagłówka + 6, 44 px), rozwijany dotknięciem w jedną linię.
+   Dotąd stała w dolnym stosie pod paskiem i zmieniała wysokość (2 linie przy alarmie, 1 bez), a pasek historii skakał.
+   Tylko nowy wygląd; app.js: ikonyHistorii (ten sam próg). */
+@media (orientation: portrait) and (max-width: 600px) {
+  body.nowa-mapa.history-mode #status-row { position: fixed; top: calc(var(--topbar-h, 64px) + 58px); left: calc(10px + var(--safe-l));
+    max-width: calc(100vw - 20px - var(--safe-l) - var(--safe-r)); z-index: 31; margin: 0; }
+  body.nowa-mapa.history-mode #my-banner { font-size: 0.8rem; padding: 4px 10px 4px 7px; gap: 6px; max-width: 100%; white-space: nowrap; overflow: hidden; }
+  body.nowa-mapa.history-mode #my-banner > span:not(.znak):not(.ban-strz), body.nowa-mapa.history-mode #my-banner .ban-tresc {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.nowa-mapa.history-mode:not(.ban-rozwiniety) #status-row > #my-banner { flex: none; width: 44px; height: 44px; padding: 0 !important; justify-content: center; gap: 0; cursor: pointer; }
+  body.nowa-mapa.history-mode:not(.ban-rozwiniety) #my-banner .ban-strz { display: none; }
+  body.nowa-mapa.history-mode:not(.ban-rozwiniety) #my-banner > span:not(.znak) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.nowa-mapa.history-mode.ban-rozwiniety #my-banner { position: relative; padding-right: 40px !important; }
+  body.nowa-mapa.history-mode.ban-rozwiniety #my-banner::after { content: "«"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: rgba(255, 255, 255, .08);
+    font-size: 1.1rem; line-height: 1; color: var(--text, #edf4ff); pointer-events: none; }
+}
 .tb-menu-lista[hidden], .tb-menu-tlo[hidden] { display: none !important; }
 @media (orientation: landscape) and (max-height: 500px) {
   body.history-mode #topbar .brand, body.history-mode #status-leds, body.history-mode #topbar .top-actions,

@@ -1,3 +1,18 @@
+# Guide screenshots — release 1.8.29 (changes on top of 1.8.28)
+
+`1829/history-{pl,en,uk}.jpg`, `1829/history-zwiniety-{pl,en,uk}.jpg` and the new `1829/historia-pion-plakietka-{pl,en,uk}.jpg` —
+history on a phone held upright (1080 x 2400) with the level sign as a square under (i), new in 1.8.29 (before, the region badge
+stood under the history bar): the 12-hour chart expanded, collapsed, and the badge expanded into one line with a real tap.
+
+- Where: Pixel 7 emulator (AVD Pixel_7_API_36), Android 16, 1080 x 2400, 30 December 2026, 20:51 to 20:55 (Europe/Warsaw).
+  Unchanged `screencap` frames, only encoded as JPEG (quality 90). The status bar shows a 12-hour clock.
+- What: debug build of 1.8.29 (code 160) from branch `wydanie-1.8.29`, the same interface code as the release; live data. The history
+  moment (30 December 2026, 13:36–13:37) was set by moving the slider over DevTools; the chart row and the level sign were tapped
+  for real (positions read over DevTools). Example places Dom/Home/Дім (Kraków) and Praca/Work/Робота already in the app's storage,
+  names changed per language (data only). Language switched with `localStorage` plus `cmd locale set-app-locales`.
+- Not captured: the new MiG-31K banner and the backup object card — they appear only during a real MiG-31K take-off and a NEPTUN outage.
+- Substitutions: in the Android guides the frames replace `1823/history` and `1823/history-zwiniety`; those files stay in the repository.
+
 # Guide screenshots — release 1.8.28 (changes on top of 1.8.27)
 
 `1828/historia-poziomo-{pl,en,uk}.jpg` — history on a phone turned sideways (2400 x 1080) with the map buttons in a row just

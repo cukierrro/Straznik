@@ -410,7 +410,10 @@ function nationalText(t) {
     unknown: "" }[kind];
   const body = what + status + (UI.t("Pozycja nie jest znana, więc nie ma go na mapie. Dla Polski: nie dolicza punktów.", "The position is unknown, so it is not on the map. For Poland: no points added.", "Позиція невідома, тому його немає на мапі. Для Польщі: балів не додає."));
   const chip = mig ? "MiG-31K" : UI.type(t.type, meta.label);
-  return { head, body, chip, color: meta.color };
+  /* Krótki tekst banera (30.12.2026, zgłoszenie użytkownika z Motoroli Edge 50 fusion): przy „monitoring, nie alarm”
+     pełny opis zawijał się w 8 linii i zajmował pół ekranu. Na banerze tylko nagłówek i jedno zdanie; całość po dotknięciu. */
+  const krotko = UI.t("Pozycja nieznana, nie ma go na mapie · dla Polski 0 pkt", "Position unknown, not on the map · 0 pts for Poland", "Позиція невідома, на мапі немає · для Польщі 0 балів");
+  return { head, body, chip, color: meta.color, krotko };
 }
 function openNationalInfo(t) {
   const x = nationalText(t);
@@ -420,18 +423,34 @@ function openNationalInfo(t) {
 }
 document.getElementById("national-info-close")?.addEventListener("click", () =>
   document.getElementById("national-info").close());
-/* Na żywo: pełny komunikat nad paskiem województwa. */
+/* Na żywo: zwięzły komunikat nad paskiem województwa (30.12.2026, zgłoszenie użytkownika): nagłówek i jedno zdanie,
+   dotknięcie otwiera pełny opis (#national-info), ✕ albo dotknięcie mapy obok chowa baner. Schowany wraca dopiero przy
+   NOWYM komunikacie (inny obiekt albo inny początek) — klucz w sessionStorage, więc po ponownym uruchomieniu znów widać. */
+const NAT_SCHOWANY = "straznik_nat_schowany";
+const kluczNarodowy = (list) => list.map(t => `${t.id}@${t.straznik_national?.since || ""}`).join("|");
+function natSchowany(klucz) { try { return sessionStorage.getItem(NAT_SCHOWANY) === klucz; } catch { return false; } }
+function schowajNarodowy() {
+  const el = document.getElementById("national-banner");
+  if (!el || el.classList.contains("hidden")) return;
+  try { sessionStorage.setItem(NAT_SCHOWANY, el.dataset.klucz || ""); } catch {}
+  el.className = "hidden";
+  requestAnimationFrame(fitMapActions);
+}
 function renderNationalBanner(threats) {
   const el = document.getElementById("national-banner");
   if (!el) return;
-  const list = (threats || []).filter(isNationalThreat);
-  if (!list.length) { el.className = "hidden"; el.innerHTML = ""; return; }
+  const list = (threats || []).filter(isNationalThreat), klucz = kluczNarodowy(list);
+  if (!list.length || natSchowany(klucz)) { el.className = "hidden"; el.innerHTML = ""; el.dataset.klucz = klucz; return; }
   el.className = "";
-  el.innerHTML = list.map(t => {
+  if (el.dataset.klucz === klucz && el.childElementCount) return;   // bez przebudowy przy każdym stanie
+  el.dataset.klucz = klucz;
+  el.innerHTML = list.map((t, i) => {
     const x = nationalText(t);
-    return `<div class="nat-row" style="--nat:${x.color}"><b>${esc(x.head)}</b><br><span class="muted">${
-      esc(x.body)}</span></div>`;
-  }).join("");
+    return `<button type="button" class="nat-row" data-i="${i}" style="--nat:${x.color}"><b>${esc(x.head)}</b><span class="muted">${
+      esc(x.krotko)} · <u>${esc(UI.t("więcej", "more", "докладніше"))}</u></span></button>`;
+  }).join("") + `<button type="button" class="nat-x" aria-label="${esc(UI.t("Schowaj komunikat", "Hide the notice", "Сховати повідомлення"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  el.querySelectorAll(".nat-row").forEach(b => b.addEventListener("click", () => openNationalInfo(list[+b.dataset.i])));
+  el.querySelector(".nat-x").addEventListener("click", schowajNarodowy);
 }
 /* W historii: tylko plakietka w nagłówku paska (stała wysokość — nic nie skacze
    pod palcem), pełny tekst po dotknięciu. */
@@ -5447,9 +5466,12 @@ function tytulZapasu(d, woj) {
   const co = d.jet ? UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон") : d.typ === "uav" ? UI.t("Dron", "Drone", "Дрон")
     : d.typ === "missile" ? UI.t("Rakieta", "Missile", "Ракета") : d.typ === "ballistic" ? UI.t("Rakieta balistyczna", "Ballistic missile", "Балістична ракета")
     : UI.t("Obiekt", "Object", "Об'єкт");
-  const nazwa = UI.lang === "uk" ? d.nazwa : UI.isEn ? translitEn(d.nazwa) : translit(d.nazwa), km = Math.round(Number(d.dist_km) || 0);
+  // rola „obwod” (30.12.2026): rakieta na obwód przy granicy bez miejscowości — nazwa to klucz obwodu
+  const obw = d.rola === "obwod" && UA_OBLAST_PL_UI[d.nazwa];
+  const nazwa = obw ? UI.t("obwód " + obw.replace(/m$/, ""), `${UA_OBLAST_EN[d.nazwa] || d.nazwa} oblast`, `${d.nazwa} область`)
+    : UI.lang === "uk" ? d.nazwa : UI.isEn ? translitEn(d.nazwa) : translit(d.nazwa), km = Math.round(Number(d.dist_km) || 0);
   const gdzie = Number(d.dist_km) < 1 ? UI.t("przy granicy", "at the border", "біля кордону") : UI.t(`ok. ${km} km`, `about ${km} km`, `бл. ${km} км`);
-  return zapasPrefiks() + co + ", " + (d.rola === "cel" ? UI.t("kierunek lotu: ", "heading towards ", "напрямок польоту: ") : UI.t("w okolicy: ", "near ", "поблизу: "))
+  return zapasPrefiks() + co + ", " + (d.rola === "cel" || d.rola === "obwod" ? UI.t("kierunek lotu: ", "heading towards ", "напрямок польоту: ") : UI.t("w okolicy: ", "near ", "поблизу: "))
     + nazwa + (woj ? UI.t(` (woj. ${UI.voiv(woj)} — ${gdzie})`, ` (${UI.voiv(woj)} — ${gdzie})`, ` (воєв. ${UI.voiv(woj)} — ${gdzie})`) : "");
 }
 
@@ -10510,6 +10532,11 @@ document.getElementById("disclaimer-x").onclick = () =>
    to ikony w lewej kolumnie mapy (style.css). Pierwsze dotknięcie rozwija treść; rozwinięta plakietka
    działa jak zawsze (karta powiatu, strzałki), dotknięcie znaku zwija ją, a po 8 s zwija się sama. */
 const ikonyPoziomo = () => histMode && !!TB_POZIOMO?.matches;
+/* 30.12.2026 (zgłoszenie usera): w historii w PIONIE plakietka powiatu pod paskiem miała raz 2 linie (czerwona), raz 1
+   (zielona), więc cały pasek historii podnosił się i opadał pod palcem. Teraz jak w poziomie: kwadrat pod ⓘ, rozwijany
+   dotknięciem (style.css, ten sam próg szerokości co tu). ⚠ w pionie zostaje paskiem nad zakładkami jak dotąd. */
+const TB_PION = window.matchMedia ? window.matchMedia("(orientation: portrait) and (max-width: 600px)") : null;
+const ikonyHistorii = () => ikonyPoziomo() || (histMode && !!TB_PION?.matches && document.body.classList.contains("nowa-mapa"));
 let banZwinT = 0;
 function banRozwin(tak) {
   document.body.classList.toggle("ban-rozwiniety", !!tak);
@@ -10517,7 +10544,7 @@ function banRozwin(tak) {
   if (tak) banZwinT = setTimeout(() => banRozwin(false), 8000);
 }
 document.getElementById("my-banner")?.addEventListener("click", e => {
-  if (!ikonyPoziomo()) return;
+  if (!ikonyHistorii()) return;
   const b = e.currentTarget, rozwiniety = document.body.classList.contains("ban-rozwiniety");
   if (!rozwiniety) { e.stopImmediatePropagation(); e.preventDefault(); banRozwin(true); return; }
   // strzałki ‹ › przełączają powiat — plakietka zostaje rozwinięta
@@ -11054,6 +11081,10 @@ document.addEventListener("pointerdown", (e) => {
   }
 
   if (karta && !karta.classList.contains("hidden") && !path.includes(karta)) hideCard();
+  // komunikat o starcie MiG-31K chowa się dotknięciem mapy obok (30.12.2026); otwarte okno z pełnym opisem go nie chowa
+  const nat = document.getElementById("national-banner");
+  const mapaEl = document.getElementById("map");
+  if (nat && !nat.classList.contains("hidden") && !path.includes(nat) && mapaEl && path.includes(mapaEl)) schowajNarodowy();
 
   // Dla modalnych okien kliknięcie w przyciemnione tło ma ten sam sens.
   const dialog = e.target instanceof HTMLDialogElement ? e.target : null;

@@ -81,7 +81,11 @@ SIZE.update({f"screens/1828/historia-poziomo-{lang}.jpg": (2400, 1080) for lang 
 #         wyszło 166 − 3 + 3 = 166; tutaj kadr 1826 był w użyciu DWA razy (instrukcje Androida i iPhone'a),
 #         więc po samym scaleniu byłoby 151 + 3 = 154, a po przeniesieniu instrukcji iPhone'a na 1828
 #         trzy pliki 1826/historia-poziomo PL/EN/UK wypadły z użycia: 154 − 3 = 151. Pliki zostają w repo.
-EXPECTED_SHOTS = 151
+# 1.8.29: historia w pionie — instrukcje Androida przeszły z 1823/history i 1823/history-zwiniety na kadry 1829,
+#         doszła historia-pion-plakietka. Na gałęzi Androida dało to 166 + 9 = 175, bo kadry 1823 zostały w użyciu
+#         w instrukcjach iPhone'a; tutaj instrukcje iPhone'a też przeszły na 1829, więc sześć plików 1823 wypadło
+#         z użycia: 151 + 9 − 6 = 154. Pliki zostają w repo.
+EXPECTED_SHOTS = 154
 
 
 class Page(HTMLParser):

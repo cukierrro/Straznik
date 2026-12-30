@@ -74,8 +74,15 @@ for opis, wpisy in (("jeden kanał dwa razy", (("kpszsu", LUBOML, 0), ("kpszsu",
                     ("drugi kanał po 11 min", (("kpszsu", LUBOML, 0), ("kudy_letyt", LUBOML, 660))),
                     ("Kowel, dalej niż 40 km", (("kpszsu", LUBOML.replace("Любомль", "Ковель"), 0), ("kudy_letyt", LUBOML.replace("Любомль", "Ковель"), 60))),
                     ("kanał rezerwowy nie jest źródłem", (("kpszsu", LUBOML, 0), ("mon1tor_ua", LUBOML, 60), ("monikppy", LUBOML, 70), ("povitryanatrivogaaa", LUBOML, 80))),
+                    ("dwa potwierdzające bez kanału reguły", (("Ukrainian_Intelligence", LUBOML, 0), ("ua_radar_raket", LUBOML, 60))),
                     ("dopiero z dalszego obwodu", (("kpszsu", LUBOML, 0), ("kudy_letyt", "Волинь:\nРеактивний БпЛА курсом на Любомль з Рівненщини", 60)))):
     ok(przebieg(*wpisy) == [], f"{opis}: nic")
+# 30.12.2026 (decyzja usera po ocenie kanałów na źródłach oficjalnych): kanał potwierdzający
+# wystarcza jako drugi, w obu kolejnościach
+for kol in ((("kpszsu", LUBOML, 0), ("Ukrainian_Intelligence", LUBOML, 120)), (("ua_radar_raket", LUBOML, 0), ("kudy_letyt", LUBOML, 120))):
+    w = przebieg(*kol)
+    ok([d["woj"] for d in w] == ["lubelskie"] and [m["kanal"] for m in w[0]["meldunki"]] == [kol[0][0], kol[1][0]],
+       f"kanał reguły + potwierdzający ({kol[0][0]} → {kol[1][0]}): zapis")
 w = przebieg(("kpszsu", LUBOML, 0), ("kudy_letyt", LUBOML, 60), ("kpszsu", LUBOML, 400), po=2000)
 ok([d["zdarzenie"] for d in w] == ["poczatek", "koniec"] and w[1]["do"] == C._iso(T + 400 + Z.TTL_SZYBKIE_S), "kolejny wpis przedłuża, na końcu jeden zapis „koniec”")
 config.ZAPAS_CZERWONY_CIEN = False
@@ -85,7 +92,7 @@ config.ZAPAS_CZERWONY_CIEN = True
 print("2. nic poza dziennikiem obserwacji")
 drzewo = ast.parse(Path(C.__file__).read_text(encoding="utf-8"))
 importy = {a.name for w in ast.walk(drzewo) if isinstance(w, (ast.Import, ast.ImportFrom)) for a in w.names}
-ok(importy == {"annotations", "logging", "datetime", "timezone", "config", "geo", "stealth", "KANALY_REGULY", "miejsca_wpisu"},
+ok(importy == {"annotations", "logging", "datetime", "timezone", "config", "geo", "stealth", "KANALY_REGULY", "POTWIERDZAJACE", "miejsca_wpisu"},
    "moduł nie zna fuzji, bazy sygnałów, powiadomień ani publicznego stanu")
 kto = sorted(p.name for p in (ROOT / "backend/app").rglob("*.py") if "zapas_czerwony" in p.read_text(encoding="utf-8") and p.name != "zapas_czerwony.py")
 ok(kto == ["config.py", "main.py", "stealth.py", "zapas_obiekty.py"], f"kto o nim wie: {kto}")

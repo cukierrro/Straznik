@@ -345,6 +345,13 @@ ZAPAS_OBIEKTY_KM = 100.0
 # 21.12.2026: telefony słuchają tematów powiatów). 80 km: druga połowa historii 85 z 212 żółtych,
 # 27 z 27 czerwonych, 16 fałszywych na 150; przy 100 km (pierwsza wersja reguły) 42 na 221.
 ZAPAS_POWIATY_KM = 80.0
+# Rakieta na obwód przy granicy (decyzja usera 30.12.2026): pierwsza prawdziwa awaria NEPTUN-a na serwerze —
+# kpszsu napisał 09:34 „Балістичні ракети на Львівщину” bez miejscowości, a zapas go pominął (reguła wymaga
+# miejscowości). Teraz taki wpis daje żółty województwom, z którymi obwód graniczy (UA_ALERT_OBLASTS = 0 km),
+# i powiatom do ZAPAS_POWIATY_KM od obwodu (powiaty.geometria, pole „obw”). Ważny jak rakieta na mapie zapasu
+# (12 min), nigdy czerwony. Wyłącznik: STRAZNIK_ZAPAS_RAKIETY_OBWOD=0.
+ZAPAS_RAKIETY_OBWOD = os.getenv("STRAZNIK_ZAPAS_RAKIETY_OBWOD", "1").strip() != "0"
+ZAPAS_RAKIETY_OBWODY = ("Львівська", "Волинська", "Закарпатська")
 # Oba progi takie same jak w app/zapas_obiekty.py (pilnuje tego scripts/test_zapas_alarmy.py)
 ZAPAS_WLACZ_PO_S = 90            # tyle NEPTUN musi nie podawać alarmów
 ZAPAS_ODDAJ_PO_S = 120           # tyle NEPTUN musi znów działać, zanim odda mu się alarmy

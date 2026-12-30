@@ -199,7 +199,7 @@ ok(Z.przetworz({"kpszsu": strona_kanalu("kpszsu", TYT, [(200001, x)], T)}, T + 5
 TYT_Z = "Карта повітряних тривог ‼️ Вибухи"
 for opis, kanal, s in (
         ("rezerwa z cudzym tytułem", "povitryanatrivogaaa", strona_kanalu("povitryanatrivogaaa", "Новини", [(300000, x)], T)),
-        ("rezerwa z numerami od 1", "mon1tor_ua", strona_kanalu("mon1tor_ua", "ППО радар | Напрямок ракет", [(12, x)], T)),
+        ("potwierdzający z numerami od 1", "Ukrainian_Intelligence", strona_kanalu("Ukrainian_Intelligence", "Розвідка України", [(12, x)], T)),
         ("przejęta nazwa z innym tytułem", "kpszsu", strona_kanalu("kpszsu", ".", [(200002, x)], T)),
         ("nowy kanał pod starą nazwą (numery od 1)", "kudy_letyt", strona_kanalu("kudy_letyt", "Ринда моніторить", [(7, x)], T)),
         ("numery cofnięte", "kpszsu", strona_kanalu("kpszsu", TYT, [(150000, x)], T)),
@@ -207,6 +207,11 @@ for opis, kanal, s in (
         ("wpisy obcego kanału", "kpszsu", strona_kanalu("inny_kanal", TYT, [(200003, x)], T))):
     n = Z.przetworz({kanal: s}, T + 10)
     ok(n == 0 and Z.status["kanaly"][kanal]["ok"] is False and Z.status["kanaly"][kanal]["blad"], f"{opis} — odrzucony")
+# 30.12.2026, pierwsza minuta po wdrożeniu: t.me podaje w data-post nazwę z wielkimi literami
+# („Ukrainian_Intelligence/168170”), a porównanie zamieniało na małe tylko jedną stronę — kanał odrzucany zawsze.
+Z.przetworz({"Ukrainian_Intelligence": strona_kanalu("Ukrainian_Intelligence", "Розвідка України", [(168200, x)], T)}, T + 11)
+ok(Z.status["kanaly"]["Ukrainian_Intelligence"]["ok"] is True and not Z.status["kanaly"]["Ukrainian_Intelligence"].get("blad"),
+   "kanał z wielkimi literami w nazwie (Ukrainian_Intelligence) przyjęty")
 Z._widziane.clear()
 Z.przetworz({"kpszsu": strona_kanalu("kpszsu", TYT, [(200009, "Доброго ранку")], T - 13 * 3600)}, T)
 ok(Z.status["kanaly"]["kpszsu"]["cisza"] is True, "kanał milczący od 13 h jest oznaczony")
@@ -230,10 +235,14 @@ ok(p["ok"] and any(q["cel"] and q["cel"]["nazwa"] == "Рожище" and q["pokaz
 Z.status["kanaly"]["kpszsu"].update(ok=True, ostatni_odczyt=T + 600)
 ok(Z.ZASTEPCZY not in Z.do_odczytu(T + 600, True, {}) and all(q["kanal"] != Z.ZASTEPCZY for q in Z.publiczne(T + 600)["zapas_obiekty"]["zrodla"]),
    "wrócił jeden główny — zastępczy znika")
-ok(not {"mon1tor_ua", "monikppy", Z.ZASTEPCZY} & set(Z.KANALY_REGULY) and zapas_punkty.KANALY == Z.KANALY_REGULY, "rezerwa nie daje punktów")
+ok(not {"monikppy", Z.ZASTEPCZY, *Z.POTWIERDZAJACE} & set(Z.KANALY_REGULY) and zapas_punkty.KANALY == Z.KANALY_REGULY,
+   "rezerwa i kanały potwierdzające nie dają punktów")
+ok("mon1tor_ua" not in Z.KANALY and all(k in Z.KANALY for k in Z.POTWIERDZAJACE),
+   "30.12.2026: mon1tor_ua usunięty (fałszywe rakiety), potwierdzające są czytane")
 ost = {k: T for k in Z.KANALY}
-ok(Z.do_odczytu(T + 59, False, ost) == [] and Z.do_odczytu(T + 60, False, ost) == list(Z.KANALY_REGULY),
-   "NEPTUN działa: kanały reguły najwyżej co 60 s, reszta co kwadrans")
+ok(Z.do_odczytu(T + 59, False, ost) == [] and
+   set(Z.do_odczytu(T + 60, False, ost)) == {*Z.KANALY_REGULY, *Z.POTWIERDZAJACE},
+   "NEPTUN działa: kanały reguły i potwierdzające najwyżej co 60 s, reszta co kwadrans")
 config.ZAPAS_CZERWONY_CIEN = False
 ok(Z.do_odczytu(T + 60, False, ost) == [], "STRAZNIK_ZAPAS_CZERWONY=0: bez odczytu co minutę")
 config.ZAPAS_CZERWONY_CIEN = True

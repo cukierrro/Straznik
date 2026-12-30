@@ -11,7 +11,7 @@
 window.Zapas = (() => {
   const KOLOR = "#77e4df";
   const RODZAJ = { uav: "uav", missile: "cruise", ballistic: "ballistic" };
-  let rejony = new Map(), bylo = false, krycie = null;
+  let rejony = new Map(), bylo = false, krycie = null, poId = new Map();
 
   const dane = () => (typeof histMode !== "undefined" && histMode) ? null : state?.zapas_obiekty || null;
   function obiekty(now = Date.now()) {
@@ -52,8 +52,16 @@ window.Zapas = (() => {
       layout: { "text-field": ["get", "opis"], "text-font": ["Noto Sans Regular"], "text-size": 13, "text-max-width": 12,
         "text-anchor": "center" },
       paint: { "text-color": "#d9fffb", "text-halo-color": "#081321", "text-halo-width": 2 } }, "threats-glow");
+    /* 30.12.2026 (user: przy pierwszej prawdziwej awarii szarych ikon z zapasu nie dało się dotknąć): ikona otwiera
+       kartę tego meldunku — skąd jest, jak przybliżony i że sam nigdy nie daje czerwonego. */
+    map.on("click", "zapas-ikony", (e) => {
+      const o = poId.get(e.features?.[0]?.properties?.zid);
+      if (o) kartaObiektu(o);
+    });
+    map.on("mouseenter", "zapas-ikony", () => { map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "zapas-ikony", () => { map.getCanvas().style.cursor = ""; });
     map.on("click", "zapas-rejon", (e) => {
-      const nad = ["threats", "threats-glow", "slady", "adsb"].filter((l) => map.getLayer(l));
+      const nad = ["threats", "threats-glow", "slady", "adsb", "zapas-ikony"].filter((l) => map.getLayer(l));
       if (map.queryRenderedFeatures(e.point, { layers: nad }).length) return;
       const k = e.features?.[0]?.properties?.k;
       if (k && rejony.has(k)) karta(rejony.get(k), k);
@@ -82,6 +90,7 @@ window.Zapas = (() => {
     bylo = true;
     if (l.length) wczytajGeoUA("rejony");
     const next = new Map(), dodaj = (k, o) => { if (!next.has(k)) next.set(k, []); next.get(k).push(o); }, cechy = [], cele = new Map();
+    poId = new Map(l.map((o) => [String(o.id), o]));
     for (const o of l) {
       const m = o.pokaz === "miejsce" ? punkt(o.miejsce) : null, c = punkt(o.cel);
       if (c && o.cel.rejon) dodaj(o.cel.rejon, o);
@@ -89,7 +98,7 @@ window.Zapas = (() => {
       if (m) {
         const p = { type: typMapy(o), hdg_unknown: !c && o.kurs == null };
         cechy.push({ type: "Feature", geometry: { type: "Point", coordinates: m },
-          properties: { kat: c ? kat(m, c) : o.kurs ?? 0, ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk`, ...(nowaMapa ? { sk: nowaMapa.skalaIkon() } : {}) } });
+          properties: { zid: String(o.id), kat: c ? kat(m, c) : o.kurs ?? 0, ikona: nowaMapa ? nowaMapa.obrazSladu(map, p) : `dart-${p.type}-unk`, ...(nowaMapa ? { sk: nowaMapa.skalaIkon() } : {}) } });
         if (c) cechy.push({ type: "Feature", geometry: { type: "LineString", coordinates: [m, c] }, properties: {} });
       }
       if (c) {
@@ -127,6 +136,17 @@ window.Zapas = (() => {
       <span style="color:#9aa6be">${UI.t("Kanały podają zwykle cel lotu, a nie położenie drona, więc podświetlony jest rejon celu. To dane przybliżone: mogą dać żółty ostrzegawczy, ale same nigdy nie dają czerwonego.",
         "The channels usually give the target of the flight, not the drone's position, so the target district is highlighted. This is approximate: it can raise a yellow warning but never red on its own.",
         "Канали зазвичай подають ціль польоту, а не місце дрона, тому підсвічено район цілі. Це приблизні дані: вони можуть дати жовте попередження, але самі ніколи не дають червоного.")}</span>`);
+  }
+
+  function kartaObiektu(o) {
+    markSelected(null, null);
+    showCard(`
+      <div class="zone-head"><b style="color:${KOLOR}">${esc(rodzaj(o))}${ile(o)}</b>
+        <span style="color:#8fa3c4"><span class="kropka">· </span>${UI.t("z zapasu — kanały ukraińskie", "from the backup — Ukrainian channels", "з резерву — українські канали")}</span></div>
+      ${opisObiektu(o)}
+      <span style="color:#9aa6be">${UI.t("NEPTUN chwilowo nie odpowiada, więc Strażnik pokazuje meldunki z ukraińskich kanałów monitoringu. Położenie jest przybliżone do miejscowości z meldunku, a ikona jest blada, bo nie wiadomo, gdzie obiekt jest teraz. Taki meldunek może dać żółty ostrzegawczy w lubelskim i podkarpackim, ale sam nigdy nie daje czerwonego.",
+        "NEPTUN is temporarily not responding, so Strażnik shows reports from Ukrainian monitoring channels. The position is approximate, at the town named in the report, and the icon is faded because it is not known where the object is now. Such a report can raise a yellow warning in Lubelskie and Podkarpackie, but never red on its own.",
+        "NEPTUN тимчасово не відповідає, тому Strażnik показує повідомлення українських каналів моніторингу. Положення приблизне — населений пункт із повідомлення, а значок блідий, бо невідомо, де об'єкт зараз. Таке повідомлення може дати жовте попередження в Люблінському й Підкарпатському, але само ніколи не дає червоного.")}</span>`);
   }
 
   /* Dopisek do paska „NEPTUN nie odpowiada od …” albo "" — wtedy pasek zostaje bez zmian. */

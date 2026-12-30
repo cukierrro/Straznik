@@ -61,7 +61,9 @@ TYPY = {"jet": ("uav", True), "uav": ("uav", False), "rakieta": ("missile", Fals
 
 def _typ(linia: str) -> tuple[str, bool] | None:
     t = linia.lower()
-    if "баліст" in t:
+    # Kindżał (aerobalistyczny), Iskander-M i Cyrkon jak balistyczna (30.12.2026: kpszsu „Кинджал Львівщина!”
+    # 13:32 i „Кинджал на Стрий” z kanałów — zapas nie znał tego słowa i pomijał wpis)
+    if "баліст" in t or re.search(r"к[иі]нд?жал|іскандер-м|циркон", t):
         return "ballistic", False
     if _GERAN_JET.search(t):                 # „КР Герань-5”, „ракета Герань-5” to dron odrzutowy
         return "uav", True
@@ -359,14 +361,20 @@ KANALY = {
     "zahidnimonitoring": {"nazwa": "zahidnimonitoring", "tytul": "західний моніторинг", "od_id": 13600},
     "raketnanebespeka": {"nazwa": "raketnanebespeka", "tytul": "ракетна небезпека", "od_id": 6080},
     "rocket_danger_lviv": {"nazwa": "rocket_danger_lviv", "tytul": "ракетна небезпека", "od_id": 16500},
-    # rezerwa: tylko mapa i zapis, nigdy punkty (nie ma ich w KANALY_REGULY)
-    "mon1tor_ua": {"nazwa": "mon1tor_ua", "tytul": "ппо радар", "od_id": 79700},
+    # rezerwa: tylko mapa i zapis, nigdy punkty (nie ma ich w KANALY_REGULY).
+    # mon1tor_ua usunięty 30.12.2026 (decyzja usera po ocenie na źródłach oficjalnych z 8 dni):
+    # 11% wpisów sprzecznych z OFIC, m.in. fałszywa „балістична ракета на Рівне”; Герань-5 nazywa rakietą.
+    # Potwierdzające (30.12.2026): 97–98% wpisów potwierdzonych, 0 sprzecznych, ale ok. 20 min za
+    # najszybszymi — tylko drugi kanał czerwonego w tle (zapas_czerwony), nigdy punkty ani pierwszy kanał.
+    "Ukrainian_Intelligence": {"nazwa": "Ukrainian_Intelligence", "tytul": "розвідка україни", "od_id": 168100},
+    "ua_radar_raket": {"nazwa": "ua_radar_raket", "tytul": "радар ракет", "od_id": 64500},
     "povitryanatrivogaaa": {"nazwa": "povitryanatrivogaaa", "tytul": "карта повітряних тривог", "od_id": 251400},
 }
 PODSTAWOWE = ("kpszsu", "kudy_letyt")   # przynajmniej jeden musi działać, żeby cisza coś znaczyła
 # Kanały, które dają żółty (zapas_punkty) i czerwony w tle (zapas_czerwony). Lokalny lwowski liczy
 # się jak główny: druga połowa historii 29 zamiast 25 z 38 żółtych, fałszywych 3 zamiast 2.
 KANALY_REGULY = ("kpszsu", "kudy_letyt", "rocket_danger_lviv")
+POTWIERDZAJACE = ("Ukrainian_Intelligence", "ua_radar_raket")   # tylko drugi kanał czerwonego w tle
 # W 2/3 powtarza kudy_letyt ok. minutę później, więc nic nie dokłada, dopóki działa którykolwiek
 # główny; czytany w awarii NEPTUN-a dopiero, gdy oba główne nie odpowiadają.
 ZASTEPCZY = "povitryanatrivogaaa"
@@ -408,7 +416,7 @@ def do_odczytu(teraz: float, pilne: bool, ostatnio: dict[str, float]) -> list[st
         if k == ZASTEPCZY and not (pilne and glowne_padly()):
             continue
         co = (CO_ILE_S if pilne else
-              TLO_S if config.ZAPAS_CZERWONY_CIEN and k in KANALY_REGULY else SPOCZYNEK_S)
+              TLO_S if config.ZAPAS_CZERWONY_CIEN and k in (*KANALY_REGULY, *POTWIERDZAJACE) else SPOCZYNEK_S)
         if teraz - ostatnio.get(k, 0.0) >= co:
             out.append(k)
     return out
@@ -420,7 +428,7 @@ def sprawdz_kanal(kanal: str, strona: str, wpisy: list[dict], teraz: float) -> s
     wzor = KANALY[kanal]
     if not wpisy:
         return "strona bez wpisów"
-    if any(w["kanal"].lower() != kanal for w in wpisy):
+    if any(w["kanal"].lower() != kanal.lower() for w in wpisy):   # t.me podaje nazwę z wielkimi literami (Ukrainian_Intelligence)
         return "wpisy innego kanału"
     m = _TYTUL_RE.search(strona)
     tytul = html.unescape(m.group(1)) if m else ""

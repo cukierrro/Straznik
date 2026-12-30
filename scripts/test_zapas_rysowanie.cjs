@@ -11,7 +11,7 @@ function swiat(zapas, { nowa = true, lang = 'pl', hist = false } = {}) {
   const zrodla = new Map([['rejony', {}]]), stany = [], karty = [], klik = {};
   const map = {
     getSource: (id) => zrodla.get(id), getLayer: (id) => warstwy.get(id), addSource: (id) => zrodla.set(id, { setData(d) { this.d = d; } }),
-    addLayer: (l) => warstwy.set(l.id, { ...l.paint, def: l }), on: (e, id, f) => { klik[id] = f; }, queryRenderedFeatures: () => [],
+    addLayer: (l) => warstwy.set(l.id, { ...l.paint, def: l }), on: (e, id, f) => { if (e === 'click') klik[id] = f; } /* kursor nie nadpisuje kliknięcia */, queryRenderedFeatures: () => [],
     getPaintProperty: (id, k) => warstwy.get(id)[k], setPaintProperty: (id, k, v) => { warstwy.get(id)[k] = v; },
     setFeatureState: (f, s) => stany.push([f.id, s.zapas]),
   };
@@ -44,7 +44,16 @@ const stan = (obiekty, x = {}) => ({ od: Math.round(t - 900), ok: true, ttl_s: 1
   const f = s.zrodla.get('zapas').d.features, ik = f.filter((x) => x.properties.ikona);
   ok(ik.length === 2 && ik.every((x) => x.geometry.coordinates[0] === 26.1) && ik[0].properties.ikona === 'slad|jet' && f.some((x) => x.geometry.type === 'LineString'),
     'podane miejsce: blada ikona w tym miejscu i linia do celu');
-  ok(ik[0].properties.kat > 270 && ik[0].properties.kat < 320, 'ikona obrócona w stronę celu'); }
+  ok(ik[0].properties.kat > 270 && ik[0].properties.kat < 320, 'ikona obrócona w stronę celu');
+  // 30.12.2026 (user): przy pierwszej prawdziwej awarii szarych ikon z zapasu nie dało się dotknąć
+  ok(ik.every((x) => typeof x.properties.zid === 'string') && typeof s.klik['zapas-ikony'] === 'function', 'ikona z zapasu ma id i reaguje na dotknięcie');
+  s.klik['zapas-ikony']({ features: [{ properties: { zid: 'a' } }] });
+  ok(s.karty.length === 1 && /Dron odrzutowy/.test(s.karty[0]) && /z zapasu — kanały ukraińskie/.test(s.karty[0]) && /przy: <b>PL:Оржів<\/b> \(±24 km\)/.test(s.karty[0])
+    && /sam nigdy nie daje czerwonego/.test(s.karty[0]), 'karta ikony: rodzaj, „z zapasu”, miejsce z niepewnością, bez czerwonego');
+  s.klik['zapas-ikony']({ features: [{ properties: { zid: 'nieznany' } }] });
+  ok(s.karty.length === 1, 'nieznane id — żadnej karty');
+  const rejonKlik = kod.match(/map\.on\("click", "zapas-rejon"[\s\S]{0,200}/)[0];
+  ok(/"zapas-ikony"\]/.test(rejonKlik), 'dotknięcie ikony nie otwiera dodatkowo karty rejonu pod nią'); }
 { const s = swiat(stan([wz('a', { pokaz: 'obwod', obwod: 'Тернопільська' })])); s.Z.odswiez();
   ok(s.zrodla.get('zapas').d.features.length === 0 && s.stany.length === 2, 'bez miejscowości: sam podświetlony obwód'); }
 { const s = swiat(stan([wz('a', { cel, t: t - 1300 })])); s.Z.odswiez();

@@ -16,7 +16,7 @@ import logging
 from datetime import datetime, timezone
 
 from . import config, geo, stealth
-from .zapas_obiekty import KANALY_REGULY, miejsca_wpisu
+from .zapas_obiekty import KANALY_REGULY, POTWIERDZAJACE, miejsca_wpisu
 
 log = logging.getLogger("zapas_czerwony")
 
@@ -44,7 +44,9 @@ def krok(meldunki: list[dict], neptun_zyje: bool, teraz: float) -> None:
     if not config.ZAPAS_CZERWONY_CIEN:
         return
     okno = config.ZAPAS_CZERWONY_OKNO_S
-    for m in sorted((m for m in meldunki if m["kanal"] in KANALY_REGULY), key=lambda m: m["t"]):
+    # Para = dwa różne kanały, z których co najmniej jeden jest kanałem reguły; kanał potwierdzający
+    # (30.12.2026) może być tylko drugim — dwa potwierdzające razem nie otwierają.
+    for m in sorted((m for m in meldunki if m["kanal"] in KANALY_REGULY or m["kanal"] in POTWIERDZAJACE), key=lambda m: m["t"]):
         for rola, p in miejsca_wpisu(m):
             klucz = (m["kanal"], m["nr"], rola, p["nazwa"])
             if klucz in _widziane:
@@ -56,7 +58,8 @@ def krok(meldunki: list[dict], neptun_zyje: bool, teraz: float) -> None:
                     continue
                 n = {"t": m["t"], "do": m["t"] + m["ttl"], "kanal": m["kanal"], "nr": m["nr"], "rola": rola,
                      "nazwa": p["nazwa"], "km": round(km, 1)}
-                drugi = [x for x in _blisko[w] if x["kanal"] != n["kanal"] and abs(n["t"] - x["t"]) <= okno]
+                drugi = [x for x in _blisko[w] if x["kanal"] != n["kanal"] and abs(n["t"] - x["t"]) <= okno
+                         and (n["kanal"] in KANALY_REGULY or x["kanal"] in KANALY_REGULY)]
                 _blisko[w].append(n)
                 if drugi:
                     _epizod(w, n, max(drugi, key=lambda x: x["t"]), neptun_zyje, teraz)

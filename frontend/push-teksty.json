@@ -88,6 +88,12 @@
   "zapas": {
     "_opis": "Nagłówki z zapasu NEPTUN-a (1.8.24): przedrostek, rodzaj obiektu, „kierunek lotu” / „w okolicy” i odległość. Nazwa miejscowości (m) przychodzi łacinką z serwera.",
     "prefiks": {"pl": "[zapas, dane przybliżone] ", "en": "[backup, approximate data] ", "uk": "[резерв, приблизні дані] "},
+    "_obwod_opis": "Rakieta na obwód przy granicy bez miejscowości (1.8.29, r = \"obwod\", pole obw = klucz obwodu): zamiast m nazwa obwodu w mianowniku.",
+    "obwod": {
+      "Львівська": {"pl": "obwód lwowski", "en": "Lviv Oblast", "uk": "Львівська область"},
+      "Волинська": {"pl": "obwód wołyński", "en": "Volyn Oblast", "uk": "Волинська область"},
+      "Закарпатська": {"pl": "obwód zakarpacki", "en": "Zakarpattia Oblast", "uk": "Закарпатська область"}
+    },
     "rodzaj": {
       "jet": {"pl": "Dron odrzutowy", "en": "Jet drone", "uk": "Реактивний дрон"},
       "uav": {"pl": "Dron", "en": "Drone", "uk": "Дрон"},

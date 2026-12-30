@@ -78,10 +78,12 @@ def _baza(t: dict, jezyk: str, sz: dict) -> str:
         if n == "zapas_obwod":
             obw = sz["obwody"].get(t["obw"], {}).get(jezyk, t["obw"])
             return z["prefiks"][jezyk] + _wstaw(ng[n][jezyk], {"obw": obw})
-        r = {"cel": "cel", "okol": "okol"}[t["r"]]
+        r = {"cel": "cel", "okol": "okol", "obwod": "cel"}[t["r"]]
         gdzie = ("woj_" if n == "zapas_obiekt" else "pow_") + ("przy" if t.get("przy") == "1" else "km")
         par = {**t, "rodzaj": z["rodzaj"].get(t.get("o") or "", z["rodzaj"]["_"])[jezyk], "co": z[r][jezyk],
                "gdzie": _wstaw(z[gdzie][jezyk], t)}
+        if t["r"] == "obwod":
+            par["m"] = z["obwod"][t["obw"]][jezyk]          # nieznany obwód = wyjątek → polski nagłówek
         return z["prefiks"][jezyk] + _wstaw(ng[n][jezyk], par)
     raise ValueError(f"nieznany rodzaj nagłówka: {n!r}")
 
@@ -154,8 +156,13 @@ def zapas_obiekt(x: dict) -> dict | None:
     if not d.get("rola") or d.get("dist_km") is None or not d.get("nazwa"):
         return None
     o = "jet" if d.get("jet") else d.get("typ") if d.get("typ") in ("uav", "missile", "ballistic") else "_"
-    t = {"n": "zapas_obiekt" if x.get("event_type") == "zapas_obiekt" else "zapas_obiekt_pow",
-         "o": o, "r": "cel" if d["rola"] == "cel" else "okol", "m": po_polsku(d["nazwa"])}   # jak zapas_punkty._co
+    t = {"n": "zapas_obiekt" if x.get("event_type") == "zapas_obiekt" else "zapas_obiekt_pow", "o": o}
+    if d["rola"] == "obwod":
+        # rakieta na obwód przy granicy (1.8.29): klucz obwodu, nazwę w mianowniku składa telefon
+        # (push-teksty.json → zapas.obwod); starsza aplikacja nie zna r = "obwod" i bierze polski nagłówek
+        t.update(r="obwod", obw=d["nazwa"])
+    else:
+        t.update(r="cel" if d["rola"] == "cel" else "okol", m=po_polsku(d["nazwa"]))   # jak zapas_punkty._co
     if t["n"] == "zapas_obiekt":
         if not x.get("voivodeship"):
             return None

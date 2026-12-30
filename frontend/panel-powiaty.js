@@ -222,8 +222,11 @@
     };
     // zapas na awarię NEPTUN-a: „Dron, kierunek lotu: Kowel (ok. 60 km od powiatu chełmskiego)”
     const z = t.match(/^([^,]+), (kierunek lotu|w okolicy): (.+?) \((?:ok\. (\d+) km od powiatu|przy (granicy) powiatu|(nad) powiatem)(?: ([a-ząćęłńóśźż]+))?\)$/);
+    // „obwód lwowski” (rakieta na obwód przy granicy, 30.12.2026) — nazwa obwodu po angielsku/ukraińsku
+    const zObw = z && z[3].startsWith("obwód ") && Object.keys(UA_OBLAST_PL_UI).find(k => UA_OBLAST_PL_UI[k].replace(/m$/, "") === z[3].slice(6));
+    const zNazwa = zObw ? t3("", `${UA_OBLAST_EN[zObw]} oblast`, `${zObw} область`) : z && z[3];
     if (z && ZAPAS_CO[z[1]]) return ZAPAS_CO[z[1]][UI.isEn ? 0 : 1] + ", "
-      + (z[2] === "w okolicy" ? t3("", "near ", "поблизу: ") : t3("", "heading towards ", "напрямок польоту: ")) + z[3] + ` (${gdzie(z[5] || z[6] || z[4], z[7])})`;
+      + (z[2] === "w okolicy" ? t3("", "near ", "поблизу: ") : t3("", "heading towards ", "напрямок польоту: ")) + zNazwa + ` (${gdzie(z[5] || z[6] || z[4], z[7])})`;
     let m = t.match(/^(\d+× )?(.+?) (?:ok\. (\d+) km od powiatu|(nad) powiatem)(?: ([a-ząćęłńóśźż]+))?(?:, dolot ok\. (\d+) min)?$/);
     if (m && RODZAJE[m[2]]) return (m[1] || "") + UI.type(RODZAJE[m[2]], m[2]) + " " + gdzie(m[4] || m[3], m[5])
       + (m[6] ? t3("", `, arrival in about ${m[6]} min`, `, підліт бл. ${m[6]} хв`) : "");

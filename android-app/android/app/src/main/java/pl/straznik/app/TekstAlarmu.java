@@ -139,13 +139,16 @@ final class TekstAlarmu {
             case "zapas_obiekt_pow": {
                 JSONObject z = sz.getJSONObject("zapas");
                 String r = t.getString("r");
-                if (!"cel".equals(r) && !"okol".equals(r)) throw new IllegalArgumentException("r");
+                // 1.8.29: „obwod” — rakieta na obwód przy granicy, nazwa obwodu z zapas.obwod zamiast m
+                boolean obwod = "obwod".equals(r);
+                if (!"cel".equals(r) && !"okol".equals(r) && !obwod) throw new IllegalArgumentException("r");
                 JSONObject rodzaje = z.getJSONObject("rodzaj");
                 String o = t.optString("o", "");
                 String gdzie = ("zapas_obiekt".equals(n) ? "woj_" : "pow_") + ("1".equals(t.optString("przy")) ? "przy" : "km");
                 JSONObject par = new JSONObject(t.toString());
                 par.put("rodzaj", (rodzaje.has(o) ? rodzaje.getJSONObject(o) : rodzaje.getJSONObject("_")).getString(j));
-                par.put("co", z.getJSONObject(r).getString(j));
+                par.put("co", z.getJSONObject(obwod ? "cel" : r).getString(j));
+                if (obwod) par.put("m", z.getJSONObject("obwod").getJSONObject(t.getString("obw")).getString(j));
                 par.put("gdzie", wstaw(z.getJSONObject(gdzie).getString(j), t, null, null));
                 return z.getJSONObject("prefiks").getString(j) + wstaw(sz(ng, n, j), par, null, null);
             }

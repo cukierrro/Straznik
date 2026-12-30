@@ -98,6 +98,14 @@ function uruchom(search, fetchAtrapa) {
     }
   }
   ok(najblizej > 0, `grot nie wchodzi na plakietkę przy żadnym kursie (najbliżej ${najblizej.toFixed(1)} px)`);
+  // 30.12.2026 (zgłoszenie usera): z daleka grot tuż przy sylwetce, nie za „!” — przy małych gęstych ikonach odsunięty
+  // grot wyglądał jak samotna strzałka w pół drogi do sąsiedniego drona. Z bliska (D_REGION) bez zmian, jak wyżej.
+  for (const x of [{ punkty: 1 }, { punkty: 1, liczba: 3 }, { punkty: 1, liczba: 12 }, { niepewny: 1, punkty: 1 }])
+    ok(zla.api.ulozPlakietki(x, 25, { ciasny: true }).R === 19 && zla.api.ulozPlakietki(x, 32).R > 22,
+      `z daleka grot 19 px od środka niezależnie od plakietek (${JSON.stringify(x)}), z bliska dalej omija plakietki`);
+  ok(/ulozPlakietki\(\{[^)]*\}, tlo,\s*\{ ciasny: tlo === D_KRAJ \}\)/.test(modul), 'mapa: grot ciasny tylko przy widoku kraju (tło D_KRAJ)');
+  const kolej = modul.indexOf('["nm-grot-", "nm_grot"'), kolejP = modul.indexOf('["nm-plak-", "nm_plak"');
+  ok(kolej > 0 && kolejP > kolej, 'warstwa plakietek dodawana po warstwie grota — „!” leży nad grotem, gdy ten pod nim przechodzi');
   ok(najmniejsza >= 13, `plakietka na telefonie nie mniejsza niż 13 px (${najmniejsza})`);
   const wk = zla.api.wspolnyKurs;
   ok(Math.abs(wk([350, 10]) % 360) < 1e-6 || Math.abs(wk([350, 10]) - 360) < 1e-6, 'wspólny kurs grupy liczony przez północ');

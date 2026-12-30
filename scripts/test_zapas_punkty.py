@@ -159,16 +159,47 @@ for opis, kanal, tekst, chce in (
         ("cel do 100 km, kudy_letyt", "kudy_letyt", LUBOML, {"lubelskie"}),
         ("lokalny kanał lwowski liczy się jak główny", "rocket_danger_lviv", "Волинська:\n🛵 Любомль 5 хв", {"lubelskie"}),
         ("kanał pomocniczy nie wystarcza", "monikppy", LUBOML, set()),
-        ("rezerwa mon1tor_ua nie daje punktów", "mon1tor_ua", LUBOML, set()),
+        ("potwierdzający Ukrainian_Intelligence nie daje punktów", "Ukrainian_Intelligence", LUBOML, set()),
         ("rezerwa povitryanatrivogaaa nie daje punktów", "povitryanatrivogaaa", "✈️Волинь:\n→Любомль.", set()),
         ("cel, ale dron dopiero z rówieńskiego", "kudy_letyt", "Львівщина:\nРеактивний БпЛА курсом на Шептицький з Рівненщини", set()),
         ("cel, dron z sąsiedniego Wołynia", "kudy_letyt", "Львівщина:\nРеактивний БпЛА курсом на Шептицький з Волині", {"lubelskie", "podkarpackie"}),
         ("cel daleko (Żytomierz)", "kpszsu", "🛵 Житомирщина: БпЛА курсом на Житомир", set()),
-        ("sam obwód bez miejscowości", "kpszsu", "🛵 БпЛА на Волині", set())):
+        ("sam obwód bez miejscowości", "kpszsu", "🛵 БпЛА на Волині", set()),
+        # 30.12.2026 (decyzja usera): rakieta na obwód przy granicy bez miejscowości — żółty sąsiednim województwom
+        ("rakiety balistyczne na Lwowszczyznę (30.12, 09:34)", "kpszsu", "🚀 Балістичні ракети на Львівщину", {"lubelskie", "podkarpackie"}),
+        ("rakiety na Wołyń — tylko lubelskie", "kpszsu", "🚀 Ракети на Волинь", {"lubelskie"}),
+        ("rakiety na Zakarpacie — tylko podkarpackie", "kpszsu", "🚀 Крилаті ракети курсом на Закарпаття", {"podkarpackie"}),
+        ("rakiety na Tarnopolszczyznę (nie graniczy) — nic", "kpszsu", "🚀 Балістичні ракети на Тернопільщину", set()),
+        ("rakieta z dalszego obwodu NA Lwowszczyznę — liczy się cel", "kpszsu", "🚀 Ракети з Хмельниччини на Львівщину", {"lubelskie", "podkarpackie"}),
+        ("rakieta na Lwowszczyznę z kanału pomocniczego — nic", "monikppy", "🚀 Балістичні ракети на Львівщину", set()),
+        # Kindżał (30.12.2026 13:32 kpszsu „Кинджал Львівщина!” — zapas nie znał słowa) jak balistyczna
+        ("Kindżał na Lwowszczyznę (30.12, 13:32)", "kpszsu", "Кинджал Львівщина!", {"lubelskie", "podkarpackie"}),
+        ("Kindżał na Stryj — cel 72 km od podkarpackiego, lubelskie z reguły obwodu", "rocket_danger_lviv", "🚀 Кинджал на Стрий", {"lubelskie", "podkarpackie"}),
+        ("zestrzelony Kindżał — nic", "kpszsu", "Ракета Кинджал збита", set())):
     zo._obiekty.clear(), zo._meldunki.clear()
     wpis(kanal, 1, tekst, T)
     jest = {w for w in config.VOIVODESHIPS if any(zp.kandydat(m, w) for m in zo._meldunki)} & set(zp.WOJ)
     ok(jest == chce, f"{opis}: {sorted(jest) or 'nic'}")
+zo._obiekty.clear(), zo._meldunki.clear()
+wpis("kpszsu", 1, "🚀 Балістичні ракети на Львівщину", T)
+k = zp.kandydat(zo._meldunki[-1], "podkarpackie")
+ok(k and k["rola"] == "obwod" and k["dist_km"] == 0.0 and k["typ"] == "ballistic" and k["do"] - k["t"] == zo.TTL_SZYBKIE_S,
+   "rakieta na obwód: rola „obwod”, przy granicy, ważna jak szybki obiekt (12 min)")
+d = {"zapas": 1.0, **{x: k[x] for x in ("rola", "nazwa", "dist_km", "typ", "jet")}}
+ok(zp.tytul(d, "podkarpackie") == "[zapas, dane przybliżone] Rakieta balistyczna, kierunek lotu: obwód lwowski (woj. podkarpackie — przy granicy)",
+   f"tytuł sygnału: {zp.tytul(d, 'podkarpackie')}")
+kp = zp.kandydaci_pow(zo._meldunki[-1])
+ok(len(kp) == 1 and kp[0]["rola"] == "obwod" and 10 <= len(kp[0]["powiaty"]) <= 40
+   and all(km <= config.ZAPAS_POWIATY_KM for km in kp[0]["powiaty"].values()), f"powiaty do {config.ZAPAS_POWIATY_KM:g} km od obwodu: {len(kp[0]['powiaty']) if kp else 0}")
+from app import push_tresc
+# Zmiana świadoma (bce6af6, 30.12.2026, prośba usera przed wdrożeniem): push ma szablon r=obwod,
+# telefon składa nagłówek EN/UK z nazwą obwodu (scripts/test_push_tresc.py sprawdza tłumaczenia).
+tp = push_tresc.zapas_obiekt({"event_type": "zapas_obiekt", "voivodeship": "podkarpackie", "details": d})
+ok(tp is not None and tp.get("r") == "obwod" and tp.get("obw") == "Львівська",
+   f"push: szablon dla obwodu (r=obwod, obw=Львівська): {tp}")
+config.ZAPAS_RAKIETY_OBWOD = False
+ok(zp.kandydat(zo._meldunki[-1], "podkarpackie") is None and not zp.kandydaci_pow(zo._meldunki[-1]), "wyłącznik STRAZNIK_ZAPAS_RAKIETY_OBWOD=0")
+config.ZAPAS_RAKIETY_OBWOD = True
 zo._obiekty.clear(), zo._meldunki.clear()
 wpis("kpszsu", 1, LUBOML, T)
 wpis("kpszsu", 2, "🛵 БпЛА на Волині", T + 60)
