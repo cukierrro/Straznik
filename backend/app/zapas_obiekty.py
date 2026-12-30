@@ -428,7 +428,7 @@ def sprawdz_kanal(kanal: str, strona: str, wpisy: list[dict], teraz: float) -> s
     wzor = KANALY[kanal]
     if not wpisy:
         return "strona bez wpisów"
-    if any(w["kanal"].lower() != kanal for w in wpisy):
+    if any(w["kanal"].lower() != kanal.lower() for w in wpisy):   # t.me podaje nazwę z wielkimi literami (Ukrainian_Intelligence)
         return "wpisy innego kanału"
     m = _TYTUL_RE.search(strona)
     tytul = html.unescape(m.group(1)) if m else ""

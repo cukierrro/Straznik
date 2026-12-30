@@ -207,6 +207,11 @@ for opis, kanal, s in (
         ("wpisy obcego kanału", "kpszsu", strona_kanalu("inny_kanal", TYT, [(200003, x)], T))):
     n = Z.przetworz({kanal: s}, T + 10)
     ok(n == 0 and Z.status["kanaly"][kanal]["ok"] is False and Z.status["kanaly"][kanal]["blad"], f"{opis} — odrzucony")
+# 30.12.2026, pierwsza minuta po wdrożeniu: t.me podaje w data-post nazwę z wielkimi literami
+# („Ukrainian_Intelligence/168170”), a porównanie zamieniało na małe tylko jedną stronę — kanał odrzucany zawsze.
+Z.przetworz({"Ukrainian_Intelligence": strona_kanalu("Ukrainian_Intelligence", "Розвідка України", [(168200, x)], T)}, T + 11)
+ok(Z.status["kanaly"]["Ukrainian_Intelligence"]["ok"] is True and not Z.status["kanaly"]["Ukrainian_Intelligence"].get("blad"),
+   "kanał z wielkimi literami w nazwie (Ukrainian_Intelligence) przyjęty")
 Z._widziane.clear()
 Z.przetworz({"kpszsu": strona_kanalu("kpszsu", TYT, [(200009, "Доброго ранку")], T - 13 * 3600)}, T)
 ok(Z.status["kanaly"]["kpszsu"]["cisza"] is True, "kanał milczący od 13 h jest oznaczony")
