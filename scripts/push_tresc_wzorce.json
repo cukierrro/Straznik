@@ -135,6 +135,20 @@
    "uk": "[резерв, приблизні дані] Об’єкт, поблизу: Ustyluh (біля межі повіту)"
   },
   {
+   "opis": "zapas: rakieta na obwód lwowski",
+   "tresc": "{\"v\":1,\"n\":\"zapas_obiekt\",\"o\":\"ballistic\",\"r\":\"obwod\",\"obw\":\"Львівська\",\"woj\":\"podkarpackie\",\"przy\":\"1\"}",
+   "pl": "[zapas, dane przybliżone] Rakieta balistyczna, kierunek lotu: obwód lwowski (woj. podkarpackie — przy granicy)",
+   "en": "[backup, approximate data] Ballistic missile, heading towards: Lviv Oblast (podkarpackie province — at the border)",
+   "uk": "[резерв, приблизні дані] Балістична ракета, напрямок польоту: Львівська область (воєв. podkarpackie — біля кордону)"
+  },
+  {
+   "opis": "zapas: powiat, rakieta na obwód wołyński",
+   "tresc": "{\"v\":1,\"n\":\"zapas_obiekt_pow\",\"o\":\"missile\",\"r\":\"obwod\",\"obw\":\"Волинська\",\"km\":\"33\"}",
+   "pl": "[zapas, dane przybliżone] Rakieta, kierunek lotu: obwód wołyński (ok. 33 km od powiatu)",
+   "en": "[backup, approximate data] Missile, heading towards: Volyn Oblast (approx. 33 km from the county)",
+   "uk": "[резерв, приблизні дані] Ракета, напрямок польоту: Волинська область (приблизно за 33 км від повіту)"
+  },
+  {
    "opis": "media",
    "tresc": "{\"v\":1,\"n\":\"media\"}",
    "pl": "Doniesienia mediów o zagrożeniu z powietrza",
@@ -269,6 +283,10 @@
   {
    "opis": "pusto",
    "tresc": ""
+  },
+  {
+   "opis": "zapas: obwód spoza listy",
+   "tresc": "{\"v\":1,\"n\":\"zapas_obiekt\",\"o\":\"missile\",\"r\":\"obwod\",\"obw\":\"Київська\",\"woj\":\"lubelskie\",\"przy\":\"1\"}"
   }
  ]
 }

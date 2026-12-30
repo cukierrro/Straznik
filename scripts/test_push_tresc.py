@@ -86,10 +86,14 @@ for k in ("woj", "pkt", "test", "eta_uwaga"):
     trzy(SZ[k], k)
 # 1.8.24: grupa „zapas” (przedrostek, rodzaje, kierunek, odległość); polskie = serwer
 for k, w in SZ["zapas"].items():
-    if k == "_opis":
+    if k.startswith("_"):                       # opisy (_opis, _obwod_opis)
         continue
-    for kk, ww in (w.items() if k == "rodzaj" else [(k, w)]):
+    for kk, ww in (w.items() if k in ("rodzaj", "obwod") else [(k, w)]):   # słowniki zagnieżdżone
         trzy(ww, f"zapas.{kk}")
+# 1.8.29: nazwy obwodów dla rakiety na obwód przy granicy — te same co w regule serwera, polska = zapas_punkty.obwod_pl
+ok(set(SZ["zapas"]["obwod"]) == set(config.ZAPAS_RAKIETY_OBWODY)
+   and all(v["pl"] == zapas_punkty.obwod_pl(k) for k, v in SZ["zapas"]["obwod"].items()),
+   "zapas.obwod: obwody reguły serwera, polska nazwa = zapas_punkty.obwod_pl")
 ok(SZ["zapas"]["prefiks"]["pl"] == config.ZAPAS_PREFIKS, "przedrostek zapasu = config.ZAPAS_PREFIKS")
 ok({k: v["pl"] for k, v in SZ["zapas"]["rodzaj"].items()}
    == {"jet": zapas_punkty.rodzaj({"jet": True}), "uav": zapas_punkty.rodzaj({"typ": "uav"}),
@@ -182,6 +186,13 @@ PRZYPADKI = [
     ("zapas: powiat, nieznany typ przy granicy", [sygn(source="zapas", event_type="zapas_pow", voivodeship="pow_0603",
         title=zapas_punkty.tytul_pow({"rola": "okolica", "nazwa": "Устилуг", "typ": "balon", "jet": False}, 0.2),
         details={"zapas": 1.0, "rola": "okolica", "nazwa": "Устилуг", "typ": "balon", "jet": False, "dist_km": 0.2})]),
+    # 1.8.29: rakieta na obwód przy granicy bez miejscowości (rola „obwod”) — nazwa obwodu składana w telefonie
+    ("zapas: rakieta na obwód lwowski", [sygn(source="zapas", event_type="zapas_obiekt", voivodeship="podkarpackie",
+        title=zapas_punkty.tytul({"rola": "obwod", "nazwa": "Львівська", "dist_km": 0.0, "typ": "ballistic", "jet": False}, "podkarpackie"),
+        details={"zapas": 1.0, "rola": "obwod", "nazwa": "Львівська", "dist_km": 0.0, "typ": "ballistic", "jet": False})]),
+    ("zapas: powiat, rakieta na obwód wołyński", [sygn(source="zapas", event_type="zapas_pow", voivodeship="pow_0603",
+        title=zapas_punkty.tytul_pow({"rola": "obwod", "nazwa": "Волинська", "typ": "missile", "jet": False}, 33.4),
+        details={"zapas": 1.0, "rola": "obwod", "nazwa": "Волинська", "typ": "missile", "jet": False, "dist_km": 33.4})]),
     ("media", [sygn(source="media", event_type="media_alert")]),
     ("kilka sygnałów", [sygn(source="adsb", event_type="adsb_mil")]),
     ("nic nie liczone", [sygn(counted_points=0)]),
@@ -348,7 +359,8 @@ print("\n5. Wzorce dla telefonów")
 ODMOWY = [("zepsuty JSON", "{v:1"), ("nieznana wersja", '{"v":2,"n":"media"}'),
           ("nieznany rodzaj", '{"v":1,"n":"nowy_rodzaj"}'), ("nieznane ponowienie", '{"v":1,"p":"nowe","n":"media"}'),
           ("brak pola w szablonie", '{"v":1,"n":"rcb_spozniony","godz":"21:11"}'),
-          ("RCB bez miejsca", '{"v":1,"n":"rcb"}'), ("pusty obiekt", "{}"), ("tablica", "[1]"), ("pusto", "")]
+          ("RCB bez miejsca", '{"v":1,"n":"rcb"}'), ("pusty obiekt", "{}"), ("tablica", "[1]"), ("pusto", ""),
+          ("zapas: obwód spoza listy", '{"v":1,"n":"zapas_obiekt","o":"missile","r":"obwod","obw":"Київська","woj":"lubelskie","przy":"1"}')]
 wzorce = {"_opis": "Generowane przez scripts/test_push_tresc.py --zapisz-wzorce. Dane z pushu → nagłówek "
                    "PL/EN/UK; `odmowa`: telefon ma pokazać polski headline.",
           "zlozone": WZORCE, "odmowa": [{"opis": o, "tresc": t} for o, t in ODMOWY]}
