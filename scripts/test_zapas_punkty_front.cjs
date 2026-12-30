@@ -28,4 +28,13 @@ const tyt = (lang) => new Function('UI', 'translit', 'translitEn', kod + ';retur
 const d = zap(0).details;
 ok(tyt('pl')(d, 'lubelskie') === '[zapas, dane przybliżone] Dron, kierunek lotu: Kowel (woj. lubelskie — ok. 55 km)', 'tytuł po polsku taki sam jak z serwera');
 ok(tyt('en')(d, 'lubelskie') === '[backup, approximate data] Drone, heading towards Kovel (lubelskie — about 55 km)' && /^\[резерв, приблизні дані\] Дрон, напрямок польоту: Ковель/.test(tyt('uk')(d, 'lubelskie')), 'tytuł po angielsku i ukraińsku');
+// 30.12.2026: rakieta na obwód przy granicy (rola „obwod”, nazwa = klucz obwodu) — nazwa obwodu, nie transliteracja
+const kodObw = app.slice(app.indexOf('const UA_OBLAST_PL_UI'), app.indexOf('\nfunction sigHTML(s)'));
+const tyt2 = (lang) => new Function('UI', 'translit', 'translitEn', kodObw + ';return tytulZapasu;')({ lang, isEn: lang === 'en', t: (p, e, u) => ({ pl: p, en: e, uk: u })[lang], voiv: (v) => v }, (x) => 'TR:' + x, (x) => 'TE:' + x);
+const dObw = { zapas: 1, rola: 'obwod', nazwa: 'Львівська', dist_km: 0, typ: 'ballistic' };
+ok(tyt2('pl')(dObw, 'podkarpackie') === '[zapas, dane przybliżone] Rakieta balistyczna, kierunek lotu: obwód lwowski (woj. podkarpackie — przy granicy)', 'obwód po polsku jak z serwera: ' + tyt2('pl')(dObw, 'podkarpackie'));
+ok(tyt2('en')(dObw, 'podkarpackie') === '[backup, approximate data] Ballistic missile, heading towards Lviv oblast (podkarpackie — at the border)', 'obwód po angielsku: ' + tyt2('en')(dObw, 'podkarpackie'));
+ok(tyt2('uk')(dObw, 'podkarpackie').includes('напрямок польоту: Львівська область'), 'obwód po ukraińsku');
+const pp = F('panel-powiaty.js');
+ok(/z\[3\]\.startsWith\("obwód "\)/.test(pp) && /\$\{UA_OBLAST_EN\[zObw\]\} oblast/.test(pp), 'panel powiatów tłumaczy „obwód lwowski” w tytule sygnału powiatu');
 console.log(bledy ? `\n${bledy} błędów` : 'OK - punkty z zapasu w aplikacji'); process.exit(bledy ? 1 : 0);

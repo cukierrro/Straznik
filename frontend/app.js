@@ -5466,9 +5466,12 @@ function tytulZapasu(d, woj) {
   const co = d.jet ? UI.t("Dron odrzutowy", "Jet drone", "Реактивний дрон") : d.typ === "uav" ? UI.t("Dron", "Drone", "Дрон")
     : d.typ === "missile" ? UI.t("Rakieta", "Missile", "Ракета") : d.typ === "ballistic" ? UI.t("Rakieta balistyczna", "Ballistic missile", "Балістична ракета")
     : UI.t("Obiekt", "Object", "Об'єкт");
-  const nazwa = UI.lang === "uk" ? d.nazwa : UI.isEn ? translitEn(d.nazwa) : translit(d.nazwa), km = Math.round(Number(d.dist_km) || 0);
+  // rola „obwod” (30.12.2026): rakieta na obwód przy granicy bez miejscowości — nazwa to klucz obwodu
+  const obw = d.rola === "obwod" && UA_OBLAST_PL_UI[d.nazwa];
+  const nazwa = obw ? UI.t("obwód " + obw.replace(/m$/, ""), `${UA_OBLAST_EN[d.nazwa] || d.nazwa} oblast`, `${d.nazwa} область`)
+    : UI.lang === "uk" ? d.nazwa : UI.isEn ? translitEn(d.nazwa) : translit(d.nazwa), km = Math.round(Number(d.dist_km) || 0);
   const gdzie = Number(d.dist_km) < 1 ? UI.t("przy granicy", "at the border", "біля кордону") : UI.t(`ok. ${km} km`, `about ${km} km`, `бл. ${km} км`);
-  return zapasPrefiks() + co + ", " + (d.rola === "cel" ? UI.t("kierunek lotu: ", "heading towards ", "напрямок польоту: ") : UI.t("w okolicy: ", "near ", "поблизу: "))
+  return zapasPrefiks() + co + ", " + (d.rola === "cel" || d.rola === "obwod" ? UI.t("kierunek lotu: ", "heading towards ", "напрямок польоту: ") : UI.t("w okolicy: ", "near ", "поблизу: "))
     + nazwa + (woj ? UI.t(` (woj. ${UI.voiv(woj)} — ${gdzie})`, ` (${UI.voiv(woj)} — ${gdzie})`, ` (воєв. ${UI.voiv(woj)} — ${gdzie})`) : "");
 }
 
