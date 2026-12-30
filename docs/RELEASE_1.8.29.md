@@ -56,3 +56,5 @@ a meldunek Sił Powietrznych „Балістичні ракети на Льві�
   w tle (bez wpływu na alarmy).
 
 Zmiany w zapasie działają po wdrożeniu serwera; nie zależą od wersji aplikacji poza tłumaczeniem powiadomienia.
+
+<!-- w-play -->
