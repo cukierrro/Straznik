@@ -23,6 +23,7 @@ Uruchomienie:  py scripts/test_push_tresc.py   (po zmianie szablonów: --zapisz-
 """
 import asyncio
 import json
+import subprocess
 import re
 import sys
 import tempfile
@@ -94,6 +95,9 @@ for k, w in SZ["zapas"].items():
 ok(set(SZ["zapas"]["obwod"]) == set(config.ZAPAS_RAKIETY_OBWODY)
    and all(v["pl"] == zapas_punkty.obwod_pl(k) for k, v in SZ["zapas"]["obwod"].items()),
    "zapas.obwod: obwody reguły serwera, polska nazwa = zapas_punkty.obwod_pl")
+# Zgłoszenie sesji iOS 30.12: serwer posyła ten sam klucz obwodu w obie strony, a brak klucza po stronie telefonu
+# nie wywala niczego głośno — telefon po cichu pokazuje polski nagłówek. Każdy obwód zapasu musi być też w „obwody”.
+ok(set(SZ["zapas"]["obwod"]) <= set(SZ["obwody"]), "zapas.obwod: każdy obwód jest też w słowniku obwody")
 ok(SZ["zapas"]["prefiks"]["pl"] == config.ZAPAS_PREFIKS, "przedrostek zapasu = config.ZAPAS_PREFIKS")
 ok({k: v["pl"] for k, v in SZ["zapas"]["rodzaj"].items()}
    == {"jet": zapas_punkty.rodzaj({"jet": True}), "uav": zapas_punkty.rodzaj({"typ": "uav"}),
@@ -349,9 +353,20 @@ ok(most.get("tresc") == '{"v":1}' and most.get("headline") == "H", "most wojewó
 print("\n4. Kopie push-teksty.json")
 kopie = [p for p in ROOT.rglob("push-teksty.json")
          if p != ZRODLO and not {"node_modules", ".git", "build", "worktrees"} & set(p.relative_to(ROOT).parts)]
+# Zgłoszenie sesji iOS 30.12: kopie w katalogach ignorowanych przez gita (android-app/www, assets/public, ios-app/www)
+# to artefakty budowania — odtwarza je każdy build (przygotuj_www_android.ps1 + cap copy, przygotuj.mjs). Stara kopia
+# po dawnym lokalnym buildzie nie jest błędem kodu, więc tylko ostrzegamy; kopie śledzone przez gita (np. zasób
+# rozszerzenia iOS na gałęzi iOS) muszą być identyczne.
+def ignorowany(p):
+    return subprocess.run(["git", "check-ignore", "-q", str(p)], cwd=ROOT).returncode == 0
 for p in kopie:
-    ok(p.read_bytes() == ZRODLO.read_bytes(), f"{p.relative_to(ROOT)} = źródło")
-print(f"  (kopii w drzewie: {len(kopie)})")
+    rowna = p.read_bytes() == ZRODLO.read_bytes()
+    if ignorowany(p):
+        if not rowna:
+            print(f"  uwaga: {p.relative_to(ROOT)} różni się od źródła — artefakt budowania, odtworzy go najbliższy build")
+    else:
+        ok(rowna, f"{p.relative_to(ROOT)} = źródło")
+print(f"  (kopii w drzewie: {len(kopie)}, w tym artefaktów budowania: {sum(map(ignorowany, kopie))})")
 
 # ── 5. wzorce dla telefonów ───────────────────────────────────────────────────
 print("\n5. Wzorce dla telefonów")
