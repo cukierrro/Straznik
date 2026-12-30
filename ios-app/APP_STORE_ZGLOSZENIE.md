@@ -1326,3 +1326,56 @@ było. Niesprawdzone zostały dwie rzeczy widoczne tylko na urządzeniu:
 Build czekał w TestFlighcie między wgraniem a zgłoszeniem, więc obie rzeczy
 dało się obejrzeć wcześniej — warto tak robić zawsze, gdy poprawka jest
 widoczna wyłącznie na iPhonie.
+
+## 35. Zgłoszenie 1.8.29 (30.12.2026, 22:39) — `✕` odrzucone, `ⓘ` przyjęte
+
+Build 2612302123, wersja 1.8.29, publikacja automatyczna po zatwierdzeniu, bez
+etapowego, ocena zachowana (odczytane programowo przed zapisem). 1.8.28 było
+„Ready for Distribution”, więc znowu nowa wersja procedurą z §33. Zrzuty
+odziedziczone.
+
+**Dwa nowe znaki sprawdzone w „What's New”.** Opis z Google Play miał `✕`
+(U+2715) i `ⓘ` (U+24D8). Pierwszy zapis padł z „Polish - What's New in This
+Version - This field contains one or more invalid characters”. Zamiast od razu
+usuwać oba, zrobiłem drugie podejście z samym `ⓘ` — i przeszło. Wniosek:
+
+| znak | panel |
+|---|---|
+| `•` `„` `”` | przyjmuje (od 1.8.00) |
+| `→` | przyjmuje (1.8.24) |
+| `«` | przyjmuje (1.8.27) |
+| `ⓘ` | **przyjmuje** — sprawdzone w 1.8.29 |
+| `☰` | odrzuca (1.8.25) |
+| `✕` | **odrzuca** — sprawdzone w 1.8.29 |
+| `⚙` | niesprawdzone, nadal unikać |
+
+Widać wzór, ale to wciąż za mało na regułę: odrzucone są dotąd znaki z bloku
+Dingbats i Miscellaneous Symbols (`☰` U+2630, `✕` U+2715), a przyjęte te
+z Enclosed Alphanumerics i interpunkcji (`ⓘ` U+24D8, `«` U+00AB, `→` U+2192).
+Przy nowym znaku nadal trzeba próbować, ale warto próbować pojedynczo — jedno
+dodatkowe podejście daje odpowiedź, który znak zawinił.
+
+W opisie `✕` zastąpiło słowo: „baner z przyciskiem ✕” → „baner z przyciskiem
+zamknięcia”.
+
+**Pułapka panelu: kliknięcie „Create” przepadło bez śladu.** Pierwsze
+kliknięcie w „Create” w oknie „New Version” wróciło błędem połączenia narzędzia.
+Okno zostało otwarte, pole nadal miało `1.8.29`, a w pasku bocznym nie przybyło
+wersji — czyli kliknięcie się NIE wykonało. Powtórzenie poszło normalnie.
+Wniosek na przyszłość: po zerwanym połączeniu NIE powtarzać działania w ciemno,
+tylko najpierw odczytać stan strony (okno otwarte? pasek boczny? pole?) —
+drugie „Create” przy udanym pierwszym założyłoby śmieciową wersję.
+
+**Co weszło po stronie iOS.** Rozszerzenie powiadomień (NSE) rozumie nowe
+`r="obwod"`: zdanie jak przy `cel`, ale w miejsce `m` nazwa obwodu
+w mianowniku z `zapas.obwod` (nie ze słownika `obwody` — tamte są
+w miejscowniku). Obwód spoza listy to odmowa i polski nagłówek, jak
+w `TekstAlarmu.java`. `push-teksty.json` skopiowany ręcznie do zasobów NSE;
+pilnuje tego sekcja 4 `scripts/test_push_tresc.py`. Kompilacja bez podpisu
+przed wysyłką: BUILD SUCCEEDED.
+
+**Czego NIE sprawdzono na iPhonie:** pasa gestu (`#strefa-gestu`) — machnięcie
+od dolnej krawędzi nie ma przewijać mapy. To jedyna zmiana 1.8.29 dotycząca
+wyłącznie iPhone'a i nikt jej nie dotknął na urządzeniu, więc instrukcje
+jej NIE opisują. Build czekał w TestFlighcie przed zgłoszeniem, więc dało się
+spróbować wcześniej.
