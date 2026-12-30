@@ -67,7 +67,9 @@ SIZE.update({f"screens/1828/historia-poziomo-{lang}.jpg": (2400, 1080) for lang 
 # 1.8.27: 1825/set-aplikacja i 1826/historia-poziomo-ikony zastąpione kadrami 1827, doszło okno kopii-zapis —
 #         163 − 6 + 9 = 166.
 # 1.8.28: 1826/historia-poziomo zastąpione kadrami 1828 (przyciski mapy nad paskiem) — 166 − 3 + 3 = 166.
-EXPECTED_SHOTS = 166
+# 1.8.29: historia w pionie — instrukcje Androida przeszły z 1823/history i 1823/history-zwiniety na kadry 1829,
+#         doszła historia-pion-plakietka; pliki 1823 nadal są w instrukcjach iPhone'a — 166 + 9 = 175.
+EXPECTED_SHOTS = 175
 
 
 class Page(HTMLParser):

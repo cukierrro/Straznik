@@ -6,9 +6,9 @@
 
 Serwer: **hostowane na [Mikrusie](https://mikr.us)** — dziękujemy za wsparcie projektu.
 
-Wersja 1.8.28: drugie dotknięcie karty Menu w pionie zamyka menu; w historii w poziomie przyciski mapy stoją tuż nad paskiem; obiekty na mapie nie przeskakują przy przybliżaniu i oddalaniu
-(w pierścieniu tylko obiekty zgłoszone w tym samym punkcie); pasek historii w widoku powiatów ma kolor poziomu zapisanego
-w tamtej chwili, jak mapa; historia w aplikacji liczy czerwony według reguł z 28 grudnia. Szczegóły: `docs/RELEASE_1.8.28.md`.
+Wersja 1.8.29: krótszy baner o starcie MiG-31K z przyciskiem ✕; w historii w pionie znak poziomu stoi pod ⓘ, więc pasek
+historii nie podskakuje; strzałki kursu z daleka trzymają się ikon; na iPhonie gest powrotu nie przewija mapy; zapas NEPTUN-a
+z kartą obiektu i żółtym dla rakiet na obwody przy granicy. Szczegóły: `docs/RELEASE_1.8.29.md`.
 
 Wersja 1.8.26: w GROCIE kursor nie przeskakuje już na początek przy wpisywaniu nazwy i adresu; historia na telefonie
 w poziomie z kolumną rozwijanych ikon zamiast pasków, przyciskami mapy pod licznikiem i niższym paskiem.
