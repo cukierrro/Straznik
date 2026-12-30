@@ -61,7 +61,9 @@ TYPY = {"jet": ("uav", True), "uav": ("uav", False), "rakieta": ("missile", Fals
 
 def _typ(linia: str) -> tuple[str, bool] | None:
     t = linia.lower()
-    if "баліст" in t:
+    # Kindżał (aerobalistyczny), Iskander-M i Cyrkon jak balistyczna (30.12.2026: kpszsu „Кинджал Львівщина!”
+    # 13:32 i „Кинджал на Стрий” z kanałów — zapas nie znał tego słowa i pomijał wpis)
+    if "баліст" in t or re.search(r"к[иі]нд?жал|іскандер-м|циркон", t):
         return "ballistic", False
     if _GERAN_JET.search(t):                 # „КР Герань-5”, „ракета Герань-5” to dron odrzutowy
         return "uav", True

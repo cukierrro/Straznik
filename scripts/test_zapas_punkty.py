@@ -171,7 +171,11 @@ for opis, kanal, tekst, chce in (
         ("rakiety na Zakarpacie — tylko podkarpackie", "kpszsu", "🚀 Крилаті ракети курсом на Закарпаття", {"podkarpackie"}),
         ("rakiety na Tarnopolszczyznę (nie graniczy) — nic", "kpszsu", "🚀 Балістичні ракети на Тернопільщину", set()),
         ("rakieta z dalszego obwodu NA Lwowszczyznę — liczy się cel", "kpszsu", "🚀 Ракети з Хмельниччини на Львівщину", {"lubelskie", "podkarpackie"}),
-        ("rakieta na Lwowszczyznę z kanału pomocniczego — nic", "monikppy", "🚀 Балістичні ракети на Львівщину", set())):
+        ("rakieta na Lwowszczyznę z kanału pomocniczego — nic", "monikppy", "🚀 Балістичні ракети на Львівщину", set()),
+        # Kindżał (30.12.2026 13:32 kpszsu „Кинджал Львівщина!” — zapas nie znał słowa) jak balistyczna
+        ("Kindżał na Lwowszczyznę (30.12, 13:32)", "kpszsu", "Кинджал Львівщина!", {"lubelskie", "podkarpackie"}),
+        ("Kindżał na Stryj — cel 72 km od podkarpackiego, lubelskie z reguły obwodu", "rocket_danger_lviv", "🚀 Кинджал на Стрий", {"lubelskie", "podkarpackie"}),
+        ("zestrzelony Kindżał — nic", "kpszsu", "Ракета Кинджал збита", set())):
     zo._obiekty.clear(), zo._meldunki.clear()
     wpis(kanal, 1, tekst, T)
     jest = {w for w in config.VOIVODESHIPS if any(zp.kandydat(m, w) for m in zo._meldunki)} & set(zp.WOJ)
