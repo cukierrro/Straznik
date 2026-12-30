@@ -134,10 +134,14 @@ enum PushTresc {
             let z = try slownik(sz, "zapas")
             let doPowiatu = (t["n"] as? String) == "zapas_obiekt_pow"
             let rodzajNaglowka = doPowiatu ? "zapas_obiekt_pow" : "zapas_obiekt"
-            // Rola spoza pary cel/okolica to błąd, nie „domyślnie w okolicy”.
-            guard let r = t["r"] as? String, r == "cel" || r == "okol" else {
+            // Rola spoza znanych to błąd, nie „domyślnie w okolicy”.
+            // 1.8.29: „obwod” — rakieta z zapasu na obwód przy granicy, bez miejscowości.
+            // Zdanie jest to samo co przy „cel”, tyle że w miejsce `m` wchodzi nazwa
+            // obwodu w mianowniku (`zapas.obwod`, nie `obwody` — tamte są w miejscowniku).
+            guard let r = t["r"] as? String, r == "cel" || r == "okol" || r == "obwod" else {
                 throw Blad.nieznane("r")
             }
+            let naObwod = r == "obwod"
             // Nieznany typ obiektu bierze „_”, jak przy NEPTUN-ie.
             let rodzaje = try slownik(z, "rodzaj")
             let klucz = (t["o"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "_"
@@ -146,7 +150,14 @@ enum PushTresc {
                 + ((t["przy"] as? String) == "1" ? "przy" : "km")
             var par = t
             par["rodzaj"] = try (try? tekst(rodzaje, klucz, jezyk)) ?? tekst(rodzaje, "_", jezyk)
-            par["co"] = try tekst(z, r, jezyk)
+            par["co"] = try tekst(z, naObwod ? "cel" : r, jezyk)
+            if naObwod {
+                guard let zrodlowy = t["obw"] as? String else { throw Blad.nieznane("obw") }
+                // Obwód spoza listy to ODMOWA, nie zapis źródłowy jak przy `zapas_obwod`:
+                // tam nazwa stoi w zdaniu osobno, a tu wchodzi w miejsce miejscowości,
+                // więc cyrylica w polskim zdaniu wyglądałaby na błąd. Wtedy polski nagłówek.
+                par["m"] = try tekst(slownik(z, "obwod"), zrodlowy, jezyk)
+            }
             par["gdzie"] = try wstaw(tekst(z, gdzie, jezyk), t)
             return try tekst(z, "prefiks", jezyk)
                 + (try wstaw(tekst(ng, rodzajNaglowka, jezyk), par))

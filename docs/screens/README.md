@@ -13,6 +13,21 @@ stood under the history bar): the 12-hour chart expanded, collapsed, and the bad
 - Not captured: the new MiG-31K banner and the backup object card — they appear only during a real MiG-31K take-off and a NEPTUN outage.
 - Substitutions: in the Android guides the frames replace `1823/history` and `1823/history-zwiniety`; those files stay in the repository.
 
+With iOS 1.8.29 the iPhone guides moved to the 1829 frames as well, so `1823/history` and `1823/history-zwiniety`
+PL/EN/UK are no longer used anywhere and stay in the repository, like the older unused frames. `EXPECTED_SHOTS`
+goes 151 → 154 on the iOS branch: +9 frames of 1829, −6 of 1823 (which, before this release, the iPhone guides
+were the last to use).
+
+Two things the iPhone guides deliberately do NOT describe yet:
+
+- **The gesture strip** (`#strefa-gestu`, new in 1.8.29) is the one change in this release that exists only on
+  iPhone, and nobody has tried it on a device — a swipe up from the bottom edge should no longer drag the map.
+  Describing it before someone has felt it would be guessing, so it waits for a TestFlight run.
+- **The MiG-31K banner and the backup object card** have no frame in any guide, Android included: they appear
+  only during a real MiG-31K take-off and a NEPTUN outage, and we do not stage mock-ups. The iPhone guides say
+  so in their own note, the same way the Android ones do.
+
+
 # Guide screenshots — release 1.8.28 (changes on top of 1.8.27)
 
 `1828/historia-poziomo-{pl,en,uk}.jpg` — history on a phone turned sideways (2400 x 1080) with the map buttons in a row just
