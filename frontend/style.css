@@ -816,8 +816,15 @@ body.history-mode #my-banner { display: none; }
   padding: 7px 11px; font-size: 0.8rem; line-height: 1.35; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   display: flex; flex-direction: column; gap: 6px;
 }
-#national-banner .nat-row { border-left: 3px solid var(--nat, #c06bff); padding-left: 8px; }
-#national-banner .muted { font-size: 0.7333rem; }
+#national-banner { position: relative; padding-right: 46px; }
+#national-banner .nat-row { border-left: 3px solid var(--nat, #c06bff); padding-left: 8px; display: block; width: 100%; text-align: left;
+  background: none; border-top: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; cursor: pointer; }
+#national-banner .nat-row b { display: block; }
+#national-banner .muted { display: block; font-size: 0.7333rem; }
+/* ✕ jak w ostrzeżeniu o nieoficjalnym źródle: 36 px pola dotyku w prawym górnym rogu */
+#national-banner .nat-x { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; min-width: 36px; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+#national-banner .nat-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 /* kolor tylko od sąsiadów: kreskowana ramka i przygaszony opis, bez pulsowania */
 #my-banner.level-spill { border-color: rgba(255,176,32,.4); border-style: dashed; }
 #my-banner.level-spill .lvl { color: #c9a86a; }

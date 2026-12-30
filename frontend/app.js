@@ -410,7 +410,10 @@ function nationalText(t) {
     unknown: "" }[kind];
   const body = what + status + (UI.t("Pozycja nie jest znana, więc nie ma go na mapie. Dla Polski: nie dolicza punktów.", "The position is unknown, so it is not on the map. For Poland: no points added.", "Позиція невідома, тому його немає на мапі. Для Польщі: балів не додає."));
   const chip = mig ? "MiG-31K" : UI.type(t.type, meta.label);
-  return { head, body, chip, color: meta.color };
+  /* Krótki tekst banera (30.12.2026, zgłoszenie użytkownika z Motoroli Edge 50 fusion): przy „monitoring, nie alarm”
+     pełny opis zawijał się w 8 linii i zajmował pół ekranu. Na banerze tylko nagłówek i jedno zdanie; całość po dotknięciu. */
+  const krotko = UI.t("Pozycja nieznana, nie ma go na mapie · dla Polski 0 pkt", "Position unknown, not on the map · 0 pts for Poland", "Позиція невідома, на мапі немає · для Польщі 0 балів");
+  return { head, body, chip, color: meta.color, krotko };
 }
 function openNationalInfo(t) {
   const x = nationalText(t);
@@ -420,18 +423,34 @@ function openNationalInfo(t) {
 }
 document.getElementById("national-info-close")?.addEventListener("click", () =>
   document.getElementById("national-info").close());
-/* Na żywo: pełny komunikat nad paskiem województwa. */
+/* Na żywo: zwięzły komunikat nad paskiem województwa (30.12.2026, zgłoszenie użytkownika): nagłówek i jedno zdanie,
+   dotknięcie otwiera pełny opis (#national-info), ✕ albo dotknięcie mapy obok chowa baner. Schowany wraca dopiero przy
+   NOWYM komunikacie (inny obiekt albo inny początek) — klucz w sessionStorage, więc po ponownym uruchomieniu znów widać. */
+const NAT_SCHOWANY = "straznik_nat_schowany";
+const kluczNarodowy = (list) => list.map(t => `${t.id}@${t.straznik_national?.since || ""}`).join("|");
+function natSchowany(klucz) { try { return sessionStorage.getItem(NAT_SCHOWANY) === klucz; } catch { return false; } }
+function schowajNarodowy() {
+  const el = document.getElementById("national-banner");
+  if (!el || el.classList.contains("hidden")) return;
+  try { sessionStorage.setItem(NAT_SCHOWANY, el.dataset.klucz || ""); } catch {}
+  el.className = "hidden";
+  requestAnimationFrame(fitMapActions);
+}
 function renderNationalBanner(threats) {
   const el = document.getElementById("national-banner");
   if (!el) return;
-  const list = (threats || []).filter(isNationalThreat);
-  if (!list.length) { el.className = "hidden"; el.innerHTML = ""; return; }
+  const list = (threats || []).filter(isNationalThreat), klucz = kluczNarodowy(list);
+  if (!list.length || natSchowany(klucz)) { el.className = "hidden"; el.innerHTML = ""; el.dataset.klucz = klucz; return; }
   el.className = "";
-  el.innerHTML = list.map(t => {
+  if (el.dataset.klucz === klucz && el.childElementCount) return;   // bez przebudowy przy każdym stanie
+  el.dataset.klucz = klucz;
+  el.innerHTML = list.map((t, i) => {
     const x = nationalText(t);
-    return `<div class="nat-row" style="--nat:${x.color}"><b>${esc(x.head)}</b><br><span class="muted">${
-      esc(x.body)}</span></div>`;
-  }).join("");
+    return `<button type="button" class="nat-row" data-i="${i}" style="--nat:${x.color}"><b>${esc(x.head)}</b><span class="muted">${
+      esc(x.krotko)} · <u>${esc(UI.t("więcej", "more", "докладніше"))}</u></span></button>`;
+  }).join("") + `<button type="button" class="nat-x" aria-label="${esc(UI.t("Schowaj komunikat", "Hide the notice", "Сховати повідомлення"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+  el.querySelectorAll(".nat-row").forEach(b => b.addEventListener("click", () => openNationalInfo(list[+b.dataset.i])));
+  el.querySelector(".nat-x").addEventListener("click", schowajNarodowy);
 }
 /* W historii: tylko plakietka w nagłówku paska (stała wysokość — nic nie skacze
    pod palcem), pełny tekst po dotknięciu. */
@@ -11054,6 +11073,10 @@ document.addEventListener("pointerdown", (e) => {
   }
 
   if (karta && !karta.classList.contains("hidden") && !path.includes(karta)) hideCard();
+  // komunikat o starcie MiG-31K chowa się dotknięciem mapy obok (30.12.2026); otwarte okno z pełnym opisem go nie chowa
+  const nat = document.getElementById("national-banner");
+  const mapaEl = document.getElementById("map");
+  if (nat && !nat.classList.contains("hidden") && !path.includes(nat) && mapaEl && path.includes(mapaEl)) schowajNarodowy();
 
   // Dla modalnych okien kliknięcie w przyciemnione tło ma ten sam sens.
   const dialog = e.target instanceof HTMLDialogElement ? e.target : null;
