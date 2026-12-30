@@ -91,8 +91,12 @@
   }
   /* Plakietki przy boku D: [{co, x, y, w, h}] od środka ikony, i odległość grotu R.
      Stałe rogi: „!” prawy dół, „≈” albo zegar lewy dół, liczba prawa góra, „?” nad ikoną.
-     Grot krąży dalej niż najdalszy narożnik plakietki, więc przy żadnym kursie na nią nie wchodzi. */
-  function ulozPlakietki(s, D) {
+     Grot krąży dalej niż najdalszy narożnik plakietki, więc przy żadnym kursie na nią nie wchodzi.
+     `ciasny` (30.12.2026, zgłoszenie usera ze zrzutem z 29.12 22:43): z daleka, przy małych i gęstych ikonach,
+     grot odsunięty za „!” (1,16 boku zamiast 0,76) lądował w pół drogi do sąsiedniego drona i wyglądał jak
+     samotna strzałka. W widoku kraju grot krąży więc tuż przy sylwetce, jak bez plakietek; przy kursie
+     na południowy wschód przechodzi POD „!” (warstwa plakietek leży nad grotem). Z bliska bez zmian. */
+  function ulozPlakietki(s, D, { ciasny = false } = {}) {
     const x = 0.375 * D, b = Math.max(13, 0.4375 * D), l = Math.max(14, 0.5 * D), pelne = D >= SZCZEGOLY_OD, lista = [];
     if (s.punkty) lista.push({ co: "punkty", x, y: x, w: b, h: b });
     if (pelne && (s.niepewny || s.stary)) lista.push({ co: s.niepewny ? "niepewny" : "stary", x: -x, y: x, w: b, h: b });
@@ -101,7 +105,7 @@
       lista.push({ co: "liczba", x: x + e / 2, y: -x, w: l + e, h: l, tekst: String(s.liczba) });
     }
     const daleko = Math.max(0, ...lista.map((p) => Math.hypot(Math.abs(p.x) + p.w / 2, Math.abs(p.y) + p.h / 2)));
-    const R = Math.ceil(Math.max(D / 2, daleko) + 4.5 + 1.25);
+    const R = Math.ceil(Math.max(D / 2, ciasny ? 0 : daleko) + 4.5 + 1.25);
     if (pelne && s.znak === "pytajnik")
       lista.push({ co: "pytajnik", x: 0, y: -Math.ceil(Math.max(D / 2, s.liczba ? x + l / 2 : 0) + b / 2 + 1.25), w: b, h: b });
     return { lista, R };
@@ -481,7 +485,8 @@
       const [, pkt, niep, st] = p.nm_stany, sk = p.nm_sk || 1;
       // nm_sk < 1 dziś nie występuje (od 26.12.2026 ikony bez grupowania mają pełny rozmiar); zostaje jako zabezpieczenie
       const tlo = zoom >= ZNACZKI_OD && D * sk >= (grupuj ? SZCZEGOLY_OD : SZCZEGOLY_MALE_OD) && D >= SZCZEGOLY_OD ? D_REGION : D_KRAJ;
-      const { lista, R } = ulozPlakietki({ punkty: pkt === "1", niepewny: niep === "1", stary: st === "1", liczba: p.nm_n, znak: p.nm_znak }, tlo);
+      const { lista, R } = ulozPlakietki({ punkty: pkt === "1", niepewny: niep === "1", stary: st === "1", liczba: p.nm_n, znak: p.nm_znak }, tlo,
+        { ciasny: tlo === D_KRAJ });
       const x = { nm_ikona: obraz(map, "nm|" + p.nm_typ, () => obrazSylwetki(atlas, p.nm_typ), 4), nm_b: D_REGION / tlo / Math.sqrt(sk) };
       if (p.nm_znak === "grot") x.nm_grot = obraz(map, ["nm|grot", p.nm_kolor, R].join("|"), () => obrazGrotu(kolor, R), GESTOSC);
       if (lista.length) x.nm_plak = obraz(map, ["nm|plak", tlo, ...lista.map((q) => q.co + (q.tekst || ""))].join("|"), () => obrazPlakietek(lista), GESTOSC);
