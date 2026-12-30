@@ -2736,6 +2736,24 @@ html.tekst-duzy body.nowa-mapa .iz-lista { grid-template-columns: 1fr; }
    Skoki do alarmów, pełny wykres i karty są w menu (#tb-menu-lista, app.js: tbMenu*).
    Poza tym układem nic się nie zmienia — przycisk ☰ i wykres pod suwakiem są ukryte. */
 .tb-menu, .tb-os, .w12-zamknij { display: none; }
+/* Historia w PIONIE na telefonie (30.12.2026, zgłoszenie usera): plakietka powiatu jak w poziomie — kwadrat ze znakiem
+   poziomu w lewej kolumnie pod ⓘ (#attr-i: top = wysokość nagłówka + 6, 44 px), rozwijany dotknięciem w jedną linię.
+   Dotąd stała w dolnym stosie pod paskiem i zmieniała wysokość (2 linie przy alarmie, 1 bez), a pasek historii skakał.
+   Tylko nowy wygląd; app.js: ikonyHistorii (ten sam próg). */
+@media (orientation: portrait) and (max-width: 600px) {
+  body.nowa-mapa.history-mode #status-row { position: fixed; top: calc(var(--topbar-h, 64px) + 58px); left: calc(10px + var(--safe-l));
+    max-width: calc(100vw - 20px - var(--safe-l) - var(--safe-r)); z-index: 31; margin: 0; }
+  body.nowa-mapa.history-mode #my-banner { font-size: 0.8rem; padding: 4px 10px 4px 7px; gap: 6px; max-width: 100%; white-space: nowrap; overflow: hidden; }
+  body.nowa-mapa.history-mode #my-banner > span:not(.znak):not(.ban-strz), body.nowa-mapa.history-mode #my-banner .ban-tresc {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.nowa-mapa.history-mode:not(.ban-rozwiniety) #status-row > #my-banner { flex: none; width: 44px; height: 44px; padding: 0 !important; justify-content: center; gap: 0; cursor: pointer; }
+  body.nowa-mapa.history-mode:not(.ban-rozwiniety) #my-banner .ban-strz { display: none; }
+  body.nowa-mapa.history-mode:not(.ban-rozwiniety) #my-banner > span:not(.znak) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.nowa-mapa.history-mode.ban-rozwiniety #my-banner { position: relative; padding-right: 40px !important; }
+  body.nowa-mapa.history-mode.ban-rozwiniety #my-banner::after { content: "«"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: rgba(255, 255, 255, .08);
+    font-size: 1.1rem; line-height: 1; color: var(--text, #edf4ff); pointer-events: none; }
+}
 .tb-menu-lista[hidden], .tb-menu-tlo[hidden] { display: none !important; }
 @media (orientation: landscape) and (max-height: 500px) {
   body.history-mode #topbar .brand, body.history-mode #status-leds, body.history-mode #topbar .top-actions,

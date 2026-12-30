@@ -10529,6 +10529,11 @@ document.getElementById("disclaimer-x").onclick = () =>
    to ikony w lewej kolumnie mapy (style.css). Pierwsze dotknięcie rozwija treść; rozwinięta plakietka
    działa jak zawsze (karta powiatu, strzałki), dotknięcie znaku zwija ją, a po 8 s zwija się sama. */
 const ikonyPoziomo = () => histMode && !!TB_POZIOMO?.matches;
+/* 30.12.2026 (zgłoszenie usera): w historii w PIONIE plakietka powiatu pod paskiem miała raz 2 linie (czerwona), raz 1
+   (zielona), więc cały pasek historii podnosił się i opadał pod palcem. Teraz jak w poziomie: kwadrat pod ⓘ, rozwijany
+   dotknięciem (style.css, ten sam próg szerokości co tu). ⚠ w pionie zostaje paskiem nad zakładkami jak dotąd. */
+const TB_PION = window.matchMedia ? window.matchMedia("(orientation: portrait) and (max-width: 600px)") : null;
+const ikonyHistorii = () => ikonyPoziomo() || (histMode && !!TB_PION?.matches && document.body.classList.contains("nowa-mapa"));
 let banZwinT = 0;
 function banRozwin(tak) {
   document.body.classList.toggle("ban-rozwiniety", !!tak);
@@ -10536,7 +10541,7 @@ function banRozwin(tak) {
   if (tak) banZwinT = setTimeout(() => banRozwin(false), 8000);
 }
 document.getElementById("my-banner")?.addEventListener("click", e => {
-  if (!ikonyPoziomo()) return;
+  if (!ikonyHistorii()) return;
   const b = e.currentTarget, rozwiniety = document.body.classList.contains("ban-rozwiniety");
   if (!rozwiniety) { e.stopImmediatePropagation(); e.preventDefault(); banRozwin(true); return; }
   // strzałki ‹ › przełączają powiat — plakietka zostaje rozwinięta
