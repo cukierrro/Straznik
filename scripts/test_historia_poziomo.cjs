@@ -71,9 +71,12 @@ ok(/body\.history-mode #disclaimer:not\(\.hidden\) \{ position: fixed !important
   && /body\.history-mode #disclaimer::before \{ content: "⚠"/.test(blok)
   && /body\.history-mode #disclaimer:not\(\.rozwiniete\) > span \{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip:/.test(blok),
   'ostrzeżenie „źródło nieoficjalne” to ikona ⚠ pod ⓘ — nie znika, tekst zostaje dla czytnika');
-const ikony = app.slice(app.indexOf('const ikonyPoziomo = () =>'), app.indexOf('const ikonyPoziomo = () =>') + 1500);
+// od definicji do końca obsługi ⚠ (stałe okno 1500 znaków przestało sięgać, gdy doszedł komentarz o pionie, 30.12.2026)
+const iIk = app.indexOf('const ikonyPoziomo = () =>'), iDis = app.indexOf('getElementById("disclaimer")?.addEventListener("click"', iIk);
+const ikony = app.slice(iIk, app.indexOf('});', iDis) + 3);
 ok(/const ikonyPoziomo = \(\) => histMode && !!TB_POZIOMO\?\.matches;/.test(ikony)
-  && /getElementById\("my-banner"\)\?\.addEventListener\("click", e => \{\s*if \(!ikonyPoziomo\(\)\) return;/.test(ikony) && /\}, true\);/.test(ikony),
+  && /getElementById\("my-banner"\)\?\.addEventListener\("click", e => \{\s*if \(!ikony(Poziomo|Historii)\(\)\) return;/.test(ikony)
+  && /const ikonyHistorii = \(\) => ikonyPoziomo\(\) \|\|/.test(ikony) && /\}, true\);/.test(ikony),   // od 30.12.2026 także w pionie (test_historia_pion)
   'pierwsze dotknięcie plakietki tylko ją rozwija (przechwycone przed kartą powiatu), poza historią poziomo bez zmian');
 ok(/banZwinT = setTimeout\(\(\) => banRozwin\(false\), 8000\)/.test(ikony), 'rozwinięta plakietka zwija się sama po 8 s');
 // 28.12.2026 (user): rozwiniętą plakietkę da się zwinąć samemu — „«” na prawym końcu albo znak; dotknięcie treści otwiera kartę i zwija
