@@ -60,7 +60,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png?v=b">
 <link rel="apple-touch-icon" href="assets/icon-192.png?v=b">
 <link rel="stylesheet" href="assets/vendor/maplibre-gl.css?v=1.7.82">
-<link rel="stylesheet" href="style.css?v=1.8.28c">
+<link rel="stylesheet" href="style.css?v=1.8.29a">
 <link rel="stylesheet" href="nowe-ekrany.css?v=nm36">
 </head>
 <body class="nowa-mapa">
@@ -138,6 +138,9 @@
 <h2 id="sytuacja" class="sr-only">Wczytywanie sytuacji…</h2>
 
 <div id="map"></div>
+<!-- 30.12.2026 (zgłoszenie użytkownika iPhone'a): machnięcie od dolnej krawędzi do ekranu głównego przewijało też mapę.
+     iOS oddaje ten dotyk stronie, więc pasek gestu przejmuje go, zanim trafi do mapy. Tylko iPhone (style.css). -->
+<div id="strefa-gestu" aria-hidden="true"></div>
 <!-- Wczytywanie mapy (przegląd UI 14.10.2026): styl i kafelki przychodzą z zewnętrznego
      serwera i przy słabym łączu trwa to 5–30 s — przez ten czas był czarny ekran bez
      słowa. Znika przy wczytaniu mapy albo przy komunikacie o błędzie. -->

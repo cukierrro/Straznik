@@ -54,6 +54,14 @@
 /* iPhone: zasady App Store zabraniają linków do płatności poza aplikacją (3.1.1a),
    a przełączniki głośności i pełnego ekranu nie mają tam odpowiednika w systemie. */
 .ios-app .no-ios, .ios-app .android-only { display: none !important; }
+/* Pasek gestu „do ekranu głównego” (30.12.2026, zgłoszenie użytkownika): iOS przekazuje stronie dotyk z dolnej krawędzi,
+   a mapa brała go za przesunięcie i przewijała się w górę razem z wychodzeniem z aplikacji. Przezroczysty pas
+   wysokości wcięcia u dołu (tam iOS rysuje kreskę gestu) przejmuje dotyk; nic z aplikacji tam nie leży (pasek zakładek
+   i dolny stos zaczynają się nad wcięciem), więc karty i przyciski działają. Bez wcięcia (stary iPhone z przyciskiem) — 0 px.
+   Tylko iPhone/iPad (aplikacja i Safari) — Android sam nie oddaje dotyku z obszaru gestów systemu. */
+#strefa-gestu { display: none; }
+.ios-app #strefa-gestu, .ua-ios #strefa-gestu { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 39;
+  height: var(--safe-b); touch-action: none; -webkit-user-select: none; user-select: none; background: transparent; }
 /* Wydanie z Google Play: bez odnośników do zbiórki poza sklepem. */
 .sklep-app .no-sklep { display: none !important; }
 /* Teksty o zgodzie na pełny ekran, usłudze w tle i ustawieniach Androida opisują
