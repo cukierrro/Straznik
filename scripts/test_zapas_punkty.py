@@ -159,7 +159,7 @@ for opis, kanal, tekst, chce in (
         ("cel do 100 km, kudy_letyt", "kudy_letyt", LUBOML, {"lubelskie"}),
         ("lokalny kanał lwowski liczy się jak główny", "rocket_danger_lviv", "Волинська:\n🛵 Любомль 5 хв", {"lubelskie"}),
         ("kanał pomocniczy nie wystarcza", "monikppy", LUBOML, set()),
-        ("rezerwa mon1tor_ua nie daje punktów", "mon1tor_ua", LUBOML, set()),
+        ("potwierdzający Ukrainian_Intelligence nie daje punktów", "Ukrainian_Intelligence", LUBOML, set()),
         ("rezerwa povitryanatrivogaaa nie daje punktów", "povitryanatrivogaaa", "✈️Волинь:\n→Любомль.", set()),
         ("cel, ale dron dopiero z rówieńskiego", "kudy_letyt", "Львівщина:\nРеактивний БпЛА курсом на Шептицький з Рівненщини", set()),
         ("cel, dron z sąsiedniego Wołynia", "kudy_letyt", "Львівщина:\nРеактивний БпЛА курсом на Шептицький з Волині", {"lubelskie", "podkarpackie"}),
@@ -192,8 +192,11 @@ kp = zp.kandydaci_pow(zo._meldunki[-1])
 ok(len(kp) == 1 and kp[0]["rola"] == "obwod" and 10 <= len(kp[0]["powiaty"]) <= 40
    and all(km <= config.ZAPAS_POWIATY_KM for km in kp[0]["powiaty"].values()), f"powiaty do {config.ZAPAS_POWIATY_KM:g} km od obwodu: {len(kp[0]['powiaty']) if kp else 0}")
 from app import push_tresc
-ok(push_tresc.zapas_obiekt({"event_type": "zapas_obiekt", "voivodeship": "podkarpackie", "details": d}) is None,
-   "push: bez szablonu dla obwodu — telefon bierze polski nagłówek")
+# Zmiana świadoma (bce6af6, 30.12.2026, prośba usera przed wdrożeniem): push ma szablon r=obwod,
+# telefon składa nagłówek EN/UK z nazwą obwodu (scripts/test_push_tresc.py sprawdza tłumaczenia).
+tp = push_tresc.zapas_obiekt({"event_type": "zapas_obiekt", "voivodeship": "podkarpackie", "details": d})
+ok(tp is not None and tp.get("r") == "obwod" and tp.get("obw") == "Львівська",
+   f"push: szablon dla obwodu (r=obwod, obw=Львівська): {tp}")
 config.ZAPAS_RAKIETY_OBWOD = False
 ok(zp.kandydat(zo._meldunki[-1], "podkarpackie") is None and not zp.kandydaci_pow(zo._meldunki[-1]), "wyłącznik STRAZNIK_ZAPAS_RAKIETY_OBWOD=0")
 config.ZAPAS_RAKIETY_OBWOD = True
