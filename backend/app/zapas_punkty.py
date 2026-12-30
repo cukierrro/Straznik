@@ -9,6 +9,10 @@ jest wtedy dużo dalej niż cel (dwa z pięciu fałszywych w pierwszej wersji re
 Tylko lubelskie i podkarpackie. Ważne tyle, ile obiekt na mapie zapasu: 20 min, odrzutowy
 i rakieta 12 min; kolejny wpis przedłuża.
 
+Rakieta na obwód przy granicy (decyzja usera 30.12.2026, po pierwszej prawdziwej awarii): wpis „rakiety na
+Львівщину / Волинь / Закарпаття” bez miejscowości też daje żółty — województwu, z którym obwód graniczy,
+i powiatom do ZAPAS_POWIATY_KM od obwodu. Rola „obwod”, nazwa = obwód (klucz jak w UA_ALERT_OBLASTS).
+
 Cel to KIERUNEK, nie miejsce drona, więc:
   - sygnał ma stałe punkty równe progowi żółtego, bez czasu dolotu i bez współrzędnych,
   - nie otwiera czerwonego: ma znacznik `zapas`, a fusion.compute_state przy czerwonym liczy
@@ -68,6 +72,8 @@ def rodzaj(o: dict) -> str:
 
 
 def _co(d: dict) -> str:
+    if d["rola"] == "obwod":                  # rakieta na obwód przy granicy, bez miejscowości
+        return f"{config.ZAPAS_PREFIKS}{rodzaj(d)}, kierunek lotu: {obwod_pl(d['nazwa'])}"
     co = "kierunek lotu" if d["rola"] == "cel" else "w okolicy"
     return f"{config.ZAPAS_PREFIKS}{rodzaj(d)}, {co}: {po_polsku(d['nazwa'])}"
 
@@ -84,6 +90,23 @@ def tytul_pow(d: dict, km: float) -> str:
     return f"{_co(d)} ({gdzie})"
 
 
+RAKIETY = ("missile", "ballistic")
+
+
+def obwod_rakiety(m: dict) -> str | None:
+    """Obwód przy granicy z wpisu o rakiecie, gdy wpis nie podaje miejscowości przy Polsce."""
+    o = m["o"]
+    if not config.ZAPAS_RAKIETY_OBWOD or o.get("typ") not in RAKIETY:
+        return None
+    ob = o.get("obwod_cel") or o.get("obwod")
+    return ob if ob in config.ZAPAS_RAKIETY_OBWODY else None
+
+
+def obwod_pl(ob: str) -> str:
+    """„obwód lwowski” — mianownik z tabeli UA_OBLAST_PL („lwowskim”)."""
+    return "obwód " + config.UA_OBLAST_PL.get(ob, ob).removesuffix("m")
+
+
 def kandydat(m: dict, woj: str) -> dict | None:
     """Meldunek {kanal, nr, t, ttl, o} → najbliższa województwu miejscowość z TEGO wpisu."""
     if m["kanal"] not in KANALY:
@@ -93,6 +116,10 @@ def kandydat(m: dict, woj: str) -> dict | None:
         km = geo.dist_to_voiv_km(p["lat"], p["lon"], woj)
         if km is not None and km <= config.ZAPAS_OBIEKTY_KM and (naj is None or km < naj["dist_km"]):
             naj = {"rola": rola, "nazwa": p["nazwa"], "dist_km": round(km, 1)}
+    if naj is None:
+        ob = obwod_rakiety(m)
+        if ob and config.UA_ALERT_OBLASTS.get(ob, {}).get(woj) == 0:
+            naj = {"rola": "obwod", "nazwa": ob, "dist_km": 0.0}
     return naj and {**naj, "typ": o["typ"], "jet": bool(o["jet"]), "kanal": m["kanal"], "nr": m["nr"],
                     "t": m["t"], "do": m["t"] + m["ttl"]}
 
@@ -119,7 +146,20 @@ def kandydaci_pow(m: dict) -> list[dict]:
         if pow_:
             out.append({"rola": rola, "nazwa": p["nazwa"], "typ": o["typ"], "jet": bool(o["jet"]), "kanal": m["kanal"],
                         "nr": m["nr"], "t": m["t"], "do": m["t"] + m["ttl"], "powiaty": pow_})
+    ob = None if out else obwod_rakiety(m)
+    if ob:
+        pow_ = _powiaty_przy_obwodzie(ob)
+        if pow_:
+            out.append({"rola": "obwod", "nazwa": ob, "typ": o["typ"], "jet": bool(o["jet"]), "kanal": m["kanal"],
+                        "nr": m["nr"], "t": m["t"], "do": m["t"] + m["ttl"], "powiaty": pow_})
     return out
+
+
+def _powiaty_przy_obwodzie(ob: str) -> dict[str, float]:
+    """TERYT → km od obwodu dla powiatów lubelskiego i podkarpackiego do ZAPAS_POWIATY_KM."""
+    from . import powiaty
+    return {t: round(x["obw"][ob], 1) for t, x in powiaty.powiaty().items()
+            if x["woj"] in WOJ and (x.get("obw") or {}).get(ob, 999) <= config.ZAPAS_POWIATY_KM}
 
 
 def _wczytaj(teraz: float) -> tuple[dict[str, dict], dict[str, dict]]:

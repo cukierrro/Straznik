@@ -153,6 +153,8 @@ def zapas_obiekt(x: dict) -> dict | None:
     d = x.get("details") or {}
     if not d.get("rola") or d.get("dist_km") is None or not d.get("nazwa"):
         return None
+    if d["rola"] == "obwod":       # rakieta na obwód przy granicy (30.12.2026): szablonu jeszcze nie ma w
+        return None                # push-teksty.json telefonów — przyjdzie polski nagłówek, jak przed 1.8.24
     o = "jet" if d.get("jet") else d.get("typ") if d.get("typ") in ("uav", "missile", "ballistic") else "_"
     t = {"n": "zapas_obiekt" if x.get("event_type") == "zapas_obiekt" else "zapas_obiekt_pow",
          "o": o, "r": "cel" if d["rola"] == "cel" else "okol", "m": po_polsku(d["nazwa"])}   # jak zapas_punkty._co
