@@ -909,7 +909,7 @@ function nazwaPowiatuMapy(terc) {
    i obrys województwa, a wiersz „mój region” województwo — dopiero potem powiaty. Plik
    granic zaczyna się więc pobierać od razu przy starcie skryptu, równolegle ze stylem mapy,
    a warstwa powiatów jest dokładana zaraz po warstwie województw. */
-const powGeoPobranie = fetch("assets/powiaty-mapa-v1.geojson?v=1.8.10a")
+const powGeoPobranie = fetch("assets/powiaty-mapa-v1.geojson?v=1.8.29d")
   .then(r => (r.ok ? r.json() : null)).catch(() => null);
 let powWarstwaObietnica = null;
 function dodajWarstwePowiatow() {

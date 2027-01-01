@@ -6,7 +6,7 @@ zapisanego miejsca i zapisuje się do tematu FCM `pow_<TERYT>`. Współrzędne m
 nie wychodzą z telefonu — do Firebase idzie tylko numer powiatu.
 
 Źródło: Państwowy Rejestr Granic (PRG), GUGiK, warstwa A02_Granice_powiatow ze zbioru
-„jednostki administracyjne” (stan 10.11.2026) — ten sam zbiór co backend
+„jednostki administracyjne” (stan 23.12.2026, ze zmianami granic od 01.01.2027 — Dz.U. 2026 poz. 1023) — ten sam zbiór co backend
 (scripts/build_powiaty_prg.py).
 
 Uproszczenie: Douglas–Peucker w PUWG 1992 (EPSG:2180) z tolerancją UPROSZCZENIE_M
@@ -88,7 +88,7 @@ def pierscien(coords):
     return flat
 
 
-out = {"v": 1, "zrodlo": "PRG GUGiK 2026-11-10", "uproszczenie_m": UPROSZCZENIE_M,
+out = {"v": 1, "zrodlo": "PRG GUGiK 2026-12-23", "uproszczenie_m": UPROSZCZENIE_M,
        "margines_m": MARGINES_M, "skala": SKALA, "pow": {}}
 wierzcholki = 0
 for terc, p in sorted(POW.items()):
@@ -215,7 +215,7 @@ for nazwa, lat, lon, oczek in NAZWANE:
     punkty.append([lat, lon, t, round(granica_dokladna(x, y, t)), "nazwany", nazwa])
 
 plik = WT / "scripts" / "dane_testowe" / "powiaty_punkty.json"
-plik.write_text(json.dumps({"zrodlo": "PRG GUGiK 2026-11-10 (granice nieuproszczone)",
+plik.write_text(json.dumps({"zrodlo": "PRG GUGiK 2026-12-23 (granice nieuproszczone)",
                             "pola": ["lat", "lon", "teryt", "m do granicy powiatu", "rodzaj", "nazwa"],
                             "punkty": punkty}, ensure_ascii=False, separators=(",", ":")),
                 encoding="utf-8")

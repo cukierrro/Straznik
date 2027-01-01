@@ -28,6 +28,7 @@ sprawdza tak samo plik TERC oraz to, że PRG i TERC mają te same gminy i nazwy.
 
 Uruchomienie:
   py -3 scripts/build_gminy_terc.py <00_jednostki_administracyjne.zip> [--simc SIMC.csv] [--terc TERC.csv]
+                                    [--stan-na RRRR-MM-DD]
 Tylko biblioteka standardowa Pythona.
 """
 import argparse
@@ -47,6 +48,11 @@ WYJSCIE = ROOT / "backend" / "app" / "gminy_terc.json"
 WARSTWA = "A03_Granice_gmin"
 RODZAJE = {"1": "gmina miejska", "2": "gmina wiejska", "3": "gmina miejsko-wiejska"}
 KOD = re.compile(r"\d{7}")
+# Znane różnice nazw PRG i TERC, niezwiązane z żadnym rozporządzeniem. GUS zmienił nazwę
+# gminy 2602072 z „Słupia (Jędrzejowska)” na „Słupia” 9.05.2012, a PRG trzyma starą
+# (sprawdzone 01.01.2027 na PRG z 23.12.2026 i TERC z 1.01.2027). Akceptowana tylko
+# dokładnie ta para — każda inna różnica dalej zatrzymuje zapis.
+ZNANE_ROZNICE_NAZW = {"2602072": ("Słupia (Jędrzejowska)", "Słupia")}
 
 
 def czytaj_dbf(dane: bytes, kodowanie: str) -> list[dict]:
@@ -117,8 +123,15 @@ def main() -> int:
     a.add_argument("archiwum", type=Path, help="00_jednostki_administracyjne.zip (PRG GUGiK)")
     a.add_argument("--simc", type=Path, help="SIMC.csv (TERYT SIMC, GUS) do sprawdzenia")
     a.add_argument("--terc", type=Path, help="TERC.csv (TERC GUS, np. stan na 2027-01-01) do sprawdzenia")
+    # GUGiK wpisuje zmiany do PRG przed dniem wejścia w życie: paczka z 23.12.2026 ma już
+    # „Pokrówkę” i nowe kody gmin miejsko-wiejskich od 1.01.2027. Data pliku w archiwum to
+    # wtedy zły stan — podaje się go wprost, a zgodność z TERC z tego dnia i tak sprawdzamy.
+    a.add_argument("--stan-na", help="stan danych PRG (RRRR-MM-DD), gdy różny od daty pliku w archiwum")
     arg = a.parse_args()
     gminy, stan_na = gminy_z_prg(arg.archiwum)
+    if arg.stan_na:
+        date.fromisoformat(arg.stan_na)
+        stan_na = arg.stan_na
     if arg.simc:
         sprawdz_simc(gminy, arg.simc)
     bledy = [f"PRG: {b}" for b in katalog_gmin.zgodnosc_ze_zmianami(gminy, stan_na)]
@@ -126,7 +139,9 @@ def main() -> int:
         terc, terc_stan = katalog_gmin.gminy_z_terc(arg.terc.read_text(encoding="utf-8-sig"))
         bledy += [f"TERC {terc_stan}: {b}" for b in katalog_gmin.zgodnosc_ze_zmianami(terc, terc_stan)]
         rozne = sorted(k for k in set(gminy) | set(terc)
-                       if (gminy.get(k) or {}).get("nazwa") != (terc.get(k) or {}).get("nazwa"))
+                       if (gminy.get(k) or {}).get("nazwa") != (terc.get(k) or {}).get("nazwa")
+                       and ZNANE_ROZNICE_NAZW.get(k) != ((gminy.get(k) or {}).get("nazwa"),
+                                                          (terc.get(k) or {}).get("nazwa")))
         if rozne:
             bledy.append(f"PRG ({stan_na}) i TERC ({terc_stan}) różnią się w {len(rozne)} gminach, "
                          f"np. {rozne[:8]}")

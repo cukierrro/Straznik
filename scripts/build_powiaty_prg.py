@@ -2,7 +2,7 @@
 """Geometria 380 powiatów dla alarmów powiatowych → backend/app/powiaty_prg.json.
 
 Źródło: Państwowy Rejestr Granic (PRG), Główny Urząd Geodezji i Kartografii (GUGiK),
-warstwa A02_Granice_powiatow ze zbioru „jednostki administracyjne” (stan 10.11.2026).
+warstwa A02_Granice_powiatow ze zbioru „jednostki administracyjne” (stan 23.12.2026, ze zmianami granic od 01.01.2027 — Dz.U. 2026 poz. 1023).
 Tym samym skryptem powstała geometria trybu cienia powiatów (18.11.2026); plik
 w backendzie jest z nią identyczny bajt w bajt.
 
@@ -55,7 +55,7 @@ granica = unary_union([transform(do_metr, shape(f["geometry"])) for f in kraje["
 obw = json.loads((WT / "frontend/assets/obwody-ua.geojson").read_text(encoding="utf-8"))
 OBW = {f["properties"]["oblast"]: transform(do_metr, shape(f["geometry"])) for f in obw["features"]}
 
-out = {"lat0": LAT0, "kx": KX, "ky": KY, "lon0": LON0, "zrodlo": "PRG GUGiK 2026-11-10",
+out = {"lat0": LAT0, "kx": KX, "ky": KY, "lon0": LON0, "zrodlo": "PRG GUGiK 2026-12-23",
        "powiaty": {}}
 for terc, p in sorted(POW.items()):
     gm = transform(do_metr, p["g"]).simplify(150)

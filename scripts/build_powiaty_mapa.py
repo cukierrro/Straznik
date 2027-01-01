@@ -6,7 +6,7 @@ więc mapa ma umieć pokazać powiaty zamiast województw. Plik telefonu
 (powiaty-telefon-v1.json) służy do ustalania powiatu miejsca i ma inny format (pierścienie
 bez podziału na obrys i dziury), więc do rysowania jest osobny, zwykły GeoJSON.
 
-Źródło: PRG GUGiK, warstwa A02_Granice_powiatow (stan 10.11.2026) — ten sam zbiór co
+Źródło: PRG GUGiK, warstwa A02_Granice_powiatow (stan 23.12.2026, ze zmianami granic od 01.01.2027 — Dz.U. 2026 poz. 1023) — ten sam zbiór co
 backend i plik telefonu.
 
 Uproszczenie: shapely.coverage_simplify w PUWG 1992 (EPSG:2180). Upraszcza WSPÓLNE
@@ -79,7 +79,7 @@ for terc, g, n in sorted(zip(tercs, uproszczone, nazwy)):
                   "geometry": {"type": gm["type"], "coordinates": zaokraglij(gm["coordinates"])}})
 
 out = {"type": "FeatureCollection",
-       "zrodlo": "PRG GUGiK 2026-11-10 (A02_Granice_powiatow), coverage_simplify "
+       "zrodlo": "PRG GUGiK 2026-12-23 (A02_Granice_powiatow), coverage_simplify "
                  f"{TOLERANCJA_M} m w EPSG:2180",
        "features": cechy}
 wyj = WT / "frontend" / "assets" / "powiaty-mapa-v1.geojson"

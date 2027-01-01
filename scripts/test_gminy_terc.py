@@ -36,12 +36,16 @@ gminy: dict = slownik["gminy"]
 powiaty: dict = json.loads((APP / "powiaty_prg.json").read_text(encoding="utf-8"))["powiaty"]
 
 # ── 1. kształt i liczby ────────────────────────────────────────────────────────
-print("1. Kształt słownika (PRG GUGiK, stan na 2026-11-10)")
+# 01.01.2027: słownik ma stan 2027-01-01 (Dz.U. 2026 poz. 1023: gmina Chełm → Pokrówka,
+# 12 gmin wiejskich → miejsko-wiejskie). Liczby i nazwy poniżej zależą od stanu danych.
+DANE_2027 = slownik.get("stan_na", "") >= "2027-01-01"
+print(f"1. Kształt słownika (PRG GUGiK, stan na {slownik.get('stan_na')})")
 sprawdz(slownik.get("zrodlo", "").startswith("PRG GUGiK"), "pole zrodlo wskazuje PRG GUGiK")
 sprawdz(re.fullmatch(r"\d{4}-\d{2}-\d{2}", slownik.get("stan_na", "")) is not None, "pole stan_na to data")
 sprawdz(len(gminy) == 2479, f"2479 gmin (jest {len(gminy)})")
 licz = {r: sum(1 for g in gminy.values() if g["rodzaj"] == r) for r in (1, 2, 3)}
-sprawdz(licz == {1: 302, 2: 1453, 3: 724}, f"rodzaje 1/2/3 = 302/1453/724 (jest {licz})")
+_licz = {1: 302, 2: 1441, 3: 736} if DANE_2027 else {1: 302, 2: 1453, 3: 724}
+sprawdz(licz == _licz, f"rodzaje 1/2/3 = {_licz[1]}/{_licz[2]}/{_licz[3]} (jest {licz})")
 zle = [k for k, g in gminy.items()
        if not re.fullmatch(r"\d{7}", k) or g["rodzaj"] not in (1, 2, 3) or int(k[-1]) != g["rodzaj"]
        or g["pow"] != k[:4] or g["woj"] != k[:2] or not g["nazwa"].strip()
@@ -69,8 +73,9 @@ print("3. Te same nazwy, różne jednostki")
 miasto, wiejska = gminy.get("0662011", {}), gminy.get("0603032", {})
 sprawdz(miasto.get("nazwa") == "Chełm" and miasto.get("rodzaj") == 1 and miasto.get("pow") == "0662",
         "0662011 — miasto Chełm, gmina miejska w powiecie 0662")
-sprawdz(wiejska.get("nazwa") == "Chełm" and wiejska.get("rodzaj") == 2 and wiejska.get("pow") == "0603",
-        "0603032 — gmina wiejska Chełm w powiecie 0603")
+_wiejska = "Pokrówka" if DANE_2027 else "Chełm"
+sprawdz(wiejska.get("nazwa") == _wiejska and wiejska.get("rodzaj") == 2 and wiejska.get("pow") == "0603",
+        f"0603032 — gmina wiejska {_wiejska} w powiecie 0603")
 sprawdz(powiaty["0662"]["name"] == "powiat Chełm" and powiaty["0603"]["name"] == "powiat chełmski",
         "powiat 0662 = Chełm (miasto), 0603 = chełmski (ziemski)")
 sprawdz(len({"terc:0662011", "terc:0603032", "terc:0603", "terc:0662"}) == 4
@@ -92,12 +97,14 @@ po_nazwie = defaultdict(list)
 for k, g in gminy.items():
     po_nazwie[(g["woj"], g["nazwa"])].append(k)
 powt = {n: ks for n, ks in po_nazwie.items() if len(ks) > 1}
-sprawdz(len(powt) == 162, f"162 nazwy gmin powtarzają się w obrębie województwa (jest {len(powt)})")
+# od 2027 „Chełm” nie powtarza się w lubelskim (gmina wiejska to Pokrówka)
+_powt = 161 if DANE_2027 else 162
+sprawdz(len(powt) == _powt, f"{_powt} nazwy gmin powtarzają się w obrębie województwa (jest {len(powt)})")
 z_miastem = {n: ks for n, ks in powt.items() if any(int(k[2:4]) >= 61 for k in ks)}
 oczekiwane = {"Grudziądz", "Włocławek", "Biała Podlaska", "Chełm", "Zamość", "Skierniewice",
-              "Tarnów", "Siedlce", "Przemyśl", "Suwałki", "Łomża", "Elbląg"}
+              "Tarnów", "Siedlce", "Przemyśl", "Suwałki", "Łomża", "Elbląg"} - ({"Chełm"} if DANE_2027 else set())
 sprawdz({n for _, n in z_miastem} == oczekiwane,
-        f"12 par miasto na prawach powiatu + gmina o tej samej nazwie ({sorted(n for _, n in z_miastem)})")
+        f"{len(oczekiwane)} par miasto na prawach powiatu + gmina o tej samej nazwie ({sorted(n for _, n in z_miastem)})")
 sprawdz(all(len({gminy[k]["pow"] for k in ks}) == len(ks) for ks in z_miastem.values()),
         "w każdej takiej parze miasto i gmina leżą w różnych powiatach")
 

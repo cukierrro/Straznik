@@ -7,10 +7,10 @@
   * § 3: 12 gmin wiejskich dostaje miasto → miejsko-wiejskie, 7. cyfra TERC 2 → 3.
     Zapisany kod 2026 prowadzi do jednostki 2027; dawny kod i nazwa są aliasami.
 
-Kody 2027 są PRZEWIDYWANE (gminy_zmiany.json, „potwierdzone”: false). Gdy słownik gmin
-zostanie podmieniony na dane ze stanem od 2027-01-01, sekcja 2 sprawdzi je z oczekiwanym
-mapowaniem i padnie przy każdej rozbieżności, a także gdy zmiana nie jest oznaczona
-jako potwierdzona. Daty w teście są stałe i nic nie zależy od dzisiejszego dnia.
+Kody 2027 były PRZEWIDYWANE (gminy_zmiany.json, „potwierdzone”: false). 01.01.2027 słownik
+gmin podmieniono na dane ze stanem 2027-01-01 (PRG GUGiK z 23.12.2026, zgodny z TERC GUS
+z 1.01.2027) i zmiany oznaczono jako potwierdzone. Sekcja 2 sprawdza dane z oczekiwanym
+mapowaniem; wersję z drugiego roku test odtwarza z mapowania. Daty w teście są stałe i nic nie zależy od dzisiejszego dnia.
 
 Uruchomienie:  py scripts/test_gminy_zmiany_2027.py
 """
@@ -53,10 +53,27 @@ def wersja_2027(gminy: dict) -> dict:
     return g
 
 
+def wersja_2026(gminy: dict) -> dict:
+    """Odwrotność wersja_2027: słownik ze stanem sprzed 1.01.2027 odtworzony z danych 2027."""
+    g = copy.deepcopy(gminy)
+    for z in zmiany:
+        wpis = g.pop(z["kod_po"])
+        g[z["kod_przed"]] = {**wpis, "nazwa": z["nazwa_przed"], "rodzaj": z["rodzaj_przed"]}
+    return g
+
+
+# 01.01.2027 słownik podmieniono na stan 2027 (PRG z 23.12.2026, TERC z 1.01.2027). Test
+# działa na obu wersjach danych: wersję drugiego roku wylicza z mapowania zmian.
+DANE_2027 = date.fromisoformat(D["stan_na"]) >= date(2027, 1, 1)
+G26 = wersja_2026(D["gminy"]) if DANE_2027 else D["gminy"]
+
+
 # ── 1. dane zmian ─────────────────────────────────────────────────────────────
 print("1. Zmiany z rozporządzenia (gminy_zmiany.json)")
-sprawdz("poz. 1023" in ZM["zrodlo"] and "do potwierdzenia w TERC 2027" in ZM["uwaga"],
-        "źródło: Dz.U. 2026 poz. 1023; kody po zmianie oznaczone „do potwierdzenia w TERC 2027”")
+_potw = all(z["potwierdzone"] for z in zmiany)
+sprawdz("poz. 1023" in ZM["zrodlo"]
+        and (("POTWIERDZONE" in ZM["uwaga"]) if _potw else ("do potwierdzenia w TERC 2027" in ZM["uwaga"])),
+        "źródło: Dz.U. 2026 poz. 1023; uwaga o kodach zgodna z polami „potwierdzone”")
 sprawdz(len(zmiany) == 13 and all(z["od"] == "2027-01-01" for z in zmiany),
         "13 zmian (1 nazwa + 12 statusów), każda z datą obowiązywania 2027-01-01")
 st = {z["kod_przed"]: z for z in zmiany if z["zmiana"] == "status"}
@@ -70,9 +87,10 @@ sprawdz(len(ch) == 1 and ch[0]["kod_przed"] == ch[0]["kod_po"] == "0603032"
         "§ 5: 0603032 Chełm → Pokrówka, kod bez zmian")
 sprawdz(len({z["kod_przed"] for z in zmiany}) == 13 and len({z["kod_po"] for z in zmiany}) == 13,
         "żaden kod nie występuje w dwóch zmianach")
-sprawdz(all(g["pow"] == g["kod"][:4] if (g := {**v, "kod": k}) else False
-            for k, v in D["gminy"].items() if k in DWANASCIE),
-        "gminy z § 3 nie zmieniają powiatu")
+_kody12 = set(DWANASCIE) | {k[:6] + "3" for k in DWANASCIE}
+sprawdz(sum(1 for k in D["gminy"] if k in _kody12) == 12
+        and all(v["pow"] == k[:4] for k, v in D["gminy"].items() if k in _kody12),
+        "gminy z § 3 nie zmieniają powiatu (12 w danych, każda w swoim powiecie)")
 sprawdz("2415062" not in st and D["gminy"]["2415062"]["nazwa"] == "Gorzyce",
         "Gorzyce w pow. wodzisławskim (2415062) nie są objęte zmianą — tylko tarnobrzeskie 1820022")
 sprawdz(len(ZM["granice_miedzy_powiatami"]["lista"]) == 4,
@@ -85,7 +103,9 @@ sprawdz(not b, f"brak rozbieżności ({b[:3]})")
 if date.fromisoformat(D["stan_na"]) >= PO:
     nie = [z["podstawa"] for z in zmiany if not z["potwierdzone"]]
     sprawdz(not nie, f"dane ze stanem 2027: każda zmiana potwierdzona w TERC 2027 ({nie})")
-g27 = wersja_2027(D["gminy"])
+g27 = wersja_2027(G26)
+if DANE_2027:
+    sprawdz(g27 == D["gminy"], "dane 2027 = słownik 2026 po zastosowaniu mapowania zmian")
 sprawdz(not K.zgodnosc_ze_zmianami(g27, "2027-01-01"), "oczekiwany słownik 2027 przechodzi sprawdzenie")
 zly = copy.deepcopy(g27)
 zly["0418054"] = zly.pop("0418053")
@@ -96,7 +116,7 @@ zly["0603032"]["nazwa"] = "Pokrowka"
 sprawdz(any("Pokrówka" in x for x in K.zgodnosc_ze_zmianami(zly, "2027-01-01")),
         "inna nazwa gminy 0603032 w danych 2027 → rozbieżność wykryta")
 zly = copy.deepcopy(g27)
-zly["1820022"] = D["gminy"]["1820022"]
+zly["1820022"] = G26["1820022"]
 sprawdz(any("1820022" in x for x in K.zgodnosc_ze_zmianami(zly, "2027-01-01")),
         "stary kod Gorzyc obok nowego w danych 2027 → rozbieżność wykryta")
 sprawdz(any("brak kodu" in x for x in K.zgodnosc_ze_zmianami(g27, "2026-12-31")),
@@ -115,7 +135,8 @@ sprawdz(stan == "2027-01-01" and set(t) == {"0603032", "0662011", "0418053"}
         "TERC: gminy rodzajów 1–3, bez województw, powiatów i części 4/5")
 
 # ── 4. Chełm przed i po 1.01.2027 — na obu wersjach danych ────────────────────
-for nazwa_danych, dd in (("dane 2026", D), ("dane 2027", {**D, "gminy": g27, "stan_na": "2027-01-01"})):
+for nazwa_danych, dd in (("dane 2026", {**D, "gminy": G26, "stan_na": "2026-11-10"}),
+                         ("dane 2027", {**D, "gminy": g27, "stan_na": "2027-01-01"})):
     print(f"4. Gmina Chełm → Pokrówka ({nazwa_danych})")
     sprawdz(K.kod_na_dzien("0603032", PO, dd) == "0603032" and K.ten_sam("0603032", "0603032", dd),
             "zapisany wybór 0603032 wskazuje tę samą jednostkę po zmianie")
