@@ -80,6 +80,9 @@ def _fold_text(value: str) -> str:
 _MEDIA_RETROSPECTIVE_TITLE_MARKERS += tuple(
     _fold_text(marker) for marker in config.MEDIA_NONCURRENT_KEYWORDS
 )
+_MEDIA_RETROSPECTIVE_TITLE_MARKERS += tuple(
+    _fold_text(marker) for marker in config.MEDIA_TITLE_NONCURRENT
+)
 
 
 def _relay_tokens(value: str) -> set[str]:
@@ -258,8 +261,17 @@ def _media_retrospective(media: dict) -> bool:
     if media.get("source") != "media" or media.get("event_type") != "media_keywords":
         return False
     title = _fold_text(media.get("title", ""))
-    return (any(marker in title for marker in _MEDIA_RETROSPECTIVE_TITLE_MARKERS)
-            or any(marker in title for marker in _MEDIA_END_TITLE_MARKERS))
+    return _MEDIA_RETRO_RE.search(title) is not None
+
+
+# Hasło musi zaczynać się na GRANICY SŁOWA, jak w textmatch._wzorzec. Do 01.01.2027
+# było zwykłe „marker in title” i „nie zawyly” trafiało w środek „w Lubli-NIE ZAWYLY
+# syreny” — prawdziwa relacja z alarmu w Lublinie liczyła się za 0 (17.09 TOK FM,
+# 20.11 Kurier Lubelski). To samo czekało Szczecin, Koszalin i każdy miejscownik na -nie.
+_MEDIA_RETRO_RE = re.compile(
+    r"(?<!\w)(?:" + "|".join(re.escape(m) for m in sorted(
+        {*_MEDIA_RETROSPECTIVE_TITLE_MARKERS, *_MEDIA_END_TITLE_MARKERS}, key=len, reverse=True))
+    + r")", re.UNICODE)
 
 
 def level_for(score: float) -> str:

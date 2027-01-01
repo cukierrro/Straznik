@@ -937,6 +937,15 @@ async def _baltic_entries(entries, url: str, country: str, now: float):
         # 15.09.2026: tylko świeże doniesienie o zdarzeniu teraz; każda decyzja do
         # dziennika, żeby po kilku dniach dobrać wagi na danych, a nie na oko.
         stale = _baltic_stale(text, age, now, country)
+        # Relacja redakcji z INNEGO kraju bałtyckiego o alarmie u sąsiada (01.01.2027,
+        # przegląd historii). LRT o Łotwie dawał Łotwie punkty drugi raz — 21.09 obok
+        # LSM-u, 02.11 „Dviejuose Latvijos rajonuose paskelbtas oro pavojus, objektas
+        # nukrito” 47 min PO łotewskim odwołaniu. Stan alarmu (_baltic_active) jest
+        # trzymany według kraju KANAŁU, więc ani dedup, ani odwołanie go nie łapały.
+        # Kraj ma własne redakcje; cudza relacja trafia tylko do dziennika.
+        if (not stale and where != country and where in config.BALTIC_ALERT_COUNTRY_WEIGHTS
+                and country in config.BALTIC_ALERT_COUNTRY_WEIGHTS):
+            stale = "relacja redakcji z innego kraju"
         _baltic_decision(country, "alert" if alert_hits else "context", stale,
                          title, link, url, age, now)
         if stale:
@@ -991,7 +1000,10 @@ async def _baltic_entries(entries, url: str, country: str, now: float):
             continue
         # tu zostają tylko incydenty: bez zagranicy (BALTIC_FOREIGN_MARKERS) i bez
         # rozmów o incydencie (15.09.2026: 1,0 pkt za komentarz) — patrz `hits` wyżej
-        h = hashlib.sha1((link or title).encode()).hexdigest()[:16]
+        # Klucz od numeru artykułu, nie od pełnego adresu: ERR zmienia w nim słowa tytułu
+        # („drone-debris-washes-up…” → „drone-debris-continues-to-wash-up…”), a numer
+        # 1610236735 zostaje — 30.12.2026 ten sam incydent dostał punkty dwa razy.
+        h = hashlib.sha1(incident_key.encode()).hexdigest()[:16]
         cien = _shadow(where)
         for voiv, waga in _targets(where).items():
             await fusion.ingest(

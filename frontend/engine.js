@@ -380,7 +380,7 @@ const BALTIC_ALERT_PAST = ["buvo", "bija", "oli"];
 const BALTIC_DISCUSSION = ["klausim", " sako", "sakė", "kritik", "komentar", "interviu", "diskusij", "aiškina", "says", "said", "questions", "criticism", "interview", "debate", "explains", "saka", "jautājum", "skaidro", "ütles", "küsimus", "kriitik", "selgitab",
   "neaišk", "nesutink", "įvertin", "reakcij", "neturėjome", "įstatym", "pasiruoš",
   "turime", "priemon", "ministras:", "ministrs:", "minister:", "a first for", "lessons", "pamok",
-  "ruošia", "ruošias", "pasireng", "gatavīb", "sagatavo", "valmisolek", "ettevalmist", "preparedness", "prepare"];
+  "ruošia", "ruošias", "pasireng", "gatavīb", "sagatavo", "valmisolek", "ettevalmist", "preparedness", "prepare", "problem"];
 /* Świeżość doniesienia bałtyckiego — lustro rss_media._baltic_stale i config.BALTIC_*. */
 const BALTIC_MAX_AGE_MS = 30 * 60 * 1000, BALTIC_EVENT_TIME_MAX_MIN = 60;
 const BALTIC_PAST_TIME_WORDS = new Set(["vakar", "užvakar", "praėjusią", "praėjusį", "sekmadienį", "pirmadienį", "antradienį",
@@ -389,7 +389,10 @@ const BALTIC_PAST_TIME_WORDS = new Set(["vakar", "užvakar", "praėjusią", "pra
   "eile", "üleeile", "möödunud", "pühapäeval", "esmaspäeval", "teisipäeval", "kolmapäeval", "neljapäeval", "reedel", "laupäeval", "nädalavahetusel",
   "yesterday"]);
 const BALTIC_PAST_TIME_PHRASES = ["last night", "last week", "on sunday", "on monday", "on tuesday", "on wednesday",
-  "on thursday", "on friday", "on saturday", "over the weekend", "earlier this week", "nedēļas nogalē"];
+  "on thursday", "on friday", "on saturday", "over the weekend", "earlier this week", "nedēļas nogalē",
+  // przegląd 01.01.2027: następstwa dawnego incydentu („Drone debris washes up…”)
+  "washes up", "wash up", "washed up", "outline reasons", "reasons for", "more details", "details released",
+  "controlled explosion", "investigation"];
 function balticStale(text, words, ageMs) {
   if (ageMs > BALTIC_MAX_AGE_MS) return "age";
   if ([...words].some(w => BALTIC_PAST_TIME_WORDS.has(w)) || BALTIC_PAST_TIME_PHRASES.some(p => text.includes(p))) return "past";
@@ -421,7 +424,7 @@ const BALTIC_CLEAR_MAX_AGE_MS = 360*60*1000;
 const BALTIC_TARGET_WEIGHTS = {"podlaskie":1, "warmińsko-mazurskie":1,
                                "pomorskie":1, "zachodniopomorskie":0.5};
 const BALTIC_TARGETS = Object.keys(BALTIC_TARGET_WEIGHTS);
-const BALTIC_CLEAR = ["alert over", "alert is over", "threat over", "threat is over", "warning over", "warning is over", "warning lifted", "alert lifted", "threat ended", "threat has ended", "danger has passed", "all clear", "no longer a threat", "cancelled", "canceled", "apdraudējums noslēdzies", "apdraudējums beidzies", "brīdinājums atcelts", "draudi beigušies", "gaisa apdraudējums noslēdzies", "oht on möödas", "õhuoht on möödas", "ohu lõpp", "oht lõppenud", "ohuhoiatus tühistati", "ohuteade lõpetati", "pavojus baigėsi", "oro pavojus baigėsi", "perspėjimas atšauktas", "oro pavojus atšauktas", "oro pavojaus nebėra", "(balta)", "baltas signalas", "buvo skelbiamas oro pavojus", "atšauktas tikėtinas oro pavojus", "atšaukt", "atšauk", "lifted", "beidzies iespējamais gaisa telpas apdraudējums", "beidzies gaisa telpas apdraudējums", "brīdinājums atsaukts", "õhuhoiatus võeti maha", "ohu möödumisest", "ohuteavitus lõpetati", "drooniohtu ei tuvastatud"];
+const BALTIC_CLEAR = ["alert over", "alert is over", "threat over", "threat is over", "warning over", "warning is over", "warning lifted", "alert lifted", "threat ended", "threat has ended", "danger has passed", "all clear", "no longer a threat", "cancelled", "canceled", "lift drone", "lifts drone", "lift air", "lifts air", "lift the", ", lift ", "are over", "apdraudējums noslēdzies", "apdraudējums beidzies", "brīdinājums atcelts", "draudi beigušies", "gaisa apdraudējums noslēdzies", "oht on möödas", "õhuoht on möödas", "ohu lõpp", "oht lõppenud", "ohuhoiatus tühistati", "ohuteade lõpetati", "pavojus baigėsi", "oro pavojus baigėsi", "perspėjimas atšauktas", "oro pavojus atšauktas", "oro pavojaus nebėra", "(balta)", "baltas signalas", "buvo skelbiamas oro pavojus", "atšauktas tikėtinas oro pavojus", "atšaukt", "atšauk", "lifted", "beidzies iespējamais gaisa telpas apdraudējums", "beidzies gaisa telpas apdraudējums", "brīdinājums atsaukts", "õhuhoiatus võeti maha", "ohu möödumisest", "ohuteavitus lõpetati", "drooniohtu ei tuvastatud"];
 const MAX_AGE_MS = 45*60*1000;
 
 /* ── stan ────────────────────────────────────────────────────────────────── */
@@ -924,7 +927,10 @@ function mediaRelayOfOfficial(media, officials) {
   return null;
 }
 
-const MEDIA_RETROSPECTIVE_TITLE_MARKERS = ["rok temu", "lata temu", "lat temu", "sledztwo ws", "odbudow", "ma byc gotow", "wybila godzina", "godzina \"w\"", "godzinie \"w\"", "godziny \"w\"", "oddali hold", "oddal hold", "oddano hold", "hold bohaterom", "hold powstancom", "uroczystos", "probny alarm", "alarm probny", "probnego alarmu", "proba syren alarmowych", "ogolnopolskie cwiczenia", "sa zarzuty", "uslyszal zarzut", "uslyszala zarzut", "uslyszeli zarzuty", "postawiono zarzut", "postawiono zarzuty", "zarzuty dla", "akt oskarzenia", "odpowie przed sadem", "stanal przed sadem", "stanela przed sadem", "skazany za", "skazana za", "do zdarzenia mialo dojsc", "po nocnym alarmie", "po porannym alarmie", "po wieczornym alarmie", "po nocnym ataku", "po porannym ataku", "po nocnych alarmach", "nocny alert", "nocnego alertu", "nie zostala naruszona", "zakonczylo operacje", "znamy szczegoly", "usypia czujnosc", "co nie dziala w systemie", "zakonczylo dzialania"];
+/* Lustro fusion._MEDIA_RETROSPECTIVE_TITLE_MARKERS (config.MEDIA_NONCURRENT_KEYWORDS
+   + MEDIA_TITLE_NONCURRENT, złożone bez znaków diakrytycznych). Pilnuje tego
+   scripts/test_media_po_zdarzeniu.py — lista ma być identyczna jak w Pythonie. */
+const MEDIA_RETROSPECTIVE_TITLE_MARKERS = ["rok temu", "lata temu", "lat temu", "sledztwo ws", "odbudow", "ma byc gotow", "wybila godzina", "godzina \"w\"", "godzinie \"w\"", "godziny \"w\"", "oddali hold", "oddal hold", "oddano hold", "hold bohaterom", "hold powstancom", "uroczystos", "probny alarm", "alarm probny", "probnego alarmu", "proba syren alarmowych", "ogolnopolskie cwiczenia", "sa zarzuty", "uslyszal zarzut", "uslyszala zarzut", "uslyszeli zarzuty", "postawiono zarzut", "postawiono zarzuty", "zarzuty dla", "akt oskarzenia", "odpowie przed sadem", "stanal przed sadem", "stanela przed sadem", "skazany za", "skazana za", "do zdarzenia mialo dojsc", "po nocnym alarmie", "po porannym alarmie", "po wieczornym alarmie", "po nocnym ataku", "po porannym ataku", "po nocnych alarmach", "nie zawyly", "nie zawyla", "pomylk", "omylkow", "falszywy alarm", "umorzyl", "umorzono", "przespal", "stado ptakow", "to ptaki", "wykryl ptaki", "testy syren", "testy dron", "testuje", "testow", "rozpoczyna testy", "korytarz", "zawyja", "rozlegna sie", "zabrzmia", "przeleca", "poleca", "beda latac", "dostana alert", "wyja syreny", "nocny alert", "nocnego alertu", "nie zostala naruszona", "zakonczylo operacje", "znamy szczegoly", "usypia czujnosc", "co nie dziala w systemie", "zakonczylo dzialania", "szkoleni", "bezplatne spotkanie", "spotkanie dla osob", "spotkanie informacyjne", "warsztaty dla", "bezplatne warsztaty", "zaprasza na", "zapisy na", "wyklad", "prelekcj", "webinar", "porozmawia", "porozmawiamy", "gosciem radia", "gosc radia", "gosciem programu", "gosciem audycji", "prokuratur", "sledztw", "ustalenia", "podsumowal", "wyjasnia", "nie zestrzelono", "nie zestrzelili", "znamy przyczyn", "przypadkowo uruchom", "wracaja na miejsce", "zabezpieczony przez", "zneutralizowan", "dlaczego", "jak zareagowal", "procedur", "co dalej z", "prowokac", "kondolencj", "ekspert", "eksperci", "politolog", "spekulac", "czy na pewno", "instrukcj", "warto nauczyc", "co maja zrobic", "samolot rozpoznawcz", "il-20", "odwolujac", "odwolany", "odwolane", "odwolalo", "dzialania zakonczyly", "bez naruszen", "wznowilo operacje", "wznowilo loty", "awaria", "w holdzie", "dzwony", "cwiczyli", "przecwiczy", "sprawdzala gotowosc", "sprawdzano gotowosc", "sprawdzali gotowosc"];
 const LEVEL_ORDER = ["none", "elevated", "high"];
 const levelOf = (score) => score >= TH_HIGH ? "high" : score >= TH_ELEVATED ? "elevated" : "none";
 /* Lustro fusion.alert_level: poziom, który budzi telefon (bez marginesu przy zejściu). */
@@ -995,8 +1001,21 @@ function mediaArticleStatus(media) {
 function mediaRetrospective(media) {
   if (media.source !== "media" || media.event_type !== "media_keywords") return false;
   const title = fold(media.title || "");
-  return MEDIA_RETROSPECTIVE_TITLE_MARKERS.some(marker => title.includes(marker))
-    || MEDIA_END_TITLE_MARKERS.some(marker => title.includes(marker));
+  return mediaRetroRe().test(title);
+}
+/* Hasło od GRANICY SŁOWA, jak fusion._MEDIA_RETRO_RE: do 01.01.2027 „nie zawyly”
+   trafiało w środek „w Lubli-NIE ZAWYLY syreny” i prawdziwa relacja liczyła się za 0.
+   Bez lookbehind (starsze Safari go nie znają): granica to początek albo znak spoza
+   [a-z0-9_] — tytuł jest już złożony przez fold(). */
+let _mediaRetroRe = null;
+function mediaRetroRe() {
+  if (!_mediaRetroRe) {
+    const esc = (m) => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const all = [...new Set([...MEDIA_RETROSPECTIVE_TITLE_MARKERS, ...MEDIA_END_TITLE_MARKERS])]
+      .sort((a, b) => b.length - a.length);
+    _mediaRetroRe = new RegExp("(?:^|[^a-z0-9_])(?:" + all.map(esc).join("|") + ")");
+  }
+  return _mediaRetroRe;
 }
 
 /* Wynik per województwo z limitem klasy źródła (SOURCE_CAPS) i wygaszaniem
@@ -2310,7 +2329,9 @@ async function tickRss() {
         const words = new Set(text.match(/[\p{L}\p{N}_]+/gu) || []);
         if (balticStale(text, words, age)) continue;   // tylko zdarzenie „teraz” (15.09.2026)
         const titleL = " " + String(it.title || "").toLowerCase();
-        if (balticInneKraje(titleL, country).length >= 2) continue;   // relacja o sąsiadach
+        // relacja o sąsiadach; od 01.01.2027 także o JEDNYM sąsiedzie — ma własne redakcje
+        // (LRT o Łotwie dawał Łotwie punkty drugi raz i po jej odwołaniu)
+        if (balticInneKraje(titleL, country).length >= 1) continue;
         // tytuł-pytanie („ko trūksta…?”) to publicystyka, nie ogłoszenie alarmu (22.09.2026)
         const discussion = BALTIC_DISCUSSION.some(k => titleL.includes(k)) || titleL.trim().endsWith("?");
         if (!B_EXCLUDE.some(k => text.includes(k)) && !BALTIC_ALERT_PAST.some(k => words.has(k))) {
@@ -2343,7 +2364,7 @@ async function tickRss() {
             POINTS.baltic_context * (BALTIC_TARGET_WEIGHTS[v] ?? 1),
             `Media ${country}: „${it.title.slice(0,110)}”`,
             {link:it.link, country, incident_key:incident},
-            `baltic:${it.link||it.title}:${v}`);
+            `baltic:${incident}:${v}`);   // numer artykułu, nie adres (ERR zmienia w nim słowa)
         balticAlerted.add(incident);
       }
     } catch { markRss(url, false); }

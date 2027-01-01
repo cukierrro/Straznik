@@ -1090,6 +1090,39 @@ MEDIA_NONCURRENT_KEYWORDS = [
     "porozmawia", "porozmawiamy", "gościem radia", "gość radia", "gościem programu",
     "gościem audycji",
 ]
+
+# Tylko TYTUŁ, tylko fuzja (app/fusion.py i lustro w frontend/engine.js) — przegląd
+# wszystkich 492 artykułów z punktami od 03.08 do 31.12.2026 (01.01.2027). Te słowa
+# nie trafiają do EXCLUDE_KEYWORDS: tam weto działa na tytuł RAZEM z opisem RSS,
+# a „prokuratura” czy „ekspert” w opisie świeżej relacji nie może jej skasować.
+# W tytule mówią, że artykuł jest O NASTĘPSTWACH albo komentarzem. Po 20.11 (Ch-101
+# w Nowym Lipowcu) i 26–28.12 (dron pod Hrubieszowem) takie tytuły punktowały
+# lubelskie jeszcze dwa–trzy dni. Każde hasło sprawdzone na całej historii: łapie
+# tylko tytuły ocenione jako błędne, żadnego trafnego. Tytuł z takim hasłem zostaje
+# w panelu z linkiem, tylko nie podnosi wyniku.
+MEDIA_TITLE_NONCURRENT = [
+    # śledztwo i ustalenia — zawsze po zdarzeniu („Dron z pakunkiem spadł w Lubaczowie.
+    # Komunikat Prokuratury…” dał 22.10 żółty w podkarpackim)
+    "prokuratur", "śledztw", "ustalenia", "podsumował", "wyjaśnia", "nie zestrzelono",
+    "nie zestrzelili", "znamy przyczyn", "przypadkowo uruchom", "wracają na miejsce",
+    "zabezpieczony przez", "zneutralizowan", "dlaczego", "jak zareagował",
+    # polityka i komentarz („Polska zmienia procedury. Obcy obiekt będzie można
+    # zestrzelić…” dał 28.09 żółty w lubelskim; „Co dalej z alertami RCB?” — 20.11).
+    # Samego „?” na końcu NIE bierzemy: „TERAZ! Zawyły syreny… Co zrobić, gdy słyszymy
+    # taki sygnał?” to relacja na żywo.
+    "procedur", "co dalej z", "prowokac", "kondolencj", "ekspert", "eksperci",
+    "politolog", "spekulac", "czy na pewno", "instrukcj", "warto nauczyć", "co mają zrobić",
+    # Ił-20 i samoloty rozpoznawcze przechwytuje się nad Bałtykiem — lubelskie
+    # dostawało za nie punkty z regionalnych portali
+    "samolot rozpoznawcz", "ił-20",
+    # koniec zagrożenia w innym szyku niż _MEDIA_END_TITLE_MARKERS („Na Podkarpaciu
+    # zawyły syreny odwołujące zagrożenie”, „Alarm w Rzeszowie odwołany”)
+    "odwołując", "odwołany", "odwołane", "odwołało", "działania zakończyły",
+    "bez naruszeń", "wznowiło operacje", "wznowiło loty",
+    # syreny nie z powodu zagrożenia: awaria, hołd, rocznica z dzwonami, ćwiczenia
+    "awaria", "w hołdzie", "dzwony", "ćwiczyli", "przećwiczy", "sprawdzała gotowość",
+    "sprawdzano gotowość", "sprawdzali gotowość",
+]
 # „Niespokojna noc/poranek" nie jest już wetem (E3): podsumowanie nocy bywa
 # relacją na żywo, a o świeżości decyduje article_reader po treści artykułu.
 
@@ -1526,6 +1559,12 @@ BALTIC_CLEAR_KEYWORDS = [
     "warning over", "warning is over", "warning lifted", "alert lifted",
     "threat ended", "threat has ended", "danger has passed", "all clear",
     "no longer a threat", "cancelled", "canceled",
+    # 01.01.2027 (przegląd historii): ERR News pisze czas teraźniejszy — „Defense Forces
+    # lift drone threat warning for northeast Estonia” (22.11) i „…issue, lift drone threat
+    # warning…” (21.11) szły jako ALARM, bo lista znała tylko „lifted”. LSM: „Possible air
+    # threats in Latvia`s Balvi and Ludzas municipalities are over” (27.11).
+    "lift drone", "lifts drone", "lift air", "lifts air", "lift the", ", lift ",
+    "are over",
     # łotewski
     "apdraudējums noslēdzies", "apdraudējums beidzies", "brīdinājums atcelts",
     "draudi beigušies", "gaisa apdraudējums noslēdzies",
@@ -1573,6 +1612,10 @@ BALTIC_DISCUSSION_MARKERS = [
     # pasirengimui?” (15min.lt) zapaliło Litwę na czerwono — to tekst o przygotowaniach.
     "ruošia", "ruošias", "pasireng", "gatavīb", "sagatavo", "valmisolek", "ettevalmist",
     "preparedness", "prepare",
+    # 11.11.2026 LRT „Oro pavojus, pagrobti vaikai ir automobilių rinka: mokiniai sprendė
+    # suaugusiųjų problemas” (zadania uczniów) szło jako alarm. Samej szkoły nie bierzemy
+    # (prawdziwy alarm bywa o zamkniętych szkołach) — „problem” w tytule to temat, nie meldunek.
+    "problem",
 ]
 # Incydent bałtycki ma się dziać nad krajami bałtyckimi. 14.09.2026 „Train carrying
 # Estonian leaders crossed Ukraine border just before Russian drone strike” dało 1 pkt
@@ -1612,8 +1655,10 @@ BALTIC_SEA_AREA_PHRASES = [
 # Kategorie kanału RSS (25.12.2026). Spośród kanałów bałtyckich podaje je tylko
 # ERR: „Välismaa” (zagranica), „Arvamus”/„Opinion” (publicystyka). LRT, 15min
 # i LSM nie mają kategorii — dla nich nic się nie zmienia. Kategoria
-# zagraniczna wyklucza zdarzenie w kraju KANAŁU; artykuł z „Välismaa”, którego
-# tytuł nazywa Łotwę („Läti andis öösel õhuohu hoiatused”), dalej trafia do Łotwy.
+# zagraniczna wyklucza zdarzenie w kraju KANAŁU. Artykuł z „Välismaa”, którego
+# tytuł nazywa Łotwę („Läti andis öösel õhuohu hoiatused”), trafiał do Łotwy; od
+# 01.01.2027 relacja redakcji z innego kraju bałtyckiego idzie tylko do dziennika
+# (rss_media._baltic_entries, „relacja redakcji z innego kraju”).
 BALTIC_FOREIGN_CATEGORIES = {"välismaa", "world"}
 BALTIC_OPINION_CATEGORIES = {"arvamus", "opinion"}
 # Wyjątek od powyższego: tytuł mówiący i o zagranicy, i o miejscu w kraju
@@ -1660,7 +1705,16 @@ BALTIC_PAST_TIME_WORDS = [
 ]
 BALTIC_PAST_TIME_PHRASES = ["last night", "last week", "on sunday", "on monday", "on tuesday",
                             "on wednesday", "on thursday", "on friday", "on saturday",
-                            "over the weekend", "earlier this week", "nedēļas nogalē"]
+                            "over the weekend", "earlier this week", "nedēļas nogalē",
+                            # 01.01.2027 (przegląd historii): następstwa dawnego incydentu
+                            # szły jako świeży incydent za 0,5–1,0 pkt — „Drone debris washes
+                            # up on Estonia's beaches” (30.12, dwa razy), „Latvian armed forces
+                            # outline reasons for multiple drone alerts” (11.11), „Controlled
+                            # explosions destroy downed drone…” (15.08). Bez „was shot down”:
+                            # „A drone was shot down over Latgale” bywa świeżą relacją.
+                            "washes up", "wash up", "washed up", "outline reasons",
+                            "reasons for", "more details", "details released",
+                            "controlled explosion", "investigation"]
 # Godzina zdarzenia w tekście („03.15 val.”, „plkst. 3:15”, „kell 3.15”, „at 03:15”)
 # starsza niż tyle minut od teraz (czas bałtycki) = relacja po fakcie.
 BALTIC_EVENT_TIME_MAX_MIN = 60

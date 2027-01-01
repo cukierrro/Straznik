@@ -121,10 +121,13 @@ ok(not rm._zagranica("drone spotted over the gulf of finland", "EE"),
    "„Gulf of Finland” nie jest zagranicą")
 ok(bool(rm._zagranica("soome õhuruumi rikkumine", "EE")), "„Soome” sama w sobie to zagranica")
 
-# 7. „Välismaa” z tytułem nazywającym Łotwę zostaje alarmem łotewskim.
+# 7. „Välismaa” z tytułem nazywającym Łotwę: kraj rozpoznany jako Łotwa, ale od 01.01.2027
+#    (przegląd historii) relacja estońskiej redakcji o łotewskim alarmie nie daje punktów —
+#    Łotwa ma własne kanały (LSM), a cudza relacja liczyła ten sam alarm drugi raz, także
+#    po łotewskim odwołaniu (LRT 02.11). Zostaje w dzienniku decyzji.
 z, _ = przepusc(wpis("Läti andis öösel ajutised õhuohu hoiatused", kategorie=["Välismaa"]), ERR, "EE")
-ok(bool(z) and all(k["details"]["country"] == "LV" for k in z),
-   "Välismaa + Łotwa w tytule: sygnał dla Łotwy, nie odpada")
+ok(not z, "Välismaa + Łotwa w tytule: bez punktów (relacja z innego kraju)")
+ok("relacja redakcji z innego kraju" in powody(), f"…i powód w dzienniku ({powody()})")
 
 # 8. Publicystyka odpada zawsze, nawet z hasłem alarmu.
 z, _ = przepusc(wpis("Kaitsevägi andis Kagu-Eestile õhuohu hoiatuse", kategorie=["Arvamus"]), ERR, "EE")
