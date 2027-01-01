@@ -16,6 +16,7 @@
     "straznik-background": "file:straznik-background"
   },
   "overrides": {
-    "tar": "8.0.2"
+    "tar": "8.2.3",
+    "rimraf": "6.1.7"
   }
 }
